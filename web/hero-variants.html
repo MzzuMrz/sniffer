@@ -1,0 +1,240 @@
+<title>Threadline Hero ASCII</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: four hero stages in a 2x2 grid, same black field and mono family as the site. */
+:root {
+  --bg: #000000;
+  --fg: #f4f5f4;
+  --gray: #9a9e9c;
+  --dim: #5c605e;
+  --line: #262928;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: 15px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 32px; }
+header { display: grid; gap: 10px; }
+.label { font-size: 0.8125rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+h1 { font-size: clamp(1.5rem, 1rem + 2vw, 2.25rem); margin: 0; font-weight: 500; text-wrap: balance; }
+header p { margin: 0; color: var(--gray); max-width: 70ch; line-height: 1.55; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.card header { padding: 16px 18px; border-bottom: 1px solid var(--line); gap: 6px; }
+.card h2 { margin: 0; font-size: 1rem; font-weight: 700; display: flex; gap: 10px; align-items: baseline; }
+.card h2 span { color: var(--dim); font-weight: 400; }
+.card p { font-size: 0.8125rem; }
+.stage { display: grid; place-items: center; padding: 36px 16px; min-height: 0; overflow: hidden; cursor: pointer; }
+.stage:focus-visible { outline: 1px solid var(--fg); outline-offset: -4px; }
+pre.mark { margin: 0; font-family: "JetBrains Mono", monospace; font-weight: 500; letter-spacing: 0;
+  font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-kerning: none;
+  color: var(--fg); white-space: pre; user-select: none; }
+pre.mark .g { color: var(--gray); }
+pre.mark .d { color: var(--dim); }
+.note { font-size: 0.8125rem; color: var(--dim); }
+#rm-force { font: inherit; font-size: 0.8125rem; color: var(--bg); background: var(--fg); border: 0; padding: 10px 14px; cursor: pointer; }
+#rm-force:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="label">Threadline · hero · 4 variantes</span>
+    <h1>La marca en ASCII real, viva.</h1>
+    <p id="rm-bar" hidden><button id="rm-force" type="button">Tu sistema pide reducir movimiento · animar igual</button></p>
+    <p>Texto de verdad en un &lt;pre&gt;, grilla de 42×30 con píxeles enteros (el tamaño salta de a 5px para que cada celda caiga exacta) y sin ligaduras. Todas arrancan con el mismo decode y después quedan en loop. Tocá cualquiera para repetir el intro.</p>
+  </header>
+
+  <div class="grid">
+    <article class="card">
+      <header>
+        <h2>A · Flicker <span>silueta fija</span></h2>
+        <p>Unos pocos caracteres por segundo cambian por otro de la misma densidad y vuelven. La forma no se mueve nunca, solo respira la textura.</p>
+      </header>
+      <div class="stage" tabindex="0" aria-label="Variante A, replay"><pre class="mark" data-v="flicker" role="img" aria-label="Threadline mark in ASCII"></pre></div>
+    </article>
+    <article class="card">
+      <header>
+        <h2>B · Scan <span>lectura</span></h2>
+        <p>Una línea baja leyendo la marca cada pocos segundos: la fila leída pasa a binario y deja una estela gris que se asienta.</p>
+      </header>
+      <div class="stage" tabindex="0" aria-label="Variante B, replay"><pre class="mark" data-v="scan" role="img" aria-label="Threadline mark in ASCII"></pre></div>
+    </article>
+    <article class="card">
+      <header>
+        <h2>C · Thread <span>corriente</span></h2>
+        <p>Una onda corre por los cortes diagonales (la rampa + : / . se densifica al pasar) y un hilo da la vuelta al cuadrado de evidencia.</p>
+      </header>
+      <div class="stage" tabindex="0" aria-label="Variante C, replay"><pre class="mark" data-v="thread" role="img" aria-label="Threadline mark in ASCII"></pre></div>
+    </article>
+    <article class="card">
+      <header>
+        <h2>D · Ledger <span>hecha de datos</span></h2>
+        <p>Los corchetes se rellenan con las direcciones del caso, que corren fila por fila en sentidos alternos. El cuadrado queda sólido: es la evidencia.</p>
+      </header>
+      <div class="stage" tabindex="0" aria-label="Variante D, replay"><pre class="mark" data-v="ledger" role="img" aria-label="Threadline mark in ASCII"></pre></div>
+    </article>
+  </div>
+  <p class="note" id="rm-note">Con "reducir movimiento" activado en el sistema, las cuatro muestran la marca quieta.</p>
+</div>
+
+<script>
+const MARK = ["############################+:", "###########################+:/", "##########################+:/.", "#########################+:/.", "########################++/.", "#######+                              ./:+", "#######+:                            ./:+#", "#######+:                           ./:+##", "#######+:                         ./:++###", "#######+:                        ./:+#####", "#######+:                        /++######", "#######+:      +::::::::::+      ::#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "######++/      +::::::::::+      :+#######", "#####+:/.                        :+#######", "###++:/.                         :+#######", "##+:/.                           :+#######", "#+:/.                            :+#######", "+:/.                              +#######", "              ./++########################", "             ./:+#########################", "            ./:+##########################", "            /:+###########################", "            :+############################"];
+const COLS = 42, ROWS = 30;
+const SQ = { r0: 11, r1: 19, c0: 15, c1: 26 };            // square ring bounds, inclusive
+const NOISE = "+/:.#=*%";
+const SOLID_ALT = "%@8$#";
+const EDGE_ALT = { "+": "*", ":": ";", ".": ",", "/": "/" };
+const RAMP = ".:/+#";
+const TAPE = "5Lf1qK8vR3mXwT7pZcN2hJ6bYdE4sGa9F3D3a9WkP7tQ2xVn5RbM8cL4yH6jZu7e2c9cTe3NqB5vK8wX2mR7pL4hY6dZs4b7W7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump";
+let reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+const pick = (s, k) => s[Math.floor(k * s.length) % s.length];
+
+/* One record per cell; "kind" decides how each variant treats it. */
+const cells = [];
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const ch = MARK[r][c] || " ";
+  const inSq = r >= SQ.r0 && r <= SQ.r1 && c >= SQ.c0 && c <= SQ.c1;
+  const ring = inSq && (r === SQ.r0 || r === SQ.r1 || c === SQ.c0 || c === SQ.c1);
+  const kind = ch === " " ? "empty" : ring ? "ring" : inSq ? "sq" : ch === "#" ? "solid" : "edge";
+  cells.push({ r, c, ch, kind, i: r * COLS + c });
+}
+/* Ring cells in clockwise order, for the thread that circles the square. */
+const ringOrder = [];
+for (let c = SQ.c0; c <= SQ.c1; c++) ringOrder.push([SQ.r0, c]);
+for (let r = SQ.r0 + 1; r <= SQ.r1; r++) ringOrder.push([r, SQ.c1]);
+for (let c = SQ.c1 - 1; c >= SQ.c0; c--) ringOrder.push([SQ.r1, c]);
+for (let r = SQ.r1 - 1; r > SQ.r0; r--) ringOrder.push([r, SQ.c0]);
+const ringIndex = new Map(ringOrder.map(([r, c], k) => [r * COLS + c, k]));
+
+/* Each variant maps (cell, t seconds) to [glyph, tone]; tone "" = white, "g" gray, "d" dim. */
+const VARIANTS = {
+  flicker(cell, t) {
+    if (cell.kind === "empty") return [" ", ""];
+    const slot = Math.floor(t * 5 + hash(cell.i, 2) * 97);
+    const roll = hash(cell.i, slot);
+    if ((cell.kind === "solid" || cell.kind === "sq") && roll < 0.035) return [pick(SOLID_ALT, hash(cell.i, slot + 1)), ""];
+    if (cell.kind === "edge" && roll < 0.05) return [EDGE_ALT[cell.ch] || cell.ch, ""];
+    return [cell.ch, ""];
+  },
+  scan(cell, t) {
+    if (cell.kind === "empty") return [" ", ""];
+    const P = 4.2, travel = 2.6;                           // sweep, then rest
+    const y = ((t % P) / travel) * (ROWS + 6) - 2;
+    const d = y - cell.r;                                   // rows since the line passed
+    if (d >= 0 && d < 1) return [hash(cell.i, Math.floor(t * 12)) < 0.5 ? "0" : "1", ""];
+    if (d >= 1 && d < 4 && hash(cell.i, Math.floor(y)) < 0.55 - d * 0.12) return [pick(NOISE, hash(cell.i, Math.floor(t * 8))), d < 2.5 ? "g" : "d"];
+    return [cell.ch, ""];
+  },
+  thread(cell, t) {
+    if (cell.kind === "empty") return [" ", ""];
+    if (cell.kind === "edge") {
+      const wave = Math.sin((cell.c + cell.r) * 0.32 - t * 3.2);
+      const k = RAMP.indexOf(cell.ch);
+      if (k >= 0 && wave > 0.72) return [RAMP[Math.min(RAMP.length - 1, k + 1)], ""];
+      if (k >= 0 && wave < -0.85) return [cell.ch, "g"];
+      return [cell.ch, ""];
+    }
+    if (cell.kind === "ring") {
+      const n = ringOrder.length, head = (t * 14) % n;
+      const back = (head - ringIndex.get(cell.i) + n) % n;  // distance behind the head
+      if (back < 1) return ["#", ""];
+      if (back < 3) return ["+", ""];
+      if (back < 6) return [cell.ch, "g"];
+    }
+    return [cell.ch, ""];
+  },
+  ledger(cell, t) {
+    if (cell.kind !== "solid") return [cell.ch, ""];
+    const dir = cell.r % 2 ? 1 : -1, speed = 3 + (cell.r % 3);
+    const k = cell.c + cell.r * 11 + Math.floor(t * speed) * dir;
+    const g = TAPE[((k % TAPE.length) + TAPE.length) % TAPE.length];
+    return [g, hash(cell.r, Math.floor(t * speed) + cell.c * dir) < 0.12 ? "g" : ""];
+  }
+};
+
+/* Shared intro: every cell starts as noise and resolves at its own moment. */
+function intro(cell, t, live) {
+  if (cell.kind === "empty") return [" ", ""];
+  const at = 0.15 + hash(cell.i, 1) * 1.1;
+  if (t >= at) return live;
+  return [pick(NOISE, hash(cell.i, Math.floor(t * 18))), t > at - 0.35 ? "g" : "d"];
+}
+
+function render(pre, rows) {
+  let html = "";
+  rows.forEach((row, r) => {
+    let tone = null, run = "";
+    const flush = () => { if (run) html += tone ? `<span class="${tone}">${run}</span>` : run; run = ""; };
+    row.forEach(([g, tn]) => { if (tn !== tone) { flush(); tone = tn; } run += g; });
+    flush();
+    if (r < ROWS - 1) html += "\n";
+  });
+  pre.innerHTML = html;
+}
+
+/* Pixel snapping: JetBrains Mono advances 0.6em, so font sizes in steps of 5px give integer cells. */
+function fit(pre) {
+  const avail = pre.parentElement.clientWidth - 32;
+  let fs = 20;
+  while (fs > 5 && COLS * fs * 0.6 > avail) fs -= 5;
+  const adv = fs * 0.6;
+  pre.style.fontSize = fs + "px";
+  pre.style.lineHeight = Math.round(adv / 0.6875) + "px";
+}
+
+const stages = [...document.querySelectorAll("pre.mark")].map(pre => ({ pre, fn: VARIANTS[pre.dataset.v], start: performance.now() }));
+
+function frame(now) {
+  stages.forEach(s => {
+    const t = (now - s.start) / 1000;
+    const rows = [];
+    for (let r = 0; r < ROWS; r++) {
+      const row = [];
+      for (let c = 0; c < COLS; c++) {
+        const cell = cells[r * COLS + c];
+        row.push(reduce ? [cell.ch, ""] : intro(cell, t, s.fn(cell, t)));
+      }
+      rows.push(row);
+    }
+    render(s.pre, rows);
+  });
+}
+
+let last = 0;
+function loop(now) {
+  if (now - last > 1000 / 15) { frame(now); last = now; }    // 15 fps reads as typed, not video
+  if (!reduce) requestAnimationFrame(loop);
+}
+
+stages.forEach(s => {
+  const replay = () => { s.start = performance.now(); };
+  s.pre.parentElement.addEventListener("click", replay);
+  s.pre.parentElement.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); replay(); } });
+});
+/* This page exists to compare motion, so let the viewer override a system-wide reduce setting. */
+if (reduce) {
+  document.getElementById("rm-bar").hidden = false;
+  document.getElementById("rm-force").addEventListener("click", e => {
+    reduce = false;
+    e.currentTarget.parentElement.hidden = true;
+    stages.forEach(s => { s.start = performance.now(); });
+    requestAnimationFrame(loop);
+  });
+}
+const fitAll = () => stages.forEach(s => fit(s.pre));
+window.addEventListener("resize", () => { fitAll(); frame(performance.now()); });
+fitAll(); frame(performance.now());
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => {
+  fitAll();
+  stages.forEach(s => { s.start = performance.now(); });
+  requestAnimationFrame(loop);
+});
+</script>

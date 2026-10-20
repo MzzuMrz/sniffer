@@ -1,0 +1,159 @@
+<title>Threadline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 22 22" shape-rendering="crispEdges"%3E%3Crect x="-3" y="-3" width="22" height="22" rx="3" fill="%23000"/%3E%3Cpath fill="%23fff" d="M0 0h11v1h-11zM0 1h10v1h-10zM0 2h9v1h-9zM0 3h3v1h-3zM0 4h3v1h-3zM15 4h1v1h-1zM0 5h3v1h-3zM14 5h2v1h-2zM0 6h3v1h-3zM6 6h4v1h-4zM13 6h3v1h-3zM0 7h3v1h-3zM6 7h4v1h-4zM13 7h3v1h-3zM0 8h3v1h-3zM6 8h4v1h-4zM13 8h3v1h-3zM0 9h3v1h-3zM6 9h4v1h-4zM13 9h3v1h-3zM0 10h2v1h-2zM13 10h3v1h-3zM0 11h1v1h-1zM13 11h3v1h-3zM13 12h3v1h-3zM7 13h9v1h-9zM6 14h10v1h-10zM6 15h10v1h-10z"/%3E%3C/svg%3E'>
+<meta name="description" content="Threadline: onchain research, in one place. Paste a Solana contract and get the token, its holders, its deployer and linked public accounts in one readable case file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+
+<header class="nav">
+  <div class="wrap">
+    <a href="#top" class="brand" aria-label="Threadline home"><svg class="mk" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h11v1h-11zM0 1h10v1h-10zM0 2h9v1h-9zM0 3h3v1h-3zM0 4h3v1h-3zM15 4h1v1h-1zM0 5h3v1h-3zM14 5h2v1h-2zM0 6h3v1h-3zM6 6h4v1h-4zM13 6h3v1h-3zM0 7h3v1h-3zM6 7h4v1h-4zM13 7h3v1h-3zM0 8h3v1h-3zM6 8h4v1h-4zM13 8h3v1h-3zM0 9h3v1h-3zM6 9h4v1h-4zM13 9h3v1h-3zM0 10h2v1h-2zM13 10h3v1h-3zM0 11h1v1h-1zM13 11h3v1h-3zM13 12h3v1h-3zM7 13h9v1h-9zM6 14h10v1h-10zM6 15h10v1h-10z"/></svg><span data-wm="3" class="wm-slot"></span></a>
+    <nav aria-label="Sections">
+      <a href="#modules">Modules</a>
+      <a href="#spot">Spot the cluster</a>
+      <a href="#demo">Demo</a>
+      <a href="#principles">Principles</a>
+    </nav>
+    <a class="btn" href="#demo">Open the demo</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="label">Solana · pump.fun · research, not trading</span>
+        <h1>Onchain research, in one place.</h1>
+        <p class="lede">Paste a contract. Threadline puts the token, its holders, its deployer and the public accounts linked to it into one case file, with the evidence behind every connection.</p>
+        <form class="ca-form" id="ca-form" autocomplete="off">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <label for="ca" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Contract address</label>
+          <input id="ca" name="ca" spellcheck="false" value="7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump">
+          <button class="btn" type="submit">Investigate</button>
+        </form>
+        <p class="ca-error" id="ca-error" role="alert" hidden></p>
+        <p class="fine">No wallet connection. Public data only. This page is a mockup that runs on one fictional token.</p>
+      </div>
+      <div class="mark-stage bracketed">
+        <pre id="mark" role="img" aria-label="Threadline mark: two interlocking brackets around a square, drawn in ASCII characters"></pre>
+      </div>
+    </div>
+  </section>
+
+  <div class="strip" aria-label="What Threadline replaces">
+    <div class="wrap">
+      <div class="cell"><b>Holder maps</b><span>who holds, who is linked</span></div>
+      <div class="cell"><b>Security scanners</b><span>authorities, fees, liquidity</span></div>
+      <div class="cell"><b>Explorers</b><span>transactions, one by one</span></div>
+      <div class="cell"><b>Social archives</b><span>renames, deleted posts</span></div>
+      <div class="cell into"><b>One case file</b><span>cross-checked, with sources</span></div>
+    </div>
+  </div>
+
+  <section class="block" id="modules">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Nine modules that tell one story.</h2>
+        <p>Every module reads the same addresses, amounts and dates, so a finding in one is a lead in the next. Unknown and incomplete data stays on screen, marked as such.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="term modules" id="module-table">
+          <thead><tr><th>#</th><th>Module</th><th>Answers</th><th>In the demo</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="spot">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Spot the cluster.</h2>
+        <p>One lead, eight holders of $GRAIN. Pick the wallets you think are linked to the funder, then check your picks against the evidence. This is the reasoning Holder connections does on every case.</p>
+      </div>
+      <div class="spot" id="spot-game">
+        <div class="spot-lead">
+          <p><span class="addr" id="spot-funder"></span> sent the deployer 24.00 SOL, 18 minutes before launch. Which of these holders belong to its group?</p>
+          <span class="label">Lead · E-03</span>
+        </div>
+        <div class="spot-cards" id="spot-cards"></div>
+        <div class="spot-bar">
+          <span class="count" id="spot-count">Pick at least one wallet.</span>
+          <button class="btn" type="button" id="spot-check" disabled>Check my picks</button>
+          <button class="btn ghost" type="button" id="spot-reset">Reset</button>
+        </div>
+        <div class="spot-result" id="spot-result" aria-live="polite" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Case 0142 · $GRAIN</h2>
+        <p>A pump.fun launch from March 2026, investigated end to end. Click through the modules, or play the tour and let the case walk itself. Every address, amount and date below is fictional and consistent across modules.</p>
+      </div>
+      <div class="app bracketed" id="app">
+        <div class="app-bar">
+          <span data-wm="2" class="wm-slot"></span>
+          <div class="app-search"><span class="dim">mint</span><code id="app-ca">7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump</code></div>
+          <span class="pill solid">Demo data</span>
+          <span class="pill">Solana</span>
+          <button class="btn ghost" type="button" id="watch-btn">[+] Watch token</button>
+          <button class="btn" type="button" id="tour-btn">[&gt;] Play tour</button>
+        </div>
+        <div class="tour" id="tour" hidden>
+          <div class="tour-cap"><span class="n" id="tour-n">01 / 09</span><b id="tour-title"></b><span id="tour-sub"></span></div>
+          <div class="tour-ctl">
+            <button class="btn ghost" type="button" id="tour-pause">Pause</button>
+            <button class="btn ghost" type="button" id="tour-mute">Sound: on</button>
+            <button class="btn ghost" type="button" id="tour-stop">Stop</button>
+          </div>
+          <div class="tour-prog" id="tour-prog" aria-hidden="true"></div>
+        </div>
+        <div class="app-body">
+          <div class="app-nav" id="app-nav" role="tablist" aria-label="Modules"></div>
+          <div class="app-main" id="app-main" role="tabpanel" aria-live="polite"></div>
+        </div>
+        <div class="app-foot">
+          <span id="app-status">Case read 2026-10-19 14:22 UTC · Solana mainnet · served by the mock API</span>
+          <span>Illustrative interface · fictional data</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="principles">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>How Threadline handles evidence.</h2>
+        <p>Research tools are easy to over-read. These rules hold in every module.</p>
+      </div>
+      <div class="principles">
+        <div><b>Every link has a reason.</b><p>A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</p></div>
+        <div><b>Facts, indications, hypotheses.</b><p>Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</p></div>
+        <div><b>Gaps stay visible.</b><p>Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</p></div>
+        <div><b>No verdicts, no buy signals.</b><p>No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <pre id="foot-mark" aria-hidden="true"></pre>
+    <span data-wm="4" class="wm-slot"></span>
+    <p class="tag-line">Onchain research, in one place.</p>
+    <p class="legal">Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Threadline does not give financial advice or trading recommendations.</p>
+  </div>
+</footer>
+
+<script src="js/brand.js"></script>
+<script src="js/data.js"></script>
+<script src="js/mock-api.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+<script src="js/spot.js"></script>
+<script src="js/tour.js"></script>
