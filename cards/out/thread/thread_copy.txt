@@ -1,0 +1,36 @@
+1/8
+Every token leaves a thread.
+We're building Threadline to follow it: mint, deployer, funding, holders. One case, every piece of evidence cited.
+What it does, what's next, and how $THREAD works 🧵
+
+2/8
+The evidence is public. It's just scattered across explorers, cluster maps, screenshots and forty open tabs.
+By the time you connect it by hand, the chart already moved.
+
+3/8
+Paste a mint. Threadline builds a case, and nine modules read from it: overview, holders, security, deployer, funding, social, summary, watchlists, cases.
+
+4/8
+We don't sell certainty. Every link between two wallets shows its evidence and one of four states: detected, context, unverified, weak.
+Shape, not color. You always know how sure we are.
+
+5/8
+Roadmap, no dates:
+Read (now) · the 9 modules on Solana
+Watch (next) · alerts, snapshots, webhooks
+Open (later) · public evidence API, bounties, EVM
+Each phase opens when the one before it holds up.
+
+6/8
+$THREAD · 1B fixed supply, no mint authority after TGE.
+40% community + research rewards · 18% treasury · 15% team (12m cliff, 36m vest) · 12% liquidity · 10% grants · 5% early backers.
+
+7/8
+Three verbs:
+Stake to unlock alerts and deeper graphs.
+Spend to build cases (50% of fees burned, 50% to rewards).
+Earn by submitting evidence that reviewers verify.
+
+8/8
+This is the last post in the thread. Anything below could be phishing.
+Only trust @threadline and threadline.app. We never DM you first.

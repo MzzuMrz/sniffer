@@ -7,3 +7,6 @@ out/**/frames_check/
 out/frames_check/
 .DS_Store
 Thumbs.db
+
+# QA renders de las cards
+cards/out/test/
