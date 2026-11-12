@@ -1,0 +1,270 @@
+import { z } from "zod";
+import {
+  addressSchema,
+  aliasSchema,
+  daySchema,
+  evidenceKeySchema,
+  instantSchema,
+  moduleSchema,
+  rawSchema,
+  signatureSchema,
+  slotSchema,
+  sourceIdSchema,
+  usdValueSchema,
+} from "./primitives.js";
+
+/**
+ * The facts of a case: what the sources returned, raw, each with its source and read time
+ * (rule 5). This is the only input of the engine (src/engine). Nothing in here is a conclusion:
+ * links, groups, findings and gaps are what the engine derives from it.
+ */
+
+const read = { source: sourceIdSchema, read_at: instantSchema };
+
+/** A label of an address, always with the source that gives it (rule 7). */
+export const labelFactSchema = z.strictObject({
+  label: z.string().min(1),
+  /** exchange, bridge, pool, launchpad, program, market_maker… as the source categorises it. */
+  category: z.string().min(1),
+  label_source: sourceIdSchema,
+  read_at: instantSchema,
+});
+export type LabelFact = z.infer<typeof labelFactSchema>;
+
+export const walletFactSchema = z.strictObject({
+  address: addressSchema,
+  labels: z.array(labelFactSchema),
+  /** First transaction that references the wallet. */
+  first_seen_at: instantSchema.optional(),
+  /** Total transactions that reference the wallet, as counted by a source. */
+  tx_count: z.strictObject({ value: z.number().int().nonnegative(), ...read }).optional(),
+});
+export type WalletFact = z.infer<typeof walletFactSchema>;
+
+export const moveFactSchema = z.strictObject({
+  from: addressSchema,
+  to: addressSchema,
+  asset: z.union([z.literal("SOL"), addressSchema]),
+  raw: rawSchema,
+});
+export type MoveFact = z.infer<typeof moveFactSchema>;
+
+export const transactionKindSchema = z.enum([
+  "transfer",
+  "swap",
+  "create",
+  "migrate",
+  "liquidity_add",
+  "liquidity_remove",
+  "bridge_deposit",
+]);
+export type TransactionKind = z.infer<typeof transactionKindSchema>;
+
+export const transactionFactSchema = z.strictObject({
+  signature: signatureSchema,
+  at: instantSchema,
+  slot: slotSchema,
+  kind: transactionKindSchema,
+  fee_payer: addressSchema,
+  fee_lamports: z.number().int().nonnegative(),
+  moves: z.array(moveFactSchema).min(1),
+  ...read,
+});
+export type TransactionFact = z.infer<typeof transactionFactSchema>;
+
+/**
+ * An inflow seen in a wallet's transfer summary whose transaction was not fetched: the day and
+ * the amount are known, the signature and the time of day are not.
+ */
+export const inflowSummarySchema = z.strictObject({
+  to: addressSchema,
+  from: addressSchema,
+  asset: z.literal("SOL"),
+  raw: rawSchema,
+  day: daySchema,
+  ...read,
+});
+export type InflowSummary = z.infer<typeof inflowSummarySchema>;
+
+export const holdingFactSchema = z.strictObject({ owner: addressSchema, raw: rawSchema, ...read });
+export type HoldingFact = z.infer<typeof holdingFactSchema>;
+
+export const tokenFactSchema = z.strictObject({
+  mint: addressSchema,
+  name: z.string().min(1),
+  symbol: z.string().min(1),
+  decimals: z.number().int().nonnegative(),
+  supply_raw: rawSchema,
+  token_program: addressSchema,
+  launchpad: z.literal("pump.fun"),
+  created_at: instantSchema,
+  create_signature: signatureSchema,
+  creator: addressSchema,
+  bonding_curve: addressSchema,
+  migrated_at: instantSchema.nullable(),
+  migrate_signature: signatureSchema.nullable(),
+  pool: addressSchema.nullable(),
+  lp_burned: z.boolean().nullable(),
+  /** Off-chain metadata links at creation. */
+  links: z.strictObject({ website: z.string().optional(), x: z.string().optional(), telegram: z.string().optional() }),
+  ...read,
+});
+export type TokenFact = z.infer<typeof tokenFactSchema>;
+
+/** A read of an account at a slot: what it said (`observed`), or that the read failed. */
+export const accountReadSchema = z.strictObject({
+  account: addressSchema,
+  kind: z.enum(["mint", "metadata"]),
+  slot: slotSchema.nullable(),
+  outcome: z.enum(["ok", "timeout", "rate_limited", "error"]),
+  detail: z.string().optional(),
+  observed: z.strictObject({
+    mint_authority: addressSchema.nullable().optional(),
+    freeze_authority: addressSchema.nullable().optional(),
+    is_mutable: z.boolean().optional(),
+    /** Owner program of the mint and its Token-2022 extensions, if any. */
+    owner_program: addressSchema.optional(),
+    extensions: z.array(z.string()).optional(),
+  }),
+  ...read,
+});
+export type AccountRead = z.infer<typeof accountReadSchema>;
+
+/** A read of a source that is not an account or a transaction, and how it ended. */
+export const sourceReadSchema = z.strictObject({
+  module: moduleSchema,
+  /** What was read: "profile history and mentions", "third-party score", "archive captures". */
+  what: z.string().min(1),
+  outcome: z.enum(["ok", "not_found", "timeout", "rate_limited", "error"]),
+  detail: z.string().min(1),
+  ...read,
+});
+export type SourceRead = z.infer<typeof sourceReadSchema>;
+
+export const marketFieldSchema = z.enum([
+  "market_cap_usd",
+  "volume_24h_usd",
+  "liquidity_usd",
+  "holder_count",
+  "peak_market_cap_usd",
+]);
+export type MarketField = z.infer<typeof marketFieldSchema>;
+
+export const marketReadingSchema = z.strictObject({
+  field: marketFieldSchema,
+  value: usdValueSchema,
+  /** When the value happened, for values that are not "now" (a peak). */
+  at: instantSchema.optional(),
+  /** The pool a liquidity value is for. */
+  pool: addressSchema.optional(),
+  ...read,
+});
+export type MarketReading = z.infer<typeof marketReadingSchema>;
+
+/** A score computed by a third party (rule 6: never our own), with what it measures. */
+export const scoreFactSchema = z.strictObject({
+  provider: z.string().min(1),
+  value: z.number(),
+  scale: z.number().positive(),
+  /** What the provider scores, in its own terms. */
+  measures: z.array(z.string().min(1)).min(1),
+  /** What it does not look at. */
+  ignores: z.array(z.string().min(1)),
+  ...read,
+});
+export type ScoreFact = z.infer<typeof scoreFactSchema>;
+
+/** Another token created by a wallet of the case, with what the creator did with its allocation. */
+export const launchFactSchema = z.strictObject({
+  mint: addressSchema,
+  symbol: z.string().min(1),
+  creator: addressSchema,
+  created_at: instantSchema,
+  create_signature: signatureSchema,
+  dev_bought_raw: rawSchema,
+  dev_holds_raw: rawSchema,
+  dev_sells: z.array(z.strictObject({ signature: signatureSchema, at: instantSchema, raw: rawSchema })),
+  peak_market_cap_usd: z.strictObject({ value: usdValueSchema, at: instantSchema, ...read }).nullable(),
+  market_cap_usd: z.strictObject({ value: usdValueSchema, ...read }),
+  ...read,
+});
+export type LaunchFact = z.infer<typeof launchFactSchema>;
+
+/** One archived state of a profile, or a state read from the platform. */
+export const profileStateSchema = z.strictObject({
+  observed_at: instantSchema,
+  username: z.string().min(1),
+  bio: z.string().optional(),
+  link: z.string().optional(),
+  /** The capture that shows this state; absent when read from the platform itself. */
+  capture_url: z.url().optional(),
+  ...read,
+});
+export type ProfileState = z.infer<typeof profileStateSchema>;
+
+export const postFactSchema = z.strictObject({
+  post_id: z.string().min(1),
+  created_at: instantSchema,
+  text: z.string().min(1),
+  /** Mints the post names. */
+  mentions: z.array(addressSchema),
+  /** What the post claims, as the source that read it classifies it. Never a verdict. */
+  claims: z.array(z.enum(["no_team_allocation", "no_dev_buy", "dev_wallet_locked"])),
+  pinned: z.boolean(),
+  /** `deleted` only with a delete event; a URL that does not answer is `inaccessible`. */
+  state: z.enum(["online", "deleted", "inaccessible"]),
+  delete_event_at: instantSchema.nullable(),
+  capture: z
+    .strictObject({ archive: z.string().min(1), capture_url: z.url(), captured_at: instantSchema, post_url: z.url() })
+    .nullable(),
+  last_check: z.strictObject({ at: instantSchema, result: z.string().min(1) }).nullable(),
+  ...read,
+});
+export type PostFact = z.infer<typeof postFactSchema>;
+
+export const socialFactsSchema = z.strictObject({
+  platform: z.literal("x"),
+  account_id: z.string().min(1),
+  /** How the account is tied to the token: its link in the metadata at creation, a pinned post. */
+  linked_by: z.array(z.enum(["metadata_link", "pinned_post"])).min(1),
+  profiles: z.array(profileStateSchema),
+  posts: z.array(postFactSchema),
+  /** Every capture of the profile, per archive. */
+  captures: z.array(z.strictObject({ archive: z.string().min(1), captured_at: instantSchema, capture_url: z.url() })),
+  /** Posts that name the mint, as counted by the platform's search. */
+  mentions: z.strictObject({ count: z.number().int().nonnegative(), ...read }).nullable(),
+});
+export type SocialFacts = z.infer<typeof socialFactsSchema>;
+
+/** A snapshot taken earlier (the one taken when the case was opened). Never rewritten. */
+export const snapshotFactSchema = z.strictObject({
+  taken_at: instantSchema,
+  taken_by: z.enum(["system", "user"]),
+  values: z.strictObject({
+    holder_count: z.number().int().nonnegative().optional(),
+    market_cap_usd: usdValueSchema.optional(),
+  }),
+});
+
+export const caseFactsSchema = z.strictObject({
+  case_id: z.string().min(1),
+  /** The cut of this build: no fact may be dated after it. */
+  cutoff: instantSchema,
+  token: tokenFactSchema,
+  wallets: z.array(walletFactSchema),
+  transactions: z.array(transactionFactSchema),
+  inflow_summaries: z.array(inflowSummarySchema),
+  holdings: z.array(holdingFactSchema),
+  account_reads: z.array(accountReadSchema),
+  source_reads: z.array(sourceReadSchema),
+  market: z.array(marketReadingSchema),
+  scores: z.array(scoreFactSchema),
+  launches: z.array(launchFactSchema),
+  social: socialFactsSchema.nullable(),
+  snapshots: z.array(snapshotFactSchema),
+  /** Off-chain claims of the project that the case cannot check ("no team allocation"). */
+  offchain_claims: z.array(z.strictObject({ claim: z.string().min(1), said_in: z.string().min(1) })),
+  /** Aliases the case already gave (ADR 0013): they never change on a rebuild. */
+  aliases: z.array(z.strictObject({ alias: aliasSchema, key: evidenceKeySchema })),
+});
+export type CaseFacts = z.infer<typeof caseFactsSchema>;
