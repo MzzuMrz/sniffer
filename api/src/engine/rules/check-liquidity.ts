@@ -1,0 +1,37 @@
+import type { Context } from "../context.js";
+import { makeCheck } from "../invariants.js";
+import { citeTx } from "./cite.js";
+
+export const id = "check.liquidity";
+
+/**
+ * After a migration: whether the LP was burned (the creator cannot withdraw the pool), the
+ * liquidity, and what selling priceImpactSellPct of supply does to the price. The impact is the
+ * average execution impact on a constant-product pool holding the pool's share of supply:
+ * sold / (pool + sold). It is `context`, never a verdict.
+ */
+export function run(ctx: Context): void {
+  const token = ctx.facts.token;
+  if (token.migrated_at === null || token.pool === null) return;
+  const migration = ctx.txs.find(tx => tx.signature === token.migrate_signature);
+  const pool = ctx.holding(token.pool);
+  const sell = (ctx.supply * BigInt(ctx.threshold("priceImpactSellPct"))) / 100n;
+  const impact = pool + sell === 0n ? null : Math.round(Number((sell * 10_000n) / (pool + sell)) / 100);
+  const liquidity = ctx.facts.market.find(m => m.field === "liquidity_usd");
+  const marketCap = ctx.facts.market.find(m => m.field === "market_cap_usd");
+  makeCheck(ctx, {
+    check: "liquidity",
+    state: "context",
+    observed: {
+      lp_burned: token.lp_burned,
+      liquidity_usd: liquidity?.value ?? null,
+      market_cap_usd: marketCap?.value ?? null,
+      sell_pct: ctx.threshold("priceImpactSellPct"),
+      price_impact_pct: impact,
+    },
+    keys: migration === undefined ? [] : [citeTx(ctx, migration)],
+    source: ctx.facts.holdings.find(h => h.owner === token.pool)?.source ?? "solana-rpc",
+    read_at: liquidity?.read_at ?? token.read_at,
+  });
+  ctx.note("liquidity", id, migration === undefined ? [] : [migration.signature], ["priceImpactSellPct"]);
+}

@@ -1,0 +1,81 @@
+import { share, short, sol } from "../../format/index.js";
+import type { Group } from "../../domain/analysis.js";
+import { template } from "../../text/templates.js";
+import type { Context, Move } from "../context.js";
+import { makeLink } from "../invariants.js";
+import { citeTx } from "./cite.js";
+import { caseWallets, launchWindow, nameOf, signaturesOf } from "./scope.js";
+
+export const id = "link.mixed";
+
+/**
+ * SOL one way and the token (either way) between the same two case wallets: one link, `fact`.
+ * Its direction is the token's; its title names the SOL sender first.
+ */
+
+const reason = template(
+  `${id}.reason`,
+  (p: { solFrom: string; solTo: string; amount: string; tokenFrom: string; tokenTo: string; share: string; back: boolean }) =>
+    `${p.solFrom} sent ${p.solTo} ${p.amount} before launch; ${p.tokenFrom} later sent ${p.share} of supply ${p.back ? "back " : ""}to ${p.tokenTo}.`,
+  [{ solFrom: "The funder", solTo: "the deployer", amount: "24.00 SOL", tokenFrom: "the deployer", tokenTo: "the funder", share: "1.1%", back: true }],
+);
+const caveat = template(
+  `${id}.caveat`,
+  (p: { group?: string }) =>
+    `Value moved in both directions.${p.group === undefined ? "" : ` This is the strongest link between the deployer and ${p.group} in the case.`}`,
+  [{ group: "cluster A" }, {}],
+);
+
+export function run(ctx: Context): void {
+  const wallets = caseWallets(ctx);
+  const sol = ctx.solTransfers(m => wallets.has(m.from) && wallets.has(m.to) && m.from !== m.to && !ctx.isService(m.from));
+  const tokens = ctx.tokenTransfers(m => wallets.has(m.from) && wallets.has(m.to) && m.from !== m.to);
+  const pairKey = (a: string, b: string) => [a, b].sort().join("|");
+  const pairs = new Map<string, { sol: Move[]; token: Move[] }>();
+  for (const move of sol) {
+    const entry = pairs.get(pairKey(move.from, move.to)) ?? { sol: [], token: [] };
+    entry.sol.push(move);
+    pairs.set(pairKey(move.from, move.to), entry);
+  }
+  for (const move of tokens) {
+    const entry = pairs.get(pairKey(move.from, move.to));
+    if (entry !== undefined) entry.token.push(move);
+  }
+
+  for (const entry of pairs.values()) {
+    const solMoves = launchWindow(ctx, entry.sol);
+    const firstSol = solMoves[0];
+    const firstToken = entry.token[0];
+    if (firstSol === undefined || firstToken === undefined) continue;
+    const tokenRaw = entry.token.reduce((sum, m) => sum + BigInt(m.raw), 0n);
+    makeLink(ctx, {
+      rule: id,
+      from: firstToken.from,
+      to: firstToken.to,
+      type: "mixed",
+      level: "fact",
+      reason: reason({
+        solFrom: nameOf(ctx, firstSol.from, { capital: true }),
+        solTo: nameOf(ctx, firstSol.to),
+        amount: ctx.isService(firstSol.from) ? "" : solTotal(solMoves),
+        tokenFrom: nameOf(ctx, firstToken.from),
+        tokenTo: nameOf(ctx, firstToken.to),
+        share: share(tokenRaw, ctx.supply),
+        back: firstToken.from === firstSol.to,
+      }),
+      caveat: "",
+      caveatWithGroups: (groups: readonly Group[]) => {
+        const other = firstToken.from === ctx.deployer ? firstToken.to : firstToken.to === ctx.deployer ? firstToken.from : undefined;
+        const group = other === undefined ? undefined : groups.find(g => g.hubs.includes(other) || g.members.includes(other));
+        return caveat(group === undefined ? {} : { group: group.label.replace(/^Cluster/, "cluster") });
+      },
+      title_from: firstSol.from,
+      keys: [...solMoves, ...entry.token].sort((a, b) => a.tx.at.localeCompare(b.tx.at)).map(m => citeTx(ctx, m.tx)),
+      gaps: [],
+      at: firstSol.tx.at,
+    });
+    ctx.note(`link ${short(firstToken.from)}->${short(firstToken.to)}`, id, signaturesOf([...solMoves, ...entry.token]));
+  }
+}
+
+const solTotal = (moves: readonly Move[]): string => sol(moves.reduce((sum, m) => sum + BigInt(m.raw), 0n));
