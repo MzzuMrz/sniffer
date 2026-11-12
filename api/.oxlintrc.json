@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "import",
+    "promise",
+    "node",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "node": true,
+    "es2024": true
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-non-null-assertion": "error",
+    "vitest/no-disabled-tests": "error",
+    "vitest/no-focused-tests": "error",
+    "eqeqeq": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "vitest/valid-expect": "off",
+    "vitest/expect-expect": "off",
+    "vitest/no-conditional-expect": "off"
+  },
+  "overrides": [
+    {
+      "files": [
+        "clients/**/*.js"
+      ],
+      "env": {
+        "browser": true,
+        "node": false
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "dist",
+    "drizzle",
+    "node_modules"
+  ]
+}

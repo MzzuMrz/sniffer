@@ -10,14 +10,37 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src clients",
     "test": "vitest run",
-    "verify": "pnpm typecheck && pnpm test"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose down",
+    "dev": "pnpm build && node dist/main.js",
+    "start": "node dist/main.js",
+    "worker": "node dist/worker.js",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@nestjs/common": "^12.5.0",
+    "@nestjs/core": "^12.5.0",
+    "@nestjs/platform-fastify": "^12.5.0",
+    "bullmq": "^6.7.5",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "5.12.8",
+    "ioredis": "^6.0.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "eventsource": "^5.1.5",
+    "oxlint": "^1.93.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }
