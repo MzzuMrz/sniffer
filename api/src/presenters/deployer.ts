@@ -1,0 +1,156 @@
+import { count, minutesBetween, screenDate, sellDuration, share, short, sol, usd, wholePercent } from "../format/index.js";
+import { ENGINE_CONFIG } from "../engine/config.js";
+import { template } from "../text/templates.js";
+import type { Presenting } from "./context.js";
+
+/** 04 Deployer research: profile, pattern, launches, attribution and connections. */
+const T = {
+  funded: template(
+    "present.deployer.funded",
+    (p: { funder: string; amount: string; minutes: number }) => `${p.funder} · ${p.amount}, ${p.minutes} min before launch`,
+    [{ funder: "5Lf1…a9F3", amount: "24.00 SOL", minutes: 18 }],
+  ),
+  fundedNote: template("present.deployer.funded_note", () => "earlier launches were funded by the same address", [{}]),
+  txNote: template("present.deployer.tx_note", () => "activity volume is not a risk signal by itself", [{}]),
+  held: template("present.deployer.held", (p: { pct: string }) => `${p.pct} today`, [{ pct: "0%" }]),
+  heldNote: template(
+    "present.deployer.held_note",
+    (p: { bought: string; sold?: string; sent?: string; to?: string }) =>
+      [`dev buy ${p.bought}`, ...(p.sold === undefined ? [] : [`sold ${p.sold}`]), ...(p.sent === undefined ? [] : [`sent ${p.sent} to ${p.to ?? ""}`])].join(" · "),
+    [{ bought: "3.1%", sold: "2.0%", sent: "1.1%", to: "the funder" }],
+  ),
+  criterion: template(
+    "present.deployer.criterion",
+    (p: { hours: number }) =>
+      `Criterion: share of dev allocation sold within ${p.hours} h of creation, read from the deployer's swaps. It describes past behaviour and says nothing about intent.`,
+    [{ hours: 24 }],
+  ),
+  noPattern: template(
+    "present.deployer.no_pattern",
+    (p: { launches: number; min: number }) =>
+      `${p.launches} earlier launch${p.launches === 1 ? "" : "es"}; no pattern is described below ${p.min}.`,
+    [{ launches: 1, min: 3 }],
+  ),
+  noPatternExits: template("present.deployer.no_exits", (p: { launches: number }) => `In none of ${p.launches} earlier launches did the deployer sell its entire allocation within a day.`, [{ launches: 3 }]),
+  devSold: template("present.deployer.dev_sold", (p: { pct: string; how: string }) => `sold ${p.pct} ${p.how}`, [{ pct: "100%", how: "in 6 h" }]),
+  devCurrent: template(
+    "present.deployer.dev_current",
+    (p: { sold: string; sent?: string }) => `sold ${p.sold}${p.sent === undefined ? "" : `, sent ${p.sent} to funder`}`,
+    [{ sold: "2.0%", sent: "1.1%" }],
+  ),
+  devHeld: template("present.deployer.dev_held", () => "still holds its allocation", [{}]),
+  attribution: template(
+    "present.deployer.attribution",
+    (p: { deployer: string; usernames?: string }) =>
+      `Attribution: creator field of each pump.fun create instruction signed by ${p.deployer}.${p.usernames === undefined ? "" : ` The ${p.usernames} usernames belong to one account ID, see Social history.`}`,
+    [{ deployer: "D3a9…7e2c", usernames: "three" }, { deployer: "VgRH…5SGq" }],
+  ),
+};
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
+
+export function presentDeployer(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
+  const { facts, analysis } = p;
+  const deployer = facts.token.creator;
+  const wallet = facts.wallets.find(w => w.address === deployer);
+  const createdAt = facts.token.created_at;
+  const funding = facts.transactions
+    .filter(tx => tx.kind === "transfer" && tx.at <= createdAt)
+    .flatMap(tx => tx.moves.filter(m => m.to === deployer && m.asset === "SOL").map(m => ({ m, tx })))
+    .at(-1);
+  const repeat = p.findings("finding.deployer_funder").find(f => f.module === "deployer");
+  const aliasOf = (signature: string) => analysis.evidence.find(e => e.kind === "tx" && e.signatures.length === 1 && e.signatures[0] === signature)?.alias;
+
+  /* Whether this funder also funded the deployer before one of its earlier launches. */
+  const fundedEarlier = (funder: string) =>
+    facts.launches.some(
+      l =>
+        l.creator === deployer &&
+        l.created_at < createdAt &&
+        facts.transactions.some(tx => tx.kind === "transfer" && tx.at <= l.created_at && tx.moves.some(m => m.from === funder && m.to === deployer && m.asset === "SOL")),
+    );
+  const profile: Record<string, unknown>[] = [];
+  if (wallet?.first_seen_at !== undefined) profile.push({ k: "First seen", v: screenDate(wallet.first_seen_at) });
+  if (funding !== undefined) {
+    const alias = aliasOf(funding.tx.signature);
+    profile.push({
+      k: "Funded by",
+      v: T.funded({ funder: p.display(funding.m.from), amount: sol(funding.m.raw), minutes: minutesBetween(funding.tx.at, createdAt) }),
+      ...p.evField(alias === undefined ? [] : [alias]),
+      ...(repeat !== undefined && fundedEarlier(funding.m.from) ? { note: T.fundedNote({}) } : {}),
+    });
+  }
+  if (wallet?.tx_count !== undefined) profile.push({ k: "Transactions", v: count(wallet.tx_count.value), note: T.txNote({}) });
+
+  const create = facts.transactions.find(tx => tx.signature === facts.token.create_signature);
+  const bought = create?.moves.find(m => m.to === deployer && m.asset === facts.token.mint)?.raw;
+  const sells = facts.transactions.filter(tx => tx.kind === "swap" && tx.moves.some(m => m.from === deployer && m.asset === facts.token.mint));
+  const sends = facts.transactions.filter(tx => tx.kind === "transfer" && tx.moves.some(m => m.from === deployer && m.asset === facts.token.mint));
+  const soldRaw = sells.flatMap(tx => tx.moves.filter(m => m.from === deployer && m.asset === facts.token.mint)).reduce((s, m) => s + BigInt(m.raw), 0n);
+  const sent = sends.flatMap(tx => tx.moves.filter(m => m.from === deployer && m.asset === facts.token.mint));
+  const sentRaw = sent.reduce((s, m) => s + BigInt(m.raw), 0n);
+  if (bought !== undefined) {
+    profile.push({
+      k: `${facts.token.symbol} held`,
+      v: T.held({ pct: p.pctText(deployer) }),
+      note: T.heldNote({
+        bought: share(bought, p.supply),
+        ...(soldRaw > 0n ? { sold: share(soldRaw, p.supply) } : {}),
+        ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply), to: sent[0]?.to === funding?.m.from ? "the funder" : short(sent[0]?.to ?? "") } : {}),
+      }),
+      ...p.evField([...sells, ...sends].map(tx => aliasOf(tx.signature)).filter((a): a is string => a !== undefined), "noteEv"),
+    });
+  }
+
+  const earlier = facts.launches.filter(l => l.creator === deployer && l.created_at < createdAt);
+  const patternFinding = p.findings("finding.deployer_pattern")[0];
+  const pattern =
+    patternFinding !== undefined
+      ? { level: patternFinding.level, text: patternFinding.module_text ?? patternFinding.text, criterion: T.criterion({ hours: ENGINE_CONFIG.patternExitHours.value }) }
+      : earlier.length < ENGINE_CONFIG.patternMinLaunches.value
+        ? { level: "fact", text: T.noPattern({ launches: earlier.length, min: ENGINE_CONFIG.patternMinLaunches.value }), criterion: T.criterion({ hours: ENGINE_CONFIG.patternExitHours.value }) }
+        : { level: "fact", text: T.noPatternExits({ launches: earlier.length }), criterion: T.criterion({ hours: ENGINE_CONFIG.patternExitHours.value }) };
+
+  const promoted = new Map((analysis.social?.states ?? []).filter(s => s.promoted !== undefined).map(s => [s.promoted?.symbol ?? "", s.username]));
+  const launches: Record<string, unknown>[] = earlier.map(l => {
+    const soldTotal = l.dev_sells.reduce((s, x) => s + BigInt(x.raw), 0n);
+    const pctSold = Number((soldTotal * 100n) / (BigInt(l.dev_bought_raw) || 1n));
+    const last = l.dev_sells.at(-1);
+    return {
+      token: l.symbol,
+      created: screenDate(l.created_at),
+      peak: l.peak_market_cap_usd === null ? "not read" : usd(l.peak_market_cap_usd.value),
+      now: usd(l.market_cap_usd.value),
+      dev: last === undefined ? T.devHeld({}) : T.devSold({ pct: wholePercent(pctSold), how: `${l.dev_sells.length > 1 ? "over" : "in"} ${sellDuration(l.created_at, last.at)}` }),
+      by: promoted.has(l.symbol) ? `@${promoted.get(l.symbol) ?? ""}` : "",
+    };
+  });
+  const peak = p.market("peak_market_cap_usd");
+  const current = p.market("market_cap_usd");
+  launches.push({
+    token: facts.token.symbol,
+    created: screenDate(createdAt),
+    peak: peak === undefined ? "not read" : usd(peak.value),
+    now: current === undefined ? "not read" : usd(current.value),
+    dev: T.devCurrent({ sold: share(soldRaw, p.supply), ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply) } : {}) }),
+    by: analysis.social?.current_username === null || analysis.social === null ? "" : `@${analysis.social.current_username}`,
+    current: true,
+  });
+
+  const usernames = new Set((analysis.social?.states ?? []).map(s => s.username)).size;
+  const connections = analysis.findings
+    .filter(f => f.rule === "finding.deployer_funder" || f.rule === "finding.sibling_launcher")
+    .filter(f => f.module === "deployer")
+    .map(f => ({ level: f.level, text: f.module_text ?? f.text, ...p.evField(f.evidence) }));
+
+  return {
+    payload: {
+      address: short(deployer),
+      profile,
+      pattern,
+      launches,
+      attribution: T.attribution({ deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
+      connections,
+    },
+    sources: p.sources([...facts.transactions.map(t => t.source), ...facts.holdings.map(h => h.source)]),
+  };
+}

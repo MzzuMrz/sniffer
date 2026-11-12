@@ -1,0 +1,217 @@
+import type { Evidence } from "../domain/analysis.js";
+import type { TransactionFact } from "../domain/facts.js";
+import { clock, list, screenDateTime, share, short, sol, tokens, word } from "../format/index.js";
+import { quote, verbatim } from "../text/policy.js";
+import { template } from "../text/templates.js";
+import type { Presenting } from "./context.js";
+
+/**
+ * EVIDENCE in contract shape: per alias, its kind, when, what it shows and the reference to the
+ * transaction or the capture. Account reads are not shown until contract-changes.md C15.
+ */
+const T = {
+  transfer: template(
+    "present.evidence.transfer",
+    (p: { from: string; to: string; amount: string }) => `${p.from} -> ${p.to} · ${p.amount}`,
+    [{ from: "5Lf1…a9F3", to: "D3a9…7e2c", amount: "24.00 SOL" }, { from: "3a7F…91c2", to: "Hq7m…c2Pv", amount: "2.1% GRAIN" }],
+  ),
+  create: template(
+    "present.evidence.create",
+    (p: { launchpad: string; symbol?: string; creator: string }) =>
+      `${p.launchpad} create${p.symbol === undefined ? "" : ` of ${p.symbol}`}, creator ${p.creator}`,
+    [{ launchpad: "pump.fun", creator: "D3a9…7e2c" }, { launchpad: "pump.fun", symbol: "MOSS", creator: "D3a9…7e2c" }],
+  ),
+  migrate: template(
+    "present.evidence.migrate",
+    (p: { venue: string; burned: boolean }) => `migration to ${p.venue}${p.burned ? ", LP burned" : ""}`,
+    [{ venue: "PumpSwap", burned: true }],
+  ),
+  trade: template(
+    "present.evidence.trade",
+    (p: { wallet: string; side: "buys" | "sells"; what: string; sol: string; payer?: string }) =>
+      `${p.wallet} ${p.side} ${p.what} for ${p.sol}${p.payer === undefined ? "" : `; fee paid by ${p.payer}`}`,
+    [
+      { wallet: "D3a9…7e2c", side: "sells", what: "2.0%", sol: "38.40 SOL" },
+      { wallet: "8Pnb…DRmC", side: "sells", what: "4.8%", sol: "9.30 SOL", payer: "AEds…7x2Q" },
+    ],
+  ),
+  liquidity: template(
+    "present.evidence.liquidity",
+    (p: { wallet: string; adds: boolean; pair: string }) => `${p.wallet} ${p.adds ? "adds" : "removes"} ${p.pair} liquidity`,
+    [{ wallet: "9cTe…4b7W", adds: true, pair: "GRAIN/SOL" }],
+  ),
+  bridge: template(
+    "present.evidence.bridge",
+    (p: { wallet: string; amount: string }) => `${p.wallet} -> bridge deposit · ${p.amount}`,
+    [{ wallet: "9cTe…4b7W", amount: "91.00 SOL" }],
+  ),
+  buys: template(
+    "present.evidence.buys",
+    (p: { count: string; venue: "bonding-curve" | "pool"; share: string }) => `${p.count} ${p.venue} buys, ${p.share} of supply`,
+    [{ count: "three", venue: "bonding-curve", share: "18.4%" }],
+  ),
+  withdrawals: template(
+    "present.evidence.withdrawals",
+    (p: { count: string; service: string; wallets: string; amount: string }) =>
+      `${p.count} withdrawals from ${verbatim(p.service)} to ${p.wallets} · ${p.amount}`,
+    [{ count: "two", service: "Exchange hot wallet 3", wallets: "B7f3…5c8R and 22c8…7f15", amount: "30.00 SOL" }],
+  ),
+  post: template(
+    "present.evidence.post",
+    (p: { account: string; text: string }) => `post by account ${p.account}: ${quote(p.text)}`,
+    [{ account: "1749203381", text: "fair launch. no team wallets." }],
+  ),
+  deletedPost: template(
+    "present.evidence.deleted_post",
+    (p: { day: string; text: string }) => `post captured by archive, deleted by ${p.day}: ${quote(p.text)}`,
+    [{ day: "03-20", text: "dev wallet locked" }],
+  ),
+  unreachablePost: template(
+    "present.evidence.unreachable_post",
+    (p: { text: string }) => `post captured by archive, not reachable now: ${quote(p.text)}`,
+    [{ text: "dev bought nothing. fair launch." }],
+  ),
+  profile: template(
+    "present.evidence.profile",
+    (p: { account: string; username: string }) => `profile of account ${p.account} as @${p.username}`,
+    [{ account: "1749203381", username: "mossmarkets" }],
+  ),
+  oneTx: template("present.evidence.ref_tx", (p: { signature: string }) => p.signature, [{ signature: "2pXa…kW7c" }]),
+  manyTx: template("present.evidence.ref_txs", (p: { n: number }) => `${p.n} transactions`, [{ n: 3 }]),
+  capture: template(
+    "present.evidence.ref_capture",
+    (p: { index?: number; total: number }) => (p.index === undefined ? "archive capture" : `archive capture ${p.index} of ${p.total}`),
+    [{ index: 1, total: 23 }, { total: 23 }],
+  ),
+  span: template("present.evidence.span", (p: { from: string; to: string }) => `${p.from} to ${p.to}`, [{ from: "2026-03-12 17:07", to: "17:10" }]),
+};
+
+export type ContractEvidence = { kind: "tx" | "social"; at: string; text: string; ref: string };
+
+export function presentEvidence(p: Presenting): Record<string, ContractEvidence> {
+  const out: Record<string, ContractEvidence> = {};
+  for (const e of p.analysis.evidence) {
+    if (e.kind === "account") continue;
+    out[e.alias] = e.kind === "tx" ? txEvidence(p, e) : socialEvidence(p, e);
+  }
+  return out;
+}
+
+function txEvidence(p: Presenting, e: Extract<Evidence, { kind: "tx" }>): ContractEvidence {
+  const txs = e.signatures.map(signature => {
+    const tx = p.facts.transactions.find(t => t.signature === signature);
+    if (tx === undefined) throw new Error(`evidence ${e.alias} cites ${signature}, which is not in the facts`);
+    return tx;
+  });
+  const first = txs[0];
+  if (first === undefined) throw new Error(`evidence ${e.alias} has no transaction`);
+  const at = e.at_end === undefined ? screenDateTime(e.at) : T.span({ from: screenDateTime(e.at), to: clock(e.at_end) });
+  const ref = txs.length === 1 ? T.oneTx({ signature: short(first.signature) }) : T.manyTx({ n: txs.length });
+  const kind = e.subject["kind"];
+  let text: string;
+  if (kind === "buys") text = groupedBuys(p, txs);
+  else if (kind === "withdrawals") text = groupedWithdrawals(p, txs);
+  else text = oneTx(p, first);
+  return { kind: "tx", at, text, ref };
+}
+
+function groupedBuys(p: Presenting, txs: TransactionFact[]): string {
+  const mint = p.facts.token.mint;
+  const bought = txs.flatMap(tx => tx.moves.filter(m => m.asset === mint && m.to === tx.fee_payer));
+  const raw = bought.reduce((sum, m) => sum + BigInt(m.raw), 0n);
+  const curve = bought.every(m => m.from === p.facts.token.bonding_curve);
+  return T.buys({ count: word(txs.length), venue: curve ? "bonding-curve" : "pool", share: share(raw, p.supply) });
+}
+
+function groupedWithdrawals(p: Presenting, txs: TransactionFact[]): string {
+  const moves = txs.flatMap(tx => tx.moves.filter(m => m.asset === "SOL" && p.isService(m.from)));
+  const service = moves[0]?.from ?? "";
+  const raw = moves.reduce((sum, m) => sum + BigInt(m.raw), 0n);
+  return T.withdrawals({
+    count: word(txs.length),
+    service: p.labelOf(service) ?? short(service),
+    wallets: list([...new Set(moves.map(m => short(m.to)))]),
+    amount: sol(raw),
+  });
+}
+
+function oneTx(p: Presenting, tx: TransactionFact): string {
+  const mint = p.facts.token.mint;
+  const symbolOf = (asset: string): string =>
+    asset === mint ? p.symbol() : (p.facts.launches.find(l => l.mint === asset)?.symbol ?? short(asset));
+  const tokenMoves = tx.moves.filter(m => m.asset !== "SOL");
+  const solMoves = tx.moves.filter(m => m.asset === "SOL");
+  const payer = tx.fee_payer;
+
+  switch (tx.kind) {
+    case "create": {
+      const created = tokenMoves[0]?.asset ?? mint;
+      return T.create({
+        launchpad: p.facts.token.launchpad,
+        ...(created === mint ? {} : { symbol: symbolOf(created) }),
+        creator: short(payer),
+      });
+    }
+    case "migrate": {
+      const venue = (p.labelOf(p.facts.token.pool ?? "") ?? "the pool").split(" ")[0] ?? "the pool";
+      return T.migrate({ venue, burned: p.facts.token.lp_burned === true });
+    }
+    case "swap": {
+      /* The trader is the wallet on the other side of the pool or curve; it may not pay the fee. */
+      const sold = tokenMoves.find(m => !p.isKnown(m.from));
+      const got = sold === undefined ? tokenMoves.find(m => !p.isKnown(m.to)) : undefined;
+      const trader = sold?.from ?? got?.to ?? payer;
+      const token = sold ?? got;
+      const solMove = sold !== undefined ? solMoves.find(m => m.to === trader) : solMoves.find(m => m.from === trader);
+      if (token === undefined || solMove === undefined) throw new Error(`swap ${tx.signature} has no token or SOL leg`);
+      return T.trade({
+        wallet: short(trader),
+        side: sold !== undefined ? "sells" : "buys",
+        what: token.asset === mint ? share(token.raw, p.supply) : symbolOf(token.asset),
+        sol: sol(solMove.raw),
+        ...(trader === payer ? {} : { payer: short(payer) }),
+      });
+    }
+    case "liquidity_add":
+    case "liquidity_remove":
+      return T.liquidity({ wallet: short(payer), adds: tx.kind === "liquidity_add", pair: `${p.symbol()}/SOL` });
+    case "bridge_deposit": {
+      const out = solMoves.find(m => m.from === payer);
+      return T.bridge({ wallet: short(payer), amount: sol(out?.raw ?? "0") });
+    }
+    case "transfer": {
+      const move = tokenMoves[0] ?? solMoves.sort((a, b) => Number(BigInt(b.raw) - BigInt(a.raw)))[0];
+      if (move === undefined) throw new Error(`transfer ${tx.signature} moves nothing`);
+      /* Another token is read with the case token's decimals (pump.fun mints all use 6); engine.md notes it. */
+      const amount =
+        move.asset === "SOL"
+          ? sol(move.raw)
+          : move.asset === mint
+            ? `${share(move.raw, p.supply)} ${p.symbol()}`
+            : `${tokens(move.raw, p.facts.token.decimals)} ${symbolOf(move.asset)}`;
+      return T.transfer({ from: p.display(move.from), to: p.display(move.to), amount });
+    }
+  }
+}
+
+function socialEvidence(p: Presenting, e: Extract<Evidence, { kind: "social" }>): ContractEvidence {
+  const subject = e.subject;
+  const account = String(subject["account_id"] ?? "");
+  let text: string;
+  if (subject["kind"] === "profile") text = T.profile({ account, username: String(subject["username"] ?? "") });
+  else {
+    const body = String(subject["text"] ?? "");
+    const deletedAt = subject["deleted_at"];
+    if (subject["state"] === "deleted" && typeof deletedAt === "string") text = T.deletedPost({ day: deletedAt.slice(5, 10), text: body });
+    else if (subject["state"] === "online") text = T.post({ account, text: body });
+    else text = T.unreachablePost({ text: body });
+  }
+  const captures = [...(p.facts.social?.captures ?? [])].sort((a, b) => a.captured_at.localeCompare(b.captured_at));
+  const index = captures.findIndex(c => c.capture_url === e.capture_url);
+  return {
+    kind: "social",
+    at: screenDateTime(e.at),
+    text,
+    ref: T.capture({ ...(index < 0 ? {} : { index: index + 1 }), total: captures.length }),
+  };
+}

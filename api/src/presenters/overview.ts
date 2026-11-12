@@ -1,0 +1,105 @@
+import { screenDate, screenDateTime, short, usd } from "../format/index.js";
+import { template } from "../text/templates.js";
+import type { Presenting } from "./context.js";
+
+/** 01 Token overview: the token, its market, the headline findings and the gaps that matter most. */
+const intro = template(
+  "present.overview.intro",
+  () => "Market figures are live; launch facts come from the creation and migration transactions.",
+  [{}],
+);
+const migrated = template(
+  "present.overview.migrated",
+  (p: { when: string }) => `migrated to PumpSwap ${p.when}`,
+  [{ when: "2026-03-13 21:40" }],
+);
+const peak = template("present.overview.peak", (p: { value: string; day: string }) => `peak ${p.value} on ${p.day}`, [{ value: "$3.2M", day: "2026-03-16" }]);
+const snapshot = template(
+  "present.overview.snapshot",
+  (p: { value: string; day: string }) => `${p.value} on ${p.day} (case snapshot)`,
+  [{ value: "1,108", day: "2026-03-14" }],
+);
+const deployerNote = template(
+  "present.overview.deployer",
+  () => "identified as the signing creator of the pump.fun create instruction",
+  [{}],
+);
+const linksNote = template("present.overview.links", () => "from the token metadata at creation", [{}]);
+const poolNote = template("present.overview.pool", (p: { pair: string }) => `PumpSwap ${p.pair} pool`, [{ pair: "GRAIN/SOL" }]);
+
+/** Gaps the overview shows first: money that is not traced, money that left visibility, missing captures. */
+const PRIORITY: Record<string, number> = { coverage: 0, non_sol_asset: 1, depth: 2, no_inflow: 3, service_bridge: 4 };
+
+export function presentOverview(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
+  const { token } = p.facts;
+  const ev = (signature: string | null) => {
+    const found = p.analysis.evidence.find(e => e.kind === "tx" && signature !== null && e.signatures.includes(signature) && e.signatures.length === 1);
+    return found === undefined ? [] : [found.alias];
+  };
+  const marketCap = p.market("market_cap_usd");
+  const top = p.market("peak_market_cap_usd");
+  const volume = p.market("volume_24h_usd");
+  const liquidity = p.market("liquidity_usd");
+  const opened = p.facts.snapshots.find(s => s.taken_by === "system");
+  const links = [token.links.website, token.links.x, token.links.telegram].filter((l): l is string => l !== undefined);
+  const program = token.token_program === "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" ? "SPL Token" : "Token-2022";
+
+  const rows: Record<string, unknown>[] = [
+    { k: "Mint", v: token.mint, code: true },
+    { k: "Network", v: `Solana mainnet · ${program}` },
+    { k: "Created", v: `${screenDateTime(token.created_at)} UTC`, ...p.evField(ev(token.create_signature)) },
+    {
+      k: "Launchpad",
+      v: "pump.fun bonding curve",
+      ...(token.migrated_at === null ? {} : { note: migrated({ when: screenDateTime(token.migrated_at) }), ...p.evField(ev(token.migrate_signature), "noteEv") }),
+    },
+    {
+      k: "Market cap",
+      v: marketCap === undefined ? "not read" : usd(marketCap.value),
+      ...(top?.at === undefined ? {} : { note: peak({ value: usd(top.value), day: screenDate(top.at) }) }),
+    },
+    { k: "Volume 24h", v: volume === undefined ? "not read" : usd(volume.value) },
+    {
+      k: "Liquidity",
+      v: liquidity === undefined ? "not read" : usd(liquidity.value),
+      ...(liquidity?.pool === undefined ? {} : { note: poolNote({ pair: `${p.symbol()}/SOL` }) }),
+    },
+    {
+      k: "Holders",
+      v: p.holderCount(),
+      ...(opened?.values.holder_count === undefined ? {} : { note: snapshot({ value: opened.values.holder_count.toLocaleString("en-US"), day: screenDate(opened.taken_at) }) }),
+    },
+    { k: "Deployer", v: short(token.creator), addr: true, note: deployerNote({}), ...p.evField(ev(token.create_signature), "noteEv") },
+    ...(links.length === 0 ? [] : [{ k: "Public links", v: links.join(" · "), note: linksNote({}) }]),
+  ];
+
+  const findings = p.analysis.findings
+    .filter(f => f.headline !== undefined)
+    .sort((a, b) => (a.headline ?? 0) - (b.headline ?? 0))
+    .slice(0, 3)
+    .map(f => ({ level: f.level, text: f.headline_text ?? f.text, ...p.evField(f.headline_evidence) }));
+
+  const gaps = p
+    .gaps(g => (g.kind === "trace_end" && g.reason !== undefined && g.reason in PRIORITY) || g.kind === "capture_missing")
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 3)
+    .map(g => ({ tag: "open", text: g.overview_text ?? g.text, ...p.evField(g.evidence) }));
+
+  const marketSources = [marketCap, volume, liquidity].filter(m => m !== undefined).map(m => m.source);
+  const mintRead = p.facts.account_reads.find(r => r.kind === "mint");
+  return {
+    payload: {
+      name: token.name,
+      symbol: `$${token.symbol}`,
+      chips: ["Solana", token.migrated_at === null ? "pump.fun" : "pump.fun -> PumpSwap"],
+      intro: intro({}),
+      token: rows,
+      findings,
+      gaps,
+    },
+    sources: p.sources([...(mintRead === undefined ? [] : [mintRead.source]), token.source, ...marketSources]),
+  };
+}
+
+const rank = (gap: { kind: string; reason?: string | undefined }): number =>
+  gap.kind === "capture_missing" ? 10 : (PRIORITY[gap.reason ?? ""] ?? 20);

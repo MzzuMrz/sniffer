@@ -1,0 +1,65 @@
+import { moduleIdSchema, modules as contractModules, type ModuleId } from "../contract/index.js";
+import { leavesIncomplete } from "../engine/analyze.js";
+import { presentCases, presentWatchlists } from "./cases.js";
+import { Presenting, type PresentInput } from "./context.js";
+import { presentDeployer } from "./deployer.js";
+import { presentEvidence, type ContractEvidence } from "./evidence.js";
+import { presentFunding } from "./funding.js";
+import { presentHolders } from "./holders.js";
+import { presentOverview } from "./overview.js";
+import { presentSecurity } from "./security.js";
+import { presentSocial } from "./social.js";
+import { presentSummary } from "./summary.js";
+
+export type { PresentInput, SavedCase } from "./context.js";
+export type { ContractEvidence } from "./evidence.js";
+
+/** One module as the API serves it: the payload in contract shape and what goes around it. */
+export type PresentedModule = {
+  /** The payload without `sources`, keys in the contract's order. */
+  payload: Record<string, unknown>;
+  sources: string[];
+  partial: boolean;
+  /** Gaps of a partial module, as the build records them. */
+  gaps: { tag: string; text: string }[];
+  /** Evidence aliases the payload cites. */
+  cites: string[];
+};
+
+export type PresentedCase = { modules: Record<ModuleId, PresentedModule>; evidence: Record<string, ContractEvidence> };
+
+const PRESENTERS: Record<ModuleId, (p: Presenting) => { payload: Record<string, unknown>; sources: string[] }> = {
+  overview: presentOverview,
+  holders: presentHolders,
+  security: presentSecurity,
+  deployer: presentDeployer,
+  funding: presentFunding,
+  social: presentSocial,
+  summary: presentSummary,
+  watchlists: () => presentWatchlists(),
+  cases: presentCases,
+};
+
+const ALIAS = /"([ES]-\d{2,})"/g;
+
+/** Every module of a case and its evidence, from the facts and the engine's analysis. */
+export function presentCase(input: PresentInput): PresentedCase {
+  const p = new Presenting(input);
+  const evidence = presentEvidence(p);
+  const modules = Object.fromEntries(
+    moduleIdSchema.options.map(module => {
+      const { payload, sources } = PRESENTERS[module](p);
+      const checked = contractModules[module].fixture.safeParse({ sources, ...payload });
+      if (!checked.success) throw new Error(`presenter ${module} produced a payload outside the contract: ${checked.error.message}`);
+      const partial = input.analysis.modules[module] === "partial";
+      const cites = [...new Set([...JSON.stringify(payload).matchAll(ALIAS)].map(m => m[1] ?? ""))].filter(alias => alias in evidence);
+      const gaps = partial
+        ? input.analysis.gaps
+            .filter(g => g.module === module && leavesIncomplete(g))
+            .map(g => ({ tag: "partial", text: g.module_text ?? g.text }))
+        : [];
+      return [module, { payload, sources, partial, gaps, cites }];
+    }),
+  ) as Record<ModuleId, PresentedModule>;
+  return { modules, evidence };
+}

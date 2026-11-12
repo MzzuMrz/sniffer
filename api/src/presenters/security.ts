@@ -1,0 +1,147 @@
+import { screenDate, screenDateTime, usd } from "../format/index.js";
+import type { Check } from "../domain/analysis.js";
+import { ENGINE_CONFIG } from "../engine/config.js";
+import { template } from "../text/templates.js";
+import type { Presenting } from "./context.js";
+
+/** 03 Token security: one row per check, with its state, result, explanation and source. */
+const T = {
+  mint: template("present.security.mint", (p: { symbol: string; pump: boolean }) => `No account can mint new ${p.symbol}.${p.pump ? " pump.fun revokes it at creation." : ""}`, [{ symbol: "GRAIN", pump: true }]),
+  mintSet: template("present.security.mint_set", () => "An account can still mint new supply.", [{}]),
+  freeze: template("present.security.freeze", () => "No account can freeze holder balances.", [{}]),
+  freezeSet: template("present.security.freeze_set", () => "An account can still freeze holder balances.", [{}]),
+  immutable: template("present.security.immutable", () => "Name, symbol, image and links can no longer be changed onchain.", [{}]),
+  mutable: template("present.security.mutable", () => "The update authority can still change name, symbol, image and links.", [{}]),
+  unknownMetadata: template("present.security.metadata_unknown", () => "The metadata account could not be read on this pass; whether it can change is not known.", [{}]),
+  noFees: template(
+    "present.security.no_fees",
+    (p: { symbol: string }) => `${p.symbol} uses the original SPL Token program, which has no transfer-fee or transfer-hook extensions.`,
+    [{ symbol: "GRAIN" }],
+  ),
+  fees: template("present.security.fees", (p: { extensions: string }) => `The mint carries Token-2022 extensions that act on transfers: ${p.extensions}.`, [{ extensions: "transferFeeConfig" }]),
+  concentration: template(
+    "present.security.concentration",
+    (p: { pct: string; group?: string; members?: string; groupPct?: string }) =>
+      `Excluding the pool and labeled accounts, the ten largest holders own ${p.pct}.${
+        p.group === undefined ? "" : ` ${p.group} alone, ${p.members} related wallets, holds ${p.groupPct}.`
+      }`,
+    [{ pct: "34.6%", group: "Cluster A", members: "four", groupPct: "18.4%" }, { pct: "9.8%" }],
+  ),
+  liquidity: template(
+    "present.security.liquidity",
+    (p: { burned: boolean; depth: "shallow" | "deep"; marketCap: string; sell: number; impact: number }) =>
+      `${p.burned ? "The migration burned the LP tokens, so the pool cannot be withdrawn by its creator." : "The LP tokens were not burned."} The pool is ${p.depth} against a ${p.marketCap} market cap: a ${p.sell}% sell moves the price about ${p.impact}%.`,
+    [{ burned: true, depth: "shallow", marketCap: "$1.84M", sell: 2, impact: 8 }],
+  ),
+  score: template(
+    "present.security.score",
+    (p: { measures: string; ignores: string }) =>
+      `This provider scores ${p.measures}. It does not look at ${p.ignores}, which is where this case's findings are.`,
+    [{ measures: "authorities, LP status and top-holder share", ignores: "wallet relationships, deployer history or social accounts" }],
+  ),
+  scoreMissing: template("present.security.score_missing", () => "The provider did not answer on this read; no score is shown.", [{}]),
+  offchain: template(
+    "present.security.offchain",
+    (p: { claim: boolean }) =>
+      `${p.claim ? "The project says there is no team allocation. " : ""}We cannot check agreements or wallets that never touched the token.`,
+    [{ claim: true }, { claim: false }],
+  ),
+};
+
+const join = (items: readonly string[], last: "and" | "or"): string =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1) ?? ""}`;
+
+/** How a score provider's source is named on screen. */
+const SCORE_SOURCE: Record<string, string> = { "demo-score-provider": "external provider (demo)" };
+
+export function presentSecurity(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
+  const checks = p.analysis.checks.map(check => row(p, check));
+  return {
+    payload: { checks },
+    sources: p.sources(p.analysis.checks.filter(c => c.state !== "unverified").map(c => c.source)),
+  };
+}
+
+function row(p: Presenting, check: Check): Record<string, unknown> {
+  const o = check.observed;
+  const read = `read ${screenDateTime(check.read_at)}`;
+  const symbol = p.symbol();
+  const pump = p.facts.token.launchpad === "pump.fun";
+  switch (check.check) {
+    case "mint_authority":
+      return { state: check.state, name: "Mint authority", result: check.state === "clear" ? "Revoked" : check.state === "unverified" ? "Not read" : "Set", text: check.state === "clear" ? T.mint({ symbol, pump }) : T.mintSet({}), source: `mint account · ${read}` };
+    case "freeze_authority":
+      return { state: check.state, name: "Freeze authority", result: check.state === "clear" ? "Revoked" : check.state === "unverified" ? "Not read" : "Set", text: check.state === "clear" ? T.freeze({}) : T.freezeSet({}), source: `mint account · ${read}` };
+    case "metadata_mutable":
+      return {
+        state: check.state,
+        name: "Metadata",
+        result: check.state === "clear" ? "Immutable" : check.state === "unverified" ? "Not verified" : "Mutable",
+        text: check.state === "clear" ? T.immutable({}) : check.state === "unverified" ? T.unknownMetadata({}) : T.mutable({}),
+        source: check.state === "unverified" ? `metadata account · read failed` : `metadata account · isMutable = ${String(o["is_mutable"])}`,
+      };
+    case "transfer_fees":
+      return {
+        state: check.state,
+        name: "Transfer fees",
+        result: o["applicable"] === false ? "Not applicable" : check.state === "clear" ? "None" : "Present",
+        text: check.state === "detected" ? T.fees({ extensions: (o["extensions"] as string[]).join(", ") }) : T.noFees({ symbol }),
+        source: "mint owner program",
+      };
+    case "holder_concentration": {
+      const pct = Number(o["top10_pct_excluding_known"]);
+      const group = (o["groups"] as { label: string; members: number; pct: number }[] | undefined)?.[0];
+      return {
+        state: check.state,
+        name: "Holder concentration",
+        result: `${pct.toFixed(1)}% in the top 10`,
+        text: T.concentration({
+          pct: `${pct.toFixed(1)}%`,
+          ...(group === undefined ? {} : { group: group.label, members: ["zero", "one", "two", "three", "four", "five", "six"][group.members] ?? String(group.members), groupPct: `${group.pct.toFixed(1)}%` }),
+        }),
+        source: `holder snapshot ${screenDate(check.read_at)} · see Holder connections`,
+      };
+    }
+    case "liquidity": {
+      const liquidity = o["liquidity_usd"] as string | null;
+      const marketCap = o["market_cap_usd"] as string | null;
+      const ratio = liquidity === null || marketCap === null ? 1 : Number(liquidity) / Number(marketCap);
+      return {
+        state: check.state,
+        name: "Liquidity",
+        result: `${liquidity === null ? "not read" : usd(liquidity)}${o["lp_burned"] === true ? ", LP burned" : ""}`,
+        text: T.liquidity({
+          burned: o["lp_burned"] === true,
+          depth: ratio < ENGINE_CONFIG.shallowLiquidityRatio.value ? "shallow" : "deep",
+          marketCap: marketCap === null ? "unknown" : usd(marketCap),
+          sell: Number(o["sell_pct"]),
+          impact: Number(o["price_impact_pct"]),
+        }),
+        source: "migration tx",
+        ...p.evField(check.evidence),
+      };
+    }
+    case "third_party_score": {
+      if (check.state === "unverified") {
+        return { state: check.state, name: "Provider score", result: "Not available", text: T.scoreMissing({}), source: `${check.source} · did not answer` };
+      }
+      const measures = o["measures"] as string[];
+      const ignores = o["ignores"] as string[];
+      return {
+        state: check.state,
+        name: "Provider score",
+        result: `${String(o["value"])} / ${String(o["scale"])} from ${String(o["provider"])}`,
+        text: T.score({ measures: join(measures, "and"), ignores: join(ignores, "or") }),
+        source: `${SCORE_SOURCE[check.source] ?? check.source} · fetched ${screenDate(check.read_at)} · shown with its source`,
+      };
+    }
+    case "offchain_allocations":
+      return {
+        state: "unverified",
+        name: "Off-chain allocations",
+        result: "Not verifiable",
+        text: T.offchain({ claim: ((o["claims"] as string[] | undefined)?.length ?? 0) > 0 }),
+        source: "no source available",
+      };
+  }
+}

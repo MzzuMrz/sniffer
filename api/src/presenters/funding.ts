@@ -1,0 +1,79 @@
+import { shortDateTime, shortDay, sol, share } from "../format/index.js";
+import type { Hop } from "../domain/analysis.js";
+import { template } from "../text/templates.js";
+import type { Presenting } from "./context.js";
+
+/** 05 Funding trace: the hops in three phases around the create, with where the trace ends. */
+const T = {
+  withdrawal: template("present.funding.withdrawal", () => "withdrawal; the exchange's customer is not visible onchain", [{}]),
+  untraced: template("present.funding.untraced", () => "second inflow, not traced yet", [{}]),
+  devBuy: template("present.funding.dev_buy", (p: { share: string }) => `dev buy, ${p.share} of supply`, [{ share: "3.1%" }]),
+  bridge: template("present.funding.bridge", () => "destination chain and address not resolved", [{}]),
+};
+const PHASES: [Hop["phase"], string][] = [
+  ["origin", "Origin"],
+  ["launch_day", "Distribution on launch day"],
+  ["after_launch", "After launch"],
+];
+const TAGS: Record<Hop["kind"], string[]> = {
+  transfer: ["transfer"],
+  dev_buy: ["swap"],
+  sell: ["swap"],
+  token_transfer: ["transfer"],
+  liquidity: ["liquidity"],
+  bridge: ["transfer", "end"],
+  untraced: ["end"],
+};
+
+export function presentFunding(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
+  const { facts, analysis } = p;
+  const mint = facts.token.mint;
+  const amount = (hop: Hop): string => {
+    const token = hop.amounts.find(a => a.asset === mint);
+    const solAmount = hop.amounts.find(a => a.asset === "SOL");
+    if (hop.kind === "sell" && token !== undefined && solAmount !== undefined) return `${share(token.raw, p.supply)} -> ${sol(solAmount.raw)}`;
+    if (hop.kind === "liquidity" && token !== undefined && solAmount !== undefined) return `${share(token.raw, p.supply)} + ${sol(solAmount.raw)}`;
+    if (token !== undefined) return `${share(token.raw, p.supply)} ${facts.token.symbol}`;
+    return solAmount === undefined ? "" : sol(solAmount.raw);
+  };
+  const name = (address: string, hop: Hop): string => {
+    if (p.categoryOf(address) === "pool") return hop.kind === "liquidity" ? `PumpSwap ${facts.token.symbol}/SOL` : "PumpSwap pool";
+    if (p.categoryOf(address) === "launchpad") return "pump.fun bonding curve";
+    return p.display(address);
+  };
+  const createBuy = facts.transactions.find(tx => tx.signature === facts.token.create_signature)?.moves.find(m => m.to === facts.token.creator && m.asset === mint);
+
+  const groups = PHASES.map(([phase, label]) => ({
+    label,
+    hops: analysis.hops
+      .filter(h => h.phase === phase)
+      .map(hop => {
+        const fromService = p.isService(hop.from);
+        const toService = p.isService(hop.to);
+        const note =
+          hop.kind === "untraced"
+            ? T.untraced({})
+            : hop.kind === "dev_buy" && createBuy !== undefined
+              ? T.devBuy({ share: share(createBuy.raw, p.supply) })
+              : hop.kind === "bridge"
+                ? T.bridge({})
+                : fromService && p.categoryOf(hop.from) === "exchange"
+                  ? T.withdrawal({})
+                  : undefined;
+        return {
+          when: hop.at === undefined ? `${shortDay(hop.day)} ??:??` : shortDateTime(hop.at),
+          from: name(hop.from, hop),
+          ...(fromService ? { fromNote: "known service" } : {}),
+          to: name(hop.to, hop),
+          ...(toService ? { toNote: "known service" } : hop.to === facts.token.creator ? { toNote: "deployer" } : {}),
+          amount: amount(hop),
+          tags: TAGS[hop.kind],
+          ...p.evField(hop.evidence),
+          ...(note === undefined ? {} : { note }),
+        };
+      }),
+  })).filter(g => g.hops.length > 0);
+
+  const labelSources = facts.wallets.flatMap(w => w.labels.map(l => l.label_source));
+  return { payload: { groups }, sources: p.sources([...facts.transactions.map(t => t.source), ...labelSources]) };
+}
