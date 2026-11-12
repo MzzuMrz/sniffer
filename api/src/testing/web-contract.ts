@@ -45,11 +45,13 @@ export const toWire = (value: unknown): unknown => {
 /**
  * Evaluates both scripts in a fresh context: every call gets its own mock state. With `differences`,
  * the closed list of differences is applied to FIXTURE and EVIDENCE between the two scripts.
+ * `timeScale` divides the mock's delays (20 by default; 1 is the mock's own pace).
  */
-export function loadWebContract(options: { differences?: readonly Difference[] } = {}): WebContract {
+export function loadWebContract(options: { differences?: readonly Difference[]; timeScale?: number } = {}): WebContract {
+  const scale = options.timeScale ?? TIME_SCALE;
   const context = vm.createContext({
     console,
-    setTimeout: (fn: () => void, ms = 0) => setTimeout(fn, ms / TIME_SCALE),
+    setTimeout: (fn: () => void, ms = 0) => setTimeout(fn, ms / scale),
     clearTimeout,
   });
   for (const file of ["data.js", "mock-api.js"]) {

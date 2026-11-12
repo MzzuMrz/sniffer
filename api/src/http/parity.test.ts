@@ -215,7 +215,10 @@ const scenarios: Record<string, () => Promise<void>> = {
     await same(pair, "getModule", [caseId, "nope"]);
     await same(pair, "getModule", ["9999", "overview"]);
 
-    const building = fresh();
+    /* A module still building: the mock at its own pace (summary starts building ~1.8 s in) and the API
+       at a fifth of it (~0.4 s) are both still queued when asked at once. At different paces the
+       answer depended on which side was asked first (CI: the mock had moved on, the API had not). */
+    const building = { mock: loadWebContract({ differences: GRAIN_DIFFERENCES, timeScale: 1 }), http: new HttpSession(api.url) };
     await same(building, "createCase", [OTHER_MINT]);
     await same(building, "getModule", [caseId, "summary"]);
   },

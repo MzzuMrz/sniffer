@@ -227,7 +227,8 @@ Hecho:
   acertó (1014), se pasó (1002), se quedó corto (1017).
 - ADR 0017. Notas en `engine.md` y `api/CLAUDE.md`.
 
-Corridas de `pnpm verify` en esta etapa: **5, de las que fallaron 2**. `pnpm test:e2e` en verde.
+Corridas de `pnpm verify` en esta etapa: **6, de las que fallaron 2** (más una falla en CI, abajo).
+`pnpm test:e2e` en verde.
 
 | # | Resultado | Por qué |
 | --- | --- | --- |
@@ -236,6 +237,8 @@ Corridas de `pnpm verify` en esta etapa: **5, de las que fallaron 2**. `pnpm tes
 | 3 | falló | tres tests superaron su tiempo (10 a 13 s) con la máquina cargada por otras aplicaciones (load average de 50); los tres pasaron al repetirlos |
 | 4 | falló | el test del stream perdió el evento 1. Era una carrera real de la etapa 3: un cambio en vivo podía adelantarse al replay del historial, y el replay descartaba el evento más viejo. Ahora los cambios en vivo esperan a que termine el replay (diez de diez repeticiones en verde) |
 | 5 | verde | 361 tests |
+| CI | falló | paridad: `getModule` de un módulo en armado dependía de qué lado se preguntaba primero (mock ×20, API ×5). Ese escenario ahora corre el mock a su propio ritmo; los dos lados siguen en `queued` y la comparación sigue siendo exacta (cinco de cinco repeticiones) |
+| 6 | verde | 361 tests |
 
 Lo que encontraron las tres corridas reales y se corrigió en el código: el overview esperaba la lista
 completa de holders (p95 11,4 s en la primera corrida); los módulos repetían el escaneo; en SPL el
