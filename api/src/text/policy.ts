@@ -55,15 +55,33 @@ export const FUNDING_CAVEAT = "Funding shows a relationship between the two wall
 
 const OPEN = "";
 const CLOSE = "";
+const OPEN_VERBATIM = "";
+const CLOSE_VERBATIM = "";
 
 /** Marks a word-for-word quote of evidence. The policy skips it; the final text shows it in quotes. */
 export const quote = (text: string): string => `${OPEN}${text}${CLOSE}`;
 
-/** Removes quoted spans, for checking. */
-export const withoutQuotes = (marked: string): string => marked.replace(new RegExp(`${OPEN}[^${CLOSE}]*${CLOSE}`, "g"), " ");
+/**
+ * Marks a value shown exactly as a source wrote it, without quote marks (a profile bio in a
+ * key-value row, a service label). The policy skips it like a quote.
+ */
+export const verbatim = (text: string): string => `${OPEN_VERBATIM}${text}${CLOSE_VERBATIM}`;
 
-/** The text as shown: quotes become plain double quotes. */
-export const plain = (marked: string): string => marked.replaceAll(OPEN, '"').replaceAll(CLOSE, '"');
+/** Removes quoted and verbatim spans, for checking. */
+export const withoutQuotes = (marked: string): string =>
+  marked
+    .replace(new RegExp(`${OPEN}[^${CLOSE}]*${CLOSE}`, "g"), " ")
+    .replace(new RegExp(`${OPEN_VERBATIM}[^${CLOSE_VERBATIM}]*${CLOSE_VERBATIM}`, "g"), " ");
+
+/** The text as shown: quotes become plain double quotes, verbatim marks disappear. */
+export const plain = (marked: string): string =>
+  marked.replaceAll(OPEN, '"').replaceAll(CLOSE, '"').replaceAll(OPEN_VERBATIM, "").replaceAll(CLOSE_VERBATIM, "");
+
+/** The spans of a marked text that are quotes or verbatim values, as shown. */
+export const quotedSpans = (marked: string): string[] =>
+  [...marked.matchAll(new RegExp(`(?:${OPEN}([^${CLOSE}]*)${CLOSE})|(?:${OPEN_VERBATIM}([^${CLOSE_VERBATIM}]*)${CLOSE_VERBATIM})`, "g"))].map(
+    m => (m[1] !== undefined ? `"${m[1]}"` : (m[2] ?? "")),
+  );
 
 export type Violation = { rule: string; match: string };
 

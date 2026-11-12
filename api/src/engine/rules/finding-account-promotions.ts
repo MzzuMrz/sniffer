@@ -38,13 +38,11 @@ export function promotions(ctx: Context): { symbol: string; at: string; username
   return out;
 }
 
-export function run(ctx: Context): void {
+/** Cites the profile captures that show each promotion under its username. */
+export function promotionKeys(ctx: Context, found: readonly { username: string }[]): string[] {
   const social = ctx.facts.social;
-  if (social === null) return;
-  const current = [...social.profiles].sort((a, b) => a.observed_at.localeCompare(b.observed_at)).at(-1)?.username;
-  const found = promotions(ctx).filter(p => p.username !== current);
-  if (found.length === 0) return;
-  const keys = found.flatMap(p => {
+  if (social === null) return [];
+  return found.flatMap(p => {
     const state = social.profiles.find(s => s.username === p.username && s.capture_url !== undefined);
     if (state?.capture_url === undefined) return [];
     return [
@@ -54,6 +52,15 @@ export function run(ctx: Context): void {
       ),
     ];
   });
+}
+
+export function run(ctx: Context): void {
+  const social = ctx.facts.social;
+  if (social === null) return;
+  const current = [...social.profiles].sort((a, b) => a.observed_at.localeCompare(b.observed_at)).at(-1)?.username;
+  const found = promotions(ctx).filter(p => p.username !== current);
+  if (found.length === 0) return;
+  const keys = promotionKeys(ctx, found);
   makeFinding(ctx, {
     rule: id,
     module: "social",

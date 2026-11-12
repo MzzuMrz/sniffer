@@ -96,6 +96,12 @@ export const ENGINE_CONFIG = {
     source: "data.js security.checks Liquidity",
     why: "The liquidity check states what selling this share of supply into the pool does to the price.",
   },
+  shallowLiquidityRatio: {
+    value: 0.1,
+    unit: "liquidity / market cap",
+    source: "data.js security.checks Liquidity",
+    why: "Pool liquidity under a tenth of the market cap is described as shallow against it; above, as deep. A description, not a verdict.",
+  },
   captureGapDays: {
     value: 14,
     unit: "days",

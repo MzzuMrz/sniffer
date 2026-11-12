@@ -4,7 +4,7 @@ import { template } from "../../text/templates.js";
 import type { Context } from "../context.js";
 import { makeFinding } from "../invariants.js";
 import { citeTx } from "./cite.js";
-import { promotions } from "./finding-account-promotions.js";
+import { promotionKeys, promotions } from "./finding-account-promotions.js";
 
 export const id = "finding.post_vs_chain";
 
@@ -58,7 +58,8 @@ export function run(ctx: Context): void {
       const group = ctx.out.groups[0];
       const lastBuy = group === undefined ? undefined : ctx.buys(m => group.members.includes(m.to) && m.tx.at <= post.created_at).at(-1);
       if (group === undefined || lastBuy === undefined) continue;
-      const promoted = promotions(ctx).map(p => p.symbol);
+      const found = promotions(ctx);
+      const promoted = found.map(p => p.symbol);
       makeFinding(ctx, {
         rule: id,
         module: "social",
@@ -69,7 +70,8 @@ export function run(ctx: Context): void {
           after: minutesInWords(minutesElapsed(lastBuy.tx.at, post.created_at)),
           group: "cluster",
         }),
-        keys: [postKey],
+        /* The post, and the profile captures that show the promotions it is set against. */
+        keys: [postKey, ...promotionKeys(ctx, found)],
         gaps: [],
         alternatives: [],
         in_summary: true,

@@ -229,7 +229,7 @@ export const socialFactsSchema = z.strictObject({
   linked_by: z.array(z.enum(["metadata_link", "pinned_post"])).min(1),
   profiles: z.array(profileStateSchema),
   posts: z.array(postFactSchema),
-  /** Every capture of the profile, per archive. */
+  /** Every archive capture of the account's pages (its profile and its posts) under its current username. */
   captures: z.array(z.strictObject({ archive: z.string().min(1), captured_at: instantSchema, capture_url: z.url() })),
   /** Posts that name the mint, as counted by the platform's search. */
   mentions: z.strictObject({ count: z.number().int().nonnegative(), ...read }).nullable(),

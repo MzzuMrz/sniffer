@@ -83,7 +83,7 @@ export const RULES: readonly Rule[] = [
 /** Gaps that leave a module incomplete: a source that did not answer, a check that did not run,
  * a trace cut by our own limits. A cut by visibility (an exchange, a bridge) or by coverage is the
  * normal end of a trace and leaves the module ready. */
-const INCOMPLETE = (gap: Gap): boolean =>
+export const leavesIncomplete = (gap: Gap): boolean =>
   gap.kind === "source_unavailable" ||
   gap.kind === "check_failed" ||
   (gap.kind === "trace_end" && (gap.reason === "depth" || gap.reason === "non_sol_asset"));
@@ -171,7 +171,7 @@ export function analyzeCase(facts: CaseFacts): CaseAnalysis {
 
   const modules = Object.fromEntries(
     moduleIdSchema.options.map(module => {
-      const incomplete = gaps.some(g => g.module === module && INCOMPLETE(g));
+      const incomplete = gaps.some(g => g.module === module && leavesIncomplete(g));
       const status: ModuleStatus = incomplete ? "partial" : "ready";
       return [module, status];
     }),

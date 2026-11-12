@@ -143,6 +143,11 @@ const wallet = (address: string, extra: Record<string, unknown> = {}) => ({ addr
 
 const ARCHIVE = "https://web.archive.org/web";
 const capture = (stamp: string, url: string) => `${ARCHIVE}/${stamp}/${url}`;
+/** Archive captures of a post page rather than the profile page, by capture time. */
+const POST_PAGES: Record<string, string> = {
+  "2026-03-12T17:15:00Z": "https://x.com/graincoinsol/status/1899543210000000003",
+  "2026-03-13T23:40:00Z": "https://x.com/graincoinsol/status/1899963210000000004",
+};
 
 /* ---- the facts ---------------------------------------------------------------------------------- */
 
@@ -563,7 +568,8 @@ const raw = {
     ].map(([archive, at]) => ({
       archive: String(archive),
       captured_at: String(at),
-      capture_url: capture(String(at).replace(/\D/g, "").slice(0, 14), "https://x.com/graincoinsol"),
+      /* Captures 1 and 7 are of the two posts (S-01, S-02); the rest, of the profile page. */
+      capture_url: capture(String(at).replace(/\D/g, "").slice(0, 14), POST_PAGES[String(at)] ?? "https://x.com/graincoinsol"),
     })),
     mentions: { count: 14, source: "x-account", read_at: READ },
   },
