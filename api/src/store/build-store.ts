@@ -215,7 +215,7 @@ export class BuildStore {
   ): Promise<void> {
     await tx
       .insert(moduleResults)
-      .values({ buildId, module, payload: reading.payload, sources: reading.sources, readAt: reading.readAt });
+      .values({ buildId, module, payload: reading.payload, sources: reading.sources, readAt: reading.readAt, explain: reading.explain ?? [] });
     if (reading.cites.length > 0) {
       await tx.insert(evidenceCitations).values(reading.cites.map(alias => ({ buildId, module, alias })));
     }

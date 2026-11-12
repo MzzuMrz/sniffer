@@ -1,3 +1,4 @@
+import type { Finding, Gap } from "../domain/analysis.js";
 import { screenDate, screenDateTime, short, usd } from "../format/index.js";
 import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
@@ -29,6 +30,22 @@ const poolNote = template("present.overview.pool", (p: { pair: string }) => `Pum
 
 /** Gaps the overview shows first: money that is not traced, money that left visibility, missing captures. */
 const PRIORITY: Record<string, number> = { coverage: 0, non_sol_asset: 1, depth: 2, no_inflow: 3, service_bridge: 4 };
+
+/** The three headline findings, in their order. */
+export function overviewFindings(p: Presenting): Finding[] {
+  return p.analysis.findings
+    .filter(f => f.headline !== undefined)
+    .sort((a, b) => (a.headline ?? 0) - (b.headline ?? 0))
+    .slice(0, 3);
+}
+
+/** The three gaps that matter most: where the money trace stops, then missing captures. */
+export function overviewGaps(p: Presenting): Gap[] {
+  return p
+    .gaps(g => (g.kind === "trace_end" && g.reason !== undefined && g.reason in PRIORITY) || g.kind === "capture_missing")
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 3);
+}
 
 export function presentOverview(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
   const { token } = p.facts;
@@ -77,17 +94,8 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     ...(links.length === 0 ? [] : [{ k: "Public links", v: links.join(" · "), note: linksNote({}) }]),
   ];
 
-  const findings = p.analysis.findings
-    .filter(f => f.headline !== undefined)
-    .sort((a, b) => (a.headline ?? 0) - (b.headline ?? 0))
-    .slice(0, 3)
-    .map(f => ({ level: f.level, text: f.headline_text ?? f.text, ...p.evField(f.headline_evidence) }));
-
-  const gaps = p
-    .gaps(g => (g.kind === "trace_end" && g.reason !== undefined && g.reason in PRIORITY) || g.kind === "capture_missing")
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, 3)
-    .map(g => ({ tag: "open", text: g.overview_text ?? g.text, ...p.evField(g.evidence) }));
+  const findings = overviewFindings(p).map(f => ({ level: f.level, text: f.headline_text ?? f.text, ...p.evField(f.headline_evidence) }));
+  const gaps = overviewGaps(p).map(g => ({ tag: "open", text: g.overview_text ?? g.text, ...p.evField(g.evidence) }));
 
   const marketSources = [marketCap, volume, liquidity].filter(m => m !== undefined).map(m => m.source);
   const mintRead = p.facts.account_reads.find(r => r.kind === "mint");

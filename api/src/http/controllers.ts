@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Query, Req, Res } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { RUNTIME } from "./tokens.js";
 import type { Runtime } from "../runtime.js";
@@ -47,8 +47,9 @@ export class CasesController {
     @Res() reply: FastifyReply,
     @Param("id") id: string,
     @Param("module") module: string,
+    @Query("explain") explain: string | undefined,
   ): Promise<void> {
-    await send(reply, this.runtime, this.api.getModule(sessionOf(req), id, module));
+    await send(reply, this.runtime, this.api.getModule(sessionOf(req), id, module, { explain: explain === "1" }));
   }
 
   @Get("cases/:id/links/:linkId")

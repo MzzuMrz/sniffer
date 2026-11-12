@@ -1,3 +1,4 @@
+import type { ExplainItem } from "../presenters/explain.js";
 import { sql } from "drizzle-orm";
 import {
   bigserial,
@@ -108,6 +109,8 @@ export const moduleResults = pgTable(
     payload: json("payload").$type<Record<string, unknown>>().notNull(),
     sources: jsonb("sources").$type<string[]>().notNull(),
     readAt: instant("read_at").notNull(),
+    /* Explain mode (?explain=1): rule, facts and thresholds behind what the payload shows. */
+    explain: jsonb("explain").$type<ExplainItem[]>().notNull().default([]),
   },
   table => [
     primaryKey({ columns: [table.buildId, table.module] }),

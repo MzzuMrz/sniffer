@@ -4,6 +4,7 @@ import { presentCases, presentWatchlists } from "./cases.js";
 import { Presenting, type PresentInput } from "./context.js";
 import { presentDeployer } from "./deployer.js";
 import { presentEvidence, type ContractEvidence } from "./evidence.js";
+import { presentExplain, type ExplainItem } from "./explain.js";
 import { presentFunding } from "./funding.js";
 import { presentHolders } from "./holders.js";
 import { presentOverview } from "./overview.js";
@@ -13,6 +14,7 @@ import { presentSummary } from "./summary.js";
 
 export type { PresentInput, SavedCase } from "./context.js";
 export type { ContractEvidence } from "./evidence.js";
+export { moduleExplainSchema, type ExplainItem } from "./explain.js";
 
 /** One module as the API serves it: the payload in contract shape and what goes around it. */
 export type PresentedModule = {
@@ -24,6 +26,8 @@ export type PresentedModule = {
   gaps: { tag: string; text: string }[];
   /** Evidence aliases the payload cites. */
   cites: string[];
+  /** Rule, facts and thresholds behind every link, finding, gap and check the payload shows. */
+  explain: ExplainItem[];
 };
 
 export type PresentedCase = { modules: Record<ModuleId, PresentedModule>; evidence: Record<string, ContractEvidence> };
@@ -58,7 +62,7 @@ export function presentCase(input: PresentInput): PresentedCase {
             .filter(g => g.module === module && leavesIncomplete(g))
             .map(g => ({ tag: "partial", text: g.module_text ?? g.text }))
         : [];
-      return [module, { payload, sources, partial, gaps, cites }];
+      return [module, { payload, sources, partial, gaps, cites, explain: presentExplain(p, module) }];
     }),
   ) as Record<ModuleId, PresentedModule>;
   return { modules, evidence };

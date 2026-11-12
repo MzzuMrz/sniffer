@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { moduleExplainSchema } from "../presenters/index.js";
 import {
   BASE58_ADDRESS,
   displayValuesSchema,
@@ -21,6 +23,9 @@ const asText = (value: unknown): string => String(value || "");
 
 const field = (body: unknown, key: string): unknown =>
   typeof body === "object" && body !== null ? (body as Record<string, unknown>)[key] : undefined;
+
+/** The field explain mode adds to a module answer. */
+const explainFieldsSchema = z.strictObject({ explain: z.strictObject({ module: z.string(), items: moduleExplainSchema }) });
 
 /**
  * The routes of web/js/mock-api.js, one method each, with the mock's validations, codes and
@@ -75,7 +80,7 @@ export class ApiService {
   }
 
   /** GET /cases/{id}/modules/{module}: the payload, once the module is ready or partial. */
-  async getModule(sessionId: string, id: string, module: string): Promise<RouteResult> {
+  async getModule(sessionId: string, id: string, module: string, options: { explain?: boolean } = {}): Promise<RouteResult> {
     const route = `GET /cases/${id}/modules/${module}`;
     const moduleId = moduleIdSchema.safeParse(module);
     const found = await this.currentBuild(sessionId, id);
@@ -87,12 +92,18 @@ export class ApiService {
     if (!SERVED.has(status)) return fail("getModule", route, "module_building", messages.moduleBuilding(module, status));
     const result = await this.rt.builds.result(found.build.id, moduleId.data);
     if (result === undefined) return fail("getModule", route, "module_building", messages.moduleBuilding(module, status));
-    return ok(
+    const answer = ok(
       "getModule",
       route,
       { module: moduleId.data, status, ...result.payload },
       { sources: result.sources, readAt: found.build.readAt },
     );
+    if (options.explain !== true) return answer;
+    /* Explain mode: outside the contract, next to the envelope, never inside `data` (C18). */
+    return {
+      ...answer,
+      extra: { fields: { explain: { module: moduleId.data, items: result.explain } }, schema: explainFieldsSchema },
+    };
   }
 
   /** GET /cases/{id}/links/{link_id}: one link of the holders map. */

@@ -1,0 +1,1 @@
+ALTER TABLE "module_results" ADD COLUMN "explain" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -34,8 +34,17 @@ const ERROR_STATUS: Record<ErrorCode, number> = {
   duplicate: 409,
 };
 
-/** What a route handler produces, before it is checked against the contract and sent. */
-export type RouteResult = { name: RouteName; status: number; body: unknown };
+/**
+ * What a route handler produces, before it is checked against the contract and sent. `extra` is
+ * added next to the envelope's fields only after the envelope passed the contract, and is checked
+ * against its own schema (explain mode, contract-changes.md C18).
+ */
+export type RouteResult = {
+  name: RouteName;
+  status: number;
+  body: unknown;
+  extra?: { fields: Record<string, unknown>; schema: z.ZodType };
+};
 
 export const ok = (
   name: RouteName,
@@ -79,7 +88,17 @@ export type CheckedAnswer = { status: number; body: unknown };
 export function checkAnswer(result: RouteResult, logError: (message: string) => void): CheckedAnswer {
   const parsed = routes[result.name].response.safeParse(result.body);
   /* Send the body as built, not Zod's copy: Zod reorders keys, and key order is visible in the UI. */
-  if (parsed.success) return { status: result.status, body: result.body };
+  if (parsed.success) {
+    if (result.extra === undefined) return { status: result.status, body: result.body };
+    const extra = result.extra.schema.safeParse(result.extra.fields);
+    if (extra.success && typeof result.body === "object" && result.body !== null) {
+      return { status: result.status, body: { ...result.body, ...result.extra.fields } };
+    }
+    const route = routeOf(result.body);
+    const detail = extra.success ? "the body is not an object" : z.prettifyError(extra.error);
+    logError(`invalid extra fields in ${result.name} (${route}): the answer was not sent.\n${detail}`);
+    return { status: 500, body: internalError(route) };
+  }
   const route = routeOf(result.body);
   /* The route schema is a union of success and errors; re-parse with the branch that was meant, so
      the log names the field that is wrong instead of "invalid input". */

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { moduleIdSchema, type ModuleId } from "../contract/index.js";
-import type { PresentedCase } from "../presenters/index.js";
+import type { ExplainItem, PresentedCase } from "../presenters/index.js";
 
 /** Faults the `x-demo-fault` header can force on a module. */
 export const demoFaultSchema = z.enum(["failed", "partial", "timeout"]);
@@ -40,6 +40,8 @@ export type ModuleReading = {
   gaps: ModuleGap[];
   /** Evidence aliases the payload cites. */
   cites: string[];
+  /** What explain mode answers for this module (presenters/explain.ts); empty when a source has none. */
+  explain?: ExplainItem[];
 };
 
 /** A source that did not answer or answered with an error. Ends the module `failed`. */
@@ -109,6 +111,7 @@ export class DemoModuleSource implements ModuleSource {
       partial: presented.partial || request.fault === "partial",
       gaps,
       cites: [...presented.cites],
+      explain: structuredClone(presented.explain),
     };
   }
 }
