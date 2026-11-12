@@ -1,0 +1,70 @@
+{
+  "_source": "https://docs.solanatracker.io/data-api/risk",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "`risk` object embedded in GET https://data.solanatracker.io/tokens/{token} (requires x-api-key; not called). risks array trimmed to 2. Candidate provider, not one of the five primary ones.",
+  "response": {
+    "risk": {
+      "snipers": {
+        "count": 5,
+        "totalBalance": 50000000,
+        "totalPercentage": 12.5,
+        "wallets": [
+          {
+            "address": "<WALLET_1>",
+            "balance": 20000000,
+            "percentage": 5.0
+          }
+        ]
+      },
+      "insiders": {
+        "count": 3,
+        "totalBalance": 30000000,
+        "totalPercentage": 7.5,
+        "wallets": [
+          {
+            "address": "<WALLET_1>",
+            "balance": 15000000,
+            "percentage": 3.75
+          }
+        ]
+      },
+      "bundlers": {
+        "count": 25,
+        "totalBalance": 10000000,
+        "totalPercentage": 2.5,
+        "wallets": [
+          {
+            "address": "<WALLET_1>",
+            "balance": 500000,
+            "percentage": 0.125
+          }
+        ]
+      },
+      "top10": 25.5,
+      "dev": {
+        "percentage": 15.0,
+        "amount": 15000000
+      },
+      "rugged": false,
+      "risks": [
+        {
+          "name": "Snipers",
+          "description": "Snipers own 12.50% of the total supply.",
+          "value": "12.50%",
+          "level": "warning",
+          "score": 3000
+        },
+        {
+          "name": "Bundler Holdings",
+          "description": "Bundlers own 2.50% of the total supply.",
+          "value": "2.50%",
+          "level": "warning",
+          "score": 3000
+        }
+      ],
+      "score": 5,
+      "jupiterVerified": false
+    }
+  }
+}

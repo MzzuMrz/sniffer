@@ -1,0 +1,102 @@
+{
+  "_source": "https://api.jup.ag/tokens/v2/search?query={mint}",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Keyless call (no x-api-key). Array of token objects. Observed for a graduated pump.fun token: launchpad=\"pump.fun\", graduatedPool, graduatedAt, dev, holderCount, audit.devMints and audit.devMigrations (devMigrations is NOT in the published schema). createdAt and firstPool.createdAt equalled graduatedAt for this token, and firstPool.id equalled the mint - do not treat createdAt as mint creation time without checking. liquidity was ~half of DexScreener liquidity.usd for the same pool (looks one-sided). Headers observed: cache-control: public, max-age=10; x-ratelimit-remaining/current/reset; x-api-gateway-request-id.",
+  "response": [
+    {
+      "id": "<MINT>",
+      "name": "Dessa",
+      "symbol": "DESSA",
+      "icon": "https://ipfs.io/ipfs/QmS5ePoZwSyqzvX2ZkHwhVnWCVd5RC64p8dGHv3TRd4Tmq",
+      "decimals": 6,
+      "dev": "<DEV_WALLET>",
+      "circSupply": 979126964.371755,
+      "totalSupply": 979126964.371755,
+      "tokenProgram": "<TOKEN_2022_PROGRAM>",
+      "launchpad": "pump.fun",
+      "graduatedPool": "<POOL>",
+      "graduatedAt": "2026-10-26T13:05:18Z",
+      "holderCount": 43541,
+      "fdv": 8300109.711837752,
+      "mcap": 8300109.711837752,
+      "usdPrice": 0.008477051510029057,
+      "priceBlockId": 468634985,
+      "liquidity": 136449.86055563664,
+      "stats5m": {
+        "priceChange": -3.8608907055172748,
+        "holderChange": 0.11726833754886182,
+        "liquidityChange": -1.9444655841378258,
+        "volumeChange": 20.47558448085088,
+        "buyVolume": 11873.89658511171,
+        "sellVolume": 14565.41378022531,
+        "sellOrganicVolume": 9.280746027629748,
+        "numBuys": 99,
+        "numSells": 86,
+        "numTraders": 124,
+        "numNetBuyers": 62
+      },
+      "stats1h": {
+        "priceChange": -2.7285725592098045,
+        "holderChange": 1.58652387951751,
+        "liquidityChange": -3.339329993515671,
+        "volumeChange": 223.96607464759114,
+        "buyVolume": 238136.39743147328,
+        "sellVolume": 239493.78080286365,
+        "buyOrganicVolume": 81.52062919737413,
+        "sellOrganicVolume": 248.2945188460296,
+        "numBuys": 1642,
+        "numSells": 1428,
+        "numTraders": 1461,
+        "numNetBuyers": 836
+      },
+      "stats6h": {
+        "priceChange": 25.112980588702634,
+        "holderChange": 1.940906536804645,
+        "liquidityChange": 12.253346901017803,
+        "volumeChange": 591.0028668663072,
+        "buyVolume": 354162.65083297493,
+        "sellVolume": 338136.1319144456,
+        "buyOrganicVolume": 362.7869375369171,
+        "sellOrganicVolume": 248.2945188460296,
+        "numBuys": 2381,
+        "numSells": 2482,
+        "numTraders": 2523,
+        "numNetBuyers": 1338
+      },
+      "stats24h": {
+        "priceChange": 18.629272241312147,
+        "holderChange": 4.842282687214062,
+        "liquidityChange": 8.082369270833066,
+        "volumeChange": 37.72047480552945,
+        "buyVolume": 747983.7469230766,
+        "sellVolume": 731781.1787945281,
+        "buyOrganicVolume": 473.10843552829147,
+        "sellOrganicVolume": 660.2830878286703,
+        "numBuys": 4679,
+        "numSells": 4470,
+        "numTraders": 5007,
+        "numNetBuyers": 2835
+      },
+      "firstPool": {
+        "id": "<MINT>",
+        "createdAt": "2026-10-26T13:05:18Z"
+      },
+      "audit": {
+        "mintAuthorityDisabled": true,
+        "freezeAuthorityDisabled": true,
+        "topHoldersPercentage": 3.3323457102347596,
+        "devMigrations": 1,
+        "devMints": 1
+      },
+      "organicScore": 0,
+      "organicScoreLabel": "low",
+      "tags": [
+        "token-2022",
+        "unknown"
+      ],
+      "createdAt": "2026-10-26T13:05:18Z",
+      "updatedAt": "2026-11-12T19:01:46.221081976Z"
+    }
+  ]
+}

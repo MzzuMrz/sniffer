@@ -1,0 +1,34 @@
+{
+  "_source": "https://www.helius.dev/docs/wallet-api/history.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://api.helius.xyz/v1/wallet/{wallet}/history. Max 100 per request; page with before=pagination.nextCursor. fee and balanceChanges[].amount are decimal-adjusted floats (no raw field). The docs are inconsistent about the SOL mint in balanceChanges: the response example shows the native pseudo-mint address, the field note and a second example say the string 'SOL'. BETA.",
+  "response": {
+    "data": [
+      {
+        "signature": "<TX_SIG_1>",
+        "timestamp": 1704067200,
+        "slot": 250000000,
+        "fee": 5e-06,
+        "feePayer": "<WALLET_1>",
+        "error": null,
+        "balanceChanges": [
+          {
+            "mint": "<NATIVE_SOL_PSEUDO_MINT>",
+            "amount": -0.05,
+            "decimals": 9
+          },
+          {
+            "mint": "<MINT>",
+            "amount": 50.0,
+            "decimals": 6
+          }
+        ]
+      }
+    ],
+    "pagination": {
+      "hasMore": true,
+      "nextCursor": "<TX_SIG_1>"
+    }
+  }
+}

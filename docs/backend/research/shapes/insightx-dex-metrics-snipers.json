@@ -1,0 +1,27 @@
+{
+  "_source": "https://docs.insightx.network/reference/dex-metrics-snipers",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /dex-metrics/v1/{network}/{token_address}/snipers (requires X-API-Key; not called). Example copied from the docs page; addresses replaced by placeholders; arrays trimmed to <=2.",
+  "response": {
+    "total_sniper_pct": 8.98,
+    "count": {
+      "total": 45,
+      "sold_partially": 8,
+      "sold_fully": 35,
+      "bought_more": 1
+    },
+    "snipers": [
+      {
+        "address": "<ADDRESS_1>",
+        "balance": 16308044.14,
+        "percentage": 1.63
+      },
+      {
+        "address": "<ADDRESS_2>",
+        "balance": 0.0,
+        "percentage": 0.0
+      }
+    ]
+  }
+}

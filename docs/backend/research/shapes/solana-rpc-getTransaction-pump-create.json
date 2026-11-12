@@ -1,0 +1,271 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com getTransaction [<TX_SIG_1>, {\"encoding\":\"jsonParsed\",\"maxSupportedTransactionVersion\":1}]",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Create transaction of a pump coin (create_v2 + buy_v2 by the creator in the same transaction), 2026-11-12. This transaction is VERSION 1: the same call with maxSupportedTransactionVersion 0 failed with JSON-RPC error -32015 (see `_error_with_maxSupportedTransactionVersion_0`). v1 messages carry `transactionConfig` and no `addressTableLookups`; meta has `costUnits`. Pump instructions are NOT parsed by the RPC: they appear as {programId, accounts[], data(base58), stackHeight}; data was replaced here by a placeholder that keeps the 8-byte discriminator (d6904cec5f8b31b4 = create_v2, b817ee6167c5d33d = buy_v2, e445a52e51cb9a1d = Anchor event self-CPI carrying CreateEvent / TradeEvent). Token-2022 / System / ATA inner instructions are parsed. In this coin (holder rewards) the create_v2 `creator` ARGUMENT was <CREATOR> (= signer `user`), while CreateEvent.creator and BondingCurve.creator are <HOLDER_REWARDS_PDA>. Kept inner instructions (original inner indexes) of create_v2: [11] updateTokenMetadataAuthority(newAuthority null), [13] setAuthority(mintTokens -> null), [14] CreateEvent self-CPI; not kept: [0] createAccount(mint), [1] initializeMetadataPointer, [2] initializeMint2, [3] createAccount(bonding curve), [4]-[8] ATA creation, [9] transfer, [10] initializeTokenMetadata, [12] mintTo. Kept of buy_v2: [2] transferChecked to the buyer, [8] TradeEvent self-CPI. Trimmed. Original sizes: accountKeys=36, top-level instructions=5 (kept indexes [1, 3]), innerInstructions per top-level index={1: 15, 2: 4, 3: 9} (kept {1: [11, 13, 14], 3: [2, 8]}), logMessages=111. All \"Program log: Instruction: X\" lines in original order: ['CreateV2', 'InitializeMint2', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'MintTo', 'SetAuthority', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'BuyV2', 'GetFeesWithQuoteMint', 'TransferChecked'].",
+  "_error_with_maxSupportedTransactionVersion_0": {
+    "jsonrpc": "2.0",
+    "error": {
+      "code": -32015,
+      "message": "Transaction version (1) is not supported by the requesting client. Please try the request again with the following configuration parameter: \"maxSupportedTransactionVersion\": 1"
+    },
+    "id": 1
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "blockTime": 1794502146,
+      "meta": {
+        "computeUnitsConsumed": 216893,
+        "costUnits": 228061,
+        "err": null,
+        "fee": 15000,
+        "innerInstructions": [
+          {
+            "index": 1,
+            "instructions": [
+              {
+                "parsed": {
+                  "info": {
+                    "metadata": "<MINT>",
+                    "newAuthority": null,
+                    "updateAuthority": "<PUMP_MINT_AUTHORITY_PDA>"
+                  },
+                  "type": "updateTokenMetadataAuthority"
+                },
+                "program": "spl-token",
+                "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "stackHeight": 2
+              },
+              {
+                "parsed": {
+                  "info": {
+                    "authority": "<PUMP_MINT_AUTHORITY_PDA>",
+                    "authorityType": "mintTokens",
+                    "mint": "<MINT>",
+                    "newAuthority": null
+                  },
+                  "type": "setAuthority"
+                },
+                "program": "spl-token",
+                "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  "<PUMP_EVENT_AUTHORITY_PDA>"
+                ],
+                "data": "<BASE58_IX_DATA 378 bytes, first 8 bytes (discriminator) hex e445a52e51cb9a1d>",
+                "programId": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+                "stackHeight": 2
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "instructions": [
+              {
+                "parsed": {
+                  "info": {
+                    "authority": "<BONDING_CURVE>",
+                    "destination": "<CREATOR_TOKEN_ACCOUNT>",
+                    "mint": "<MINT>",
+                    "source": "<ASSOCIATED_BONDING_CURVE>",
+                    "tokenAmount": {
+                      "amount": "49774765656712",
+                      "decimals": 6,
+                      "uiAmount": 49774765.656712,
+                      "uiAmountString": "49774765.656712"
+                    }
+                  },
+                  "type": "transferChecked"
+                },
+                "program": "spl-token",
+                "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  "<PUMP_EVENT_AUTHORITY_PDA>"
+                ],
+                "data": "<BASE58_IX_DATA 398 bytes, first 8 bytes (discriminator) hex e445a52e51cb9a1d>",
+                "programId": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+                "stackHeight": 2
+              }
+            ]
+          }
+        ],
+        "logMessages": [
+          "Program 11111111111111111111111111111111 invoke [1]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P invoke [1]",
+          "Program data: <BASE64_ANCHOR_EVENT>"
+        ],
+        "postBalances": [
+          448561220,
+          2763520,
+          6007533878
+        ],
+        "postTokenBalances": [
+          {
+            "accountIndex": 4,
+            "mint": "So11111111111111111111111111111111111111112",
+            "owner": "<ADDR_1>",
+            "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "uiTokenAmount": {
+              "amount": "156877663",
+              "decimals": 9,
+              "uiAmount": 0.156877663,
+              "uiAmountString": "0.156877663"
+            }
+          },
+          {
+            "accountIndex": 15,
+            "mint": "So11111111111111111111111111111111111111112",
+            "owner": "<ADDR_2>",
+            "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "uiTokenAmount": {
+              "amount": "734026233629",
+              "decimals": 9,
+              "uiAmount": 734.026233629,
+              "uiAmountString": "734.026233629"
+            }
+          }
+        ],
+        "preBalances": [
+          1942208488,
+          0,
+          6000783878
+        ],
+        "preTokenBalances": [
+          {
+            "accountIndex": 4,
+            "mint": "So11111111111111111111111111111111111111112",
+            "owner": "<ADDR_1>",
+            "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "uiTokenAmount": {
+              "amount": "156877663",
+              "decimals": 9,
+              "uiAmount": 0.156877663,
+              "uiAmountString": "0.156877663"
+            }
+          },
+          {
+            "accountIndex": 15,
+            "mint": "So11111111111111111111111111111111111111112",
+            "owner": "<ADDR_2>",
+            "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "uiTokenAmount": {
+              "amount": "734026233629",
+              "decimals": 9,
+              "uiAmount": 734.026233629,
+              "uiAmountString": "734.026233629"
+            }
+          }
+        ],
+        "rewards": [],
+        "status": {
+          "Ok": null
+        }
+      },
+      "slot": 468597993,
+      "transaction": {
+        "message": {
+          "accountKeys": [
+            {
+              "pubkey": "<CREATOR>",
+              "signer": true,
+              "source": "transaction",
+              "writable": true
+            },
+            {
+              "pubkey": "<MINT>",
+              "signer": true,
+              "source": "transaction",
+              "writable": true
+            },
+            {
+              "pubkey": "<ADDR_3>",
+              "signer": false,
+              "source": "transaction",
+              "writable": true
+            }
+          ],
+          "instructions": [
+            {
+              "accounts": [
+                "<MINT>",
+                "<PUMP_MINT_AUTHORITY_PDA>",
+                "<BONDING_CURVE>",
+                "<ASSOCIATED_BONDING_CURVE>",
+                "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+                "<CREATOR>",
+                "11111111111111111111111111111111",
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+                "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e",
+                "<ADDR_4>",
+                "<ADDR_5>",
+                "<ADDR_6>",
+                "<ADDR_7>",
+                "<PUMP_EVENT_AUTHORITY_PDA>",
+                "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+              ],
+              "data": "<BASE58_IX_DATA 161 bytes, first 8 bytes (discriminator) hex d6904cec5f8b31b4>",
+              "programId": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+              "stackHeight": 1
+            },
+            {
+              "accounts": [
+                "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+                "<MINT>",
+                "So11111111111111111111111111111111111111112",
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+                "<ADDR_2>",
+                "<ADDR_8>",
+                "<ADDR_1>",
+                "<ADDR_9>",
+                "<BONDING_CURVE>",
+                "<ASSOCIATED_BONDING_CURVE>",
+                "<ADDR_10>",
+                "<CREATOR>",
+                "<CREATOR_TOKEN_ACCOUNT>",
+                "<ADDR_11>",
+                "<CREATOR_VAULT>",
+                "<ADDR_12>",
+                "<ADDR_13>",
+                "<ADDR_14>",
+                "<ADDR_15>",
+                "<ADDR_16>",
+                "<ADDR_17>",
+                "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+                "11111111111111111111111111111111",
+                "<PUMP_EVENT_AUTHORITY_PDA>",
+                "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+              ],
+              "data": "<BASE58_IX_DATA 24 bytes, first 8 bytes (discriminator) hex b817ee6167c5d33d>",
+              "programId": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+              "stackHeight": 1
+            }
+          ],
+          "recentBlockhash": "<RECENT_BLOCKHASH>",
+          "transactionConfig": {
+            "computeUnitLimit": 500000,
+            "heapSize": null,
+            "loadedAccountsDataSizeLimit": 67108864,
+            "priorityFee": 5000
+          }
+        },
+        "signatures": [
+          "<TX_SIG_1>",
+          "<TX_SIG_2>"
+        ]
+      },
+      "transactionIndex": 183,
+      "version": 1
+    },
+    "id": 1
+  }
+}

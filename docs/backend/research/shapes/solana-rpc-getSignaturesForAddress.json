@@ -1,0 +1,30 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "getSignaturesForAddress(<MINT>, {limit:2}). Ordered newest to oldest. Live response includes `transactionIndex`, which the official solana.com reference example does not show (apiVersion 4.4.0 on the public endpoint).",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": [
+      {
+        "blockTime": 1793895568,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "<TX_SIG_1>",
+        "slot": 465770371,
+        "transactionIndex": 552
+      },
+      {
+        "blockTime": 1793507983,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "<TX_SIG_2>",
+        "slot": 463960716,
+        "transactionIndex": 38
+      }
+    ],
+    "id": 1
+  }
+}

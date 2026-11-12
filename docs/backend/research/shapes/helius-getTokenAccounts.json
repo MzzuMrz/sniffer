@@ -1,0 +1,38 @@
+{
+  "_source": "https://www.helius.dev/docs/das/get-tokens.md and https://www.helius.dev/docs/api-reference/das/gettokenaccounts.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Guide example (first object) plus the fields documented in the API-reference schema (second object: last_indexed_slot, cursor, delegated_amount, frozen, burnt). amount is a raw integer (not decimal-adjusted). Call with {mint, limit, page|cursor}; DAS returns up to 1,000 records per call. options.showZeroBalance exists.",
+  "response": {
+    "guide_example": {
+      "total": 100,
+      "limit": 100,
+      "page": 1,
+      "token_accounts": [
+        {
+          "address": "<TOKEN_ACCOUNT_1>",
+          "mint": "<MINT>",
+          "owner": "<WALLET_1>",
+          "amount": 12345678
+        }
+      ]
+    },
+    "schema_fields": {
+      "last_indexed_slot": 365750752,
+      "total": 2,
+      "limit": 100,
+      "cursor": "<CURSOR>",
+      "token_accounts": [
+        {
+          "address": "<TOKEN_ACCOUNT_1>",
+          "mint": "<MINT>",
+          "owner": "<WALLET_1>",
+          "amount": 0,
+          "delegated_amount": 0,
+          "frozen": false,
+          "burnt": false
+        }
+      ]
+    }
+  }
+}

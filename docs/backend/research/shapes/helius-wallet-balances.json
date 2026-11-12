@@ -1,0 +1,37 @@
+{
+  "_source": "https://www.helius.dev/docs/wallet-api/balances.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://api.helius.xyz/v1/wallet/{wallet}/balances. 100 tokens per page; totalUsdValue covers the current page only; pricePerToken/usdValue may be null; prices are hourly estimates. BETA.",
+  "response": {
+    "balances": [
+      {
+        "mint": "<NATIVE_SOL_PSEUDO_MINT>",
+        "symbol": "SOL",
+        "name": "Solana",
+        "balance": 1.5,
+        "decimals": 9,
+        "pricePerToken": 145.32,
+        "usdValue": 217.98,
+        "logoUri": "<URI>",
+        "tokenProgram": "spl-token"
+      }
+    ],
+    "nfts": [
+      {
+        "mint": "<MINT>",
+        "name": "<NAME>",
+        "imageUri": "<URI>",
+        "collectionName": "<NAME>",
+        "collectionAddress": "<COLLECTION>",
+        "compressed": false
+      }
+    ],
+    "totalUsdValue": 1218.48,
+    "pagination": {
+      "page": 1,
+      "limit": 100,
+      "hasMore": true
+    }
+  }
+}

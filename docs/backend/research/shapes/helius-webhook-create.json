@@ -1,0 +1,22 @@
+{
+  "_source": "https://www.helius.dev/docs/api-reference/webhooks/llms.txt",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Response of POST https://mainnet.helius-rpc.com/v0/webhooks?api-key=... (also the shape of GET/PUT). 100 credits per create/edit/delete call.",
+  "response": {
+    "webhookID": "<WEBHOOK_ID>",
+    "wallet": "<ACCOUNT_WALLET>",
+    "webhookURL": "https://your-server.example/webhook",
+    "webhookType": "enhanced",
+    "accountAddresses": [
+      "<WALLET_1>",
+      "<WALLET_2>"
+    ],
+    "transactionTypes": [
+      "SWAP",
+      "NFT_SALE",
+      "TRANSFER"
+    ],
+    "authHeader": "Bearer <SECRET>"
+  }
+}

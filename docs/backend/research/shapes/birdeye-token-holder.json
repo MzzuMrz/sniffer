@@ -1,0 +1,57 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/holder/get-defi-v3-token-holder",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://public-api.birdeye.so/defi/v3/token/holder?address=&mode=token_account|wallet (X-API-KEY, x-chain: solana). Two official examples are wrapped under _example_* keys (wrapper keys are not part of the API). data.holder = total holder count: token-account count in default mode, wallet-level count with mode=wallet. offset+limit <= 10000. 30 CU.",
+  "response": {
+    "_example_token_account_mode": {
+      "success": true,
+      "data": {
+        "holder": 120450,
+        "top10HoldPercent": 18.42,
+        "items": [
+          {
+            "amount": "4995300410087424",
+            "decimals": 9,
+            "mint": "<WSOL_MINT>",
+            "owner": "<ADDRESS_1>",
+            "token_account": "<ADDRESS_2>",
+            "ui_amount": 4995300.410087424,
+            "is_scaled_ui_token": false,
+            "multiplier": null
+          }
+        ]
+      }
+    },
+    "_example_wallet_mode": {
+      "success": true,
+      "data": {
+        "holder": 8432,
+        "top10HoldPercent": 31.77,
+        "items": [
+          {
+            "mint": "<ADDRESS_3>",
+            "owner": "<ADDRESS_4>",
+            "amount": 696438428.401387,
+            "amountUsd": 6260.822052904342,
+            "holdAvgPrice": 3.6271578795427e-06,
+            "avgBuyPrice": 3.6271578795427e-06,
+            "avgSellPrice": 1.7531147426419527e-05,
+            "firstTradeUnixTime": 1784802145,
+            "lastTradeUnixTime": 1784802524,
+            "isScaledUiToken": false,
+            "multiplier": null,
+            "netWorth": 70247.52743167555,
+            "solBalance": 1.994403076,
+            "funding": {
+              "funder": "<ADDRESS_5>",
+              "unixTime": 1784802145,
+              "amount": 21.372,
+              "txHash": "<SIGNATURE_6>"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

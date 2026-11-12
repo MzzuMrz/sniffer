@@ -1,0 +1,48 @@
+{
+  "_source": "https://web.archive.org/cdx/search/cdx?url=twitter.com/nasa&output=json&limit=5&showResumeKey=true",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "CDX Server, output=json: array of arrays, first row is the header. With showResumeKey=true and more results pending, the last two rows are [] and [\"<resumeKey>\"]. All values are strings. Trimmed from 5 data rows to 3. Response headers observed: content-type application/json, x-rl: 0, x-ts: 200.",
+  "response": [
+    [
+      "urlkey",
+      "timestamp",
+      "original",
+      "mimetype",
+      "statuscode",
+      "digest",
+      "length"
+    ],
+    [
+      "com,twitter)/nasa",
+      "20080113172616",
+      "http://twitter.com:80/NASA",
+      "text/html",
+      "200",
+      "6HKWIUYCHB4JMCTIUYM3EWBETFUB53F2",
+      "5189"
+    ],
+    [
+      "com,twitter)/nasa",
+      "20080123144706",
+      "http://twitter.com:80/nasa",
+      "text/html",
+      "200",
+      "TJAYKZARK5LB5WDGG4PPWBZKYPMZFHQU",
+      "5274"
+    ],
+    [
+      "com,twitter)/nasa",
+      "20080309220847",
+      "http://twitter.com:80/NASA",
+      "text/html",
+      "200",
+      "Z4WOWVVILGHXYQFU2N6UTNO5CHKQ5GMW",
+      "5438"
+    ],
+    [],
+    [
+      "eJxLzs_VKSnPLClJLdLUz0ssTlQwMjCwMDAzMgOSFkZmALMjCWo"
+    ]
+  ]
+}

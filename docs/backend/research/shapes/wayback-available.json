@@ -1,0 +1,18 @@
+{
+  "_source": "https://archive.org/wayback/available?url=twitter.com/nasa&timestamp=20200101",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Availability API. Returns only the single closest capture. When nothing is archived the docs (https://archive.org/help/wayback_api.php) say the body is {\"archived_snapshots\":{}}. 'status' is the HTTP status of the captured response, as a string.",
+  "response": {
+    "url": "twitter.com/nasa",
+    "archived_snapshots": {
+      "closest": {
+        "status": "200",
+        "available": true,
+        "url": "http://web.archive.org/web/20200101224132/https://twitter.com/nasa",
+        "timestamp": "20200101224132"
+      }
+    },
+    "timestamp": "20200101"
+  }
+}

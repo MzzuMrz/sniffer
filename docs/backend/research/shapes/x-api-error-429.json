@@ -1,0 +1,14 @@
+{
+  "_source": "https://docs.x.com/x-api/fundamentals/rate-limits",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Body shown for HTTP 429 on the rate-limits page. Response headers: x-rate-limit-limit, x-rate-limit-remaining, x-rate-limit-reset (unix seconds). The errors page (https://docs.x.com/x-api/fundamentals/response-codes-and-errors) instead documents problem+json bodies {type,title,detail} with type .../rate-limit-exceeded or .../usage-capped - handle both.",
+  "response": {
+    "errors": [
+      {
+        "code": 88,
+        "message": "Rate limit exceeded"
+      }
+    ]
+  }
+}

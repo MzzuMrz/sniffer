@@ -1,0 +1,135 @@
+{
+  "_source": "https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=<MINT>",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "GET with no Authorization header returned HTTP 200 code=1. No rate-limit headers observed. Arrays trimmed to <=2 (dex had 5, holders 10). Result is keyed by the mint address. Live response contains fields `holder_count`, `total_supply`, `holders[].account`, `non_transferable` that differ from / are missing in the OpenAPI schema (which says `none_transferable` and has no holder_count/total_supply/holders[].account). `creators`, `lp_holders`, `transfer_hook`, authority arrays were empty for this token so their item shape is not observed (documented item: {address, malicious_address}). `transfer_fee` was {}.",
+  "response": {
+    "code": 1,
+    "message": "ok",
+    "result": {
+      "<MINT>": {
+        "balance_mutable_authority": {
+          "authority": [],
+          "status": "0"
+        },
+        "closable": {
+          "authority": [],
+          "status": "0"
+        },
+        "creators": [],
+        "default_account_state": "1",
+        "default_account_state_upgradable": {
+          "authority": [],
+          "status": "0"
+        },
+        "dex": [
+          {
+            "burn_percent": null,
+            "day": {
+              "price_max": "-1",
+              "price_min": "-1",
+              "volume": "0"
+            },
+            "dex_name": "orca",
+            "fee_rate": "0.01",
+            "id": "<ADDRESS_1>",
+            "lp_amount": null,
+            "month": {
+              "price_max": "-1",
+              "price_min": "-1",
+              "volume": "57.499473169713"
+            },
+            "open_time": "0",
+            "price": "9066.6445915175433000",
+            "tvl": "0.09",
+            "type": "Standard",
+            "week": {
+              "price_max": "-1",
+              "price_min": "-1",
+              "volume": "0"
+            }
+          },
+          {
+            "burn_percent": null,
+            "day": {
+              "price_max": "-1",
+              "price_min": "-1",
+              "volume": "0"
+            },
+            "dex_name": "orca",
+            "fee_rate": "0.0001",
+            "id": "<ADDRESS_2>",
+            "lp_amount": null,
+            "month": {
+              "price_max": "-1",
+              "price_min": "-1",
+              "volume": "504.438457239999"
+            },
+            "open_time": "0",
+            "price": "11749.0937116130327000",
+            "tvl": "0.00",
+            "type": "Concentrated",
+            "week": {
+              "price_max": "-1",
+              "price_min": "-1",
+              "volume": "0"
+            }
+          }
+        ],
+        "freezable": {
+          "authority": [],
+          "status": "0"
+        },
+        "holder_count": "11693",
+        "holders": [
+          {
+            "account": "<ADDRESS_3>",
+            "balance": "32809777.334045",
+            "is_locked": 0,
+            "locked_detail": [],
+            "percent": "0.0332",
+            "tag": "",
+            "token_account": "<ADDRESS_4>"
+          },
+          {
+            "account": "<ADDRESS_5>",
+            "balance": "28859132.117293",
+            "is_locked": 0,
+            "locked_detail": [],
+            "percent": "0.0292",
+            "tag": "",
+            "token_account": "<ADDRESS_6>"
+          }
+        ],
+        "lp_holders": [],
+        "metadata": {
+          "description": "",
+          "name": "<TOKEN_NAME>",
+          "symbol": "<TOKEN_SYMBOL>",
+          "uri": "<URI_URL>"
+        },
+        "metadata_mutable": {
+          "metadata_upgrade_authority": [],
+          "status": "0"
+        },
+        "mintable": {
+          "authority": [],
+          "status": "0"
+        },
+        "non_transferable": "0",
+        "total_supply": "986900085.563441",
+        "transfer_fee": {},
+        "transfer_fee_upgradable": {
+          "authority": [],
+          "status": "0"
+        },
+        "transfer_hook": [],
+        "transfer_hook_upgradable": {
+          "authority": [],
+          "status": "0"
+        },
+        "trusted_token": 0
+      }
+    }
+  }
+}

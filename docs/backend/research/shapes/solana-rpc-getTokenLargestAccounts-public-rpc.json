@@ -1,0 +1,48 @@
+{
+  "_source": "https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/gettokenlargestaccounts.mdx (source of https://solana.com/docs/rpc/http/gettokenlargestaccounts)",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Success shape copied from the official docs example (addresses replaced by placeholders). The live call could NOT be obtained: on https://api.mainnet-beta.solana.com the method answered HTTP 429 with the body in `_live_error_public_rpc` on every attempt (5 attempts spread over the session, one after a 20 s pause; response headers `x-ratelimit-tier: free`, `x-ratelimit-method-limit: 0`, `retry-after: 10`), i.e. the method is effectively disabled on the free public endpoint. A second unauthenticated public endpoint (https://solana-rpc.publicnode.com) answered HTTP 403 with the body in `_live_error_publicnode`.",
+  "_live_error_public_rpc": {
+    "jsonrpc": "2.0",
+    "error": {
+      "code": 429,
+      "message": "Too many requests for a specific RPC call"
+    },
+    "id": 1
+  },
+  "_live_error_publicnode": {
+    "jsonrpc": "2.0",
+    "error": {
+      "code": -32602,
+      "message": "Indexed requests require a personal token. Get one at: https://www.allnodes.com/publicnode"
+    },
+    "id": 1
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "3.1.8",
+        "slot": 1114
+      },
+      "value": [
+        {
+          "address": "<TOKEN_ACCOUNT_1>",
+          "amount": "771",
+          "decimals": 2,
+          "uiAmount": 7.71,
+          "uiAmountString": "7.71"
+        },
+        {
+          "address": "<TOKEN_ACCOUNT_2>",
+          "amount": "229",
+          "decimals": 2,
+          "uiAmount": 2.29,
+          "uiAmountString": "2.29"
+        }
+      ]
+    },
+    "id": 1
+  }
+}

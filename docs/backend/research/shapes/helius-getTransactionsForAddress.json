@@ -1,0 +1,101 @@
+{
+  "_source": "https://www.helius.dev/docs/rpc/gettransactionsforaddress.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Two modes. transactionDetails:'signatures' (default) and 'full'. In full mode transaction/meta have the same shape as getTransaction. paginationToken format 'slot:position'; null when there are no more results.",
+  "response": {
+    "signatures_mode": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "data": [
+          {
+            "signature": "<TX_SIG_1>",
+            "slot": 1054,
+            "transactionIndex": 42,
+            "err": null,
+            "memo": null,
+            "blockTime": 1641038400,
+            "confirmationStatus": "finalized"
+          }
+        ],
+        "paginationToken": "1055:5"
+      }
+    },
+    "full_mode": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "data": [
+          {
+            "slot": 1054,
+            "transactionIndex": 42,
+            "blockTime": 1641038400,
+            "transaction": {
+              "signatures": [
+                "<TX_SIG_1>"
+              ],
+              "message": {
+                "accountKeys": [
+                  "<WALLET_1>",
+                  "<WALLET_2>"
+                ],
+                "instructions": [
+                  "..."
+                ]
+              }
+            },
+            "meta": {
+              "err": null,
+              "fee": 5000,
+              "preBalances": [
+                1000000,
+                2000000
+              ],
+              "postBalances": [
+                999995000,
+                2000000
+              ],
+              "preTokenBalances": [
+                {
+                  "accountIndex": 1,
+                  "mint": "<MINT>",
+                  "owner": "<WALLET_1>",
+                  "programId": "<TOKEN_PROGRAM_ID>",
+                  "uiTokenAmount": {
+                    "amount": "1500000",
+                    "decimals": 6,
+                    "uiAmount": 1.5,
+                    "uiAmountString": "1.5"
+                  }
+                }
+              ],
+              "postTokenBalances": [
+                {
+                  "accountIndex": 1,
+                  "mint": "<MINT>",
+                  "owner": "<WALLET_1>",
+                  "programId": "<TOKEN_PROGRAM_ID>",
+                  "uiTokenAmount": {
+                    "amount": "500000",
+                    "decimals": 6,
+                    "uiAmount": 0.5,
+                    "uiAmountString": "0.5"
+                  }
+                }
+              ],
+              "innerInstructions": [
+                "..."
+              ],
+              "logMessages": [
+                "..."
+              ],
+              "computeUnitsConsumed": 2100
+            }
+          }
+        ],
+        "paginationToken": "1055:5"
+      }
+    }
+  }
+}

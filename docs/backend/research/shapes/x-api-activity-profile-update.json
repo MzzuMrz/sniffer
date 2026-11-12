@@ -1,0 +1,21 @@
+{
+  "_source": "https://docs.x.com/x-api/activity/event-payloads",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "X Activity API event delivered over GET /2/activity/stream or a webhook. All profile.update.* events share payload {before, after}. The docs give full examples for bio, profile_picture, banner_picture, screenname (display name), geo, url; for profile.update.handle (the @handle rename event) the page only says 'Same before / after payload shape as other profile events' and shows NO example - so the handle example is not reproduced here. Billed $0.005 per delivered profile.update.* event.",
+  "response": {
+    "data": {
+      "event_uuid": "-8917909039855612786",
+      "created_at": "2026-10-07T19:17:36.304Z",
+      "filter": {
+        "user_id": "1111111111111111111"
+      },
+      "event_type": "profile.update.bio",
+      "tag": "profile-bio",
+      "payload": {
+        "before": "Building with the X API",
+        "after": "Building with the X API @XDevelopers"
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/transactions/get-defi-v3-token-txs",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /defi/v3/token/txs?address=. 12 CU.",
+  "response": {
+    "data": {
+      "items": [
+        {
+          "tx_type": "buy",
+          "tx_hash": "<SIGNATURE_1>",
+          "ins_index": 2,
+          "inner_ins_index": 0,
+          "block_unix_time": 1740380278,
+          "block_number": 322728531,
+          "volume_usd": 0.0005729458359923133,
+          "volume": 1733.23946,
+          "owner": "<ADDRESS_2>",
+          "signers": [
+            "<ADDRESS_2>"
+          ],
+          "source": "raydium",
+          "side": "buy",
+          "alias": null,
+          "price_pair": 486318591.4702581,
+          "from": {
+            "symbol": "PEPEAI",
+            "address": "<ADDRESS_3>",
+            "decimals": 6,
+            "price": 3.5071289483955604e-07,
+            "amount": "1733239460",
+            "ui_amount": 1733.23946,
+            "ui_change_amount": -1733.23946
+          },
+          "to": {
+            "symbol": "SOL",
+            "address": "<WSOL_MINT>",
+            "decimals": 9,
+            "price": 160.7592132413898,
+            "amount": "3564",
+            "ui_amount": 3.564e-06,
+            "ui_change_amount": 3.564e-06
+          },
+          "pool_id": "<ADDRESS_4>"
+        }
+      ],
+      "has_next": true
+    },
+    "success": true
+  }
+}

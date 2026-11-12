@@ -1,0 +1,33 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/stats/get-defi-v3-price-stats-single",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /defi/v3/price/stats/single?address=&list_timeframe= (max 3 frames, up to 7d - not all-time).",
+  "response": {
+    "data": [
+      {
+        "address": "<WSOL_MINT>",
+        "is_scaled_ui_token": false,
+        "data": [
+          {
+            "unix_time_update_price": 1751419434,
+            "time_frame": "1m",
+            "price": 147.37122560933628,
+            "price_change_percent": -0.023923362896247174,
+            "high": 147.48709093365915,
+            "low": 147.31438207414254
+          },
+          {
+            "unix_time_update_price": 1751419434,
+            "time_frame": "5m",
+            "price": 147.37122560933628,
+            "price_change_percent": 0.8046203174783053,
+            "high": 147.55458435764513,
+            "low": 146.0332035916541
+          }
+        ]
+      }
+    ],
+    "success": true
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com getAccountInfo [<MINT>, {\"encoding\":\"jsonParsed\"}]",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Token-2022 mint created by pump create_v2 (created and migrated 2026-11-12). mintAuthority/freezeAuthority null = revoked/none. Only two extensions present: metadataPointer (authority null, points to the mint itself) and tokenMetadata (updateAuthority null). supply < 1e15 because tokens were burned after creation. `_also_observed_legacy_spl_token_mint` is the same call on an older pump coin created with legacy `create` (owner = SPL Token program, 82 bytes, no `extensions` key at all).",
+  "_also_observed_legacy_spl_token_mint": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468634288
+      },
+      "value": {
+        "data": {
+          "parsed": {
+            "info": {
+              "decimals": 6,
+              "freezeAuthority": null,
+              "isInitialized": true,
+              "mintAuthority": null,
+              "supply": "999203433930456"
+            },
+            "type": "mint"
+          },
+          "program": "spl-token",
+          "space": 82
+        },
+        "executable": false,
+        "lamports": 33883058984,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "rentEpoch": 18446744073709551615,
+        "space": 82
+      }
+    },
+    "id": 1
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468635048
+      },
+      "value": {
+        "data": {
+          "parsed": {
+            "info": {
+              "decimals": 6,
+              "extensions": [
+                {
+                  "extension": "metadataPointer",
+                  "state": {
+                    "authority": null,
+                    "metadataAddress": "<MINT>"
+                  }
+                },
+                {
+                  "extension": "tokenMetadata",
+                  "state": {
+                    "additionalMetadata": [],
+                    "mint": "<MINT>",
+                    "name": "<TOKEN_NAME>",
+                    "symbol": "<TOKEN_SYMBOL>",
+                    "updateAuthority": null,
+                    "uri": "<METADATA_URI>"
+                  }
+                }
+              ],
+              "freezeAuthority": null,
+              "isInitialized": true,
+              "mintAuthority": null,
+              "supply": "936391684020386"
+            },
+            "type": "mint"
+          },
+          "program": "spl-token-2022",
+          "space": 416
+        },
+        "executable": false,
+        "lamports": 2763520,
+        "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        "rentEpoch": 18446744073709551615,
+        "space": 416
+      }
+    },
+    "id": 1
+  }
+}

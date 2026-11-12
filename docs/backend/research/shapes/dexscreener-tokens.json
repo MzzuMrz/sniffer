@@ -1,0 +1,136 @@
+{
+  "_source": "https://api.dexscreener.com/tokens/v1/solana/{tokenAddresses}",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Top-level JSON array of Pair objects (one per pool; up to 30 comma-separated mints per call). Item 1 = migrated token on dexId \"pumpswap\" (has liquidity{usd,base,quote}); item 2 = pre-migration bonding-curve pair on dexId \"pumpfun\" (NO liquidity key at all, no info block). Observed: liquidity.usd ~= base*priceUsd + quote*quoteUsd (both sides); pairCreatedAt is ms epoch of the POOL (for a migrated token = migration time, not mint creation); info.socials items are {url,type} (docs schema says {platform,handle}); info.header/openGraph present but undocumented. Response header observed: cache-control: public, max-age=30. Token name/symbol/urls replaced with placeholders where they embed addresses.",
+  "response": [
+    {
+      "chainId": "solana",
+      "dexId": "pumpswap",
+      "url": "https://dexscreener.com/solana/<POOL>",
+      "pairAddress": "<POOL>",
+      "baseToken": {
+        "address": "<MINT>",
+        "name": "Dessa",
+        "symbol": "DESSA"
+      },
+      "quoteToken": {
+        "address": "<WSOL_MINT>",
+        "name": "Wrapped SOL",
+        "symbol": "SOL"
+      },
+      "priceNative": "0.0001088",
+      "priceUsd": "0.008857",
+      "txns": {
+        "m5": {
+          "buys": 86,
+          "sells": 90
+        },
+        "h1": {
+          "buys": 1638,
+          "sells": 1445
+        },
+        "h6": {
+          "buys": 2309,
+          "sells": 2430
+        },
+        "h24": {
+          "buys": 4610,
+          "sells": 4429
+        }
+      },
+      "volume": {
+        "h24": 1462194.77,
+        "h6": 674110.84,
+        "h1": 484529.93,
+        "m5": 19579.44
+      },
+      "priceChange": {
+        "m5": 0.4,
+        "h1": 6.92,
+        "h6": 30.88,
+        "h24": 23.5
+      },
+      "liquidity": {
+        "usd": 280448.9,
+        "base": 15951715,
+        "quote": 1709.5835
+      },
+      "fdv": 8672401,
+      "marketCap": 8672401,
+      "pairCreatedAt": 1793019918000,
+      "info": {
+        "imageUrl": "https://cdn.dexscreener.com/cms/images/HmECRYytNn0hGid_?width=800&height=800&quality=95&format=auto",
+        "header": "https://cdn.dexscreener.com/cms/images/m-GKv4WsFxEfPrdV?width=1500&height=500&quality=95&format=auto",
+        "openGraph": "https://cdn.dexscreener.com/token-images/og/solana/<MINT>?timestamp=1794509700000",
+        "websites": [
+          {
+            "url": "https://www.dessatalks.space/",
+            "label": "Website"
+          }
+        ],
+        "socials": [
+          {
+            "url": "https://x.com/DessaOnSOL",
+            "type": "twitter"
+          }
+        ]
+      },
+      "boosts": {
+        "active": 10
+      }
+    },
+    {
+      "chainId": "solana",
+      "dexId": "pumpfun",
+      "url": "https://dexscreener.com/solana/<ADDRESS_1>",
+      "pairAddress": "<ADDRESS_1>",
+      "baseToken": {
+        "address": "<ADDRESS_2>",
+        "name": "XwifHat",
+        "symbol": "Charl"
+      },
+      "quoteToken": {
+        "address": "<WSOL_MINT>",
+        "name": "Wrapped SOL",
+        "symbol": "SOL"
+      },
+      "priceNative": "0.00000002795",
+      "priceUsd": "0.000002278",
+      "txns": {
+        "m5": {
+          "buys": 0,
+          "sells": 0
+        },
+        "h1": {
+          "buys": 0,
+          "sells": 0
+        },
+        "h6": {
+          "buys": 47,
+          "sells": 46
+        },
+        "h24": {
+          "buys": 47,
+          "sells": 46
+        }
+      },
+      "volume": {
+        "h24": 4070.72,
+        "h6": 4070.72,
+        "h1": 0,
+        "m5": 0
+      },
+      "priceChange": {
+        "h6": -6.29,
+        "h24": -6.29
+      },
+      "fdv": 2278.94,
+      "marketCap": 2278.94,
+      "pairCreatedAt": 1794490071000,
+      "boosts": {
+        "active": 10
+      }
+    }
+  ]
+}

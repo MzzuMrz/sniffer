@@ -1,0 +1,18 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/price-ohlcv/get-defi-price",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /defi/price?address=&include_liquidity=true. 3 CU.",
+  "response": {
+    "data": {
+      "isScaledUiToken": false,
+      "value": 0.38622452197470425,
+      "updateUnixTime": 1745058945,
+      "updateHumanTime": "2025-04-19T10:35:45",
+      "priceChange24h": 1.933391934259418,
+      "priceInNative": 0.0027761598581298626,
+      "liquidity": 10854103.37938592
+    },
+    "success": true
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "_source": "https://docs.solanatracker.io/data-api/price/get-token-price",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /price?token=&priceChanges=true.",
+  "response": {
+    "price": 5.933132498211121,
+    "priceQuote": 5.933132498211121,
+    "liquidity": 288082694.430345,
+    "marketCap": 5933128253.797433,
+    "lastUpdated": 1760274023269,
+    "priceChanges": {
+      "1h": {
+        "priceChangePercentage": 0.42
+      },
+      "24h": {
+        "priceChangePercentage": -3.9114796198453
+      }
+    }
+  }
+}

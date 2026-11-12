@@ -1,0 +1,132 @@
+{
+  "_source": "https://www.helius.dev/docs/das/get-tokens.md and https://www.helius.dev/docs/das/fungible-token-extension.md and https://www.helius.dev/docs/api-reference/das/getasset.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "No single full fungible getAsset example is published. `fungible_token_info_from_guides` are the two fungible snippets the guides publish (first = getAsset with options.showFungible:true; second = an item of searchAssets/getAssetsByOwner with tokenType:'fungible', where balance/associated_token_address/total_price are per-owner fields). `top_level_fields_from_api_reference` is the trimmed API-reference example, which is an NFT; the same top-level keys apply to fungibles. price_info exists only for the top 10k tokens by 24h volume and is cached up to 600 s. mint_extensions appears only for Token-2022 mints.",
+  "response": {
+    "fungible_token_info_from_guides": [
+      {
+        "token_info": {
+          "symbol": "<SYMBOL>",
+          "supply": 8881594973561640000,
+          "decimals": 5,
+          "token_program": "<TOKEN_PROGRAM_ID>",
+          "price_info": {
+            "price_per_token": 1.92271e-05,
+            "currency": "USDC"
+          }
+        }
+      },
+      {
+        "id": "<MINT>",
+        "content": {
+          "$schema": "",
+          "json_uri": "",
+          "metadata": {
+            "description": "<DESCRIPTION>",
+            "name": "<TOKEN_NAME>",
+            "symbol": "<SYMBOL>",
+            "token_standard": "Fungible"
+          }
+        },
+        "token_info": {
+          "symbol": "<SYMBOL>",
+          "balance": 35688813508,
+          "supply": 5949594702758293,
+          "decimals": 9,
+          "token_program": "<TOKEN_PROGRAM_ID>",
+          "associated_token_address": "<TOKEN_ACCOUNT_1>",
+          "price_info": {
+            "price_per_token": 56.47943,
+            "total_price": 2015.6838854339217,
+            "currency": "USDC"
+          }
+        }
+      }
+    ],
+    "top_level_fields_from_api_reference": {
+      "interface": "<see API reference enum>",
+      "id": "<MINT>",
+      "content": {
+        "$schema": "<URI>",
+        "json_uri": "<URI>",
+        "files": [
+          {
+            "uri": "<URI>",
+            "mime": "image/png"
+          }
+        ],
+        "metadata": {
+          "description": "<DESCRIPTION>",
+          "name": "<NAME>",
+          "symbol": "<SYMBOL>",
+          "token_standard": "ProgrammableNonFungible"
+        },
+        "links": {
+          "image": "<URI>",
+          "external_url": "<URI>"
+        }
+      },
+      "authorities": [
+        {
+          "address": "<AUTHORITY_1>",
+          "scopes": [
+            "full"
+          ]
+        }
+      ],
+      "compression": {
+        "eligible": false,
+        "compressed": false,
+        "data_hash": "",
+        "creator_hash": "",
+        "asset_hash": "",
+        "tree": "",
+        "seq": 0,
+        "leaf_id": 0
+      },
+      "grouping": [
+        {
+          "group_key": "collection",
+          "group_value": "<COLLECTION>"
+        }
+      ],
+      "royalty": {
+        "royalty_model": "creators",
+        "target": null,
+        "percent": 0.042,
+        "basis_points": 420,
+        "primary_sale_happened": true,
+        "locked": false
+      },
+      "creators": [
+        {
+          "address": "<CREATOR_1>",
+          "share": 100,
+          "verified": true
+        }
+      ],
+      "ownership": {
+        "frozen": true,
+        "delegated": false,
+        "delegate": null,
+        "ownership_model": "single",
+        "owner": "<WALLET_1>"
+      },
+      "supply": {
+        "print_max_supply": 0,
+        "print_current_supply": 0,
+        "edition_nonce": 254
+      },
+      "mutable": true,
+      "burnt": false,
+      "token_info": {
+        "supply": 1,
+        "decimals": 0,
+        "token_program": "<TOKEN_PROGRAM_ID>",
+        "mint_authority": "<AUTHORITY_2>",
+        "freeze_authority": "<AUTHORITY_2>"
+      }
+    }
+  }
+}

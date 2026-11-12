@@ -1,0 +1,22 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "getTokenSupply(<MINT>). amount = raw integer string; uiAmount is a float (lossy), prefer uiAmountString.",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468635511
+      },
+      "value": {
+        "amount": "1999127711844387",
+        "decimals": 6,
+        "uiAmount": 1999127711.844387,
+        "uiAmountString": "1999127711.844387"
+      }
+    },
+    "id": 1
+  }
+}

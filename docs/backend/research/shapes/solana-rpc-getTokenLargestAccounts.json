@@ -1,0 +1,32 @@
+{
+  "_source": "https://github.com/solana-foundation/solana-com/blob/main/apps/docs/content/docs/en/rpc/http/gettokenlargestaccounts.mdx (source of https://solana.com/docs/rpc/http/gettokenlargestaccounts, which returned HTTP 429 Vercel checkpoint)",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Returns at most 20 accounts. `address` is the TOKEN ACCOUNT, not the owner wallet: resolve owners with getMultipleAccounts(jsonParsed). A live call to the public endpoint returned HTTP 429 with header x-ratelimit-method-limit: 0 and body {error:{code:429,message:'Too many requests for a specific RPC call'}} on the first attempt and again after waiting the Retry-After (10 s): the method appears disabled on the public mainnet endpoint.",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "3.1.8",
+        "slot": 1114
+      },
+      "value": [
+        {
+          "address": "<TOKEN_ACCOUNT_1>",
+          "amount": "771",
+          "decimals": 2,
+          "uiAmount": 7.71,
+          "uiAmountString": "7.71"
+        },
+        {
+          "address": "<TOKEN_ACCOUNT_2>",
+          "amount": "229",
+          "decimals": 2,
+          "uiAmount": 2.29,
+          "uiAmountString": "2.29"
+        }
+      ]
+    },
+    "id": 1
+  }
+}

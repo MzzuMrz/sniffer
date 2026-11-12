@@ -1,0 +1,32 @@
+{
+  "_source": "https://www.helius.dev/docs/enhanced-transactions/parse-transactions.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "LEGACY API (maintenance mode). POST https://mainnet.helius-rpc.com/v0/transactions returns an array of these objects; GET /v0/addresses/{address}/transactions returns the same item shape. amount in nativeTransfers is lamports; events.sol.amount is in SOL. See helius-webhook-enhanced-payload.json for accountData/tokenTransfers.",
+  "response": [
+    {
+      "description": "Transfer 0.1 SOL to <WALLET_2>",
+      "type": "TRANSFER",
+      "source": "SYSTEM_PROGRAM",
+      "fee": 5000,
+      "feePayer": "<WALLET_1>",
+      "signature": "<TX_SIG_1>",
+      "slot": 171341028,
+      "timestamp": 1674080473,
+      "nativeTransfers": [
+        {
+          "fromUserAccount": "<WALLET_1>",
+          "toUserAccount": "<WALLET_2>",
+          "amount": 100000000
+        }
+      ],
+      "events": {
+        "sol": {
+          "from": "<WALLET_1>",
+          "to": "<WALLET_2>",
+          "amount": 0.1
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "_source": "https://docs.x.com/x-api/activity/quickstart",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://api.x.com/2/users/by/username/{username} with app-only Bearer token. Default fields only (id, name, username). The docs present this body as the response of both /2/users/by/username/xdevelopers and /2/users/me. Extra fields need ?user.fields=...; see x-api-users-lookup-fields.json. Not called live (key-gated, billed $0.010 per user).",
+  "response": {
+    "data": {
+      "id": "2244994945",
+      "name": "Developers",
+      "username": "XDevelopers"
+    }
+  }
+}

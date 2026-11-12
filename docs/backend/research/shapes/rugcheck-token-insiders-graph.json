@@ -1,0 +1,62 @@
+{
+  "_source": "https://api.rugcheck.xyz/v1/tokens/<MINT>/insiders/graph",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "GET, no auth header, HTTP 200, cache-control: public, max-age=120, x-rate-limit-limit: 15. Top level is list (len 2). nodes/links trimmed to 2. Swagger defines no 200 schema for this endpoint; field meanings are not officially documented.",
+  "response": [
+    {
+      "net_id": "<NETWORK_ID>",
+      "network_type": "transfer",
+      "nodes": [
+        {
+          "id": "<ADDRESS_1>",
+          "participant": true,
+          "holdings": 250000000000
+        },
+        {
+          "id": "<ADDRESS_2>",
+          "participant": true,
+          "holdings": 2000000000000
+        }
+      ],
+      "links": [
+        {
+          "source": "<ADDRESS_3>",
+          "target": "<ADDRESS_4>"
+        },
+        {
+          "source": "<ADDRESS_3>",
+          "target": "<ADDRESS_5>"
+        }
+      ],
+      "relatedMint": null
+    },
+    {
+      "net_id": "<NETWORK_ID>",
+      "network_type": "transfer",
+      "nodes": [
+        {
+          "id": "<ADDRESS_6>",
+          "participant": true,
+          "holdings": 0
+        },
+        {
+          "id": "<ADDRESS_7>",
+          "participant": true,
+          "holdings": 14331060924324
+        }
+      ],
+      "links": [
+        {
+          "source": "<ADDRESS_8>",
+          "target": "<ADDRESS_7>"
+        },
+        {
+          "source": "<ADDRESS_6>",
+          "target": "<ADDRESS_7>"
+        }
+      ],
+      "relatedMint": null
+    }
+  ]
+}

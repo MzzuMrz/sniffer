@@ -1,0 +1,33 @@
+{
+  "_source": "https://docs.x.com/x-api/activity/event-payloads",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "post.delete event: payload has only the deleted Post ID and author ID (no text). Docs example also carries includes.users[] with the full author user object; trimmed here to the identifying fields. Not billed per the pricing page.",
+  "response": {
+    "data": {
+      "event_uuid": "-2781149976877970683",
+      "created_at": "2026-10-07T19:17:36.304Z",
+      "filter": {
+        "user_id": "1111111111111111111"
+      },
+      "event_type": "post.delete",
+      "tag": "post-deletes",
+      "payload": {
+        "id": "2080761269309813134",
+        "author_id": "1111111111111111111"
+      },
+      "includes": {
+        "users": [
+          {
+            "data": {
+              "id": "1111111111111111111",
+              "username": "ExampleUser",
+              "protected": false,
+              "_trimmed": "remaining user fields omitted"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

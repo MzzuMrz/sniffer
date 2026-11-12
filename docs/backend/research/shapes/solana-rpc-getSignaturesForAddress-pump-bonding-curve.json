@@ -1,0 +1,46 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com getSignaturesForAddress [<BONDING_CURVE>, {\"limit\":1000,\"before\":\"<TX_SIG of previous page tail>\"}]",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Last 3 items of the LAST page (8th page, 915 items; 7,915 signatures in total) when paging the bonding curve PDA of a pump coin backwards. Results are newest-first, so the final element is the oldest transaction = the create transaction (<TX_SIG_3>). Failed transactions are included (err != null). `transactionIndex` (position in block) was present in live responses although it is not listed in the official method docs; two transactions share slot with the create here, so slot alone does not order them.",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": [
+      {
+        "blockTime": 1794502146,
+        "confirmationStatus": "finalized",
+        "err": {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 3
+            }
+          ]
+        },
+        "memo": null,
+        "signature": "<TX_SIG_1>",
+        "slot": 468597994,
+        "transactionIndex": 15
+      },
+      {
+        "blockTime": 1794502146,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "<TX_SIG_2>",
+        "slot": 468597993,
+        "transactionIndex": 254
+      },
+      {
+        "blockTime": 1794502146,
+        "confirmationStatus": "finalized",
+        "err": null,
+        "memo": null,
+        "signature": "<TX_SIG_3>",
+        "slot": 468597993,
+        "transactionIndex": 183
+      }
+    ],
+    "id": 1
+  }
+}

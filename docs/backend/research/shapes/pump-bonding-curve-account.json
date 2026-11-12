@@ -1,0 +1,51 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com getAccountInfo [<BONDING_CURVE>, {\"encoding\":\"base64\"}]",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "BondingCurve PDA (seeds [\"bonding-curve\", mint] under the pump program) of a coin that completed and migrated to PumpSwap on 2026-11-12, read after migration: all reserves are 0 and complete=true. 166 bytes. `_decoded` was produced by the researcher with the official IDL (pump-fun/pump-public-docs idl/pump.json, commit 639b87fb); u64 values shown as JSON numbers. For this holder-rewards coin `creator` is the pump [\"holder-rewards\", mint] PDA, not a person. Older accounts are shorter (150 bytes observed on a 2025 coin: trailing fields post_complete_base_out / post_complete_quote_in absent).",
+  "_decoded": {
+    "account": "BondingCurve",
+    "fields": {
+      "virtual_token_reserves": 0,
+      "virtual_quote_reserves": 0,
+      "real_token_reserves": 0,
+      "real_quote_reserves": 0,
+      "token_total_supply": 1000000000000000,
+      "complete": true,
+      "creator": "<HOLDER_REWARDS_PDA>",
+      "is_mayhem_mode": false,
+      "is_cashback_coin": false,
+      "quote_mint": "11111111111111111111111111111111",
+      "creator_fee_bps": 0,
+      "can_edit_creator_fee": false,
+      "is_holder_reward": true,
+      "creator_fee": 0,
+      "protocol_fees": 0,
+      "depth": 0,
+      "initial_virtual_quote_reserves": 30000000000,
+      "post_complete_base_out": 903712870390,
+      "post_complete_quote_in": 372855672
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468635294
+      },
+      "value": {
+        "data": [
+          "<BASE64 166 bytes: 8-byte Anchor discriminator 17b7f83760d8ac60 + Borsh BondingCurve>",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 1493520,
+        "owner": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+        "rentEpoch": 18446744073709551615,
+        "space": 166
+      }
+    },
+    "id": 1
+  }
+}

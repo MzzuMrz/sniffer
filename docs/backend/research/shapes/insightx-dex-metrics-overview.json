@@ -1,0 +1,14 @@
+{
+  "_source": "https://docs.insightx.network/reference/dex-metrics-overview-endpoint",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /dex-metrics/v1/{network}/{token_address} (requires X-API-Key; not called). Example copied from the docs page; addresses replaced by placeholders; arrays trimmed to <=2.",
+  "response": {
+    "cluster_pct": 32.5,
+    "snipers_pct": 8.9,
+    "bundlers_pct": 4.2,
+    "dev_pct": 3.1,
+    "insiders_pct": 2.8,
+    "top10_pct": 45.3
+  }
+}

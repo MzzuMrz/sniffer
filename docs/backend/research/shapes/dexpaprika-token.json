@@ -1,0 +1,44 @@
+{
+  "_source": "https://api.dexpaprika.com/networks/solana/tokens/{mint}",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Keyless call. price_stats.{high_24h,low_24h,ath,ath_date} was returned live but is NOT in the published OpenAPI schema (ATH is a PRICE, not market cap). summary also has 6h/1h/30m/15m/5m/1m blocks with the same keys as 24h (trimmed). Headers observed: ratelimit-limit: 10, ratelimit-remaining, ratelimit-reset, x-credits-limit: 10000, x-credits-remaining, cache-control max-age=15.",
+  "response": {
+    "id": "<MINT>",
+    "name": "Dessa",
+    "symbol": "DESSA",
+    "chain": "solana",
+    "decimals": 6,
+    "total_supply": 999426774.039788,
+    "description": "",
+    "website": "",
+    "has_image": false,
+    "no_index": false,
+    "added_at": "2026-10-26T13:05:20Z",
+    "price_stats": {
+      "high_24h": 0.010480909934848365,
+      "low_24h": 0.006271254141446121,
+      "ath": 0.06105923724046673,
+      "ath_date": "2026-11-09T01:46:47Z"
+    },
+    "summary": {
+      "chain": "solana",
+      "id": "<MINT>",
+      "price_usd": 0.00789189939830636,
+      "fdv": 7887375.556695868,
+      "liquidity_usd": 131468.4633568393,
+      "pools": 7,
+      "24h": {
+        "volume": 187490648.52972907,
+        "volume_usd": 1486377.9633795763,
+        "sells": 4453,
+        "buys": 4696,
+        "txns": 9149,
+        "buy_usd": 747813.8763194421,
+        "sell_usd": 738564.0870601343,
+        "last_price_usd_change": 9.622463303070962
+      }
+    },
+    "last_updated": "2026-11-12T19:03:30Z"
+  }
+}

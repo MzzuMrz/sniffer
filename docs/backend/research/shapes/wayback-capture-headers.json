@@ -1,0 +1,14 @@
+{
+  "_source": "https://web.archive.org/web/20200101010401id_/https://twitter.com/nasa",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Response HEADERS (not body) of a raw capture fetched with the id_ flag; these give the citable capture time. Body is the original HTML (644 KB) and is not stored. In this 2020 capture the HTML contains data-user-id=\"<numeric id>\" and a ProfileHeaderCard-bio element; see the notes file for what each era of capture contains.",
+  "response": {
+    "status": 200,
+    "content-type": "text/html;charset=utf-8",
+    "memento-datetime": "Wed, 01 Jan 2020 01:04:01 GMT",
+    "x-archive-orig-date": "Wed, 01 Jan 2020 01:04:01 GMT",
+    "link": "<https://twitter.com/nasa>; rel=\"original\", <https://web.archive.org/web/timemap/link/https://twitter.com/nasa>; rel=\"timemap\"; type=\"application/link-format\", <https://web.archive.org/web/https://twitter.com/nasa>; rel=\"timegate\"",
+    "x-archive-src": "welt.de-20191229-024054/IA-FOC-welt.de-20200101004607-00003.warc.gz"
+  }
+}

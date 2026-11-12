@@ -1,0 +1,15 @@
+{
+  "_source": "https://docs.x.com/x-api/users/lookup/quickstart",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Body returned when a username does not resolve (docs section 'Handle errors > User not found'). HTTP status not stated on that page; the 'Partial errors' section of https://docs.x.com/x-api/fundamentals/response-codes-and-errors says such errors can arrive with HTTP 200.",
+  "response": {
+    "errors": [
+      {
+        "resource_type": "user",
+        "title": "Not Found Error",
+        "detail": "Could not find user with username: [nonexistent_user]."
+      }
+    ]
+  }
+}

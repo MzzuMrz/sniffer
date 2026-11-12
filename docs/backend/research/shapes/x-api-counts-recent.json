@@ -1,0 +1,28 @@
+{
+  "_source": "https://docs.x.com/x-api/posts/counts/introduction",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://api.x.com/2/tweets/counts/recent (last 7 days) - same shape documented for /2/tweets/counts/all. granularity=minute|hour(default)|day. Full-archive counts paginate at 31 days per response. Docs warn counts may not exactly match search results.",
+  "response": {
+    "data": [
+      {
+        "start": "2024-01-15T00:00:00.000Z",
+        "end": "2024-01-15T01:00:00.000Z",
+        "tweet_count": 1523
+      },
+      {
+        "start": "2024-01-15T01:00:00.000Z",
+        "end": "2024-01-15T02:00:00.000Z",
+        "tweet_count": 1247
+      },
+      {
+        "start": "2024-01-15T02:00:00.000Z",
+        "end": "2024-01-15T03:00:00.000Z",
+        "tweet_count": 892
+      }
+    ],
+    "meta": {
+      "total_tweet_count": 3662
+    }
+  }
+}

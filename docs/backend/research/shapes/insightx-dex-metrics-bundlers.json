@@ -1,0 +1,20 @@
+{
+  "_source": "https://docs.insightx.network/reference/dex-metrics-bundlers",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /dex-metrics/v1/{network}/{token_address}/bundlers (requires X-API-Key; not called). Example copied from the docs page; addresses replaced by placeholders; arrays trimmed to <=2.",
+  "response": {
+    "total_bundlers_pct": 12.5,
+    "bundlers": [
+      {
+        "address": "<ADDRESS_1>",
+        "balance": 16308044.14,
+        "percentage": 1.63,
+        "reasons": [
+          "multi-wallet swap in single tx"
+        ],
+        "slot": 310500012
+      }
+    ]
+  }
+}

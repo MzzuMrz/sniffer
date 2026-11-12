@@ -1,0 +1,12 @@
+{
+  "_source": "https://docs.insightx.network/reference/dex-metrics-distribution",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /dex-metrics/v1/{network}/{token_address}/distribution (requires X-API-Key; not called). Example copied from the docs page; addresses replaced by placeholders; arrays trimmed to <=2.",
+  "response": {
+    "gini": 0.72,
+    "hhi": 0.15,
+    "nakamoto": 3,
+    "top_10_holder_concentration": 65.3
+  }
+}
