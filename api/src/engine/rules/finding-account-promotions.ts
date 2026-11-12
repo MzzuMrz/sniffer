@@ -12,8 +12,9 @@ export const id = "finding.account_promotions";
  */
 const text = template(
   `${id}.text`,
-  (p: { count: string }) => `The linked X account promoted ${p.count} earlier launches by the same deployer under previous usernames.`,
-  [{ count: "two" }],
+  (p: { count: string }) =>
+    `The linked X account promoted ${p.count} earlier launch${p.count === "one" ? "" : "es"} by the same deployer under previous usernames.`,
+  [{ count: "two" }, { count: "one" }],
 );
 const alternative = template(
   `${id}.alternative`,

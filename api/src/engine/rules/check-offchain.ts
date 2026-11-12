@@ -18,4 +18,5 @@ export function run(ctx: Context): void {
     source: "none",
     read_at: ctx.facts.cutoff,
   });
+  ctx.note(gap.id, id, ctx.facts.offchain_claims.length === 0 ? ["no onchain source for allocations outside the token's wallets"] : ctx.facts.offchain_claims.map(c => `claim "${c.claim}" in ${c.said_in}`));
 }

@@ -24,4 +24,5 @@ export function run(ctx: Context): void {
     source: read?.source ?? ctx.facts.token.source,
     read_at: read?.read_at ?? ctx.facts.token.read_at,
   });
+  ctx.note("transfer_fees", id, [read === undefined ? `token program ${program} (token read)` : `mint account ${read.account} at slot ${String(read.slot)}`]);
 }

@@ -53,8 +53,8 @@ const T = {
   withdrawals: template(
     "present.evidence.withdrawals",
     (p: { count: string; service: string; wallets: string; amount: string }) =>
-      `${p.count} withdrawals from ${verbatim(p.service)} to ${p.wallets} · ${p.amount}`,
-    [{ count: "two", service: "Exchange hot wallet 3", wallets: "B7f3…5c8R and 22c8…7f15", amount: "30.00 SOL" }],
+      `${p.count} withdrawals from ${p.service} to ${p.wallets} · ${p.amount}`,
+    [{ count: "two", service: verbatim("Exchange hot wallet 3"), wallets: "B7f3…5c8R and 22c8…7f15", amount: "30.00 SOL" }],
   ),
   post: template(
     "present.evidence.post",
@@ -129,7 +129,7 @@ function groupedWithdrawals(p: Presenting, txs: TransactionFact[]): string {
   const raw = moves.reduce((sum, m) => sum + BigInt(m.raw), 0n);
   return T.withdrawals({
     count: word(txs.length),
-    service: p.labelOf(service) ?? short(service),
+    service: p.named(service),
     wallets: list([...new Set(moves.map(m => short(m.to)))]),
     amount: sol(raw),
   });
@@ -189,7 +189,7 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
           : move.asset === mint
             ? `${share(move.raw, p.supply)} ${p.symbol()}`
             : `${tokens(move.raw, p.facts.token.decimals)} ${symbolOf(move.asset)}`;
-      return T.transfer({ from: p.display(move.from), to: p.display(move.to), amount });
+      return T.transfer({ from: p.named(move.from), to: p.named(move.to), amount });
     }
   }
 }

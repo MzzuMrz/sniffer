@@ -1,7 +1,18 @@
 import type { CaseAnalysis, Evidence, Finding, Gap } from "../domain/analysis.js";
 import type { CaseFacts } from "../domain/facts.js";
 import type { CaseView } from "../domain/view.js";
-import { count, percent, shareValue, short } from "../format/index.js";
+import { count, list, percent, shareValue, short, sourceName } from "../format/index.js";
+import { verbatim } from "../text/policy.js";
+import { template } from "../text/templates.js";
+
+const either = template("present.sources.either", (p: { values: string[] }) => p.values.join(" or "), [{ values: ["1,204", "1,177"] }]);
+const differ = template(
+  "present.sources.differ",
+  (p: { readings: { source: string; value: string }[] }) =>
+    `Sources differ: ${list(p.readings.map(r => `${r.source} reads ${r.value}`))}. Both are shown.`,
+  [{ readings: [{ source: "Helius DAS", value: "1,204" }, { source: "market aggregator", value: "1,177" }] }],
+);
+
 
 /** The user's saved cases, as the case store keeps them (shown by the `cases` module). */
 export type SavedCase = {
@@ -130,9 +141,45 @@ export class Presenting {
     return this.facts.market.filter(m => m.field === field).sort((a, b) => b.read_at.localeCompare(a.read_at))[0];
   }
 
+  /** The latest reading of a field per source, newest first. Two sources that disagree are both kept. */
+  readings(field: string): CaseFacts["market"] {
+    const latest = new Map<string, CaseFacts["market"][number]>();
+    for (const m of this.facts.market.filter(r => r.field === field).sort((a, b) => b.read_at.localeCompare(a.read_at))) {
+      if (!latest.has(m.source)) latest.set(m.source, m);
+    }
+    return [...latest.values()];
+  }
+
+  /** Whether the sources of a field disagree. */
+  conflicting(field: string): boolean {
+    return new Set(this.readings(field).map(r => r.value)).size > 1;
+  }
+
+  /** `2,317`, or `1,204 or 1,177` when sources disagree (never one picked in silence). */
   holderCount(): string {
-    const reading = this.market("holder_count");
-    return reading === undefined ? "unknown" : count(reading.value);
+    const readings = this.readings("holder_count");
+    if (readings.length === 0) return "unknown";
+    return this.conflicting("holder_count") ? either({ values: readings.map(r => count(r.value)) }) : count(readings[0]?.value ?? 0);
+  }
+
+  /** The note that names each source when they disagree. */
+  conflictNote(field: string): string | undefined {
+    if (!this.conflicting(field)) return undefined;
+    return differ({ readings: this.readings(field).map(r => ({ source: sourceName(r.source), value: count(r.value) })) });
+  }
+
+  /**
+   * How a template names a wallet: a labeled account by its label (marked verbatim: a third party
+   * wrote it), with each label and its source when labels disagree; any other wallet by its short
+   * address. Only for template parameters: the marks are removed when the template renders.
+   */
+  named(address: string): string {
+    const labels = this.facts.wallets.find(w => w.address === address)?.labels ?? [];
+    if (!this.isKnown(address) || labels.length === 0) return short(address);
+    if (new Set(labels.map(l => l.category)).size > 1) {
+      return labels.map(l => `${verbatim(l.label)} (per ${sourceName(l.label_source)})`).join(" / ");
+    }
+    return verbatim(labels[0]?.label ?? short(address));
   }
 
   symbol(): string {

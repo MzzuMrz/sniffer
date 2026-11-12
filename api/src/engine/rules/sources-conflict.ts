@@ -25,10 +25,14 @@ const labelGap = template(
 const CATEGORY_WORDS: Record<string, string> = { exchange: "an exchange hot wallet", market_maker: "a market maker", bridge: "a bridge" };
 
 export function run(ctx: Context): void {
-  const counts = ctx.facts.market.filter(m => m.field === "holder_count").sort((a, b) => b.read_at.localeCompare(a.read_at));
-  const [latest, other] = counts;
+  /* The latest reading of each source: a source that changed between two reads is not a conflict. */
+  const latestBySource = new Map<string, (typeof ctx.facts.market)[number]>();
+  for (const m of ctx.facts.market.filter(r => r.field === "holder_count").sort((a, b) => b.read_at.localeCompare(a.read_at))) {
+    if (!latestBySource.has(m.source)) latestBySource.set(m.source, m);
+  }
+  const [latest, other] = [...latestBySource.values()];
   if (latest !== undefined && other !== undefined && latest.value !== other.value) {
-    makeGap(ctx, {
+    const gap = makeGap(ctx, {
       rule: id,
       module: "holders",
       kind: "conflicting_sources",
@@ -42,12 +46,13 @@ export function run(ctx: Context): void {
       }),
       keys: [],
     });
+    ctx.note(gap.id, id, [`holder_count ${latest.value} from ${latest.source}`, `holder_count ${other.value} from ${other.source}`]);
   }
   for (const wallet of ctx.facts.wallets) {
     const categories = [...new Map(wallet.labels.map(l => [l.label_source, l])).values()];
     const [a, b] = categories;
     if (a === undefined || b === undefined || a.category === b.category) continue;
-    makeGap(ctx, {
+    const gap = makeGap(ctx, {
       rule: id,
       module: "holders",
       kind: "conflicting_sources",
@@ -61,5 +66,6 @@ export function run(ctx: Context): void {
       }),
       keys: [],
     });
+    ctx.note(gap.id, id, [`${wallet.address}: ${a.category} per ${a.label_source}`, `${wallet.address}: ${b.category} per ${b.label_source}`]);
   }
 }

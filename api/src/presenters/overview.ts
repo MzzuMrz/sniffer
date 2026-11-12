@@ -67,7 +67,11 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     {
       k: "Holders",
       v: p.holderCount(),
-      ...(opened?.values.holder_count === undefined ? {} : { note: snapshot({ value: opened.values.holder_count.toLocaleString("en-US"), day: screenDate(opened.taken_at) }) }),
+      ...(p.conflictNote("holder_count") !== undefined
+        ? { note: p.conflictNote("holder_count") }
+        : opened?.values.holder_count === undefined
+          ? {}
+          : { note: snapshot({ value: opened.values.holder_count.toLocaleString("en-US"), day: screenDate(opened.taken_at) }) }),
     },
     { k: "Deployer", v: short(token.creator), addr: true, note: deployerNote({}), ...p.evField(ev(token.create_signature), "noteEv") },
     ...(links.length === 0 ? [] : [{ k: "Public links", v: links.join(" · "), note: linksNote({}) }]),

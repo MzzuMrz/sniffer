@@ -2,6 +2,7 @@ import { minutesBetween, word } from "../../format/index.js";
 import { template } from "../../text/templates.js";
 import type { Context } from "../context.js";
 import { makeFinding } from "../invariants.js";
+import { citeGroup, citeTx, runs } from "./cite.js";
 
 export const id = "finding.group_coordination";
 
@@ -41,8 +42,7 @@ export function run(ctx: Context): void {
       const funding = fundings.find(m => m.to === w);
       return funding !== undefined && ctx.isFreshAt(w, funding.tx.at);
     }).length;
-    const transfers = ctx.tokenTransfers(m => group.members.includes(m.from) && group.members.includes(m.to)).length;
-    const links = ctx.groupLinks.get(group.id) ?? [];
+    const transfers = ctx.tokenTransfers(m => group.members.includes(m.from) && group.members.includes(m.to));
     makeFinding(ctx, {
       rule: id,
       module: "holders",
@@ -51,13 +51,24 @@ export function run(ctx: Context): void {
         group: group.label,
         window,
         fresh: fresh === funded.length ? "no earlier history" : fresh === 0 ? "with earlier history" : `${word(fresh)} of them with no earlier history`,
-        transfers: transfers === 0 ? "no direct transfer" : `${word(transfers)} direct transfer${transfers === 1 ? "" : "s"}`,
+        transfers: transfers.length === 0 ? "no direct transfer" : `${word(transfers.length)} direct transfer${transfers.length === 1 ? "" : "s"}`,
       }),
-      keys: [...new Set(links.filter(l => group.members.includes(l.to) || group.members.includes(l.from)).flatMap(l => l.keys))],
+      /* What the text states: the fundings, the buys (one piece of evidence per run) and the transfers between members. */
+      keys: [
+        ...fundings.map(m => citeTx(ctx, m.tx)),
+        ...runs(buys, m => m.tx.at, ctx.threshold("evidenceGroupWindowMinutes")).map(run =>
+          citeGroup(ctx, run.map(m => m.tx), { kind: "buys", wallets: run.map(m => m.to) }),
+        ),
+        ...transfers.map(m => citeTx(ctx, m.tx)),
+      ],
       gaps: [],
       alternatives: [alternative({})],
       in_summary: true,
     });
-    ctx.note(group.label, id, fundings.map(m => m.tx.signature), ["coordinationWindowMinutes", "freshWalletHours"]);
+    ctx.note(group.label, id, [...fundings, ...buys, ...transfers].map(m => m.tx.signature), [
+      "coordinationWindowMinutes",
+      "freshWalletHours",
+      "evidenceGroupWindowMinutes",
+    ]);
   }
 }

@@ -39,7 +39,8 @@ export function run(ctx: Context): void {
   for (const node of ctx.trace.filter(n => n.direction === "backward" && n.via !== undefined)) {
     const move = node.via;
     if (move === undefined || !once(move.tx, "trace")) continue;
-    add(move, "transfer", [{ asset: "SOL", raw: move.raw }]);
+    /* A withdrawal from a service is where the trace stops: the hop carries that gap. */
+    add(move, "transfer", [{ asset: "SOL", raw: move.raw }], node.gap);
   }
 
   /* The deployer's own moves on this token: the dev buy, sales, transfers of the token. */
@@ -81,6 +82,7 @@ export function run(ctx: Context): void {
 
   /* Untraced inflows were added by trace.backward; keep everything in time order within each phase. */
   ctx.out.hops.push(...hops);
+  if (hops.length > 0) ctx.note("funding hops", id, hops.map(h => `${h.kind} ${h.from} -> ${h.to} on ${h.day}`));
   const order = { origin: 0, launch_day: 1, after_launch: 2 } as const;
   ctx.out.hops.sort((a, b) => order[a.phase] - order[b.phase] || (a.at ?? `${a.day}T99`).localeCompare(b.at ?? `${b.day}T99`));
 }

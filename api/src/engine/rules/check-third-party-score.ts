@@ -24,9 +24,11 @@ export function run(ctx: Context): void {
       source: score.source,
       read_at: score.read_at,
     });
+    ctx.note("third_party_score", id, [`${score.provider} via ${score.source}, read ${score.read_at}`]);
   }
   for (const read of ctx.facts.source_reads.filter(r => r.module === "security" && r.what === "third-party score" && r.outcome !== "ok")) {
     const gap = makeGap(ctx, { rule: id, module: "security", kind: "source_unavailable", tag: "partial", text: failed({ detail: read.detail }), keys: [] });
     makeCheck(ctx, { check: "third_party_score", state: "unverified", observed: {}, keys: [], gap: gap.id, source: read.source, read_at: read.read_at });
+    ctx.note(gap.id, id, [`${read.source}: ${read.outcome} (${read.detail})`]);
   }
 }

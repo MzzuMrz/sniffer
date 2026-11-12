@@ -14,7 +14,11 @@ export function run(ctx: Context): void {
     .filter(h => !ctx.isKnownAccount(h.owner) && h.raw > 0n)
     .sort((a, b) => (b.raw > a.raw ? 1 : b.raw < a.raw ? -1 : 0))
     .slice(0, 10);
-  const pct = top.reduce((sum, h) => sum + shareValue(h.raw, ctx.supply), 0);
+  /* Summed as raw amounts, then turned into a share once: no rounding error at the threshold. */
+  const pct = shareValue(
+    top.reduce((sum, h) => sum + h.raw, 0n),
+    ctx.supply,
+  );
   const groupPct = ctx.out.groups.map(g => ({ label: g.label, members: g.members.length, pct: shareValue(g.raw, ctx.supply) }));
   const read = ctx.facts.holdings[0];
   makeCheck(ctx, {

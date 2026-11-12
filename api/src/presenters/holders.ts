@@ -124,8 +124,9 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   ];
   const drawn = supply.reduce((total, s) => total + Number(s["pct"]), 0);
   const counted = facts.holdings.filter(h => BigInt(h.raw) > 0n && order.includes(h.owner)).length;
-  const holderCount = Number(p.market("holder_count")?.value ?? facts.holdings.length);
-  supply.push({ cls: "rest", pct: round(100 - drawn), label: othersLabel({ count: count(holderCount - counted) }) });
+  const counts = p.readings("holder_count").map(r => Number(r.value));
+  const othersCount = (counts.length === 0 ? [facts.holdings.length] : [...new Set(counts)]).map(n => count(n - counted)).join(" or ");
+  supply.push({ cls: "rest", pct: round(100 - drawn), label: othersLabel({ count: othersCount }) });
 
   const labelSources = facts.wallets.flatMap(w => w.labels.map(l => l.label_source));
   return {
