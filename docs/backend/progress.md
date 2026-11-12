@@ -10,11 +10,11 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 1 | Contrato en TypeScript | hecha | 2026-11-12 | Schemas Zod en `api/src/contract/` (sobre, errores, estados, nueve módulos, link, evidencia, notas, snapshots, share, watches, alertas, config y seed). Test de contrato: el 100 % de `data.js` y de las respuestas de `mock-api.js` valida, sin tocar `web/`. |
 | 2 | Dominio y decisiones | hecha | 2026-11-12 | `domain-model.md`, `contract-changes.md` (sin aprobar), `cases.md` (casos B y C, verificados por test), ADR 0002 a 0014 (propuestos), `backlog.md`. |
 | 3 | Dominio y persistencia | pendiente | | Postgres + Drizzle, entidades e invariantes de las reglas de evidencia. Historias 3-01 a 3-10. La API demo ya usa Postgres y Drizzle, pero guarda payloads en la forma del contrato, no el dominio. |
-| 4 | API HTTP y presenters | en curso | 2026-11-12 | Hecho con datos demo: las 15 rutas del mock en NestJS, sobre y mensajes idénticos, validación de salida (4-01, 4-05, 4-07 cubiertas por tests de paridad y de guarda). Falta servir desde el dominio con presenters (4-02, 4-03). |
+| 4 | API HTTP y presenters | en curso | 2026-11-12 | Las 15 rutas del mock en NestJS, sobre y mensajes idénticos, validación de salida (4-01, 4-05, 4-07). Desde la rama `api/engine`, GRAIN vive como hechos crudos y la API lo sirve por motor y presenters (4-02, 4-03, 4-04), con 14 diferencias cerradas con `data.js` (`engine.md`). Falta 4-06 (bodies con campos de más). |
 | 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Falta el summary como padre del flujo (5-05) y el limitador por proveedor (5-06). |
 | 6 | Fuentes onchain: overview y security | pendiente | | Decodificación de pump.fun, Helius, chequeos, costo por caso. Historias 6-01 a 6-06. |
-| 7 | Holders, vínculos y grupos | pendiente | | Distribución, motor de links, grupos, layout. Historias 7-01 a 7-06. |
-| 8 | Deployer, funding, social y summary | pendiente | | Historias 8-01 a 8-06. |
+| 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor de links y grupos sobre hechos de prueba (7-02, 7-03, 7-04, 7-06), con vista guardada por caso (ADR 0016). Falta leer la distribución real (7-01) y el layout para casos sin vista (7-05). |
+| 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Reglas y presenters sobre hechos de prueba: lanzamientos previos y patrón (8-01), cortes del trace (8-02, 8-03 sin test de borde de profundidad), post inaccesible (8-04), fuente social caída (8-05), summary por nivel (8-06). Faltan las fuentes reales (Helius, archivos, X). |
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Falta auth (9-01), reglas por `rule_id` (9-04), alertas reales (9-05), token de share (9-06) y rate limit (9-07). |
 
 ## Sesión 2026-11-12 · etapas 1 y 2
@@ -106,3 +106,77 @@ Abierto:
 - CI: el primer push corrió `verify` en verde en GitHub Actions; el job `e2e` corre desde el push final.
 - `research/shapes/` sigue sin mergear en esta rama.
 
+
+## Sesión 2026-11-12 · motor de evidencia (rama `api/engine`)
+
+El backend ya no copia los payloads del caso 0142: los deriva. GRAIN está escrito como hechos crudos
+(transferencias, compras, migración, lecturas de cuentas, posts, capturas, lecturas de mercado), el
+motor saca de ahí links, grupos, hallazgos, gaps, chequeos, trace e historia social, y los presenters
+lo llevan a la forma del contrato. Todo en `docs/backend/engine.md`.
+
+Hecho:
+
+- `api/src/domain/`: hechos (`facts.ts`), análisis (`analysis.ts`) y vista del caso (`view.ts`) en Zod,
+  crudos. GRAIN (`fixtures/grain.ts`, `grain-view.ts`) escrito desde EVIDENCE y FIXTURE; B y C
+  (`fixtures/cases-bc.ts`) leídos de `cases.md`, con hechos y expectativas separados.
+- `api/src/engine/`: 32 reglas, una por archivo con id estable; constructores que hacen cumplir las
+  siete reglas de evidencia y la de oro; umbrales con valor, unidad, fuente y por qué en `config.ts`;
+  `explain` por salida.
+- `api/src/text/` y `api/src/format/`: plantillas con id, política de lenguaje (veredictos, consejo de
+  compra o venta, dueño común fuera de una hipótesis) con `quote()` y `verbatim()` como únicas
+  excepciones; un solo módulo de formatos.
+- `api/src/presenters/`: uno por módulo más EVIDENCE, validados con el schema del módulo. Si dos fuentes
+  no coinciden (holders y etiqueta del hot wallet de C), se muestran las dos con su fuente.
+- Reconstrucción de GRAIN: ids, extremos, niveles y evidencia de los links, Cluster A con cuatro wallets
+  y 18,4 %, hallazgos por nivel con su evidencia, gaps y los nueve payloads con orden de claves, iguales a
+  `data.js` salvo una lista cerrada de 14 diferencias (`presenters/grain-differences.ts`), cada una atada
+  a una regla o a un dato no derivable y documentada en `engine.md`. El test falla si aparece una
+  diferencia fuera de la lista o si una entrada de la lista ya no hace falta.
+- Casos B y C: concluyen lo que dice `cases.md` y no concluyen nada de lo que descarta (una aserción por
+  ítem). Lo que el motor agrega a `cases.md` es una lista cerrada en el test (chequeo `transfer_fees` en
+  B y C; chequeo y gap off-chain en C).
+- Tests de invariantes (cada regla rechazada por su constructor), de umbrales en su borde y de lenguaje
+  (todas las plantillas y todo el texto emitido para GRAIN, B y C, sin excepciones nuevas).
+- La API demo sirve GRAIN por motor y presenters; de `data.js` solo lee el mint, MODULES, WATCH_RULES,
+  SEED y las latencias. La paridad, el cliente HTTP y el e2e cargan el mock con la lista cerrada aplicada
+  (sin tocar `web/`) y comparan todo lo demás exacto.
+- Extra: modo explain (`?explain=1`), guardado con cada resultado de módulo (migración 0004), propuesto
+  como C18 fuera del contrato.
+- ADR 0016 (vista guardada del caso), notas de implementación en los ADR 0008 (el funder no es miembro;
+  ventanas de servicio y de evidencia) y 0012 (razones de corte y cuándo queda `partial`).
+
+Corridas de `pnpm verify` en esta etapa: **4, de las que falló 1**.
+
+| # | Resultado | Por qué |
+| --- | --- | --- |
+| 1 | falló | `http-api.test.ts` comparaba el cliente HTTP con el mock sin la lista de diferencias; se carga el mock con la lista, como la paridad |
+| 2 | verde | 255 tests |
+| 3 | verde | 335 tests, con explain, el test de `engine.md` y los nombres de venue |
+| 4 | verde | después de los commits de docs |
+
+`pnpm test:e2e` en verde dos veces (después del cambio del adaptador y al final). `web/`, `src/`, `films/`
+y `out/` sin cambios respecto de `api/demo-api`.
+
+Lo que se corrigió en el motor durante la etapa (nunca en `data.js`), al comparar con GRAIN y al
+escribir los tests de B y C:
+
+- El indicio de coordinación citaba evidencia que no sostiene lo que dice (E-11, E-12) y no citaba las
+  compras (E-08).
+- La concentración sumaba porcentajes ya redondeados, en coma flotante: en el borde del 20 % el estado
+  podía depender del error de redondeo. Ahora suma montos crudos y convierte una vez.
+- El conflicto de cantidad de holders comparaba las dos últimas lecturas aunque fueran de la misma
+  fuente.
+- El presenter elegía en silencio una cantidad de holders y una etiqueta en el caso C.
+
+Abierto:
+
+- `data.js` tiene dos datos que conviene que Thiago revise: la firma de E-12 termina en `0` (no es
+  base58) y el timeline social dice "three fresh wallets" cuando los links dicen que solo E41x es nueva
+  (D-13 y D-03 de `engine.md`).
+- Sin test de borde todavía: profundidad, cobertura y máximo de entradas del trace, `holderMapMinPct`,
+  `priceImpactSellPct`, `shallowLiquidityRatio` y `timelineAfterLastPostHours`.
+- Un caso sin vista guardada usa un layout simple, no el de C08 (sin superposiciones garantizadas).
+- Otro token que no es el del caso se lee con los decimales del token del caso.
+- `contract-changes.md` sigue sin aprobar, así que no se sumaron campos crudos; C18 es nuevo.
+- El motor corre sobre hechos de prueba: leer esos hechos de Helius, archivos y X es la etapa 6 en
+  adelante.
