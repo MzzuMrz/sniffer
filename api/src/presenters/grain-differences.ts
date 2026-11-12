@@ -1,0 +1,258 @@
+/**
+ * The closed list of differences between case 0142 as the engine derives it and as web/js/data.js
+ * writes it. Every other value of FIXTURE and EVIDENCE comes out of the engine and the presenters
+ * exactly as data.js has it, key order included.
+ *
+ * Each difference is tied to an evidence rule of the PRD or to a datum that cannot be derived from
+ * the facts, and states the engine's value. The reconstruction test applies this list to data.js
+ * and expects the engine's output to be equal to the result; the parity test and the e2e test serve
+ * the mock with the same list applied. docs/backend/engine.md documents every id (a test checks it).
+ */
+
+export type DifferenceKind = "text" | "ev" | "extra" | "value";
+
+export type Change = {
+  /** `FIXTURE.<module>.<path>` or `EVIDENCE.<alias>[.<field>]`, array indexes as numbers. */
+  path: string;
+  /** The engine's value. */
+  value: unknown;
+  /** When the key is new in its object: the key it goes before (the presenter's key order). */
+  before?: string;
+};
+
+export type Difference = {
+  id: string;
+  title: string;
+  kind: DifferenceKind;
+  /** The evidence rule that requires it, or why data.js's value cannot be derived. */
+  because: string;
+  changes: Change[];
+};
+
+const FUNDING_CAVEAT = "Funding shows a relationship between the two wallets. On its own it does not show that one person controls both.";
+
+export const GRAIN_DIFFERENCES: readonly Difference[] = [
+  {
+    id: "D-01",
+    title: "Every funding link says that funding is not ownership",
+    kind: "text",
+    because:
+      "Rule 2 (shared funding never claims a shared owner; the caveat says so). data.js says it on f-subj only; f-w2 and f-w3 replace it with another caveat. The engine keeps their caveat and puts the rule's sentence first.",
+    changes: [
+      { path: "FIXTURE.holders.links.1.caveat", value: `${FUNDING_CAVEAT} A common funder can also be a service paying out to several clients.` },
+      { path: "FIXTURE.holders.links.2.caveat", value: `${FUNDING_CAVEAT} Fresh wallets are common on launch day and are not evidence by themselves.` },
+    ],
+  },
+  {
+    id: "D-02",
+    title: "f-w3 names where it bought",
+    kind: "text",
+    because:
+      "Wording. One template writes every funding link; data.js says \"on the bonding curve\" for f-w2 and leaves it out for f-w3, with the same facts. Same meaning, same evidence.",
+    changes: [
+      { path: "FIXTURE.holders.links.2.reason", value: "Funded with 22.00 SOL at 17:09, bought 7.4% on the bonding curve at 17:10. No activity before that day." },
+    ],
+  },
+  {
+    id: "D-03",
+    title: "Only one of the three funded wallets is new",
+    kind: "text",
+    because:
+      "Not derivable: data.js contradicts itself. The holder links say \"no activity before that day\" of E41x only, the social timeline calls the three wallets fresh and the summary says they have no earlier history. The facts follow the links (9cTe and 3a7F were first seen in February and January), so the engine says \"three wallets\" and \"one of them with no earlier history\".",
+    changes: [
+      { path: "FIXTURE.social.timeline.1.onchain", value: "5Lf1…a9F3 funds three wallets; they buy 18.4% by 17:10" },
+      {
+        path: "FIXTURE.summary.blocks.1.items.0.text",
+        value:
+          "Cluster A acted in coordination: same funder, buys within four minutes, one of them with no earlier history, and one direct transfer between members.",
+      },
+    ],
+  },
+  {
+    id: "D-04",
+    title: "The b7-c22 link cites its withdrawals",
+    kind: "ev",
+    because:
+      "Golden rule (a link carries evidence or a gap). In data.js b7-c22 has neither. The engine cites the two exchange withdrawals that make the link, as one piece of evidence (E-27).",
+    changes: [{ path: "FIXTURE.holders.links.6.ev", value: ["E-27"], before: "reason" }],
+  },
+  {
+    id: "D-05",
+    title: "Holders not drawn on the map",
+    kind: "value",
+    because:
+      "Not derivable: data.js subtracts the 13 nodes of the map from 2,317 holders, but two of them (the deployer and Hq7m) hold 0% and are not holders. 2,317 - 11 = 2,306.",
+    changes: [{ path: "FIXTURE.holders.supply.4.label", value: "2,306 others" }],
+  },
+  {
+    id: "D-06",
+    title: "Price impact of a 2% sell",
+    kind: "value",
+    because:
+      "Not derivable: selling 2% of supply into a pool that holds 21.7% gets an average price 2 / 23.7 = 8.4% below the pool price (constant product). No reading of the facts gives data.js's 7%.",
+    changes: [
+      {
+        path: "FIXTURE.security.checks.5.text",
+        value:
+          "The migration burned the LP tokens, so the pool cannot be withdrawn by its creator. The pool is shallow against a $1.84M market cap: a 2% sell moves the price about 8%.",
+      },
+    ],
+  },
+  {
+    id: "D-07",
+    title: "The funder connection cites the earlier fundings",
+    kind: "ev",
+    because:
+      "Golden rule. The connection states that the funder funded the deployer before MOSS and TALLOW; the engine cites those two transfers (E-17, E-20) next to E-03 and E-13.",
+    changes: [{ path: "FIXTURE.deployer.connections.0.ev", value: ["E-03", "E-13", "E-17", "E-20"] }],
+  },
+  {
+    id: "D-08",
+    title: "The Kp2v hypothesis cites what it rests on",
+    kind: "ev",
+    because:
+      "Golden rule. A hypothesis is tied to evidence or a gap; data.js shows it bare. The engine cites Kp2v's funding from the exchange and its two launches (E-23, E-24, E-26); the open question stays as the gap G-07.",
+    changes: [
+      { path: "FIXTURE.deployer.connections.1.ev", value: ["E-23", "E-24", "E-26"] },
+      { path: "FIXTURE.summary.blocks.2.items.1.ev", value: ["E-23", "E-24", "E-26"], before: "why" },
+    ],
+  },
+  {
+    id: "D-09",
+    title: "Indications and hypotheses of the summary cite their evidence",
+    kind: "ev",
+    because:
+      "Golden rule. data.js lists the evidence of the summary's facts but not of its indications and hypotheses. The engine cites, for coordination, the fundings, the buys and the transfer between members; for the pattern, the creates and sells of MOSS and TALLOW; for the same operator, the two-way flow.",
+    changes: [
+      { path: "FIXTURE.summary.blocks.1.items.0.ev", value: ["E-05", "E-06", "E-07", "E-08", "E-16"], before: "why" },
+      { path: "FIXTURE.summary.blocks.1.items.1.ev", value: ["E-18", "E-19", "E-21", "E-22"], before: "why" },
+      { path: "FIXTURE.summary.blocks.2.items.0.ev", value: ["E-03", "E-13"], before: "why" },
+    ],
+  },
+  {
+    id: "D-10",
+    title: "The promotions cite the profile captures",
+    kind: "ev",
+    because:
+      "Golden rule. That the account promoted MOSS and TALLOW under earlier usernames is shown by the captures of its profile as @mossmarkets and @tallow_sol (S-03, S-04). data.js cites S-01, a later post that names neither launch: the overview finding now cites the captures, and the summary fact, which also states the post, cites the three.",
+    changes: [
+      { path: "FIXTURE.overview.findings.2.ev", value: ["S-03", "S-04"] },
+      { path: "FIXTURE.summary.blocks.0.items.2.ev", value: ["S-01", "S-03", "S-04"] },
+    ],
+  },
+  {
+    id: "D-11",
+    title: "The deployer's funding ends at an exchange: a gap",
+    kind: "extra",
+    because:
+      "Rule 4 (every trace that leaves the chain or is cut produces a gap). The trace back from the deployer ends at Exchange hot wallet 7; data.js lists no gap for it. Case B has the same gap (its G-01).",
+    changes: [
+      {
+        path: "FIXTURE.summary.gaps",
+        value: [
+          { tag: "trace", text: "40 SOL into 8eZ1…44dQ from Ua4r…Tx61." },
+          { tag: "trace", text: "Destination of the 91 SOL bridged out on 04-02." },
+          { tag: "trace", text: "The deployer's funding ends at Exchange hot wallet 7: the exchange customer is not visible onchain." },
+          { tag: "link", text: "Whether Kp2v…9sTx shares a funding source with the deployer." },
+          { tag: "social", text: "Profile captures for 03-13 to 04-01." },
+          { tag: "off-chain", text: "Any team allocation outside the token's own wallets." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "D-12",
+    title: "Evidence items of the case",
+    kind: "value",
+    because: "Not derivable: the count is the evidence the case holds, 18 in data.js and 31 once D-04 and D-07 to D-10 add theirs (account reads are not counted until C15).",
+    changes: [{ path: "FIXTURE.cases.cases.0.evidence", value: "31 items" }],
+  },
+  {
+    id: "D-13",
+    title: "E-12's signature",
+    kind: "value",
+    because: "Not derivable: data.js shortens E-12 to 7be2…d4c0, and 0 is not a base58 character. The facts use a valid signature that ends in d4c9.",
+    changes: [{ path: "EVIDENCE.E-12.ref", value: "7be2…d4c9" }],
+  },
+  {
+    id: "D-14",
+    title: "New evidence",
+    kind: "extra",
+    because:
+      "Consequence of D-04 and D-07 to D-10, and of the fact that the deployer has three earlier launches (E-18, E-21, E-25). Aliases follow ADR 0013: data.js's aliases stay, new evidence takes E-17 onward and S-03 onward in time order.",
+    changes: [
+      { path: "EVIDENCE.E-17", value: { kind: "tx", at: "2026-01-07 21:10", text: "5Lf1…a9F3 -> D3a9…7e2c · 10.00 SOL", ref: "d8nC…Cgh9" } },
+      { path: "EVIDENCE.E-18", value: { kind: "tx", at: "2026-01-08 15:02", text: "pump.fun create of MOSS, creator D3a9…7e2c", ref: "YDUC…aySj" } },
+      { path: "EVIDENCE.E-19", value: { kind: "tx", at: "2026-01-08 21:01", text: "D3a9…7e2c sells MOSS for 6.10 SOL", ref: "2hKi…ctXU" } },
+      { path: "EVIDENCE.E-20", value: { kind: "tx", at: "2026-02-01 19:44", text: "5Lf1…a9F3 -> D3a9…7e2c · 8.00 SOL", ref: "vcfu…gQsx" } },
+      { path: "EVIDENCE.E-21", value: { kind: "tx", at: "2026-02-02 12:20", text: "pump.fun create of TALLOW, creator D3a9…7e2c", ref: "Cbgv…s6yG" } },
+      { path: "EVIDENCE.E-22", value: { kind: "tx", at: "2026-02-03 07:31", text: "D3a9…7e2c sells TALLOW for 2.05 SOL", ref: "SfXu…GBR5" } },
+      { path: "EVIDENCE.E-23", value: { kind: "tx", at: "2026-02-05 10:00", text: "Exchange hot wallet 7 -> Kp2v…9sTx · 9.00 SOL", ref: "zvKG…Nrkz" } },
+      { path: "EVIDENCE.E-24", value: { kind: "tx", at: "2026-02-09 16:20", text: "pump.fun create of FERN, creator Kp2v…9sTx", ref: "A3p3…U3CY" } },
+      { path: "EVIDENCE.E-25", value: { kind: "tx", at: "2026-02-19 18:00", text: "pump.fun create of BRINE, creator D3a9…7e2c", ref: "7xbb…z7ki" } },
+      { path: "EVIDENCE.E-26", value: { kind: "tx", at: "2026-02-21 14:05", text: "pump.fun create of BRACKEN, creator Kp2v…9sTx", ref: "2HjT…LyBG" } },
+      {
+        path: "EVIDENCE.E-27",
+        value: {
+          kind: "tx",
+          at: "2026-03-12 18:31 to 18:33",
+          text: "two withdrawals from Exchange hot wallet 3 to B7f3…5c8R and 22c8…7f15 · 45.00 SOL",
+          ref: "2 transactions",
+        },
+      },
+      { path: "EVIDENCE.S-03", value: { kind: "social", at: "2026-01-05 10:00", text: "profile of account 1749203381 as @mossmarkets", ref: "archive capture" } },
+      { path: "EVIDENCE.S-04", value: { kind: "social", at: "2026-02-01 10:00", text: "profile of account 1749203381 as @tallow_sol", ref: "archive capture" } },
+    ],
+  },
+];
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Reads a dotted path (`FIXTURE.holders.links.1.caveat`) of `{ FIXTURE, EVIDENCE }`. */
+export function readPath(root: unknown, path: string): unknown {
+  let node: unknown = root;
+  for (const step of path.split(".")) {
+    if (Array.isArray(node)) node = node[Number(step)];
+    else if (isRecord(node)) node = node[step];
+    else return undefined;
+  }
+  return node;
+}
+
+/**
+ * Applies the differences to `{ FIXTURE, EVIDENCE }` in place. A change must change something:
+ * an entry whose value data.js already has is stale and fails, so the list stays closed.
+ */
+export function applyDifferences(root: { FIXTURE: unknown; EVIDENCE: unknown }, differences: readonly Difference[] = GRAIN_DIFFERENCES): void {
+  for (const difference of differences) {
+    for (const change of difference.changes) {
+      const steps = change.path.split(".");
+      const key = steps.at(-1) ?? "";
+      const parent = readPath(root, steps.slice(0, -1).join("."));
+      const before = readPath(root, change.path);
+      if (JSON.stringify(before) === JSON.stringify(change.value)) {
+        throw new Error(`${difference.id}: ${change.path} already has the engine's value; remove the entry`);
+      }
+      if (Array.isArray(parent)) {
+        parent[Number(key)] = change.value;
+      } else if (isRecord(parent)) {
+        if (key in parent || change.before === undefined) parent[key] = change.value;
+        else {
+          if (!(change.before in parent)) throw new Error(`${difference.id}: ${change.path} goes before ${change.before}, which is not there`);
+          const entries = Object.entries(parent);
+          for (const k of Object.keys(parent)) Reflect.deleteProperty(parent, k);
+          for (const [k, v] of entries) {
+            if (k === change.before) parent[key] = change.value;
+            parent[k] = v;
+          }
+        }
+      } else {
+        throw new Error(`${difference.id}: ${change.path} has no parent in data.js`);
+      }
+    }
+  }
+}
+
+/** Every path the list changes, for the tests that report which values differ. */
+export const differencePaths = (differences: readonly Difference[] = GRAIN_DIFFERENCES): string[] =>
+  differences.flatMap(d => d.changes.map(c => c.path));
