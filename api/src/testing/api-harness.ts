@@ -60,6 +60,8 @@ export type TestApiOptions = {
   timeScale?: number;
   moduleTimeoutMs?: number;
   workers?: boolean;
+  /** Origins allowed to call the API with cookies (the page's origin in the e2e test). */
+  corsOrigins?: string[];
 };
 
 /** Starts the HTTP app (and the workers) on a random port, as `pnpm start` would. */
@@ -72,6 +74,7 @@ export async function startTestApi(options: TestApiOptions): Promise<TestApi> {
     DEMO_TIME_SCALE: String(options.timeScale ?? 10),
     MODULE_TIMEOUT_MS: String(options.moduleTimeoutMs ?? 5000),
     PORT: "0",
+    ...(options.corsOrigins === undefined ? {} : { CORS_ORIGINS: options.corsOrigins.join(",") }),
   });
   let runtime: Runtime;
   try {

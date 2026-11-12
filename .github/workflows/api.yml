@@ -1,19 +1,22 @@
 name: api
 
 # Runs `pnpm verify` (typecheck, lint, tests, build) for every push that touches the backend.
-# web/js is part of the trigger because the API reads its contract from data.js and mock-api.js.
+# web/js is part of the trigger because the API reads its contract from data.js and mock-api.js;
+# web/dist because the e2e job runs the deployable site against the API.
 on:
   push:
     paths:
       - "api/**"
       - "web/js/data.js"
       - "web/js/mock-api.js"
+      - "web/dist/**"
       - ".github/workflows/api.yml"
   pull_request:
     paths:
       - "api/**"
       - "web/js/data.js"
       - "web/js/mock-api.js"
+      - "web/dist/**"
       - ".github/workflows/api.yml"
 
 concurrency:
@@ -61,3 +64,47 @@ jobs:
           cache-dependency-path: api/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+
+  # web/dist with http-api.js in place of mock-api.js, in Chromium, against the API.
+  e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: api
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: threadline
+          POSTGRES_PASSWORD: threadline
+          POSTGRES_DB: threadline
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U threadline -d threadline"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 63799:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://threadline:threadline@127.0.0.1:54329/threadline
+      REDIS_URL: redis://127.0.0.1:63799
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: api/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: api/.nvmrc
+          cache: pnpm
+          cache-dependency-path: api/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
