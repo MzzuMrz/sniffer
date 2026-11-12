@@ -4,6 +4,7 @@ import type { ModuleId } from "../contract/index.js";
 import type { AccountRead, HoldingFact, LabelFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
 import type { DexPair, DexScreenerClient } from "../providers/dexscreener.js";
+import type { JupiterClient } from "../providers/jupiter.js";
 import { ProviderError } from "../providers/errors.js";
 import type { FullTransaction, HeliusClient, RpcAccount } from "../providers/helius.js";
 import type { CallContext } from "../providers/meter.js";
@@ -13,6 +14,7 @@ import {
   PUMP_AMM_PROGRAM,
   PUMP_PROGRAM,
   SYSTEM_PROGRAM,
+  WSOL_MINT,
   TOKEN_2022_PROGRAM,
   TOKEN_PROGRAM,
   base64Bytes,
@@ -28,6 +30,7 @@ import { isPumpMigration, lpBurned, pumpCreate, toTransactionFact } from "./tran
 export type ReadContext = {
   helius: HeliusClient;
   dex: DexScreenerClient;
+  jupiter: JupiterClient;
   ctx: CallContext;
   signal?: AbortSignal;
   now: () => Date;
@@ -35,7 +38,7 @@ export type ReadContext = {
   raws: Map<string, RawRef>;
 };
 
-export const SOURCE = { rpc: "helius-rpc", history: "helius-history", market: "dexscreener" } as const;
+export const SOURCE = { rpc: "helius-rpc", history: "helius-history", market: "dexscreener", jupiter: "jupiter" } as const;
 
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
 const at = (r: ReadContext): string => iso(r.now());
@@ -51,7 +54,8 @@ export function failedRead(r: ReadContext, module: ModuleId, what: string, error
           : "error"
       : "error";
   const detail = error instanceof ProviderError ? error.message : error instanceof Error ? error.message : String(error);
-  const source = error instanceof ProviderError ? (error.provider === "dexscreener" ? SOURCE.market : SOURCE.rpc) : SOURCE.rpc;
+  const source =
+    error instanceof ProviderError ? (error.provider === "dexscreener" ? SOURCE.market : error.provider === "jupiter" ? SOURCE.jupiter : SOURCE.rpc) : SOURCE.rpc;
   return { module, what, outcome, detail, source, read_at: at(r) };
 }
 
@@ -112,7 +116,8 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     return { ok: false, reason: "unavailable", detail: errorText(error), sourceReads: [failedRead(r, module, "mint, metadata and bonding curve accounts", error)] };
   }
   const slot = accounts.data.context.slot;
-  const [mintAccount, metaplexAccount, curveAccount, poolAccount] = accounts.data.value;
+  const [mintAccount, metaplexAccount, curveAccount, firstPool] = accounts.data.value;
+  const sourceReadsEarly: SourceRead[] = [];
   const readAt = iso(accounts.raw.fetchedAt);
   const parsed = parsedMint.safeParse(mintAccount?.data);
   if (mintAccount === null || mintAccount === undefined || !parsed.success) {
@@ -151,7 +156,24 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     }
   }
   const curveData = base64Data(curveAccount);
-  const curve = curveData === null ? { complete: false, creator: null } : decodeBondingCurve(curveData);
+  const curve = curveData === null ? { complete: false, creator: null, quoteMint: WSOL_MINT } : decodeBondingCurve(curveData);
+  /* The canonical pool depends on the quote mint: SOL for most coins, sometimes USDC or another coin. */
+  let pool = pump;
+  let poolAccount = firstPool;
+  let quoteSymbol = "SOL";
+  if (curve.quoteMint !== WSOL_MINT) {
+    pool = await pumpAddresses(mint, curve.quoteMint);
+    try {
+      const more = await r.helius.multipleAccounts([pool.pool, pool.lpMint, curve.quoteMint], "jsonParsed", r.ctx, r.signal);
+      poolAccount = more.data.value[0] ?? null;
+      const quoteInfo = parsedMint.safeParse(more.data.value[2]?.data);
+      const quoteMeta = tokenMetadataState.safeParse(quoteInfo.success ? quoteInfo.data.parsed.info.extensions?.find(e => e.extension === "tokenMetadata")?.state : undefined);
+      quoteSymbol = quoteMeta.success && quoteMeta.data.symbol.trim() !== "" ? quoteMeta.data.symbol.trim() : `${curve.quoteMint.slice(0, 4)}…`;
+    } catch (error) {
+      poolAccount = null;
+      sourceReadsEarly.push(failedRead(r, module, "the coin's pool, quoted in another token", error));
+    }
+  }
   const migrated = poolAccount !== null && poolAccount !== undefined && poolAccount.owner === PUMP_AMM_PROGRAM;
 
   const accountReads: AccountRead[] = [
@@ -174,8 +196,8 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
       : { account: metadataAccount, kind: "metadata", slot, outcome: "ok", observed: { is_mutable: isMutable }, source: SOURCE.rpc, read_at: readAt },
   ];
 
-  const sourceReads: SourceRead[] = [];
-  const known = (address: string) => address === pump.bondingCurve || address === pump.pool;
+  const sourceReads: SourceRead[] = [...sourceReadsEarly];
+  const known = (address: string) => address === pump.bondingCurve || address === pool.pool;
   const transactions: TransactionFact[] = [];
 
   /* The create: the curve's history starts with it. */
@@ -205,11 +227,11 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   let migration: { at: string; signature: string; burned: boolean } | null = null;
   if (migrated) {
     try {
-      const page = await r.helius.transactions(pump.poolAuthority, { sortOrder: "asc", limit: 20, succeededOnly: true }, r.ctx, r.signal);
+      const page = await r.helius.transactions(pool.poolAuthority, { sortOrder: "asc", limit: 20, succeededOnly: true }, r.ctx, r.signal);
       const tx = page.data.data.find(isPumpMigration);
       const fact = tx === undefined ? null : toTransactionFact(tx, { mint, isKnownAccount: known, source: SOURCE.history, readAt: iso(page.raw.fetchedAt) });
       if (tx !== undefined && fact !== null) {
-        migration = { at: fact.at, signature: fact.signature, burned: lpBurned(tx, pump.lpMint) > 0n };
+        migration = { at: fact.at, signature: fact.signature, burned: lpBurned(tx, pool.lpMint) > 0n };
         transactions.push(fact);
         r.raws.set(`tx:${fact.signature}`, page.raw);
       } else {
@@ -225,7 +247,7 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
       module,
       what: "the migration",
       outcome: "not_found",
-      detail: "the bonding curve is complete but there is no canonical PumpSwap pool (coins that completed before PumpSwap migrated to Raydium); where the liquidity went is not read",
+      detail: "the bonding curve is complete but no canonical PumpSwap pool exists for it (coins that completed before PumpSwap migrated to Raydium); where the liquidity went is not read",
       source: SOURCE.rpc,
       read_at: readAt,
     });
@@ -245,7 +267,7 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     bonding_curve: pump.bondingCurve,
     migrated_at: migration?.at ?? null,
     migrate_signature: migration?.signature ?? null,
-    pool: migrated ? pump.pool : null,
+    pool: migrated ? pool.pool : null,
     lp_burned: migration === null ? null : migration.burned,
     links: {},
     source: SOURCE.rpc,
@@ -254,9 +276,9 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   const label = (text: string, category: string, source: string): LabelFact => ({ label: text, category, label_source: source, read_at: readAt });
   const wallets: WalletFact[] = [
     { address: pump.bondingCurve, labels: [label(`pump.fun bonding curve (${token.symbol})`, "launchpad", "pump-program-pda")] },
-    ...(migrated ? [{ address: pump.pool, labels: [label(`PumpSwap ${token.symbol}/SOL pool`, "pool", "pump-amm-pool-account")] }] : []),
+    ...(migrated ? [{ address: pool.pool, labels: [label(`PumpSwap ${token.symbol}/${quoteSymbol} pool`, "pool", "pump-amm-pool-account")] }] : []),
   ];
-  return { ok: true, token, pump, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete };
+  return { ok: true, token, pump: pool, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete };
 }
 
 /* ---- market --------------------------------------------------------------------------------- */
@@ -290,6 +312,21 @@ export async function readMarket(r: ReadContext, mint: string, module: ModuleId)
     readings.push({ field: "liquidity_usd", value: usd(liquidity), ...(pool.success ? { pool: pool.data } : {}), source: SOURCE.market, read_at: readAt });
   }
   return { readings, sourceReads: [] };
+}
+
+/** The holder count Jupiter gives for the mint: one call, for the overview (third-party, cited). */
+export async function readHolderCount(r: ReadContext, mint: string, module: ModuleId): Promise<{ readings: MarketReading[]; sourceReads: SourceRead[] }> {
+  try {
+    const answer = await r.jupiter.search(mint, r.ctx, r.signal);
+    const token = answer.data.find(t => t.id === mint);
+    const readAt = iso(answer.raw.fetchedAt);
+    if (token?.holderCount === undefined || token.holderCount === null) {
+      return { readings: [], sourceReads: [{ module, what: "the holder count", outcome: "not_found", detail: "Jupiter has no holder count for this mint", source: SOURCE.jupiter, read_at: readAt }] };
+    }
+    return { readings: [{ field: "holder_count", value: String(token.holderCount), source: SOURCE.jupiter, read_at: readAt }], sourceReads: [] };
+  } catch (error) {
+    return { readings: [], sourceReads: [failedRead(r, module, "the holder count", error)] };
+  }
 }
 
 /* ---- holders -------------------------------------------------------------------------------- */
@@ -373,6 +410,8 @@ export async function readWalletActivity(
   mint: string,
   isKnownAccount: (address: string) => boolean,
   options: { firstTransactions: number; tokenTransactions: number; concurrency: number },
+  /** The deployer and the create time: its funding is what came in right before, not its first transactions. */
+  creator?: { address: string; createdAt: string },
 ): Promise<WalletActivity> {
   const transactions = new Map<string, TransactionFact>();
   const sourceReads: SourceRead[] = [];
@@ -386,7 +425,15 @@ export async function readWalletActivity(
   const failures: { wallet: string; error: unknown }[] = [];
   await pool(wallets, options.concurrency, async wallet => {
     try {
-      const first = await r.helius.transactions(wallet, { sortOrder: "asc", limit: options.firstTransactions, succeededOnly: true }, r.ctx, r.signal);
+      const beforeCreate = creator !== undefined && wallet === creator.address;
+      const first = await r.helius.transactions(
+        wallet,
+        beforeCreate
+          ? { sortOrder: "desc", limit: options.firstTransactions, succeededOnly: true, until: Math.floor(Date.parse(creator.createdAt) / 1000) }
+          : { sortOrder: "asc", limit: options.firstTransactions, succeededOnly: true },
+        r.ctx,
+        r.signal,
+      );
       const readAt = iso(first.raw.fetchedAt);
       keep(
         first.data.data

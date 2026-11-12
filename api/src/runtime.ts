@@ -10,6 +10,7 @@ import { LIVE_DEFAULTS } from "./live/config.js";
 import { LiveModuleSource } from "./live/live-source.js";
 import { DexScreenerClient } from "./providers/dexscreener.js";
 import { HeliusClient } from "./providers/helius.js";
+import { JupiterClient } from "./providers/jupiter.js";
 import { ProviderHttp } from "./providers/http.js";
 import { MemoryMeter, TeeMeter } from "./providers/meter.js";
 import { DbMeter, DbRawStore, EvidenceStore } from "./store/live-store.js";
@@ -76,7 +77,7 @@ export async function createRuntime(
       retries: config.live.providerRetries,
       backoffMs: 300,
       maxBackoffMs: 3_000,
-      rateLimits: { helius: config.live.heliusRps, dexscreener: 4 },
+      rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5 },
     });
     const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
     source =
@@ -84,6 +85,7 @@ export async function createRuntime(
       new LiveModuleSource({
         helius: new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl),
         dex: new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs),
+        jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs),
         evidence,
         config: { ...LIVE_DEFAULTS, topHolders: config.live.topHolders },
       });

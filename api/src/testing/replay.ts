@@ -10,9 +10,10 @@ export type Recording = { requests: { key: string; status: number; body: unknown
 
 export function requestKey(input: string | URL | Request, init?: RequestInit): string {
   const url = new URL(input instanceof Request ? input.url : String(input));
+  url.searchParams.delete("api-key");
   const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
   const rpc = body === undefined ? undefined : { method: body["method"], params: body["params"] };
-  return `${url.host}${url.pathname}|${canonical(rpc ?? null)}`;
+  return `${url.host}${url.pathname}${url.search}|${canonical(rpc ?? null)}`;
 }
 
 export function recordingFetch(recording: Recording, real: typeof fetch = fetch): typeof fetch {

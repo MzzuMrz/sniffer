@@ -18,3 +18,14 @@ describe("pump.fun addresses", () => {
     expect(a.lpMint).toBe("6yWW1LeuqqaohB7xvZQmPE6ryKMUMkBsbvHeGwkJnzJv");
   });
 });
+
+describe("pump.fun pools quoted in another token", () => {
+  it("derives a different canonical pool when the quote mint is not SOL", async () => {
+    const sol = await pumpAddresses("77HqxiDCgYfXUsDXDD6YVefPhTTz1Z2n8jX4gTxipump");
+    const quoted = await pumpAddresses("77HqxiDCgYfXUsDXDD6YVefPhTTz1Z2n8jX4gTxipump", "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump");
+    /* The pool DexScreener lists for this coin (seen live, 2026-11-12), quoted in another pump coin. */
+    expect(quoted.pool).toBe("GeQmNaXBb86uLLQr3EAEwoukxVqSh4qTm3uXvb3G7Mne");
+    expect(sol.pool).not.toBe(quoted.pool);
+    expect(quoted.bondingCurve).toBe(sol.bondingCurve);
+  });
+});

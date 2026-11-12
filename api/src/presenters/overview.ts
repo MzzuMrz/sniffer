@@ -4,6 +4,7 @@ import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
 
 /** 01 Token overview: the token, its market, the headline findings and the gaps that matter most. */
+const perSource = template("present.overview.per_source", (p: { source: string }) => `count per ${p.source}`, [{ source: "Jupiter" }]);
 const intro = template(
   "present.overview.intro",
   () => "Market figures are live; launch facts come from the creation and migration transactions.",
@@ -85,16 +86,20 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     {
       k: "Liquidity",
       v: liquidity === undefined ? "not read" : usd(liquidity.value),
-      ...(liquidity?.pool === undefined ? {} : { note: poolNote({ pair: `${p.symbol()}/SOL` }) }),
+      ...(liquidity?.pool === undefined
+        ? {}
+        : { note: p.labelOf(liquidity.pool)?.startsWith("PumpSwap ") === true ? (p.labelOf(liquidity.pool) ?? "") : poolNote({ pair: `${p.symbol()}/SOL` }) }),
     },
     {
       k: "Holders",
       v: p.holderCount(),
       ...(p.conflictNote("holder_count") !== undefined
         ? { note: p.conflictNote("holder_count") }
-        : opened?.values.holder_count === undefined
-          ? {}
-          : { note: snapshot({ value: opened.values.holder_count.toLocaleString("en-US"), day: screenDate(opened.taken_at) }) }),
+        : opened?.values.holder_count !== undefined
+          ? { note: snapshot({ value: opened.values.holder_count.toLocaleString("en-US"), day: screenDate(opened.taken_at) }) }
+          : p.market("holder_count")?.source === "jupiter"
+            ? { note: perSource({ source: "Jupiter" }) }
+            : {}),
     },
     { k: "Deployer", v: short(token.creator), addr: true, note: deployerNote({}), ...p.evField(ev(token.create_signature), "noteEv") },
     ...(links.length === 0 ? [] : [{ k: "Public links", v: links.join(" · "), note: linksNote({}) }]),

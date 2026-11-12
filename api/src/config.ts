@@ -39,6 +39,8 @@ const envSchema = z.object({
   /** Requests per second to Helius from this process (the Free plan allows 10 RPC requests per second). */
   HELIUS_RPS: z.coerce.number().positive().default(8),
   DEXSCREENER_URL: z.url().default("https://api.dexscreener.com/"),
+  /** Jupiter without a key (0.5 requests per second): the overview's holder count. */
+  JUPITER_URL: z.url().default("https://api.jup.ag/"),
   /** One provider request; then it is retried with backoff. */
   PROVIDER_TIMEOUT_MS: z.coerce.number().int().positive().default(8_000),
   PROVIDER_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
@@ -71,6 +73,7 @@ export type AppConfig = {
     heliusRpcUrl: string;
     heliusRps: number;
     dexscreenerUrl: string;
+    jupiterUrl: string;
     providerTimeoutMs: number;
     providerRetries: number;
     cacheMarketTtlMs: number;
@@ -112,6 +115,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       heliusRpcUrl: e.HELIUS_RPC_URL,
       heliusRps: e.HELIUS_RPS,
       dexscreenerUrl: e.DEXSCREENER_URL,
+      jupiterUrl: e.JUPITER_URL,
       providerTimeoutMs: e.PROVIDER_TIMEOUT_MS,
       providerRetries: e.PROVIDER_RETRIES,
       cacheMarketTtlMs: e.CACHE_MARKET_TTL_MS,

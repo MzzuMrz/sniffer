@@ -8,9 +8,22 @@ import { presentModule } from "../presenters/index.js";
 import { LIVE_MODULES, presentNotLive, presentUnavailable, type LivePresented } from "../presenters/live.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
 import type { HeliusClient } from "../providers/helius.js";
+import type { JupiterClient } from "../providers/jupiter.js";
 import type { EvidenceStore } from "../store/live-store.js";
 import { template } from "../text/templates.js";
-import { failedRead, readHolders, readMarket, readOwnerLabels, readToken, readWalletActivity, SOURCE, type ReadContext, type TokenRead } from "./readers.js";
+import {
+  failedRead,
+  readHolderCount,
+  readHolders,
+  readMarket,
+  readOwnerLabels,
+  readToken,
+  readWalletActivity,
+  SOURCE,
+  type HoldersRead,
+  type ReadContext,
+  type TokenRead,
+} from "./readers.js";
 
 /** How much of each case live mode reads. Each number is a cost/coverage trade-off (ADR 0017). */
 export type LiveConfig = {
@@ -31,6 +44,7 @@ export type LiveConfig = {
 export type LiveDeps = {
   helius: HeliusClient;
   dex: DexScreenerClient;
+  jupiter: JupiterClient;
   evidence: EvidenceStore;
   config: LiveConfig;
   now?: () => Date;
@@ -80,6 +94,7 @@ export class LiveModuleSource implements ModuleSource {
     const r: ReadContext = {
       helius: this.deps.helius,
       dex: this.deps.dex,
+      jupiter: this.deps.jupiter,
       ctx: { caseId: build.caseId, buildId: build.id, module, ...(build.refresh === true ? { fresh: true } : {}) },
       signal: request.signal,
       now: this.now,
@@ -92,7 +107,7 @@ export class LiveModuleSource implements ModuleSource {
       return this.reading(presentUnavailable(module, { mint: build.mint, reason, market: market.readings }));
     }
 
-    const facts = await this.gather(module, r, token, build.caseId);
+    const facts = await this.gather(module, r, token, build.caseId, build);
     const parsed = caseFactsSchema.safeParse(facts);
     if (!parsed.success) throw new Error(`live facts of ${module} are invalid: ${z.prettifyError(parsed.error)}`);
     const reading = await this.analyzeAndPresent(module, build.caseId, parsed.data, r);
@@ -100,7 +115,32 @@ export class LiveModuleSource implements ModuleSource {
   }
 
   /** The facts one module needs. Shared reads (token, holder list, market) come from the cache. */
-  private async gather(module: ModuleId, r: ReadContext, token: Extract<TokenRead, { ok: true }>, caseId: string): Promise<CaseFacts> {
+  /**
+   * One holder scan per build, shared by security and holders: Helius pagination keys change from
+   * one request to the next, so two modules scanning at once would each read every page.
+   */
+  private readonly scans = new Map<string, Promise<HoldersRead>>();
+
+  private scan(r: ReadContext, token: CaseFacts["token"], build: { id: string }): Promise<HoldersRead> {
+    const key = `${build.id}:${token.mint}`;
+    let running = this.scans.get(key);
+    if (running === undefined) {
+      running = readHolders(r, token.mint, token.token_program, this.deps.config.maxHolderPages);
+      this.scans.set(key, running);
+      /* Kept while the build's modules run, then dropped; a rejected scan is not kept. */
+      const forget = () => setTimeout(() => this.scans.delete(key), 120_000).unref();
+      running.then(forget, () => this.scans.delete(key));
+    }
+    return running;
+  }
+
+  private async gather(
+    module: ModuleId,
+    r: ReadContext,
+    token: Extract<TokenRead, { ok: true }>,
+    caseId: string,
+    build: { id: string },
+  ): Promise<CaseFacts> {
     const sourceReads: SourceRead[] = [...token.sourceReads];
     const market: MarketReading[] = [];
     const wallets = new Map<string, WalletFact>(token.wallets.map(w => [w.address, w]));
@@ -111,15 +151,22 @@ export class LiveModuleSource implements ModuleSource {
     market.push(...marketRead.readings);
     sourceReads.push(...marketRead.sourceReads);
 
-    try {
-      const holders = await readHolders(r, token.token.mint, token.token.token_program, this.deps.config.maxHolderPages);
-      holdings = holders.holdings;
-      market.push({ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt });
-      if (!holders.complete) {
-        sourceReads.push({ module, what: "the holder list", outcome: "error", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt });
+    if (module === "overview") {
+      /* The overview cannot wait for a full holder scan: its count is Jupiter's, cited as such. */
+      const count = await readHolderCount(r, token.token.mint, module);
+      market.push(...count.readings);
+      sourceReads.push(...count.sourceReads);
+    } else {
+      try {
+        const holders = await this.scan(r, token.token, build);
+        holdings = holders.holdings;
+        market.push({ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt });
+        if (!holders.complete) {
+          sourceReads.push({ module, what: "the holder list", outcome: "error", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt });
+        }
+      } catch (error) {
+        sourceReads.push(failedRead(r, module, "the holder list", error));
       }
-    } catch (error) {
-      sourceReads.push(failedRead(r, module, module === "overview" ? "the holder count" : "the holder list", error));
     }
 
     if (module === "holders" && holdings.length > 0) {
@@ -130,7 +177,10 @@ export class LiveModuleSource implements ModuleSource {
       sourceReads.push(...owners.sourceReads);
       const isKnown = (address: string) => (wallets.get(address)?.labels.length ?? 0) > 0;
       const caseTop = top.filter(owner => !isKnown(owner));
-      const activity = await readWalletActivity(r, [...new Set([...caseTop, token.token.creator])], token.token.mint, isKnown, this.deps.config);
+      const activity = await readWalletActivity(r, [...new Set([...caseTop, token.token.creator])], token.token.mint, isKnown, this.deps.config, {
+        address: token.token.creator,
+        createdAt: token.token.created_at,
+      });
       for (const t of activity.transactions) if (!transactions.has(t.signature)) transactions.set(t.signature, t);
       sourceReads.push(...activity.sourceReads);
       const busy = await this.highActivity(r, [...transactions.values()], new Set(holdings.map(h => h.owner)), token.token, isKnown);

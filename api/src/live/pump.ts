@@ -60,7 +60,8 @@ export type PumpAddresses = {
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-export async function pumpAddresses(mint: string): Promise<PumpAddresses> {
+/** `quote`: the coin's quote mint (SOL unless the bonding curve says otherwise). */
+export async function pumpAddresses(mint: string, quote: string = WSOL_MINT): Promise<PumpAddresses> {
   const enc = getAddressEncoder();
   const mintAddress = address(mint);
   const pda = async (program: string, seeds: (string | Uint8Array | ReadonlyUint8Array)[]) =>
@@ -72,7 +73,7 @@ export async function pumpAddresses(mint: string): Promise<PumpAddresses> {
     getU16Encoder().encode(0),
     enc.encode(poolAuthority),
     enc.encode(mintAddress),
-    enc.encode(address(WSOL_MINT)),
+    enc.encode(address(quote)),
   ]);
   const lpMint = await pda(PUMP_AMM_PROGRAM, ["pool_lp_mint", enc.encode(pool)]);
   const metadata = await pda(METAPLEX_PROGRAM, ["metadata", enc.encode(address(METAPLEX_PROGRAM)), enc.encode(mintAddress)]);
@@ -88,10 +89,18 @@ export const base58Bytes = (data: string): Uint8Array => new Uint8Array(getBase5
 export const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
 const addressAt = (bytes: Uint8Array, offset: number): string => getAddressDecoder().decode(bytes.subarray(offset, offset + 32));
 
-/** The bonding curve account (offsets from the IDL; trailing fields may be missing in old accounts). */
-export function decodeBondingCurve(data: Uint8Array): { complete: boolean; creator: string | null } {
-  if (data.length < 49) return { complete: false, creator: null };
-  return { complete: data[48] === 1, creator: data.length >= 81 ? addressAt(data, 49) : null };
+/**
+ * The bonding curve account (offsets from the IDL; trailing fields may be missing in old accounts).
+ * `quoteMint` is SOL unless the curve names another mint (USDC, another pump coin).
+ */
+export function decodeBondingCurve(data: Uint8Array): { complete: boolean; creator: string | null; quoteMint: string } {
+  if (data.length < 49) return { complete: false, creator: null, quoteMint: WSOL_MINT };
+  const quote = data.length >= 115 ? addressAt(data, 83) : SYSTEM_PROGRAM;
+  return {
+    complete: data[48] === 1,
+    creator: data.length >= 81 ? addressAt(data, 49) : null,
+    quoteMint: quote === SYSTEM_PROGRAM ? WSOL_MINT : quote,
+  };
 }
 
 /** Metaplex Token Metadata (`MetadataV1`): name, symbol, uri and whether it can still change. */

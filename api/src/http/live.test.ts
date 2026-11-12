@@ -113,7 +113,9 @@ describe("live mode, sources answering", () => {
     );
     expect(diagnostics.totals.calls).toBeGreaterThan(5);
     expect(diagnostics.totals.credits).toBeGreaterThan(0);
-    expect(diagnostics.modules["holders"]?.calls.some(c => c.provider === "helius" && c.endpoint === "getProgramAccountsV2")).toBe(true);
+    /* One holder scan per build, shared by security and holders: recorded under whichever ran it, once. */
+    const scans = ["security", "holders"].flatMap(m => diagnostics.modules[m]?.calls.filter(c => c.endpoint === "getProgramAccountsV2" && !c.cached) ?? []);
+    expect(scans).toHaveLength(1);
     expect(diagnostics.modules["overview"]?.calls.some(c => c.provider === "dexscreener")).toBe(true);
     expect(diagnostics.evidence.length).toBeGreaterThan(0);
     for (const call of s.api.runtime.live?.memory.calls ?? []) expect(call.caseId).toBe(built.caseId);
@@ -174,6 +176,21 @@ describe("live mode, a provider down", () => {
       expect(performance.now() - started).toBeLessThan(10_000);
       const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
       expect(JSON.stringify(overview["gaps"])).toContain("timeout");
+    } finally {
+      await stop(s);
+    }
+  }, 60_000);
+
+  it("Jupiter rate-limiting: overview partial with the holder count gap; security and holders still ready", async () => {
+    const jupiter = (key: string) => (key.startsWith("api.jup.ag") ? new Response("", { status: 429, headers: { "retry-after": "0" } }) : undefined);
+    const s = await start(replayFetch(recording, jupiter));
+    try {
+      const built = await build(s.api);
+      expect(built.modules["overview"]).toBe("partial");
+      expect(built.modules["security"]).toBe("ready");
+      expect(built.modules["holders"]).toBe("ready");
+      const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
+      expect(JSON.stringify(overview["gaps"])).toContain("The holder count could not be read (rate limited");
     } finally {
       await stop(s);
     }

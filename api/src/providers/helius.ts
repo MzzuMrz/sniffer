@@ -111,6 +111,8 @@ export type GtfaOptions = {
   succeededOnly?: boolean;
   /** Include transactions that only touched the wallet's token accounts. */
   tokenAccounts?: boolean;
+  /** Only transactions at or before this unix time (seconds). */
+  until?: number;
   paginationToken?: string;
 };
 
@@ -182,6 +184,7 @@ export class HeliusClient {
     const filters = {
       ...(options.succeededOnly === true ? { status: "succeeded" } : {}),
       ...(options.tokenAccounts === true ? { tokenAccounts: "balanceChanged" } : {}),
+      ...(options.until === undefined ? {} : { blockTime: { lte: options.until } }),
     };
     return this.call(
       "getTransactionsForAddress",

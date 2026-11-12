@@ -84,6 +84,17 @@ export const capitalized = (text: string): string => text.charAt(0).toUpperCase(
 /** `one minute`, `four minutes`, `18 minutes`. */
 export const minutesInWords = (n: number): string => `${n <= 10 ? word(n) : String(n)} minute${n === 1 ? "" : "s"}`;
 
+/** `34 minutes`, `5 hours`, `12 days`, `3 years`: a span between two instants, in the largest unit that reads. */
+export function spanInWords(from: string, to: string): string {
+  const minutes = Math.round(Math.abs(Date.parse(to) - Date.parse(from)) / 60_000);
+  if (minutes < 120) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} hours`;
+  const days = Math.round(hours / 24);
+  if (days < 730) return `${days} days`;
+  return `${Math.round(days / 365)} years`;
+}
+
 /** `6 h`, `19 h`, `3 weeks`: the time a deployer took to sell. */
 export function sellDuration(from: string, to: string): string {
   const hours = (Date.parse(to) - Date.parse(from)) / 3_600_000;

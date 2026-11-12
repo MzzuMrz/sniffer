@@ -62,6 +62,7 @@ por qué falta. La capa de persistencia lo rechaza.
 - Código, identificadores, comentarios y mensajes de commit van en inglés. Commits con Conventional
   Commits y scope `api` (ejemplo: `feat(api): add case repository`).
 - Las decisiones de arquitectura se registran en `docs/backend/decisions/` (formato en el ADR 0001).
+- `DATA_MODE=demo|live` (ADR 0017). La key vive solo en `api/.env`: nunca en código, logs ni commits.
 
 ## Terminado
 

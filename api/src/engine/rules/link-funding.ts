@@ -1,4 +1,4 @@
-import { clock, minutesBetween, minutesInWords, share, short, shortDate, shortDateTime, sol } from "../../format/index.js";
+import { clock, minutesBetween, minutesInWords, share, short, shortDate, shortDateTime, sol, spanInWords } from "../../format/index.js";
 import { FUNDING_CAVEAT } from "../../text/policy.js";
 import { template } from "../../text/templates.js";
 import type { Context, Move } from "../context.js";
@@ -35,8 +35,11 @@ const reasonOnce = template(
 );
 const reasonDeployer = template(
   `${id}.reason.deployer`,
-  (p: { from: string; amount: string; minutes: number }) => `${p.from} sent the deployer ${p.amount} ${p.minutes} minutes before the create.`,
-  [{ from: "8Pnb…DRmC", amount: "9.00 SOL", minutes: 34 }],
+  (p: { from: string; amount: string; before: string }) => `${p.from} sent the deployer ${p.amount} ${p.before} before the create.`,
+  [
+    { from: "8Pnb…DRmC", amount: "9.00 SOL", before: "34 minutes" },
+    { from: "QpRC…yCMT", amount: "3.10 SOL", before: "3 years" },
+  ],
 );
 const caveat = template(
   `${id}.caveat`,
@@ -89,7 +92,7 @@ export function run(ctx: Context): void {
 
     let reason: string;
     if (funded === ctx.deployer) {
-      reason = reasonDeployer({ from: short(funder), amount: sol(first.raw), minutes: minutesBetween(first.tx.at, ctx.createdAt) });
+      reason = reasonDeployer({ from: short(funder), amount: sol(first.raw), before: spanInWords(first.tx.at, ctx.createdAt) });
     } else if (second !== undefined && firstBuy !== undefined) {
       reason = reasonRepeated({
         amount: sol(first.raw),
@@ -101,8 +104,9 @@ export function run(ctx: Context): void {
         againDay: shortDate(second.tx.at),
       });
     } else {
-      /* The time alone on launch day (GRAIN); day and time otherwise, so two moves never read as one day. */
-      const when = (at: string) => (at.slice(0, 10) === ctx.createdAt.slice(0, 10) ? clock(at) : shortDateTime(at));
+      /* Times alone when both moves are on launch day (GRAIN); day and time otherwise, for both. */
+      const onLaunchDay = [first.tx.at, ...(firstBuy === undefined ? [] : [firstBuy.tx.at])].every(at => at.slice(0, 10) === ctx.createdAt.slice(0, 10));
+      const when = (at: string) => (onLaunchDay ? clock(at) : shortDateTime(at));
       reason = reasonOnce({
         amount: sol(first.raw),
         time: when(first.tx.at),
