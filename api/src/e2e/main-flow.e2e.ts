@@ -1,9 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { createServer, type Server } from "node:http";
-import { extname } from "node:path";
+import type { Server } from "node:http";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
+import { serveWeb } from "../tools/serve-web.js";
 
 /*
  * The site Thiago deploys (web/dist), unchanged, with one file swapped: js/mock-api.js is served as
@@ -11,40 +10,9 @@ import { createTestDatabase, startTestApi, type TestApi, type TestDatabase } fro
  * create a case, open a link, open a piece of evidence, add a note, take a snapshot.
  */
 
-const DIST = new URL("../../../web/dist/", import.meta.url);
-const CLIENT = new URL("../../clients/http-api.js", import.meta.url);
 const OTHER_MINT = "So11111111111111111111111111111111111111112";
-const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".mp3": "audio/mpeg",
-  ".svg": "image/svg+xml",
-};
 
-/** Static server for web/dist; with `swap`, js/mock-api.js is answered with http-api.js. */
-function serveDist(swap = true): Promise<{ server: Server; url: string }> {
-  const server = createServer((req, res) => {
-    const path = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
-    const file = path === "/" ? "index.html" : path.slice(1);
-    if (file.includes("..")) {
-      res.writeHead(400).end();
-      return;
-    }
-    const source = swap && file === "js/mock-api.js" ? CLIENT : new URL(file, DIST);
-    readFile(source).then(
-      body => res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body),
-      () => res.writeHead(404).end(),
-    );
-  });
-  return new Promise(resolve =>
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      const port = typeof address === "object" && address !== null ? address.port : 0;
-      resolve({ server, url: `http://127.0.0.1:${port}` });
-    }),
-  );
-}
+const serveDist = (swap = true) => serveWeb({ swap, port: 0, host: "127.0.0.1" });
 
 let db: TestDatabase;
 let api: TestApi;

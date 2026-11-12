@@ -20,7 +20,8 @@
     "start": "node dist/main.js",
     "worker": "node dist/worker.js",
     "db:generate": "drizzle-kit generate",
-    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "web:demo": "node dist/web-demo.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
