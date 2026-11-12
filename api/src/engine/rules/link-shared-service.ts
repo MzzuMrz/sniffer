@@ -24,19 +24,22 @@ const reason = template(
   [
     { service: "exchange hot wallet", apart: "two minutes", day: "03-12" },
     { service: "exchange hot wallet", apart: "98 seconds", day: "11-06", boughtWithin: "29 seconds" },
+    { service: "high-activity wallet", apart: "39 minutes", day: "11-06" },
   ],
 );
 const caveat = template(
   `${id}.caveat`,
-  (p: { service: "exchange" | "bridge" | "service" }) =>
+  (p: { service: "exchange" | "bridge" | "service" | "high_activity" }) =>
     `${
       p.service === "exchange"
         ? "Exchange withdrawals are shared by thousands of users."
         : p.service === "bridge"
           ? "Bridge transfers are shared by many users."
-          : "A shared service is used by many people."
+          : p.service === "high_activity"
+            ? "A wallet this active has no label, and its rate of transactions is that of a service used by many people."
+            : "A shared service is used by many people."
     } This is shown as a weak link and is not counted in any group.`,
-  [{ service: "exchange" }, { service: "bridge" }, { service: "service" }],
+  [{ service: "exchange" }, { service: "bridge" }, { service: "service" }, { service: "high_activity" }],
 );
 
 /** `98 seconds`, `two minutes`, `39 minutes`. */
@@ -96,12 +99,14 @@ export function run(ctx: Context): void {
         type: "shared_service",
         level: "weak",
         reason: reason({
-          service: category === "bridge" ? "bridge" : "exchange hot wallet",
+          service: category === "bridge" ? "bridge" : category === "high_activity" ? "high-activity wallet" : "exchange hot wallet",
           apart: apart(gap),
           day: shortDate(b.tx.at),
           ...(boughtWithin === undefined ? {} : { boughtWithin }),
         }),
-        caveat: caveat({ service: category === "bridge" ? "bridge" : category === "exchange" ? "exchange" : "service" }),
+        caveat: caveat({
+          service: category === "bridge" ? "bridge" : category === "exchange" ? "exchange" : category === "high_activity" ? "high_activity" : "service",
+        }),
         title_from: a.to,
         keys,
         gaps: [],

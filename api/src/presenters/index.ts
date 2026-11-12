@@ -50,20 +50,29 @@ const ALIAS = /"([ES]-\d{2,})"/g;
 export function presentCase(input: PresentInput): PresentedCase {
   const p = new Presenting(input);
   const evidence = presentEvidence(p);
-  const modules = Object.fromEntries(
-    moduleIdSchema.options.map(module => {
-      const { payload, sources } = PRESENTERS[module](p);
-      const checked = contractModules[module].fixture.safeParse({ sources, ...payload });
-      if (!checked.success) throw new Error(`presenter ${module} produced a payload outside the contract: ${checked.error.message}`);
-      const partial = input.analysis.modules[module] === "partial";
-      const cites = [...new Set([...JSON.stringify(payload).matchAll(ALIAS)].map(m => m[1] ?? ""))].filter(alias => alias in evidence);
-      const gaps = partial
-        ? input.analysis.gaps
-            .filter(g => g.module === module && leavesIncomplete(g))
-            .map(g => ({ tag: "partial", text: g.module_text ?? g.text }))
-        : [];
-      return [module, { payload, sources, partial, gaps, cites, explain: presentExplain(p, module) }];
-    }),
-  ) as Record<ModuleId, PresentedModule>;
+  const modules = Object.fromEntries(moduleIdSchema.options.map(module => [module, presentWith(p, module, evidence)])) as Record<
+    ModuleId,
+    PresentedModule
+  >;
   return { modules, evidence };
+}
+
+/** One module and the evidence it cites (live mode builds each module on its own). */
+export function presentModule(input: PresentInput, module: ModuleId): { module: PresentedModule; evidence: Record<string, ContractEvidence> } {
+  const p = new Presenting(input);
+  const all = presentEvidence(p);
+  const presented = presentWith(p, module, all);
+  return { module: presented, evidence: Object.fromEntries(presented.cites.flatMap(alias => (all[alias] === undefined ? [] : [[alias, all[alias]]]))) };
+}
+
+function presentWith(p: Presenting, module: ModuleId, evidence: Record<string, ContractEvidence>): PresentedModule {
+  const { payload, sources } = PRESENTERS[module](p);
+  const checked = contractModules[module].fixture.safeParse({ sources, ...payload });
+  if (!checked.success) throw new Error(`presenter ${module} produced a payload outside the contract: ${checked.error.message}`);
+  const partial = p.analysis.modules[module] === "partial";
+  const cites = [...new Set([...JSON.stringify(payload).matchAll(ALIAS)].map(m => m[1] ?? ""))].filter(alias => alias in evidence);
+  const gaps = partial
+    ? p.analysis.gaps.filter(g => g.module === module && leavesIncomplete(g)).map(g => ({ tag: "partial", text: g.module_text ?? g.text }))
+    : [];
+  return { payload, sources, partial, gaps, cites, explain: presentExplain(p, module) };
 }

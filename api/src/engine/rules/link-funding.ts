@@ -1,4 +1,4 @@
-import { clock, minutesBetween, minutesInWords, share, short, shortDate, sol } from "../../format/index.js";
+import { clock, minutesBetween, minutesInWords, share, short, shortDate, shortDateTime, sol } from "../../format/index.js";
 import { FUNDING_CAVEAT } from "../../text/policy.js";
 import { template } from "../../text/templates.js";
 import type { Context, Move } from "../context.js";
@@ -30,6 +30,7 @@ const reasonOnce = template(
     { amount: "16.00 SOL", time: "17:07", bought: "6.9%", boughtAt: "17:08", venue: "on the bonding curve", fresh: false },
     { amount: "22.00 SOL", time: "17:09", bought: "7.4%", boughtAt: "17:10", venue: "on the bonding curve", fresh: true },
     { amount: "2.00 SOL", time: "09:00", venue: "", fresh: false },
+    { amount: "37.00 SOL", time: "04-02 19:40", bought: "1.0%", boughtAt: "04-01 18:42", venue: "in the pool", fresh: false },
   ],
 );
 const reasonDeployer = template(
@@ -100,10 +101,12 @@ export function run(ctx: Context): void {
         againDay: shortDate(second.tx.at),
       });
     } else {
+      /* The time alone on launch day (GRAIN); day and time otherwise, so two moves never read as one day. */
+      const when = (at: string) => (at.slice(0, 10) === ctx.createdAt.slice(0, 10) ? clock(at) : shortDateTime(at));
       reason = reasonOnce({
         amount: sol(first.raw),
-        time: clock(first.tx.at),
-        ...(firstBuy === undefined ? {} : { bought: share(firstBuy.raw, ctx.supply), boughtAt: clock(firstBuy.tx.at) }),
+        time: when(first.tx.at),
+        ...(firstBuy === undefined ? {} : { bought: share(firstBuy.raw, ctx.supply), boughtAt: when(firstBuy.tx.at) }),
         venue: firstBuy !== undefined && firstBuy.from === ctx.facts.token.bonding_curve ? "on the bonding curve" : "in the pool",
         fresh,
       });

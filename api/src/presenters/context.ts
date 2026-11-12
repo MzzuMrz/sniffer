@@ -64,9 +64,15 @@ export class Presenting {
   readonly evidence: Map<string, Evidence>;
   readonly supply: bigint;
 
+  /** Raw holding per owner, summed once (live cases have tens of thousands of holders). */
+  private readonly holdingsByOwner = new Map<string, bigint>();
+  private readonly walletsByAddress: Map<string, CaseFacts["wallets"][number]>;
+
   constructor(readonly input: PresentInput) {
     this.evidence = new Map(input.analysis.evidence.map(e => [e.alias, e]));
     this.supply = BigInt(input.facts.token.supply_raw);
+    for (const h of input.facts.holdings) this.holdingsByOwner.set(h.owner, (this.holdingsByOwner.get(h.owner) ?? 0n) + BigInt(h.raw));
+    this.walletsByAddress = new Map(input.facts.wallets.map(w => [w.address, w]));
   }
 
   get facts(): CaseFacts {
@@ -94,7 +100,7 @@ export class Presenting {
   }
 
   holding(address: string): bigint {
-    return this.facts.holdings.filter(h => h.owner === address).reduce((sum, h) => sum + BigInt(h.raw), 0n);
+    return this.holdingsByOwner.get(address) ?? 0n;
   }
 
   pctText(address: string): string {
@@ -103,19 +109,19 @@ export class Presenting {
   }
 
   labelOf(address: string): string | undefined {
-    return this.facts.wallets.find(w => w.address === address)?.labels[0]?.label;
+    return this.walletsByAddress.get(address)?.labels[0]?.label;
   }
 
   categoryOf(address: string): string | undefined {
-    return this.facts.wallets.find(w => w.address === address)?.labels[0]?.category;
+    return this.walletsByAddress.get(address)?.labels[0]?.category;
   }
 
   isService(address: string): boolean {
-    return ["exchange", "bridge", "market_maker"].includes(this.categoryOf(address) ?? "");
+    return ["exchange", "bridge", "market_maker", "high_activity"].includes(this.categoryOf(address) ?? "");
   }
 
   isKnown(address: string): boolean {
-    return ["exchange", "bridge", "pool", "launchpad", "program", "market_maker"].includes(this.categoryOf(address) ?? "");
+    return ["exchange", "bridge", "pool", "launchpad", "program", "market_maker", "high_activity"].includes(this.categoryOf(address) ?? "");
   }
 
   /** The venue a pool or a curve belongs to, from its label: `PumpSwap`, `pump.fun bonding curve`. */

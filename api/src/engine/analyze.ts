@@ -34,6 +34,7 @@ import * as linkTiming from "./rules/link-timing.js";
 import * as linkTokenTransfer from "./rules/link-token-transfer.js";
 import * as socialHistory from "./rules/social-history.js";
 import * as sourcesConflict from "./rules/sources-conflict.js";
+import * as sourcesUnavailable from "./rules/sources-unavailable.js";
 import * as traceBackward from "./rules/trace-backward.js";
 import * as traceForward from "./rules/trace-forward.js";
 import * as traceHops from "./rules/trace-hops.js";
@@ -64,6 +65,7 @@ export const RULES: readonly Rule[] = [
   checkOffchain,
   socialHistory,
   sourcesConflict,
+  sourcesUnavailable,
   findingCommonFunder,
   findingTwoWayFlow,
   findingPostVsChain,

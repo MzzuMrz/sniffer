@@ -1,0 +1,437 @@
+import { getAddressDecoder } from "@solana/kit";
+import { z } from "zod";
+import type { ModuleId } from "../contract/index.js";
+import type { AccountRead, HoldingFact, LabelFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
+import { addressSchema } from "../domain/primitives.js";
+import type { DexPair, DexScreenerClient } from "../providers/dexscreener.js";
+import { ProviderError } from "../providers/errors.js";
+import type { FullTransaction, HeliusClient, RpcAccount } from "../providers/helius.js";
+import type { CallContext } from "../providers/meter.js";
+import type { RawRef } from "../providers/raw-store.js";
+import {
+  AMM_PROGRAMS,
+  PUMP_AMM_PROGRAM,
+  PUMP_PROGRAM,
+  SYSTEM_PROGRAM,
+  TOKEN_2022_PROGRAM,
+  TOKEN_PROGRAM,
+  base64Bytes,
+  decodeBondingCurve,
+  decodeMetaplexMetadata,
+  isProgramDerived,
+  pumpAddresses,
+  type PumpAddresses,
+} from "./pump.js";
+import { isPumpMigration, lpBurned, pumpCreate, toTransactionFact } from "./transactions.js";
+
+/** What every reader needs: the clients, who it reads for, the module deadline and the clock. */
+export type ReadContext = {
+  helius: HeliusClient;
+  dex: DexScreenerClient;
+  ctx: CallContext;
+  signal?: AbortSignal;
+  now: () => Date;
+  /** Raw answers behind each evidence key: `tx:<signature>` and `account:<address>:<slot>`. */
+  raws: Map<string, RawRef>;
+};
+
+export const SOURCE = { rpc: "helius-rpc", history: "helius-history", market: "dexscreener" } as const;
+
+const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
+const at = (r: ReadContext): string => iso(r.now());
+
+/** A provider failure as a source read of a module: the engine turns it into a gap (rule 4). */
+export function failedRead(r: ReadContext, module: ModuleId, what: string, error: unknown): SourceRead {
+  const outcome =
+    error instanceof ProviderError
+      ? error.failure === "timeout"
+        ? "timeout"
+        : error.failure === "rate_limited"
+          ? "rate_limited"
+          : "error"
+      : "error";
+  const detail = error instanceof ProviderError ? error.message : error instanceof Error ? error.message : String(error);
+  const source = error instanceof ProviderError ? (error.provider === "dexscreener" ? SOURCE.market : SOURCE.rpc) : SOURCE.rpc;
+  return { module, what, outcome, detail, source, read_at: at(r) };
+}
+
+/* ---- token ---------------------------------------------------------------------------------- */
+
+const parsedMint = z
+  .object({
+    program: z.string(),
+    parsed: z.object({
+      type: z.literal("mint"),
+      info: z
+        .object({
+          decimals: z.number(),
+          supply: z.string(),
+          mintAuthority: z.string().nullable().optional(),
+          freezeAuthority: z.string().nullable().optional(),
+          extensions: z.array(z.object({ extension: z.string(), state: z.unknown().optional() }).loose()).optional(),
+        })
+        .loose(),
+    }),
+  })
+  .loose();
+const tokenMetadataState = z
+  .object({ updateAuthority: z.string().nullable().optional(), name: z.string(), symbol: z.string(), uri: z.string().optional() })
+  .loose();
+const metadataPointerState = z.object({ authority: z.string().nullable().optional(), metadataAddress: z.string().nullable().optional() }).loose();
+
+export type TokenRead =
+  | {
+      ok: true;
+      token: TokenFact;
+      pump: PumpAddresses;
+      accountReads: AccountRead[];
+      transactions: TransactionFact[];
+      wallets: WalletFact[];
+      sourceReads: SourceRead[];
+      curveComplete: boolean;
+    }
+  | { ok: false; reason: "not_found" | "not_pump" | "unavailable"; detail: string; sourceReads: SourceRead[] };
+
+const base64Data = (account: RpcAccount | null): Uint8Array | null => {
+  const parsed = z.tuple([z.string(), z.literal("base64")]).safeParse(account?.data);
+  return parsed.success ? base64Bytes(parsed.data[0]) : null;
+};
+
+/**
+ * The token: mint, metadata, bonding curve and canonical pool in one read at one slot, then the
+ * create transaction (first successful transaction of the curve) and, if the pool exists, the
+ * migration (first transaction of the pool authority that emits the migration event) with its LP
+ * burn. Without the mint read there is no token: `unavailable` with the provider's failure.
+ */
+export async function readToken(r: ReadContext, mint: string, module: ModuleId): Promise<TokenRead> {
+  const pump = await pumpAddresses(mint);
+  let accounts;
+  try {
+    accounts = await r.helius.multipleAccounts([mint, pump.metadata, pump.bondingCurve, pump.pool, pump.lpMint], "jsonParsed", r.ctx, r.signal);
+  } catch (error) {
+    return { ok: false, reason: "unavailable", detail: errorText(error), sourceReads: [failedRead(r, module, "mint, metadata and bonding curve accounts", error)] };
+  }
+  const slot = accounts.data.context.slot;
+  const [mintAccount, metaplexAccount, curveAccount, poolAccount] = accounts.data.value;
+  const readAt = iso(accounts.raw.fetchedAt);
+  const parsed = parsedMint.safeParse(mintAccount?.data);
+  if (mintAccount === null || mintAccount === undefined || !parsed.success) {
+    return { ok: false, reason: "not_found", detail: "no token mint at this address", sourceReads: [] };
+  }
+  if (curveAccount === null || curveAccount === undefined || curveAccount.owner !== PUMP_PROGRAM) {
+    return { ok: false, reason: "not_pump", detail: "no pump.fun bonding curve for this mint", sourceReads: [] };
+  }
+  const info = parsed.data.parsed.info;
+  const program = mintAccount.owner;
+  const extensions = info.extensions ?? [];
+  r.raws.set(`account:${mint}:${slot}`, accounts.raw);
+
+  let name = "";
+  let symbol = "";
+  let isMutable: boolean | undefined;
+  let metadataAccount = mint;
+  if (program === TOKEN_2022_PROGRAM) {
+    const metadata = tokenMetadataState.safeParse(extensions.find(e => e.extension === "tokenMetadata")?.state);
+    const pointer = metadataPointerState.safeParse(extensions.find(e => e.extension === "metadataPointer")?.state);
+    if (metadata.success) {
+      name = metadata.data.name;
+      symbol = metadata.data.symbol;
+      const pointerLocked = !pointer.success || ((pointer.data.authority ?? null) === null && (pointer.data.metadataAddress ?? mint) === mint);
+      isMutable = !((metadata.data.updateAuthority ?? null) === null && pointerLocked);
+    }
+  } else {
+    const data = base64Data(metaplexAccount ?? null);
+    const metadata = data === null ? null : decodeMetaplexMetadata(data);
+    metadataAccount = pump.metadata;
+    if (metadata !== null) {
+      name = metadata.name;
+      symbol = metadata.symbol;
+      isMutable = metadata.isMutable;
+      r.raws.set(`account:${pump.metadata}:${slot}`, accounts.raw);
+    }
+  }
+  const curveData = base64Data(curveAccount);
+  const curve = curveData === null ? { complete: false, creator: null } : decodeBondingCurve(curveData);
+  const migrated = poolAccount !== null && poolAccount !== undefined && poolAccount.owner === PUMP_AMM_PROGRAM;
+
+  const accountReads: AccountRead[] = [
+    {
+      account: mint,
+      kind: "mint",
+      slot,
+      outcome: "ok",
+      observed: {
+        mint_authority: info.mintAuthority ?? null,
+        freeze_authority: info.freezeAuthority ?? null,
+        owner_program: program,
+        extensions: extensions.map(e => e.extension),
+      },
+      source: SOURCE.rpc,
+      read_at: readAt,
+    },
+    isMutable === undefined
+      ? { account: metadataAccount, kind: "metadata", slot: null, outcome: "error", detail: "no metadata found for this mint", observed: {}, source: SOURCE.rpc, read_at: readAt }
+      : { account: metadataAccount, kind: "metadata", slot, outcome: "ok", observed: { is_mutable: isMutable }, source: SOURCE.rpc, read_at: readAt },
+  ];
+
+  const sourceReads: SourceRead[] = [];
+  const known = (address: string) => address === pump.bondingCurve || address === pump.pool;
+  const transactions: TransactionFact[] = [];
+
+  /* The create: the curve's history starts with it. */
+  let createTx: FullTransaction | undefined;
+  let createPage;
+  try {
+    createPage = await r.helius.transactions(pump.bondingCurve, { sortOrder: "asc", limit: 10, succeededOnly: true }, r.ctx, r.signal);
+    createTx = createPage.data.data.find(tx => pumpCreate(tx, mint) !== null);
+  } catch (error) {
+    sourceReads.push(failedRead(r, module, "the create transaction", error));
+  }
+  const create = createTx === undefined ? null : pumpCreate(createTx, mint);
+  const createFact =
+    createTx === undefined ? null : toTransactionFact(createTx, { mint, isKnownAccount: known, source: SOURCE.history, readAt: createPage === undefined ? readAt : iso(createPage.raw.fetchedAt) });
+  if (createTx === undefined || create === null || createFact === null || createPage === undefined) {
+    return {
+      ok: false,
+      reason: "unavailable",
+      detail: sourceReads.length > 0 ? (sourceReads[0]?.detail ?? "") : "the create transaction of this coin was not found in the first transactions of its bonding curve",
+      sourceReads: sourceReads.length > 0 ? sourceReads : [{ module, what: "the create transaction", outcome: "not_found", detail: "not in the first 10 transactions of the bonding curve", source: SOURCE.history, read_at: readAt }],
+    };
+  }
+  transactions.push(createFact);
+  r.raws.set(`tx:${createFact.signature}`, createPage.raw);
+
+  /* The migration: only the pool authority's history, which only migrations touch. */
+  let migration: { at: string; signature: string; burned: boolean } | null = null;
+  if (migrated) {
+    try {
+      const page = await r.helius.transactions(pump.poolAuthority, { sortOrder: "asc", limit: 20, succeededOnly: true }, r.ctx, r.signal);
+      const tx = page.data.data.find(isPumpMigration);
+      const fact = tx === undefined ? null : toTransactionFact(tx, { mint, isKnownAccount: known, source: SOURCE.history, readAt: iso(page.raw.fetchedAt) });
+      if (tx !== undefined && fact !== null) {
+        migration = { at: fact.at, signature: fact.signature, burned: lpBurned(tx, pump.lpMint) > 0n };
+        transactions.push(fact);
+        r.raws.set(`tx:${fact.signature}`, page.raw);
+      } else {
+        sourceReads.push({ module, what: "the migration transaction", outcome: "not_found", detail: "the pool exists but no migration event was found in the pool authority's first 20 transactions", source: SOURCE.history, read_at: readAt });
+      }
+    } catch (error) {
+      sourceReads.push(failedRead(r, module, "the migration transaction", error));
+    }
+  }
+
+  if (curve.complete && !migrated) {
+    sourceReads.push({
+      module,
+      what: "the migration",
+      outcome: "not_found",
+      detail: "the bonding curve is complete but there is no canonical PumpSwap pool (coins that completed before PumpSwap migrated to Raydium); where the liquidity went is not read",
+      source: SOURCE.rpc,
+      read_at: readAt,
+    });
+  }
+
+  const token: TokenFact = {
+    mint,
+    name: name.trim() === "" ? mint.slice(0, 4) : name.trim(),
+    symbol: symbol.trim() === "" ? mint.slice(0, 4) : symbol.trim(),
+    decimals: info.decimals,
+    supply_raw: info.supply,
+    token_program: program === TOKEN_2022_PROGRAM ? TOKEN_2022_PROGRAM : TOKEN_PROGRAM,
+    launchpad: "pump.fun",
+    created_at: createFact.at,
+    create_signature: createFact.signature,
+    creator: create.user,
+    bonding_curve: pump.bondingCurve,
+    migrated_at: migration?.at ?? null,
+    migrate_signature: migration?.signature ?? null,
+    pool: migrated ? pump.pool : null,
+    lp_burned: migration === null ? null : migration.burned,
+    links: {},
+    source: SOURCE.rpc,
+    read_at: readAt,
+  };
+  const label = (text: string, category: string, source: string): LabelFact => ({ label: text, category, label_source: source, read_at: readAt });
+  const wallets: WalletFact[] = [
+    { address: pump.bondingCurve, labels: [label(`pump.fun bonding curve (${token.symbol})`, "launchpad", "pump-program-pda")] },
+    ...(migrated ? [{ address: pump.pool, labels: [label(`PumpSwap ${token.symbol}/SOL pool`, "pool", "pump-amm-pool-account")] }] : []),
+  ];
+  return { ok: true, token, pump, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete };
+}
+
+/* ---- market --------------------------------------------------------------------------------- */
+
+const usd = (value: number): string => (Number.isFinite(value) && value >= 0 ? value.toFixed(2).replace(/\.?0+$/, "") || "0" : "0");
+
+/** Price-related figures from DexScreener: market cap and liquidity of the deepest pool, 24 h volume of all. */
+export async function readMarket(r: ReadContext, mint: string, module: ModuleId): Promise<{ readings: MarketReading[]; sourceReads: SourceRead[] }> {
+  let pairs: DexPair[];
+  let fetchedAt: Date;
+  try {
+    const answer = await r.dex.pairs(mint, r.ctx, r.signal);
+    pairs = answer.data.filter(p => p.chainId === "solana" && (p.baseToken.address === mint || p.quoteToken.address === mint));
+    fetchedAt = answer.raw.fetchedAt;
+  } catch (error) {
+    return { readings: [], sourceReads: [failedRead(r, module, "price, volume and liquidity", error)] };
+  }
+  const readAt = iso(fetchedAt);
+  if (pairs.length === 0) {
+    return { readings: [], sourceReads: [{ module, what: "price, volume and liquidity", outcome: "not_found", detail: "DexScreener lists no pool for this mint", source: SOURCE.market, read_at: readAt }] };
+  }
+  const main = [...pairs].sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0];
+  const readings: MarketReading[] = [];
+  const marketCap = main?.marketCap ?? main?.fdv;
+  if (marketCap !== undefined) readings.push({ field: "market_cap_usd", value: usd(marketCap), source: SOURCE.market, read_at: readAt });
+  const volume = pairs.reduce((sum, p) => sum + (p.volume?.h24 ?? 0), 0);
+  readings.push({ field: "volume_24h_usd", value: usd(volume), source: SOURCE.market, read_at: readAt });
+  const liquidity = main?.liquidity?.usd;
+  if (liquidity !== undefined && main !== undefined) {
+    const pool = addressSchema.safeParse(main.pairAddress);
+    readings.push({ field: "liquidity_usd", value: usd(liquidity), ...(pool.success ? { pool: pool.data } : {}), source: SOURCE.market, read_at: readAt });
+  }
+  return { readings, sourceReads: [] };
+}
+
+/* ---- holders -------------------------------------------------------------------------------- */
+
+export type HoldersRead = { holdings: HoldingFact[]; count: number; readAt: string; pages: number; complete: boolean };
+
+/**
+ * Every token account of the mint, owner and amount, summed per owner (getProgramAccountsV2 with a
+ * data slice: one credit per 10,000 accounts). Stops after `maxPages`; `complete` says whether it did.
+ */
+export async function readHolders(r: ReadContext, mint: string, tokenProgram: string, maxPages: number): Promise<HoldersRead> {
+  const byOwner = new Map<string, bigint>();
+  let key: string | null = null;
+  let pages = 0;
+  let fetchedAt = r.now();
+  do {
+    const page = await r.helius.tokenAccountsPage(tokenProgram, mint, key, r.ctx, r.signal);
+    pages += 1;
+    fetchedAt = page.raw.fetchedAt;
+    for (const { account } of page.data.accounts) {
+      const bytes = base64Bytes(account.data[0]);
+      if (bytes.length < 40) continue;
+      const owner = ownerOf(bytes);
+      const amount = new DataView(bytes.buffer, bytes.byteOffset + 32, 8).getBigUint64(0, true);
+      if (amount > 0n) byOwner.set(owner, (byOwner.get(owner) ?? 0n) + amount);
+    }
+    key = page.data.paginationKey ?? null;
+  } while (key !== null && pages < maxPages);
+  const readAt = iso(fetchedAt);
+  const holdings = [...byOwner.entries()]
+    .sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))
+    .map(([owner, raw]) => ({ owner, raw: raw.toString(), source: SOURCE.rpc, read_at: readAt }));
+  return { holdings, count: holdings.length, readAt, pages, complete: key === null };
+}
+
+const addressDecoder = getAddressDecoder();
+const ownerOf = (bytes: Uint8Array): string => addressDecoder.decode(bytes.subarray(0, 32));
+
+/**
+ * Labels that come from the chain itself: an owner whose account belongs to an AMM program is that
+ * AMM's pool; an address with no private key (a PDA) or owned by any other program is a
+ * program-controlled account. Neither is a person (rule 3). Third-party labels (exchanges, bridges)
+ * are not read here: the Wallet API is not available on this plan.
+ */
+export async function readOwnerLabels(r: ReadContext, owners: string[], readAt: string): Promise<{ wallets: WalletFact[]; sourceReads: SourceRead[] }> {
+  const wallets: WalletFact[] = [];
+  if (owners.length === 0) return { wallets, sourceReads: [] };
+  try {
+    for (let i = 0; i < owners.length; i += 100) {
+      const batch = owners.slice(i, i + 100);
+      const answer = await r.helius.accountOwners(batch, r.ctx, r.signal);
+      batch.forEach((owner, index) => {
+        const account = answer.data.value[index];
+        const program = account?.owner;
+        const amm = program === undefined ? undefined : AMM_PROGRAMS[program];
+        const label = (text: string, category: string): LabelFact => ({ label: text, category, label_source: "onchain-account-owner", read_at: readAt });
+        if (amm !== undefined) wallets.push({ address: owner, labels: [label(`${amm} pool account`, "pool")] });
+        else if (isProgramDerived(owner)) wallets.push({ address: owner, labels: [label("program-controlled address (no private key)", "program")] });
+        else if (program !== undefined && program !== SYSTEM_PROGRAM && account?.executable !== true) {
+          wallets.push({ address: owner, labels: [label(`account owned by program ${program.slice(0, 4)}…${program.slice(-4)}`, "program")] });
+        }
+      });
+    }
+    return { wallets, sourceReads: [] };
+  } catch (error) {
+    return { wallets, sourceReads: [failedRead(r, "holders", "owners of the largest holders' accounts", error)] };
+  }
+}
+
+/* ---- case wallets: funding and token activity ----------------------------------------------- */
+
+export type WalletActivity = { transactions: TransactionFact[]; sourceReads: SourceRead[] };
+
+/**
+ * For each wallet: its first transactions (where its funding is) and its latest transactions that
+ * moved the case token (direct transfers between holders, buys). Both from getTransactionsForAddress.
+ */
+export async function readWalletActivity(
+  r: ReadContext,
+  wallets: string[],
+  mint: string,
+  isKnownAccount: (address: string) => boolean,
+  options: { firstTransactions: number; tokenTransactions: number; concurrency: number },
+): Promise<WalletActivity> {
+  const transactions = new Map<string, TransactionFact>();
+  const sourceReads: SourceRead[] = [];
+  const keep = (facts: (TransactionFact | null)[], raw: RawRef) => {
+    for (const fact of facts) {
+      if (fact === null || transactions.has(fact.signature)) continue;
+      transactions.set(fact.signature, fact);
+      r.raws.set(`tx:${fact.signature}`, raw);
+    }
+  };
+  const failures: { wallet: string; error: unknown }[] = [];
+  await pool(wallets, options.concurrency, async wallet => {
+    try {
+      const first = await r.helius.transactions(wallet, { sortOrder: "asc", limit: options.firstTransactions, succeededOnly: true }, r.ctx, r.signal);
+      const readAt = iso(first.raw.fetchedAt);
+      keep(
+        first.data.data
+          .map(tx => toTransactionFact(tx, { mint, isKnownAccount, source: SOURCE.history, readAt }))
+          .filter(fact => fact !== null && fact.moves.some(m => m.asset === "SOL" && m.to === wallet)),
+        first.raw,
+      );
+      const recent = await r.helius.transactions(
+        wallet,
+        { sortOrder: "desc", limit: options.tokenTransactions, succeededOnly: true, tokenAccounts: true },
+        r.ctx,
+        r.signal,
+      );
+      const recentAt = iso(recent.raw.fetchedAt);
+      keep(
+        recent.data.data
+          .map(tx => toTransactionFact(tx, { mint, isKnownAccount, source: SOURCE.history, readAt: recentAt }))
+          .filter(fact => fact !== null && fact.moves.some(m => m.asset === mint)),
+        recent.raw,
+      );
+    } catch (error) {
+      failures.push({ wallet, error });
+    }
+  });
+  if (failures.length > 0) {
+    const first = failures[0];
+    sourceReads.push({
+      ...failedRead(r, "holders", `funding and token transfers of ${failures.length} of ${wallets.length} wallets`, first?.error),
+    });
+  }
+  return { transactions: [...transactions.values()].sort((a, b) => a.at.localeCompare(b.at)), sourceReads };
+}
+
+/** Runs `task` over `items` with at most `limit` running at once. */
+export async function pool<T>(items: readonly T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const item = items[next];
+      next += 1;
+      if (item !== undefined) await task(item);
+    }
+  });
+  await Promise.all(workers);
+}
+
+const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+

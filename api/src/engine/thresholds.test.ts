@@ -185,8 +185,15 @@ describe("every rule runs on at least one of GRAIN, B and C and explains what it
     );
     const timing = variant(B, f => moveTx(f, signatureOf(B, "5pgVkW"), second(B.transactions.find(t => t.signature.startsWith("28r9J7"))?.at ?? "", 60)));
     for (const entry of timing.explain) produced.add(entry.rule);
+    /* B with its market read failed: sources.unavailable turns it into a gap. */
+    const failedRead = variant(B, f => {
+      f.source_reads.push({ module: "overview", what: "price, volume and liquidity", outcome: "timeout", detail: "no answer within 8000 ms", source: "dexscreener", read_at: f.cutoff });
+    });
+    for (const entry of failedRead.explain) produced.add(entry.rule);
+    expect(failedRead.gaps.find(g => g.rule === "sources.unavailable")).toMatchObject({ module: "overview", kind: "source_unavailable", tag: "partial" });
+    expect(failedRead.modules.overview).toBe("partial");
     const ruleIds = RULES.map(rule => rule.id);
-    expect(ruleIds).toHaveLength(32);
+    expect(ruleIds).toHaveLength(33);
     for (const rule of ruleIds) expect(produced.has(rule), rule).toBe(true);
   });
 

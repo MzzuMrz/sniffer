@@ -35,6 +35,13 @@ const T = {
       { wallet: "8Pnb…DRmC", side: "sells", what: "4.8%", sol: "9.30 SOL", payer: "AEds…7x2Q" },
     ],
   ),
+  generic: template("present.evidence.generic", (p: { kind: string }) => `${p.kind} transaction`, [{ kind: "swap" }]),
+  tradeNoSol: template(
+    "present.evidence.trade_no_sol",
+    (p: { wallet: string; side: "buys" | "sells"; what: string }) =>
+      `${p.wallet} ${p.side} ${p.what}; the SOL side is not a transfer instruction and is not quoted`,
+    [{ wallet: "D3a9…7e2c", side: "sells", what: "2.0%" }],
+  ),
   liquidity: template(
     "present.evidence.liquidity",
     (p: { wallet: string; adds: boolean; pair: string }) => `${p.wallet} ${p.adds ? "adds" : "removes"} ${p.pair} liquidity`,
@@ -111,7 +118,14 @@ function txEvidence(p: Presenting, e: Extract<Evidence, { kind: "tx" }>): Contra
   let text: string;
   if (kind === "buys") text = groupedBuys(p, txs);
   else if (kind === "withdrawals") text = groupedWithdrawals(p, txs);
-  else text = oneTx(p, first);
+  else {
+    /* A transaction whose moves do not fit its kind's description is still cited, by its kind. */
+    try {
+      text = oneTx(p, first);
+    } catch {
+      text = T.generic({ kind: first.kind.replace("_", " ") });
+    }
+  }
   return { kind: "tx", at, text, ref };
 }
 
@@ -163,7 +177,15 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
       const trader = sold?.from ?? got?.to ?? payer;
       const token = sold ?? got;
       const solMove = sold !== undefined ? solMoves.find(m => m.to === trader) : solMoves.find(m => m.from === trader);
-      if (token === undefined || solMove === undefined) throw new Error(`swap ${tx.signature} has no token or SOL leg`);
+      if (token === undefined) throw new Error(`swap ${tx.signature} moves no token`);
+      /* A sale on the pump.fun curve pays SOL without a transfer instruction: no SOL leg to quote. */
+      if (solMove === undefined) {
+        return T.tradeNoSol({
+          wallet: short(trader),
+          side: sold !== undefined ? "sells" : "buys",
+          what: token.asset === mint ? share(token.raw, p.supply) : symbolOf(token.asset),
+        });
+      }
       return T.trade({
         wallet: short(trader),
         side: sold !== undefined ? "sells" : "buys",

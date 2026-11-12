@@ -30,7 +30,7 @@ CaseFacts (domain/facts.ts)
 ## Reglas
 
 Corren en este orden: links, grupos (que completan algunos caveats), trace, chequeos, historia social,
-conflictos de fuentes y, al final, hallazgos, que leen todo lo anterior. El orden de los hallazgos es el
+conflictos y fallas de fuentes y, al final, hallazgos, que leen todo lo anterior. El orden de los hallazgos es el
 del summary.
 
 | id | Qué detecta | Nivel | Umbral | Por qué |
@@ -53,6 +53,7 @@ del summary.
 | `check.offchain` | Asignaciones fuera de la chain | (chequeo) | | No se pueden verificar desde la chain: siempre `unverified` con gap. |
 | `social.history` | Cuenta vinculada por id: usernames, bios, posts, capturas, huecos y timeline | (gaps) | `captureGapDays`, `timelineAfterLastPostHours`, `promotionWindowDays` | `deleted` solo con evento de borrado; si no, `inaccessible` con gap y ningún texto dice borrado (caso C). |
 | `sources.conflict` | Dos fuentes que no coinciden en un dato o una etiqueta | (gap) | | Quedan las dos, cada una con su fuente; nada se elige en silencio (regla 7, caso C). |
+| `sources.unavailable` | Una lectura que no volvió: timeout, rate limit o error de un proveedor; o una fuente que respondió "no hay nada" | (gap) | | Regla 4: el módulo que la necesitaba queda `partial` con su gap; si la fuente respondió vacío, el gap es abierto y el módulo sigue completo. El puntaje de terceros y el módulo social redactan sus propias fallas. |
 | `finding.common_funder_launch` | Una wallet fondeó al deployer antes del lanzamiento y a los miembros de un grupo | `fact` | | Cada transferencia es una transacción. No dice quién controla las wallets (regla 2). |
 | `finding.two_way_flow` | El deployer le devolvió supply a quien lo fondeó | `fact` | | Valor en los dos sentidos. |
 | `finding.post_vs_chain` | Un post de la cuenta vinculada al lado de lo que muestra la chain en ese momento | `fact` | | Se muestran lado a lado, sin calificar ninguno de los dos. |

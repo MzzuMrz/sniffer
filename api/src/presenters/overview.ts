@@ -39,12 +39,18 @@ export function overviewFindings(p: Presenting): Finding[] {
     .slice(0, 3);
 }
 
-/** The three gaps that matter most: where the money trace stops, then missing captures. */
+/**
+ * The gaps the overview shows: first what the overview itself could not read (a source down, a
+ * source with nothing), then the three that matter most elsewhere: where the money trace stops, then
+ * missing captures.
+ */
 export function overviewGaps(p: Presenting): Gap[] {
-  return p
+  const own = p.gaps(g => g.module === "overview" && (g.kind === "source_unavailable" || g.kind === "unverifiable"));
+  const elsewhere = p
     .gaps(g => (g.kind === "trace_end" && g.reason !== undefined && g.reason in PRIORITY) || g.kind === "capture_missing")
     .sort((a, b) => rank(a) - rank(b))
     .slice(0, 3);
+  return [...own, ...elsewhere];
 }
 
 export function presentOverview(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
@@ -95,7 +101,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
   ];
 
   const findings = overviewFindings(p).map(f => ({ level: f.level, text: f.headline_text ?? f.text, ...p.evField(f.headline_evidence) }));
-  const gaps = overviewGaps(p).map(g => ({ tag: "open", text: g.overview_text ?? g.text, ...p.evField(g.evidence) }));
+  const gaps = overviewGaps(p).map(g => ({ tag: g.kind === "source_unavailable" ? "partial" : "open", text: g.overview_text ?? g.text, ...p.evField(g.evidence) }));
 
   const marketSources = [marketCap, volume, liquidity].filter(m => m !== undefined).map(m => m.source);
   const mintRead = p.facts.account_reads.find(r => r.kind === "mint");

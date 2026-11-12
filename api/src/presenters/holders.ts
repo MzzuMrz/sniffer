@@ -3,6 +3,7 @@ import type { Link } from "../domain/analysis.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
 import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
+import { layoutNodes } from "./layout.js";
 
 /** 02 Holder connections: the supply bar, the map's nodes and links, and the groups. */
 const groupNote = template(
@@ -44,8 +45,17 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   const focus = new Set(view?.focus ?? []);
   const keyOf = (address: string): string => view?.nodes.find(n => n.address === address)?.key ?? short(address);
   const nodes: Record<string, Record<string, unknown>> = {};
-  order.forEach((address, i) => {
-    const placed = view?.nodes.find(n => n.address === address);
+  /* Nodes the saved view does not place get the backend's layout (C08, ADR 0016). */
+  const unplaced = order.filter(address => view?.nodes.find(n => n.address === address) === undefined);
+  const layout = layoutNodes(
+    unplaced.map(address => ({
+      key: address,
+      pct: p.pct(address),
+      role: p.isKnown(address) ? "known" : members.has(address) ? "member" : hubs.has(address) ? "hub" : "other",
+    })),
+  );
+  order.forEach(address => {
+    const placed = view?.nodes.find(n => n.address === address) ?? layout.get(address);
     const pct = p.pct(address);
     let label = p.display(address);
     if (p.isKnown(address)) label = p.categoryOf(address) === "pool" ? `${p.venue(address)} pool` : `${p.labelOf(address) ?? short(address)} (labeled)`;
@@ -55,8 +65,8 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
     else if (pct === 0) label = `${short(address)} (0%)`;
     const kind = p.isKnown(address) ? "known" : members.has(address) ? "clu" : hubs.has(address) ? "fund" : pct === 0 ? "zero" : undefined;
     nodes[keyOf(address)] = {
-      x: placed?.x ?? 80 + ((i * 97) % 620),
-      y: placed?.y ?? 60 + ((i * 53) % 360),
+      x: placed?.x ?? 0,
+      y: placed?.y ?? 0,
       pct,
       label,
       ...(kind === undefined ? {} : { kind }),

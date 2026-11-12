@@ -18,6 +18,11 @@ const T = {
     (p: { symbol: string }) => `${p.symbol} uses the original SPL Token program, which has no transfer-fee or transfer-hook extensions.`,
     [{ symbol: "GRAIN" }],
   ),
+  noFees2022: template(
+    "present.security.no_fees_2022",
+    (p: { symbol: string }) => `${p.symbol} uses the Token-2022 program without transfer-fee, transfer-hook or other extensions that act on transfers.`,
+    [{ symbol: "QUILL" }],
+  ),
   fees: template("present.security.fees", (p: { extensions: string }) => `The mint carries Token-2022 extensions that act on transfers: ${p.extensions}.`, [{ extensions: "transferFeeConfig" }]),
   concentration: template(
     "present.security.concentration",
@@ -67,6 +72,7 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
   const read = `read ${screenDateTime(check.read_at)}`;
   const symbol = p.symbol();
   const pump = p.facts.token.launchpad === "pump.fun";
+  const token2022 = p.facts.token.token_program === "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
   switch (check.check) {
     case "mint_authority":
       return { state: check.state, name: "Mint authority", result: check.state === "clear" ? "Revoked" : check.state === "unverified" ? "Not read" : "Set", text: check.state === "clear" ? T.mint({ symbol, pump }) : T.mintSet({}), source: `mint account · ${read}` };
@@ -78,14 +84,19 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
         name: "Metadata",
         result: check.state === "clear" ? "Immutable" : check.state === "unverified" ? "Not verified" : "Mutable",
         text: check.state === "clear" ? T.immutable({}) : check.state === "unverified" ? T.unknownMetadata({}) : T.mutable({}),
-        source: check.state === "unverified" ? `metadata account · read failed` : `metadata account · isMutable = ${String(o["is_mutable"])}`,
+        source:
+          check.state === "unverified"
+            ? `metadata account · read failed`
+            : token2022
+              ? `mint account · tokenMetadata ${o["is_mutable"] === false ? "with no update authority" : "with an update authority"}`
+              : `metadata account · isMutable = ${String(o["is_mutable"])}`,
       };
     case "transfer_fees":
       return {
         state: check.state,
         name: "Transfer fees",
         result: o["applicable"] === false ? "Not applicable" : check.state === "clear" ? "None" : "Present",
-        text: check.state === "detected" ? T.fees({ extensions: (o["extensions"] as string[]).join(", ") }) : T.noFees({ symbol }),
+        text: check.state === "detected" ? T.fees({ extensions: (o["extensions"] as string[]).join(", ") }) : token2022 ? T.noFees2022({ symbol }) : T.noFees({ symbol }),
         source: "mint owner program",
       };
     case "holder_concentration": {

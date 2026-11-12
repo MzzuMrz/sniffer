@@ -4,6 +4,9 @@ import { grainFacts } from "../domain/fixtures/grain.js";
 import { GRAIN_SAVED_CASES, GRAIN_VIEW } from "../domain/fixtures/grain-view.js";
 import { analyzeCase } from "../engine/analyze.js";
 import { presentCase } from "../presenters/index.js";
+/* Live mode's templates (not-live modules, unreadable tokens) register on import and are checked too. */
+import "../live/live-source.js";
+import "../presenters/live.js";
 import { FUNDING_CAVEAT, plain, quote, quotedSpans, verbatim, violations } from "./policy.js";
 import { PolicyError, recordRenders, registeredTemplates, template, type Render } from "./templates.js";
 

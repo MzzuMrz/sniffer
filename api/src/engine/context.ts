@@ -16,10 +16,14 @@ export type SocialDraft = Omit<SocialAnalysis, "linked_evidence" | "posts" | "on
   onchain: OnchainDraft[];
 };
 
-/** Label categories that mark an address as a service: shared by many users, never a person. */
-const SERVICE_CATEGORIES = new Set(["exchange", "bridge", "market_maker"]);
+/**
+ * Label categories that mark an address as a service: shared by many users, never a person.
+ * `high_activity` is a wallet without a third-party label whose transaction rate only a service has
+ * (phase 1: the plan's Wallet API, which labels exchanges, is not available).
+ */
+const SERVICE_CATEGORIES = new Set(["exchange", "bridge", "market_maker", "high_activity"]);
 /** Accounts that hold supply on behalf of everyone: excluded from holder figures and groups. */
-const KNOWN_CATEGORIES = new Set(["exchange", "bridge", "pool", "launchpad", "program", "market_maker"]);
+const KNOWN_CATEGORIES = new Set(["exchange", "bridge", "pool", "launchpad", "program", "market_maker", "high_activity"]);
 
 export type Move = TransactionFact["moves"][number] & { tx: TransactionFact };
 

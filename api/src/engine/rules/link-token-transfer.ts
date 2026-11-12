@@ -37,8 +37,9 @@ const caveatGrouped = template(
 );
 const caveatEmptied = template(
   `${id}.caveat.emptied`,
-  () => "Wallets that no longer hold the token stay on the map: they explain where part of the cluster's supply went.",
-  [{}],
+  (p: { fromGroup: boolean }) =>
+    `Wallets that no longer hold the token stay on the map: they explain where part of the ${p.fromGroup ? "cluster's " : ""}supply went.`,
+  [{ fromGroup: true }, { fromGroup: false }],
 );
 const caveatPlain = template(
   `${id}.caveat.plain`,
@@ -86,7 +87,8 @@ export function run(ctx: Context): void {
       reason,
       caveat: "",
       caveatWithGroups: (groups: readonly Group[]) => {
-        if (emptied) return caveatEmptied({});
+        /* "the cluster's supply" only when the sender is in a group (GRAIN's Hq7m); otherwise just "supply". */
+        if (emptied) return caveatEmptied({ fromGroup: groups.some(g => g.members.includes(from)) });
         const group = groups.find(g => g.members.includes(from) && g.members.includes(to));
         if (group === undefined) return caveatPlain({});
         return caveatGrouped({ members: word(group.members.length), total: share(group.raw, ctx.supply) });
