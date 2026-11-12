@@ -197,6 +197,33 @@ Se comparan nivel, evidencia y gaps, no la redacción.
 - Los presenters de pool y curva toman el nombre del venue de su etiqueta ("PumpSwap", "pump.fun bonding
   curve"); una etiqueta con otro formato se muestra tal cual.
 
+## Modo live (fase 1)
+
+Con `DATA_MODE=live` el motor corre sobre hechos leídos de la cadena (ADR 0017), con las mismas reglas
+de links y grupos. Tres cosas son propias de este modo:
+
+- **Etiqueta `high_activity`.** Una wallet sin etiqueta de terceros que firmó 100 transacciones o más
+  en la hora alrededor de su transferencia a una wallet del caso. El motor la trata como servicio
+  (regla 3): links `weak`, nunca un grupo. Cubre la falta de la Wallet API en el plan actual.
+- **`sources.unavailable`.** Toda lectura que falló es un gap del módulo que la necesitaba, y el
+  módulo queda `partial`.
+- **Análisis acotado (`scopeToLive`).** Se descartan hallazgos y gaps de módulos que todavía no son
+  live, y el trace de fondos. Sus hechos no se leyeron, y el motor trata sus hechos como completos.
+
+Lo que midió `research/phase1-report.md` sobre 20 tokens reales, sin cambiar reglas:
+
+- **Transferencias ínfimas del token.** Una transferencia directa del token es un link `fact` sin
+  importar el monto. El 56 % de los links del muestreo fueron transferencias de 0,0 % del supply,
+  repartos masivos, y armaron clusters de hasta 81 wallets. Falta un mínimo, como los 0,01 SOL del
+  fondeo.
+- **Fondeador común fuera del caso.** Un fondeador común de varios holders que no tiene el token ni
+  fondeó al deployer no es wallet del caso y no aparece. Casi siempre es un servicio, pero no siempre:
+  el caso 1017 del informe muestra tres fondeos idénticos que el mapa no muestra.
+
+Corregido por la revisión de casos reales: los links de fondeo dan día y hora cuando alguno de los dos
+movimientos no es del día del lanzamiento, y los links mixtos ya no dicen "before launch" ni "later" si
+no corresponde.
+
 ## Modo explain
 
 `GET /cases/{id}/modules/{module}?explain=1` (C18 de `contract-changes.md`, fuera del contrato) suma al

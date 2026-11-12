@@ -11,9 +11,9 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 2 | Dominio y decisiones | hecha | 2026-11-12 | `domain-model.md`, `contract-changes.md` (sin aprobar), `cases.md` (casos B y C, verificados por test), ADR 0002 a 0014 (propuestos), `backlog.md`. |
 | 3 | Dominio y persistencia | pendiente | | Postgres + Drizzle, entidades e invariantes de las reglas de evidencia. Historias 3-01 a 3-10. La API demo ya usa Postgres y Drizzle, pero guarda payloads en la forma del contrato, no el dominio. |
 | 4 | API HTTP y presenters | en curso | 2026-11-12 | Las 15 rutas del mock en NestJS, sobre y mensajes idénticos, validación de salida (4-01, 4-05, 4-07). Desde la rama `api/engine`, GRAIN vive como hechos crudos y la API lo sirve por motor y presenters (4-02, 4-03, 4-04), con 14 diferencias cerradas con `data.js` (`engine.md`). Falta 4-06 (bodies con campos de más). |
-| 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Falta el summary como padre del flujo (5-05) y el limitador por proveedor (5-06). |
-| 6 | Fuentes onchain: overview y security | pendiente | | Decodificación de pump.fun, Helius, chequeos, costo por caso. Historias 6-01 a 6-06. |
-| 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor de links y grupos sobre hechos de prueba (7-02, 7-03, 7-04, 7-06), con vista guardada por caso (ADR 0016). Falta leer la distribución real (7-01) y el layout para casos sin vista (7-05). |
+| 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Falta el summary como padre del flujo (5-05) y el limitador por proveedor (5-06). Limitador por proveedor hecho en proceso (fase 1); falta llevarlo a Redis para varios workers. |
+| 6 | Fuentes onchain: overview y security | en curso | 2026-11-12 | Fase 1 live (rama `api/phase-1`): token, metadata, create, migración, LP, mercado y chequeos desde la cadena, con medidor, caché y evidence store (6-01, 6-03, 6-05, 6-06). 20 tokens reales: overview p95 2,1 s, 423 créditos por caso. Falta 6-02 (discriminador desconocido como gap) y 6-04 (puntaje de terceros: no hay proveedor con permiso). |
+| 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor sobre hechos de prueba (7-02, 7-03, 7-04, 7-06) y, desde la fase 1, sobre la lista real de holders con layout para casos sin vista (7-01, 7-05). Medido en vivo: faltan un mínimo para transferencias del token y el fondeador común fuera del caso (`research/phase1-report.md`). |
 | 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Reglas y presenters sobre hechos de prueba: lanzamientos previos y patrón (8-01), cortes del trace (8-02, 8-03 sin test de borde de profundidad), post inaccesible (8-04), fuente social caída (8-05), summary por nivel (8-06). Faltan las fuentes reales (Helius, archivos, X). |
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Falta auth (9-01), reglas por `rule_id` (9-04), alertas reales (9-05), token de share (9-06) y rate limit (9-07). |
 
@@ -192,3 +192,73 @@ Abierto:
 - `contract-changes.md` sigue sin aprobar, así que no se sumaron campos crudos; C18 es nuevo.
 - El motor corre sobre hechos de prueba: leer esos hechos de Helius, archivos y X es la etapa 6 en
   adelante.
+
+## Sesión 2026-11-12 · fase 1 con datos reales (rama `api/phase-1`)
+
+Overview, security y holders leen la cadena en `DATA_MODE=live`. Los otros seis módulos responden
+`partial` con "module not live yet". El modo demo no cambió: paridad, reconstrucción de GRAIN y e2e
+siguen en verde.
+
+Hecho:
+
+- La rama mergea `api/research`: los docs de investigación que pedía la tarea no estaban en la línea de
+  `api/engine`. `api/src/adapters` no existe; el adaptador demo vive en `api/src/demo`.
+- La key de Helius estaba en el `.env` de la raíz del repo (`DAS_RPC_URL`, con host de devnet; la key
+  sirve en mainnet). Se copió a `api/.env` como `HELIUS_API_KEY`, ignorado por git. La key no tiene
+  Wallet API (403 en `identity` y `funded-by`).
+- `api/src/providers/`: capa única de pedidos con caché, límite de tasa, timeout, reintentos acotados,
+  validación, almacenamiento de la respuesta cruda con su hash y medidor por pedido. Clientes de
+  Helius, DexScreener y Jupiter.
+- `api/src/live/`: PDAs y decodificación de pump.fun con `@solana/kit`; lectores de token, mercado,
+  holders, dueños de cuentas y actividad de wallets; `LiveModuleSource`.
+- Motor: `sources.unavailable` (lectura fallida → gap) y la categoría `high_activity`. No cambió cómo se
+  arman links y grupos. Presenters: layout del mapa (C08) y payloads de módulos no live o de token
+  ilegible.
+- API: un caso por mint (ids desde 1001), armados compartidos entre sesiones, reapertura desde la
+  base, refresco con `Cache-Control: no-cache` y `GET /internal/cases/{id}/diagnostics`
+  (`INTERNAL_DIAGNOSTICS=true`). Migración 0005.
+- Tests: capa de proveedores (reintentos, `Retry-After`, timeouts, 403 sin reintento, redacción,
+  caché, deduplicación y pedidos en vuelo compartidos), modo live por HTTP con respuestas reales
+  grabadas (Helius caído, Helius colgado, Jupiter limitado, DexScreener caído, reapertura en menos de
+  1 s, búsqueda de la key) y layout.
+- `docs/backend/research/phase1-report.md`: 20 tokens reales. Overview p50 1,1 s y p95 2,1 s; caso
+  completo con un máximo de 40,7 s; reapertura p95 201 ms; ningún 500; 423 créditos por caso (p50),
+  unos 0,002 USD contra 20 USD de fee. Tres casos revisados a mano en el RPC público, con conclusión:
+  acertó (1014), se pasó (1002), se quedó corto (1017).
+- ADR 0017. Notas en `engine.md` y `api/CLAUDE.md`.
+
+Corridas de `pnpm verify` en esta etapa: **5, de las que fallaron 2**. `pnpm test:e2e` en verde.
+
+| # | Resultado | Por qué |
+| --- | --- | --- |
+| 1 | verde | 359 tests |
+| 2 | verde | 361 tests, después de las correcciones de las corridas reales |
+| 3 | falló | tres tests superaron su tiempo (10 a 13 s) con la máquina cargada por otras aplicaciones (load average de 50); los tres pasaron al repetirlos |
+| 4 | falló | el test del stream perdió el evento 1. Era una carrera real de la etapa 3: un cambio en vivo podía adelantarse al replay del historial, y el replay descartaba el evento más viejo. Ahora los cambios en vivo esperan a que termine el replay (diez de diez repeticiones en verde) |
+| 5 | verde | 361 tests |
+
+Lo que encontraron las tres corridas reales y se corrigió en el código: el overview esperaba la lista
+completa de holders (p95 11,4 s en la primera corrida); los módulos repetían el escaneo; en SPL el
+escaneo no terminaba sin `dataSize: 165`; un token cotizado contra otra moneda se leía como no
+migrado; el fondeo del deployer salía de sus primeras transacciones; un hot wallet se medía con su
+actividad de hoy; una venta en la curva tiraba abajo el módulo; un link mixto decía "before launch"
+para un SOL de dos meses después.
+
+Abierto:
+
+- **Reglas de links**, a decidir por ADR porque esta etapa no las cambia: un mínimo para
+  transferencias del token (676 de 1.208 links fueron de 0,0 % del supply) y el fondeador común que no
+  es wallet del caso (caso 1017).
+- **Etiquetas de exchanges**: hacen falta el plan Developer de Helius (`batch-identity`) y el permiso
+  escrito para mostrarlas (`research/open-questions.md`).
+- **Almacenamiento**: el evidence store ocupa unos 11 MB por caso; guardar completas solo las
+  respuestas citadas.
+- **ANSEM y tokens de más de 200.000 cuentas**: holders y security quedan `partial` por el tope de
+  páginas.
+- **Escala**: límite de tasa y escaneo compartido son por proceso; para varios workers van a Redis
+  (5-06). No se midieron casos en paralelo.
+- **Exploradores**: la revisión manual se hizo en el RPC público porque Solscan, explorer.solana.com,
+  Orb y SolanaFM no cargaron desde la sesión. Las firmas están en el informe para repetirla en un
+  navegador.
+- **El `.env` de la raíz no está en `.gitignore`**: tiene la key y un `git add .` en la raíz la
+  commitearía. No se tocó; conviene ignorarlo.
