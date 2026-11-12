@@ -28,3 +28,14 @@ seguir saltos crece rápido: cada wallet puede tener cientos de entradas.
 
 - Casos con mucha actividad pueden quedar con varios gaps `trace_end`; es el comportamiento buscado.
 - La profundidad es un parámetro; cambiarla es un ADR nuevo, con el costo medido (ADR 0005).
+
+## Notas de implementación (motor, 2026-11-12)
+
+- Cada corte es un gap `trace_end` con `reason`: `service_exchange`, `service_bridge`, `coverage`
+  (entradas no seguidas), `depth`, `non_sol_asset` (la plata entró como otro token, caso C) y
+  `no_inflow`. El constructor de gaps rechaza un `trace_end` sin razón.
+- El módulo funding queda `partial` solo cuando el corte es por un límite propio (`depth`,
+  `non_sol_asset`): falta algo que se podría seguir. Un corte por visibilidad (exchange, bridge) o por
+  cobertura es el final normal del trace y deja el módulo `ready`. Así salen GRAIN y B `ready` y C
+  `partial`, como esperan `data.js` y `cases.md`.
+- El salto que sale de un servicio lleva el gap donde termina el trace (`ends`).

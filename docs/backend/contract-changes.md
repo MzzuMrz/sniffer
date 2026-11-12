@@ -369,6 +369,31 @@ status HTTP acompaña a cada error (`inventory.md`, "Transporte").
 status. Efecto visible solo en las herramientas del navegador: la consola registra los 4xx como
 "Failed to load resource".
 
+## C18 · Modo explain, herramienta de depuración
+
+**Problema.** Con el motor (`engine.md`), cada link, hallazgo, gap y chequeo sale de una regla, de unos
+hechos y de unos umbrales. Para revisar un caso hace falta ver eso sin leer el código, y el contrato no
+tiene dónde.
+
+**Propuesta** (implementada, fuera del contrato): `GET /cases/{id}/modules/{module}?explain=1` responde
+el mismo sobre, con `data` y `meta` idénticos, más un campo `explain` al lado del sobre, nunca dentro de
+`data`:
+
+```jsonc
+{ "ok": true, "data": { … }, "error": null, "meta": { … },
+  "explain": { "module": "holders", "items": [
+    { "output": "f-subj", "kind": "link", "rule": "link.funding", "level": "fact",
+      "evidence": ["E-05", "E-12"],
+      "facts": ["5Lf1… -> 9cTe…", "6sLd…", "7be2…"],
+      "thresholds": [{ "name": "minFundingLamports", "value": 10000000, "unit": "lamports" }] } ] } }
+```
+
+`output` es el id que el módulo muestra (el del link en la vista, `F-xx`, `G-xx` o el nombre del
+chequeo). Tiene su propio schema (`api/src/presenters/explain.ts`) y se valida aparte del contrato.
+
+**No rompe la UI.** Sin `explain=1` la respuesta es la de siempre (lo prueba `explain.test.ts`, y la
+paridad sigue comparando todo). El front no lo usa; es para quien revisa un caso.
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`
@@ -401,5 +426,6 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
    público por link o lleva token revocable?
 10. **C16 y C17**: errores que el mock no produce (`not_found` en share, `internal`, `network`) y el
     stream de estado con sus status HTTP. Ya funcionan en la API demo (`docs/backend/for-thiago.md`).
+11. **C18**: modo explain, fuera del contrato. Solo para avisarte que existe; no necesita nada del front.
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.

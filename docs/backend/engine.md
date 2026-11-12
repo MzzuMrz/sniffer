@@ -1,0 +1,215 @@
+# Motor de evidencia
+
+El motor arma, a partir de hechos crudos, lo que la pantalla muestra: links, grupos, hallazgos con su
+nivel, gaps, chequeos, el trace de fondos y la historia social. Son funciones puras, sin I/O ni reloj:
+los mismos hechos dan el mismo resultado. Se valida reconstruyendo el caso 0142 ($GRAIN) de
+`web/js/data.js` y corriendo los casos B y C de `cases.md`.
+
+```
+CaseFacts (domain/facts.ts)
+  -> analyzeCase (engine/analyze.ts): 32 reglas en orden, invariantes, alias (ADR 0013)
+  -> CaseAnalysis (domain/analysis.ts)
+  -> presentCase (presenters/index.ts) + CaseView (ADR 0016) + casos guardados
+  -> payload de cada módulo, validado con su schema del contrato, y EVIDENCE
+```
+
+- `api/src/domain/`: hechos y análisis en Zod, crudos (direcciones y firmas completas, instantes ISO
+  en UTC, montos como enteros en texto, `source` y `read_at` en todo dato leído).
+- `api/src/engine/`: una regla por archivo en `rules/`, cada una con su `id` estable. Las reglas
+  escriben a través de los constructores de `invariants.ts`, que tiran `InvariantError` antes de
+  producir algo que rompa una regla de evidencia.
+- `api/src/engine/config.ts`: todos los umbrales, con valor, unidad, fuente y por qué. Ninguna regla
+  tiene un número propio.
+- `api/src/text/`: plantillas con id y la política de lenguaje. Todo texto que sale del motor y de los
+  presenters pasa por una plantilla, y la plantilla rechaza el texto que rompe la política.
+- `api/src/format/`: el único módulo de formatos de pantalla (direcciones cortas, fechas, SOL,
+  porcentajes, USD, duraciones).
+- `api/src/presenters/`: un presenter por módulo, más EVIDENCE. Son el único código que conoce la forma
+  del contrato.
+
+## Reglas
+
+Corren en este orden: links, grupos (que completan algunos caveats), trace, chequeos, historia social,
+conflictos de fuentes y, al final, hallazgos, que leen todo lo anterior. El orden de los hallazgos es el
+del summary.
+
+| id | Qué detecta | Nivel | Umbral | Por qué |
+| --- | --- | --- | --- | --- |
+| `link.funding` | Transferencia directa de SOL entre dos wallets del caso | `fact` | `minFundingLamports`, `freshWalletHours` | La transacción prueba la transferencia. El caveat siempre dice que fondear no prueba dueño común (regla 2). |
+| `link.token_transfer` | Transferencia directa del token, sin swap | `fact` | `freshWalletHours` | Mover supply sin pasar por el pool es un hecho. Quien ya no tiene saldo sigue en el mapa: explica adónde fue el supply. |
+| `link.mixed` | SOL en un sentido y token en cualquiera, entre el mismo par | `fact` | | Un solo link con las dos evidencias; el título nombra primero a quien mandó SOL. |
+| `link.shared_service` | Dos wallets fondeadas por el mismo servicio etiquetado dentro de la ventana | `weak` | `sharedServiceWindowMinutes`, `evidenceGroupWindowMinutes`, `timingWindowSeconds` | Miles de personas retiran del mismo exchange (regla 3). Si además compraron juntas, se citan las compras. |
+| `link.timing` | Dos holders que compraron dentro de la ventana o en el mismo slot, sin otro vínculo | `weak` | `timingWindowSeconds` | Una coincidencia no agrega nada a una transacción: no se crea si ya hay otro link entre ellas. |
+| `group.components` | Componente conexa de links no `weak` con al menos dos holders actuales | (grupo) | | Un link `weak` nunca entra (regla 3). La wallet que fondea a dos o más miembros es el vínculo, no un miembro. |
+| `trace.backward` | De dónde vino la plata del deployer y de cada funder de grupo | (gaps) | `traceDepthBackward`, `traceCoverage`, `traceMaxInflows` | Cada corte es un gap con su razón (regla 4): servicio, cobertura, profundidad, otro activo, sin entradas. |
+| `trace.forward` | Adónde fue la plata de miembros y deployer después del lanzamiento | (gaps) | `traceDepthForward` | Un bridge o un exchange cortan la visibilidad: gap. |
+| `trace.hops` | La lista de saltos del módulo funding, en tres fases | | | Lo que siguió el trace, lo que hizo el deployer con el token y lo que los miembros sacaron por un servicio. |
+| `check.authorities` | Autoridades de mint y freeze, leídas de la cuenta | (chequeo) | | `unverified` con gap si la lectura falló: un chequeo que no corrió nunca es `clear`. |
+| `check.metadata` | Si la metadata todavía puede cambiar | (chequeo) | | Igual: una lectura fallida es un gap y deja el módulo `partial` (caso C). |
+| `check.transfer_fees` | Extensiones de Token-2022 que cobran o bloquean transferencias | (chequeo) | | Con SPL Token clásico no aplican y el chequeo queda `clear`. |
+| `check.concentration` | Top 10 sin pools, curvas ni cuentas etiquetadas | (chequeo) | `concentrationDetectedPct` | `detected` arriba del umbral, `context` abajo. Ninguno es un veredicto. |
+| `check.liquidity` | LP quemado, liquidez e impacto de vender una parte del supply | (chequeo) | `priceImpactSellPct` | Impacto medio en un pool de producto constante: vendido / (pool + vendido). |
+| `check.third_party_score` | Puntaje de un tercero, con proveedor, qué mide y qué ignora | (chequeo) | | Nunca un puntaje propio (regla 6); el de terceros, con su fuente (regla 7) o un gap si no respondió. |
+| `check.offchain` | Asignaciones fuera de la chain | (chequeo) | | No se pueden verificar desde la chain: siempre `unverified` con gap. |
+| `social.history` | Cuenta vinculada por id: usernames, bios, posts, capturas, huecos y timeline | (gaps) | `captureGapDays`, `timelineAfterLastPostHours`, `promotionWindowDays` | `deleted` solo con evento de borrado; si no, `inaccessible` con gap y ningún texto dice borrado (caso C). |
+| `sources.conflict` | Dos fuentes que no coinciden en un dato o una etiqueta | (gap) | | Quedan las dos, cada una con su fuente; nada se elige en silencio (regla 7, caso C). |
+| `finding.common_funder_launch` | Una wallet fondeó al deployer antes del lanzamiento y a los miembros de un grupo | `fact` | | Cada transferencia es una transacción. No dice quién controla las wallets (regla 2). |
+| `finding.two_way_flow` | El deployer le devolvió supply a quien lo fondeó | `fact` | | Valor en los dos sentidos. |
+| `finding.post_vs_chain` | Un post de la cuenta vinculada al lado de lo que muestra la chain en ese momento | `fact` | | Se muestran lado a lado, sin calificar ninguno de los dos. |
+| `finding.deployer_funder` | Quién fondeó al deployer para este lanzamiento | `fact` | | Servicio etiquetado (con su fuente), fondeador repetido o SOL que viene de vender otro token (caso C). |
+| `finding.upstream_wallet` | La wallet que le dio al fondeador el token que vendió | `hypothesis` | | La cadena no muestra que fondeó ni que controla al deployer: hipótesis con gap y con qué la confirmaría. |
+| `finding.group_coordination` | Grupo fondeado por una wallet que compró dentro de la ventana | `indication` | `coordinationWindowMinutes`, `freshWalletHours`, `evidenceGroupWindowMinutes` | Siempre con la alternativa de un servicio de pagos u OTC (ADR 0008). |
+| `finding.deployer_pattern` | Cómo manejó el deployer su asignación en lanzamientos previos | `indication` | `patternMinLaunches`, `patternExitHours` | Con menos de tres lanzamientos no hay patrón (caso B). Lo pasado no dice nada de la intención. |
+| `finding.same_operator` | Valor en los dos sentidos entre deployer y fondeador | `hypothesis` | | La regla 2 prohíbe derivar dueño común del fondeo; esto es más que fondeo y sigue siendo hipótesis. |
+| `finding.sibling_launcher` | Otra wallet fondeada por el servicio donde empieza la cadena, que también lanzó tokens | `hypothesis` | | Compartir exchange no prueba nada (regla 3): hipótesis con gap. |
+| `finding.earlier_launches` | Los lanzamientos previos del deployer; con uno solo, cuánto conserva | `fact` | | Caso B. |
+| `finding.dev_buy` | Quién creó el token y cuánto compró en el create | `fact` | | La transacción de creación lo prueba. |
+| `finding.authorities` | Qué pueden cambiar todavía las autoridades | `fact` | | Solo si se leyeron las dos cuentas; si una falló, no hay hallazgo y el chequeo dice qué no se sabe. |
+| `finding.account_promotions` | La cuenta vinculada promocionó lanzamientos previos con otros usernames | `indication` | `promotionWindowDays` | Una cuenta de promoción paga puede promocionar a cualquiera. Cita las capturas del perfil. |
+| `finding.shared_service` | Los links `weak` de un servicio, como un hallazgo del mapa | `weak` | | Nunca más que `weak` y nunca un grupo (regla 3). |
+
+Los módulos quedan `partial` si tienen un gap `source_unavailable`, `check_failed` o `trace_end` por un
+límite propio (`depth`, `non_sol_asset`). Un corte por visibilidad (exchange, bridge) o por cobertura
+es el final normal de un trace y deja el módulo `ready` (ADR 0012).
+
+## Umbrales
+
+| Umbral | Valor | Unidad | Fuente | Por qué |
+| --- | --- | --- | --- | --- |
+| `timingWindowSeconds` | 120 | s | ADR 0008 | Dos compras a menos de dos minutos, o en el mismo slot, son una coincidencia que vale mostrar como `weak`. Ventanas más anchas agarran el tráfico normal del día del lanzamiento. |
+| `sharedServiceWindowMinutes` | 60 | min | ADR 0008, con los casos B y C | B espera el par a 39 minutos y ningún par a 3 días (holders 5 y 8); GRAIN y C tienen pares a dos minutos y a 98 segundos. |
+| `evidenceGroupWindowMinutes` | 10 | min | ADR 0008 | Retiros o compras de un mismo patrón dentro de diez minutos son una sola evidencia (C: tres retiros en 3 minutos; GRAIN: tres compras en 3). Más separados, cada uno es la suya (B: 39 minutos). |
+| `coordinationWindowMinutes` | 10 | min | ADR 0008 | Fondeo común y compras dentro de diez minutos son indicio de coordinación, siempre con su alternativa. |
+| `minFundingLamports` | 10000000 | lamports | ADR 0008 | Menos de 0,01 SOL es polvo o spam de memo: nunca crea fondeo. |
+| `freshWalletHours` | 24 | h | ADR 0008 | Una wallet cuya primera transacción es de menos de un día antes del movimiento es nueva. Es un dato del link, nunca un link. |
+| `traceDepthBackward` | 3 | saltos | ADR 0012 | Desde el deployer y cada funder, tres saltos llegan al origen en GRAIN (exchange, salto, funder) y acotan el costo. |
+| `traceDepthForward` | 2 | saltos | ADR 0012 | Desde los miembros, dos saltos muestran por dónde salió la plata (un bridge en GRAIN). |
+| `traceCoverage` | 0.9 | fracción | ADR 0012 | Por wallet se siguen las entradas que suman el 90 % de lo que movió hacia el caso; el resto es un gap con monto y origen. |
+| `traceMaxInflows` | 5 | entradas | ADR 0012 | Como mucho cinco entradas por wallet, para acotar el costo por caso. |
+| `patternMinLaunches` | 3 | lanzamientos | `contract-changes.md`, caso B | Con menos de tres lanzamientos previos no hay patrón que describir; `deployer.pattern` lo dice. |
+| `patternExitHours` | 24 | h | criterio de `deployer.pattern` en `data.js` | El patrón cuenta lanzamientos en los que el deployer vendió toda su asignación dentro de las 24 h. |
+| `holderMapMinPct` | 2 | % del supply | legibilidad del mapa | Los holders de 2 % o más se dibujan aunque no tengan links; los más chicos, solo si un link o un rol los pone en el mapa. |
+| `concentrationDetectedPct` | 20 | % del supply | casos B y C; `research/landscape.md` | B (9,8 %) es contexto y C (23,6 %) es `detected`. El chequeo público de GMGN usa 30 %, pero esta cifra ya excluye pools y cuentas etiquetadas. |
+| `priceImpactSellPct` | 2 | % del supply | chequeo de liquidez de `data.js` | El chequeo dice qué le hace al precio vender esta parte del supply en el pool. |
+| `shallowLiquidityRatio` | 0.1 | liquidez / market cap | chequeo de liquidez de `data.js` | Con liquidez menor a un décimo del market cap el pool se describe como poco profundo; si no, como profundo. Es una descripción, no un veredicto. |
+| `captureGapDays` | 14 | días | historia social | Dos capturas a más de dos semanas dejan una ventana en la que no se sabe qué cambió: es un gap. |
+| `timelineAfterLastPostHours` | 24 | h | historia social | El timeline social muestra los eventos onchain desde el create hasta un día después del último post relevante. |
+| `promotionWindowDays` | 3 | días | historia social | Un post que nombra un token dentro de los tres días de su creación cuenta como promoción de ese lanzamiento. |
+| `clusterChangePct` | 0.5 | % del supply | `domain-model.md`, regla `token.group_share_change` | Lo consume el motor de watches (etapa 9). |
+
+Cada umbral tiene un test en su borde (`engine/thresholds.test.ts`): el valor que todavía cuenta y el
+siguiente que ya no. Los de trace (`traceDepthBackward`, `traceDepthForward`, `traceCoverage`,
+`traceMaxInflows`), `holderMapMinPct`, `priceImpactSellPct`, `shallowLiquidityRatio`,
+`timelineAfterLastPostHours` y `clusterChangePct` todavía no tienen test de borde: se ejercitan con
+GRAIN, B y C, pero no en el límite.
+
+## Invariantes
+
+| Regla (PRD) | Dónde se valida | Test |
+| --- | --- | --- |
+| De oro: link y hallazgo con evidencia o gap | `makeLink`, `makeFinding` (un `fact` necesita evidencia, no alcanza un gap) | `invariants.test.ts` |
+| 1. Link sin transacción entre sus dos wallets: solo `weak` | `checkLink`: un link no `weak` necesita una transacción citada que mueva valor entre sus extremos | `invariants.test.ts` |
+| 2. Fondeo compartido no afirma dueño común; el caveat lo dice | `checkLink` exige `FUNDING_CAVEAT` en todo link `funding`; la política rechaza "same owner", "controls both" fuera de una hipótesis | `invariants.test.ts`, `policy.test.ts` |
+| 3. Servicio etiquetado: `weak`, nunca en un grupo | `checkLink` (`shared_service` y `timing` solo `weak`), `makeGroup` (rechaza links `weak` y cuentas conocidas) | `invariants.test.ts`, caso B |
+| 4. Todo corte del trace es un gap | `makeGap` exige `reason` en un `trace_end`; `makeCheck` exige gap en un chequeo `unverified` | `invariants.test.ts`, casos B y C |
+| 5. Todo dato con fecha de lectura | schemas: `read_at` obligatorio en hechos, evidencia, grupos y chequeos | `invariants.test.ts` |
+| 6. Sin veredicto ni puntaje propio | plantillas (`text/templates.ts`) y constructores pasan la política; el schema de chequeo no tiene puntaje | `policy.test.ts`, `invariants.test.ts` |
+| 7. Datos de terceros con su fuente | schemas: `label_source` y `source` obligatorios; `makeCheck` exige fuente al puntaje | `invariants.test.ts` |
+
+## Política de lenguaje
+
+`text/policy.ts` prohíbe como palabra los términos de veredicto (scam, rug, insider, fraud, honeypot,
+safe, guaranteed, legit, trustworthy, clean, dump, ponzi, red flag, "our score" y variantes) y buy o
+sell solo como consejo ("should buy", "buy signal", "strong sell", "sell now"…). Describir un trade
+("bought 6.9%", "sells 2.0% for 38.40 SOL") está permitido. Afirmar dueño común solo se permite en una
+hipótesis. La única excepción son las palabras de una fuente: citas de evidencia marcadas con `quote()`
+(se muestran entre comillas) y valores de terceros marcados con `verbatim()` (una etiqueta, un bio).
+
+`policy.test.ts` corre la política sobre todas las plantillas con sus ejemplos y sobre todo el texto
+emitido para GRAIN, B y C, tal como la plantilla lo produjo y tal como llega al payload. No tiene
+excepciones fuera de esas marcas.
+
+## GRAIN desde hechos
+
+`domain/fixtures/grain.ts` escribe el caso 0142 como hechos crudos, a partir de EVIDENCE y FIXTURE de
+`data.js`:
+
+- Direcciones y firmas sintéticas completas, válidas en base58, cuya forma corta es la del fixture. El
+  mint de `data.js` decodifica a 31 bytes: es la única excepción declarada, y los schemas lo validan
+  con un sustituto válido.
+- Cada transacción de EVIDENCE, más lo que FIXTURE afirma sin evidencia: los retiros de b7 y c22, la
+  venta de Hq7m del 03-15, los lanzamientos MOSS, TALLOW y BRINE con sus ventas, los de Kp2v, el
+  historial del perfil, las 23 capturas (la 1 y la 7 son de los posts), las lecturas de mercado y el
+  evento de borrado de S-02.
+- Los alias previos son los de `data.js` (E-01 a E-16, S-01 y S-02, ADR 0013). La evidencia nueva que
+  cita el motor toma E-17 en adelante y S-03 en adelante, en orden temporal.
+- `domain/fixtures/grain-view.ts`: la vista guardada del caso (claves de nodo, posiciones, wallet foco y
+  nombres de los links, ADR 0016) y los casos guardados del usuario (0142, 0139 y 0128).
+
+## Diferencias con data.js
+
+`api/src/presenters/grain-differences.ts` es la lista cerrada. El test de reconstrucción aplica la
+lista a `data.js` y exige que la salida del motor sea igual al resultado, orden de claves incluido; y
+que, sin la lista, difieran exactamente esas rutas. Una entrada cuyo valor `data.js` ya tiene hace
+fallar el test: la lista no puede quedar vieja. La paridad, el cliente HTTP y el e2e cargan el mock con
+la misma lista aplicada y comparan todo lo demás exacto.
+
+| id | Qué cambia | Tipo | Por qué |
+| --- | --- | --- | --- |
+| D-01 | El caveat de f-w2 y f-w3 empieza con la frase de la regla 2 | texto | Regla 2. `data.js` la dice solo en f-subj; en los otros dos la reemplaza por otro caveat, que se conserva después. |
+| D-02 | La razón de f-w3 dice "on the bonding curve" | texto | Redacción: una plantilla para todos los links de fondeo. `data.js` lo dice en f-w2 y no en f-w3, con los mismos hechos. |
+| D-03 | El timeline social dice "three wallets" (no "fresh") y el indicio de coordinación "one of them with no earlier history" | texto | No derivable: `data.js` se contradice. Los links dicen que solo E41x no tenía actividad previa; el timeline y el summary dicen que las tres. Los hechos siguen a los links. |
+| D-04 | El link b7-c22 cita E-27 | ev | Regla de oro: en `data.js` no tiene evidencia ni gap. E-27 son los dos retiros del exchange. |
+| D-05 | "2,306 others" en vez de "2,304 others" | valor | No derivable: `data.js` resta los 13 nodos del mapa, pero dos (deployer y Hq7m) tienen 0 % y no son holders. |
+| D-06 | Impacto de vender 2 %: "about 8%" en vez de 7 % | valor | No derivable: con el pool en 21,7 %, 2 / 23,7 = 8,4 %. Ninguna lectura de los hechos da 7 %. |
+| D-07 | La conexión del funder cita también E-17 y E-20 | ev | Regla de oro: el texto dice que fondeó al deployer antes de MOSS y TALLOW; esas son las transferencias. |
+| D-08 | La hipótesis de Kp2v cita E-23, E-24 y E-26 (deployer y summary) | ev | Regla de oro: su fondeo desde el exchange y sus dos lanzamientos. La pregunta abierta sigue siendo el gap G-07. |
+| D-09 | Indicios e hipótesis del summary citan su evidencia | ev | Regla de oro. Coordinación: fondeos, compras y la transferencia entre miembros; patrón: creates y ventas de MOSS y TALLOW; mismo operador: el flujo en dos sentidos. |
+| D-10 | Las promociones citan S-03 y S-04 (overview y summary) | ev | Regla de oro: las capturas del perfil como @mossmarkets y @tallow_sol muestran las promociones. S-01 es un post posterior que no nombra esos lanzamientos. |
+| D-11 | Gap nuevo en el summary: el fondeo del deployer termina en el exchange | extra | Regla 4. El caso B tiene el mismo gap (su G-01). |
+| D-12 | "31 items" en vez de "18 items" | valor | No derivable: es la evidencia que tiene el caso, que suma la de D-04 y D-07 a D-10 (sin las lecturas de cuenta, hasta C15). |
+| D-13 | La referencia de E-12 termina en d4c9 | valor | No derivable: `data.js` la acorta a 7be2…d4c0, y 0 no es un carácter base58. |
+| D-14 | Evidencia nueva: E-17 a E-27, S-03 y S-04 | extra | Consecuencia de D-04 y D-07 a D-10, y de los tres lanzamientos previos (E-18, E-21, E-25). |
+
+## Casos B y C
+
+`engine/cases-bc.test.ts` compara links (par, tipo, nivel, evidencia), grupos, hallazgos (módulo,
+nivel, evidencia, gaps), gaps (módulo, tipo, tag, evidencia), chequeos, estados de módulo y alias con
+los bloques JSON de `cases.md`, y tiene una aserción por cada ítem de "El motor NO concluye". Los ids
+de gap son la numeración propia del motor; se comparan por contenido.
+
+El motor agrega a lo que dice `cases.md` una lista cerrada (`EXTRAS` en el test):
+
+- B y C: el chequeo `transfer_fees` (`clear`: SPL Token clásico). Corre en todo caso.
+- C: el chequeo `offchain_allocations` y su gap `unverifiable`. La regla 4 lo pide siempre; `cases.md`
+  lo lista en B (G-02) y no en C.
+
+Los textos de `cases.md` usan nombres de narración ("wallet X", "K1"); el motor usa direcciones cortas.
+Se comparan nivel, evidencia y gaps, no la redacción.
+
+## Límites conocidos
+
+- Otro token que no es el del caso se lee con los decimales del token del caso (los mints de pump.fun
+  usan 6). Con datos reales se lee la cuenta del mint.
+- La evidencia `account` (lecturas de mint y metadata) existe en el análisis pero no se muestra hasta
+  que se apruebe C15 de `contract-changes.md`.
+- Los presenters de pool y curva toman el nombre del venue de su etiqueta ("PumpSwap", "pump.fun bonding
+  curve"); una etiqueta con otro formato se muestra tal cual.
+
+## Modo explain
+
+`GET /cases/{id}/modules/{module}?explain=1` (C18 de `contract-changes.md`, fuera del contrato) suma al
+sobre un campo `explain` con, por cada link, hallazgo, gap y chequeo que el módulo muestra, la regla que
+lo produjo, su evidencia, los hechos que leyó (firmas, cuentas en un slot, capturas, direcciones) y los
+umbrales con su valor. Se arma con los presenters (`presenters/explain.ts`), se guarda con el resultado
+de cada módulo y no cambia `data` ni `meta`.
+
+## Cómo se agrega una regla
+
+1. Un archivo en `engine/rules/` con `export const id` y `run(ctx)`, textos con `template()` y salidas
+   con los constructores de `invariants.ts`.
+2. Sus umbrales en `config.ts`, con unidad, fuente y por qué, y un test de borde en
+   `thresholds.test.ts`.
+3. Sumarla a `RULES` en `analyze.ts`, en el lugar que le corresponde, y a la tabla de arriba.
+4. `pnpm verify`. Si cambia algo de GRAIN, la reconstrucción falla: o la regla está mal, o la
+   diferencia se agrega a la lista cerrada con su razón, y acá.

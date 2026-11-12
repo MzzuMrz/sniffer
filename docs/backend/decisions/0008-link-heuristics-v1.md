@@ -42,3 +42,23 @@ Umbrales de la v1:
 - El enum de `type` del dominio no es el del PRD; el contrato manda texto para mostrar y no cambia.
 - Los umbrales son parámetros con nombre en el código, testeados con los casos B y C de `cases.md`.
   Cambiarlos es un ADR nuevo.
+
+## Notas de implementación (motor, 2026-11-12)
+
+Al construir el motor (`docs/backend/engine.md`) cambiaron tres cosas. Este ADR sigue en propuesta,
+así que se corrige acá:
+
+- **El funder no es miembro del grupo**, aunque sea holder. La wallet que fondea a dos o más miembros
+  es el vínculo del grupo (`hubs`), y su parte se muestra aparte. Con la regla anterior el funder de
+  GRAIN (1,1 %) entraba y el grupo daba 19,5 %; `data.js` dice 18,4 %, con cuatro miembros, y "funder
+  + exchange" como barra propia.
+- **Ventana de servicio compartido: 60 minutos** (`sharedServiceWindowMinutes`). El caso B espera el
+  par de holders a 39 minutos como link `weak` y ningún link para el par a 3 días; GRAIN y C tienen
+  pares a 2 minutos y a 98 segundos.
+- **Ventana para agrupar evidencia: 10 minutos** (`evidenceGroupWindowMinutes`). Retiros de un mismo
+  servicio o compras de una misma ráfaga dentro de diez minutos son una sola evidencia (E-08 de GRAIN,
+  E-05 y E-06 de C); más separados, cada uno es la suya (B).
+- "Wallet fresca" se mide contra el movimiento que la vincula (el fondeo), no contra su primera
+  compra: en GRAIN el fondeo llega antes que la compra y es lo que el link muestra.
+
+Todos los umbrales viven en `api/src/engine/config.ts` y se testean en su borde.

@@ -1,14 +1,22 @@
 # Para Thiago: la API demo
 
 La API ya existe y cumple el contrato de `web/js/mock-api.js` tal cual: mismas rutas, mismo sobre,
-mismos códigos de error y mismos mensajes. Los datos todavía son los del caso 0142 de `web/js/data.js`,
-pero el resto es la estructura real: un job por módulo en una cola, Postgres, un stream de estado y una
-sesión por navegador.
+mismos códigos de error y mismos mensajes. El caso sigue siendo el 0142 ($GRAIN), pero ya no se copia de
+`web/js/data.js`: el motor de evidencia lo arma desde hechos crudos (transferencias, compras, lecturas
+de cuentas, posts y capturas) y los presenters lo llevan a la forma del contrato (`engine.md`). El resto
+es la estructura real: un job por módulo en una cola, Postgres, un stream de estado y una sesión por
+navegador.
+
+El motor no da exactamente `data.js`: hay 14 diferencias, cada una atada a una regla de evidencia o a
+un dato que no se puede derivar (por ejemplo, el caveat de fondeo en f-w2 y f-w3, evidencia en el link
+b7-c22, "2,306 others" en vez de 2,304). Están listadas en `engine.md`, "Diferencias con data.js". Dos
+te pueden interesar para el fixture: la referencia de E-12 termina en `0`, que no es base58, y el
+timeline social dice "three fresh wallets" mientras los links dicen que solo E41x es nueva.
 
 `api/clients/http-api.js` reemplaza a `mock-api.js`: define el mismo objeto global `api`, con los mismos
-métodos y firmas. Cuando cambies uno por el otro, la UI se ve igual: hay un test que abre `web/dist` con
-cada uno en Chromium y compara el HTML de los nueve módulos. No toqué nada de `web/`; conectarlo es
-decisión tuya.
+métodos y firmas. Cuando cambies uno por el otro, la UI se ve igual salvo esas 14 diferencias: hay un
+test que abre `web/dist` con cada uno en Chromium (el mock, con las diferencias aplicadas a su `data.js`
+al servirlo) y compara el HTML de los nueve módulos. No toqué nada de `web/`; conectarlo es decisión tuya.
 
 ## Levantar la API
 
@@ -161,8 +169,9 @@ alcanza con la configuración por defecto.
 ## Diferencias que el test acepta
 
 El test de paridad (`api/src/http/parity.test.ts`) llama cada método del mock y su ruta con los mismos
-argumentos y exige respuestas iguales, orden de claves incluido. Solo acepta estas diferencias, cada
-una listada en el test:
+argumentos y exige respuestas iguales, orden de claves incluido. El mock se carga con las 14 diferencias
+del motor aplicadas a FIXTURE y EVIDENCE (sin tocar `web/`), así que la comparación de módulos, links,
+evidencia y share es completa. Fuera de eso solo acepta estas diferencias, cada una listada en el test:
 
 - `meta.read_at`: el mock pone la hora de la llamada, la API la de la lectura.
 - La hora de creación de una nota o un snapshot nuevos.
