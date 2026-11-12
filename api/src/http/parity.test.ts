@@ -146,7 +146,10 @@ async function same(pair: Pair, method: string, args: unknown[], masks: string[]
     }
     for (const mask of masks) maskPath(answer, mask);
   }
-  expect(fromHttp, `${method}(${args.map(a => JSON.stringify(a)).join(", ")})`).toEqual(fromMock);
+  const label = `${method}(${args.map(a => JSON.stringify(a)).join(", ")})`;
+  expect(fromHttp, label).toEqual(fromMock);
+  /* Key order too: the front renders some objects (nodes, live, snapshot values) in key order. */
+  expect(JSON.stringify(fromHttp), `${label}: key order`).toBe(JSON.stringify(fromMock));
   return raw;
 }
 
@@ -293,6 +296,7 @@ const scenarios: Record<string, () => Promise<void>> = {
     const streamed = await pair.http.events(caseId);
     const events = await mockBuilt;
     const statusEvents = streamed.filter(e => e.event === "status").map(e => parseOrFail(statusEventSchema, e.data, "SSE status"));
+    /* The stream replays from the first change, so the client sees what onStatus sees in the mock. */
     expect(statusEvents[0]).toEqual(events[0]);
     expect(statusEvents.length).toBe(events.length);
     expect(statusesByModule(statusEvents)).toEqual(statusesByModule(events));

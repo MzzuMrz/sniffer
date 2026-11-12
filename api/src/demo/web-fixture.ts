@@ -84,6 +84,16 @@ const parse = <S extends z.ZodType>(schema: S, value: unknown, label: string): z
   return result.data;
 };
 
+/**
+ * Checks `value` against `schema` and returns `value` itself, not Zod's copy: Zod rebuilds objects in
+ * schema order, and the front renders some objects (`nodes`, `live`) in their key order. The contract
+ * schemas have no transforms or defaults, so a value that parses is already its own output.
+ */
+const validated = <S extends z.ZodType>(schema: S, value: unknown, label: string): z.infer<S> => {
+  parse(schema, value, label);
+  return value as z.infer<S>;
+};
+
 export function loadWebFixture(dir: URL): WebFixture {
   const data = read(dir, "data.js");
   const context = vm.createContext({});
@@ -91,7 +101,7 @@ export function loadWebFixture(dir: URL): WebFixture {
   const constants: unknown = JSON.parse(
     JSON.stringify(vm.runInContext("({ A, FIXTURE, EVIDENCE, MODULES, SEED, WATCH_RULES })", context)),
   );
-  const parsed = parse(constantsSchema, constants, "data.js");
+  const parsed = validated(constantsSchema, constants, "data.js");
 
   const mock = read(dir, "mock-api.js").text;
   return {

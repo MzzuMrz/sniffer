@@ -47,7 +47,7 @@ describe("contract check on the way out", () => {
     const sessionId = session.cookie?.split("=")[1] ?? "";
     const build = await api.runtime.builds.currentBuild("0142", sessionId);
     await api.runtime.database.pool.query(
-      `update module_results set payload = payload - 'checks' || '{"checks": [{"state": "on fire"}]}' where build_id = $1 and module = 'security'`,
+      `update module_results set payload = ((payload::jsonb - 'checks') || '{"checks": [{"state": "on fire"}]}')::json where build_id = $1 and module = 'security'`,
       [build?.id],
     );
 
@@ -71,14 +71,14 @@ describe("contract check on the way out", () => {
 });
 
 describe("status stream", () => {
-  it("sends the current state, every change and done, and resumes from Last-Event-ID", async () => {
+  it("replays every change from the first, then done, and resumes after Last-Event-ID", async () => {
     const session = new HttpSession(api.url);
     await session.call("POST", "/cases", { mint: "So11111111111111111111111111111111111111112" });
     const events = await session.events("0142");
     const ids = events.filter(e => e.event === "status").map(e => Number(e.id));
-    expect(ids[0]).toBe(1);
-    expect(ids).toEqual([...ids].sort((a, b) => a - b));
-    expect(new Set(ids).size).toBe(ids.length);
+    /* 1 queued map plus 18 changes (nine modules, building then done), whenever the client connects. */
+    expect(ids).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
+    expect(events[0]?.data).toMatchObject({ modules: Object.fromEntries(Object.keys(modulesOf(events.at(-1))).map(id => [id, "queued"])) });
     expect(events.at(-1)?.event).toBe("done");
 
     const last = events.at(-1)?.id ?? "";
@@ -86,8 +86,11 @@ describe("status stream", () => {
     expect(resumed.map(e => e.event)).toEqual(["done"]);
 
     const fromMiddle = await session.events("0142", "3");
-    expect(fromMiddle.map(e => e.event)).toEqual(["status", "done"]);
-    expect(fromMiddle[0]?.data).toEqual(events.at(-1)?.data);
+    expect(fromMiddle.filter(e => e.event === "status").map(e => Number(e.id))).toEqual(
+      Array.from({ length: 16 }, (_, i) => i + 4),
+    );
+    expect(fromMiddle.at(-1)?.event).toBe("done");
+    expect(fromMiddle.at(-1)?.data).toEqual(events.at(-1)?.data);
   });
 
   it("answers the cached build at once for a session that never built", async () => {
@@ -104,3 +107,10 @@ describe("status stream", () => {
     expect(answer.body).toMatchObject({ ok: false, error: { code: "not_found", message: "No case 9999." } });
   });
 });
+
+/** The module map of a stream event. */
+function modulesOf(event: { data: unknown } | undefined): Record<string, string> {
+  const data = event?.data;
+  if (typeof data !== "object" || data === null || !("modules" in data)) throw new Error("not a status event");
+  return data.modules as Record<string, string>;
+}

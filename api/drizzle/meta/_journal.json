@@ -15,6 +15,20 @@
       "when": 1794513921699,
       "tag": "0001_snapshots_immutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794514941168,
+      "tag": "0002_keep_payload_key_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794515092912,
+      "tag": "0003_build_events",
+      "breakpoints": true
     }
   ]
 }

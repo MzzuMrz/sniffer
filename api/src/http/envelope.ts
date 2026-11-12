@@ -78,7 +78,8 @@ export type CheckedAnswer = { status: number; body: unknown };
  */
 export function checkAnswer(result: RouteResult, logError: (message: string) => void): CheckedAnswer {
   const parsed = routes[result.name].response.safeParse(result.body);
-  if (parsed.success) return { status: result.status, body: parsed.data };
+  /* Send the body as built, not Zod's copy: Zod reorders keys, and key order is visible in the UI. */
+  if (parsed.success) return { status: result.status, body: result.body };
   const route = routeOf(result.body);
   /* The route schema is a union of success and errors; re-parse with the branch that was meant, so
      the log names the field that is wrong instead of "invalid input". */

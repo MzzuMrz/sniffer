@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  json,
   jsonb,
   pgTable,
   primaryKey,
@@ -79,13 +80,32 @@ export const moduleRuns = pgTable(
   ],
 );
 
+/**
+ * Every status change of a build, in order: the stream replays them, so a client that connects late
+ * (or reconnects with Last-Event-ID) still gets each change, as `onStatus` does in the mock.
+ */
+export const buildEvents = pgTable(
+  "build_events",
+  {
+    buildId: uuid("build_id")
+      .notNull()
+      .references(() => builds.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    /* `json` keeps the module order of the map. */
+    modules: json("modules").$type<Record<string, string>>().notNull(),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [primaryKey({ columns: [table.buildId, table.seq] })],
+);
+
 /** What a module produced: the payload in contract shape, its sources and when they were read. */
 export const moduleResults = pgTable(
   "module_results",
   {
     buildId: uuid("build_id").notNull(),
     module: text("module").notNull(),
-    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    /* `json`, not `jsonb`: jsonb reorders keys, and the front draws `nodes` and lists `live` in key order. */
+    payload: json("payload").$type<Record<string, unknown>>().notNull(),
     sources: jsonb("sources").$type<string[]>().notNull(),
     readAt: instant("read_at").notNull(),
   },
@@ -182,7 +202,8 @@ export const snapshots = pgTable(
     publicId: text("public_id").notNull(),
     takenAt: instant("taken_at").notNull(),
     by: text("by").notNull(),
-    values: jsonb("values").$type<Record<string, string>>().notNull(),
+    /* `json` keeps the order of the labels, which is the order of the rows on screen. */
+    values: json("values").$type<Record<string, string>>().notNull(),
   },
   table => [unique("snapshots_public_id_unique").on(table.sessionId, table.caseId, table.publicId)],
 );

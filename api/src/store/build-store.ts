@@ -1,13 +1,14 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import {
   moduleIdSchema,
+  moduleStatusMapSchema,
   moduleStatusSchema,
   type ModuleId,
   type ModuleStatus,
   type ModuleStatusMap,
 } from "../contract/index.js";
 import type { Db } from "../db/client.js";
-import { builds, cases, evidence, evidenceCitations, moduleGaps, moduleResults, moduleRuns } from "../db/schema.js";
+import { buildEvents, builds, cases, evidence, evidenceCitations, moduleGaps, moduleResults, moduleRuns } from "../db/schema.js";
 import type { DemoFaults, ModuleGap, ModuleReading } from "../demo/demo-source.js";
 import type { WebFixture } from "../demo/web-fixture.js";
 
@@ -83,6 +84,7 @@ export class BuildStore {
       if (build === undefined) throw new Error("could not create a build");
       await tx.insert(moduleRuns).values(MODULE_ORDER.map(module => ({ buildId: build.id, module, status: "queued" })));
       const modules = Object.fromEntries(MODULE_ORDER.map(id => [id, "queued"])) as ModuleStatusMap;
+      await tx.insert(buildEvents).values({ buildId: build.id, seq: 1, modules });
       return { build, change: { buildId: build.id, caseId: build.caseId, seq: 1, modules } };
     });
   }
@@ -140,8 +142,20 @@ export class BuildStore {
         .set({ status, updatedAt: new Date() })
         .where(and(eq(moduleRuns.buildId, buildId), eq(moduleRuns.module, module)));
       const runs = await tx.select().from(moduleRuns).where(eq(moduleRuns.buildId, buildId));
-      return { buildId, caseId: build.caseId, seq: build.seq, modules: toStatusMap(runs) };
+      const modules = toStatusMap(runs);
+      await tx.insert(buildEvents).values({ buildId, seq: build.seq, modules });
+      return { buildId, caseId: build.caseId, seq: build.seq, modules };
     });
+  }
+
+  /** Status changes of a build after `afterSeq`, oldest first. */
+  async eventsAfter(buildId: string, afterSeq: number): Promise<{ seq: number; modules: ModuleStatusMap }[]> {
+    const rows = await this.db
+      .select({ seq: buildEvents.seq, modules: buildEvents.modules })
+      .from(buildEvents)
+      .where(and(eq(buildEvents.buildId, buildId), gt(buildEvents.seq, afterSeq)))
+      .orderBy(asc(buildEvents.seq));
+    return rows.map(row => ({ seq: row.seq, modules: moduleStatusMapSchema.parse(row.modules) }));
   }
 
   /** Stores what a module read: payload, citations and the gaps it reported. */

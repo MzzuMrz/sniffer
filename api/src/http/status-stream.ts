@@ -10,8 +10,9 @@ const RETRY_MS = 2000;
 const KEEP_ALIVE_MS = 15_000;
 
 /**
- * GET /cases/{id}/events (ADR 0006). Sends the current status first, then one `status` event per
- * change, then `done` when every module is ready, partial or failed, and closes. Each event carries
+ * GET /cases/{id}/events (ADR 0006). Replays every status change of the build the client has not
+ * seen (all of them on a first connection, as `onStatus` gets them in the mock), then one `status`
+ * event per new change, then `done` when every module is ready, partial or failed, and closes. Each event carries
  * `{ case_id, modules }`, the payload of `onStatus` in the mock, and the build's sequence number as
  * its id: on reconnection, `Last-Event-ID` skips what the client already has.
  */
@@ -85,6 +86,8 @@ export async function streamBuildStatus(
     return;
   }
   subscription.stop = stop;
+  /* Replay what the client has not seen (everything, on a first connection), then go live. */
+  for (const event of await runtime.builds.eventsAfter(build.id, lastSent)) deliver(event.seq, event.modules);
   const current = await runtime.builds.status(build.id);
   if (current.seq > lastSent) {
     deliver(current.seq, current.modules);

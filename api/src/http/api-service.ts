@@ -101,8 +101,11 @@ export class ApiService {
     const found = await this.currentBuild(sessionId, id);
     if (found === undefined) return fail("getLink", route, "not_found", messages.noCase(id));
     const holders = await this.rt.builds.result(found.build.id, "holders");
-    const links = linkSchema.array().safeParse(holders?.payload["links"]);
-    const link = links.success ? links.data.find(l => l.id === linkId) : undefined;
+    const raw = holders?.payload["links"];
+    const links = linkSchema.array().safeParse(raw);
+    /* The stored link, not Zod's reordered copy. */
+    const index = links.success ? links.data.findIndex(l => l.id === linkId) : -1;
+    const link = index >= 0 && Array.isArray(raw) ? (raw[index] as unknown) : undefined;
     if (link === undefined) return fail("getLink", route, "not_found", messages.noLink(linkId));
     return ok("getLink", route, link, { sources: ["indexer"], readAt: found.build.readAt });
   }
