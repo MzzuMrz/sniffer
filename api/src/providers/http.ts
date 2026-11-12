@@ -1,0 +1,247 @@
+import { z } from "zod";
+import { ProviderError, redact, type ProviderFailure } from "./errors.js";
+import type { CallContext, Meter } from "./meter.js";
+import { queryHashOf, type RawRef, type RawStore } from "./raw-store.js";
+
+/** A request to a provider, described without secrets except in `url`. */
+export type RequestSpec<T> = {
+  provider: string;
+  /** Method or path, as the meter and the logs name it (`getProgramAccountsV2`, `tokens/v1`). */
+  endpoint: string;
+  /** May carry the API key: never logged, never stored. */
+  url: string;
+  method: "GET" | "POST";
+  body?: unknown;
+  /** What is asked, without secrets: hashed for the cache and stored with the response. */
+  query: unknown;
+  /** How long a stored answer to the same query is served instead of asking again; 0 = always ask. */
+  ttlMs: number;
+  /** Validates the answer (JSON-RPC: the `result`). An answer that does not match is an error. */
+  schema: z.ZodType<T>;
+  /** Credits the provider charges for this answer. */
+  credits: (data: T) => number;
+  /** JSON-RPC: unwrap `result`, turn `error` into a ProviderError. */
+  jsonRpc?: boolean;
+};
+
+export type Fetched<T> = { data: T; raw: RawRef; cached: boolean };
+
+export type HttpOptions = {
+  fetch: typeof fetch;
+  store: RawStore;
+  meter: Meter;
+  /** Values that must never appear in an error, a log line or a stored row. */
+  secrets: string[];
+  timeoutMs: number;
+  /** Retries after the first attempt, for retryable failures only. */
+  retries: number;
+  /** First backoff, doubled on each retry, plus jitter. */
+  backoffMs: number;
+  /** Upper bound of one wait, Retry-After included. */
+  maxBackoffMs: number;
+  /** Requests per second per provider (a token bucket in this process). */
+  rateLimits: Record<string, number>;
+  now?: () => Date;
+};
+
+const jsonRpcEnvelope = z.object({
+  result: z.unknown().optional(),
+  error: z.object({ code: z.number(), message: z.string() }).loose().optional(),
+});
+
+/**
+ * The only way the backend talks to a data provider: cache lookup in the raw store, a per-provider
+ * rate limit, a timeout, bounded retries with backoff (Retry-After honoured up to a cap), runtime
+ * validation, storage of the raw answer with its hash, and one meter record per request. Calls with
+ * the same query that are already in flight share one request.
+ */
+export class ProviderHttp {
+  private readonly inflight = new Map<string, Promise<Fetched<unknown>>>();
+  private readonly nextSlot = new Map<string, number>();
+  private readonly now: () => Date;
+
+  constructor(private readonly options: HttpOptions) {
+    this.now = options.now ?? (() => new Date());
+  }
+
+  async request<T>(spec: RequestSpec<T>, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<T>> {
+    const queryHash = queryHashOf(spec.provider, spec.endpoint, spec.query);
+    if (spec.ttlMs > 0 && ctx.fresh !== true) {
+      const hit = await this.options.store.fresh(queryHash, new Date(this.now().getTime() - spec.ttlMs));
+      if (hit !== undefined) {
+        const parsed = spec.schema.safeParse(hit.body);
+        if (parsed.success) {
+          this.record(spec, ctx, { credits: 0, ms: 0, outcome: "ok", cached: true, attempts: 0, rawId: hit.ref.id });
+          return { data: parsed.data, raw: hit.ref, cached: true };
+        }
+      }
+    }
+    const key = `${queryHash}|${spec.ttlMs > 0 ? "cache" : "live"}`;
+    const running = this.inflight.get(key);
+    if (running !== undefined && spec.ttlMs > 0) {
+      const shared = (await running) as Fetched<T>;
+      this.record(spec, ctx, { credits: 0, ms: 0, outcome: "ok", cached: true, attempts: 0, rawId: shared.raw.id });
+      return { ...shared, cached: true };
+    }
+    const promise = this.fetchWithRetries(spec, queryHash, ctx, signal);
+    this.inflight.set(key, promise as Promise<Fetched<unknown>>);
+    try {
+      return await promise;
+    } finally {
+      this.inflight.delete(key);
+    }
+  }
+
+  private async fetchWithRetries<T>(spec: RequestSpec<T>, queryHash: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<T>> {
+    const started = Date.now();
+    let attempt = 0;
+    for (;;) {
+      attempt += 1;
+      try {
+        const { data, body } = await this.once(spec, signal);
+        const raw = await this.options.store.save(
+          { provider: spec.provider, endpoint: spec.endpoint, query: spec.query, queryHash, body },
+          this.now(),
+        );
+        this.record(spec, ctx, { credits: spec.credits(data), ms: Date.now() - started, outcome: "ok", cached: false, attempts: attempt, rawId: raw.id });
+        return { data, raw, cached: false };
+      } catch (error) {
+        const failure = this.asProviderError(spec, error);
+        const aborted = signal?.aborted === true;
+        if (aborted || !failure.error.retryable || attempt > this.options.retries) {
+          this.record(spec, ctx, { credits: 0, ms: Date.now() - started, outcome: failure.error.failure, cached: false, attempts: attempt });
+          throw failure.error;
+        }
+        const backoff = Math.min(this.options.maxBackoffMs, this.options.backoffMs * 2 ** (attempt - 1));
+        const wait = Math.min(this.options.maxBackoffMs, failure.retryAfterMs ?? backoff + Math.floor(Math.random() * this.options.backoffMs));
+        await sleep(wait, signal);
+      }
+    }
+  }
+
+  /** One HTTP exchange: rate limit, timeout, status, JSON, JSON-RPC envelope and schema. */
+  private async once<T>(spec: RequestSpec<T>, signal?: AbortSignal): Promise<{ data: T; body: unknown }> {
+    await this.slot(spec.provider, signal);
+    const timeout = AbortSignal.timeout(this.options.timeoutMs);
+    const combined = signal === undefined ? timeout : AbortSignal.any([timeout, signal]);
+    let response: Response;
+    try {
+      /* Raced against the signal too: a fetch that ignores its signal still ends at the timeout. */
+      response = await Promise.race([
+        this.options.fetch(spec.url, {
+          method: spec.method,
+          headers: { accept: "application/json", ...(spec.body === undefined ? {} : { "content-type": "application/json" }) },
+          ...(spec.body === undefined ? {} : { body: JSON.stringify(spec.body) }),
+          signal: combined,
+        }),
+        aborted(combined),
+      ]);
+    } catch (error) {
+      if (timeout.aborted) throw new ProviderError(spec.provider, spec.endpoint, "timeout", `no answer within ${this.options.timeoutMs} ms`);
+      if (signal?.aborted === true) throw new ProviderError(spec.provider, spec.endpoint, "timeout", "the module deadline passed");
+      throw new ProviderError(spec.provider, spec.endpoint, "network", this.clean(error instanceof Error ? error.message : String(error)));
+    }
+    if (response.status === 429) {
+      throw new RetryAfter(new ProviderError(spec.provider, spec.endpoint, "rate_limited", "too many requests", 429), retryAfterMs(response.headers));
+    }
+    if (!response.ok) {
+      throw new ProviderError(spec.provider, spec.endpoint, "http", this.clean(await response.text().catch(() => "")).slice(0, 200), response.status);
+    }
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      if (timeout.aborted) throw new ProviderError(spec.provider, spec.endpoint, "timeout", `no answer within ${this.options.timeoutMs} ms`);
+      throw new ProviderError(spec.provider, spec.endpoint, "invalid", "the answer is not JSON");
+    }
+    let payload: unknown = body;
+    if (spec.jsonRpc === true) {
+      const envelope = jsonRpcEnvelope.safeParse(body);
+      if (!envelope.success) throw new ProviderError(spec.provider, spec.endpoint, "invalid", "not a JSON-RPC answer");
+      const rpcError = envelope.data.error;
+      if (rpcError !== undefined) {
+        const limited = rpcError.code === -32005 || rpcError.code === 429 || /too many requests|rate limit/i.test(rpcError.message);
+        throw new ProviderError(spec.provider, spec.endpoint, limited ? "rate_limited" : "rpc", this.clean(`${rpcError.code} ${rpcError.message}`).slice(0, 200));
+      }
+      payload = envelope.data.result;
+    }
+    const parsed = spec.schema.safeParse(payload);
+    if (!parsed.success) {
+      throw new ProviderError(spec.provider, spec.endpoint, "invalid", `the answer does not have the expected shape: ${z.prettifyError(parsed.error).slice(0, 300)}`);
+    }
+    return { data: parsed.data, body: payload };
+  }
+
+  private asProviderError(spec: { provider: string; endpoint: string }, error: unknown): { error: ProviderError; retryAfterMs?: number } {
+    if (error instanceof RetryAfter) return { error: error.error, ...(error.ms === undefined ? {} : { retryAfterMs: error.ms }) };
+    if (error instanceof ProviderError) return { error };
+    return { error: new ProviderError(spec.provider, spec.endpoint, "network", this.clean(error instanceof Error ? error.message : String(error))) };
+  }
+
+  /** Waits for this provider's next free slot (token bucket of `rateLimits[provider]` per second). */
+  private async slot(provider: string, signal?: AbortSignal): Promise<void> {
+    const rps = this.options.rateLimits[provider];
+    if (rps === undefined || rps <= 0) return;
+    const now = Date.now();
+    const next = Math.max(now, this.nextSlot.get(provider) ?? now);
+    this.nextSlot.set(provider, next + 1000 / rps);
+    if (next > now) await sleep(next - now, signal);
+  }
+
+  private record(
+    spec: { provider: string; endpoint: string },
+    ctx: CallContext,
+    call: { credits: number; ms: number; outcome: ProviderFailure | "ok"; cached: boolean; attempts: number; rawId?: string },
+  ): void {
+    const { fresh: _fresh, ...who } = ctx;
+    this.options.meter.record({ ...who, provider: spec.provider, endpoint: spec.endpoint, ...call, at: this.now() });
+  }
+
+  private clean(text: string): string {
+    return redact(text, this.options.secrets);
+  }
+}
+
+class RetryAfter extends Error {
+  constructor(
+    readonly error: ProviderError,
+    readonly ms: number | undefined,
+  ) {
+    super(error.message);
+  }
+}
+
+function retryAfterMs(headers: Headers): number | undefined {
+  const value = headers.get("retry-after");
+  if (value === null) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
+}
+
+/** Rejects when the signal aborts. */
+function aborted(signal: AbortSignal): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    if (signal.aborted) reject(signal.reason);
+    else signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted === true) {
+      reject(signal.reason);
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    function abort(): void {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    }
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+}

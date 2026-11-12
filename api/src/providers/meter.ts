@@ -1,0 +1,47 @@
+import type { ModuleId } from "../contract/index.js";
+
+/** Who a provider call was made for: the case, the build and the module that needed it. */
+export type CallContext = {
+  caseId?: string;
+  buildId?: string;
+  module?: ModuleId;
+  /** Ask the provider even if the cache has a fresh answer (a refresh on demand). */
+  fresh?: boolean;
+};
+
+/** One call to a provider, as the meter records it. */
+export type CallRecord = CallContext & {
+  provider: string;
+  endpoint: string;
+  /** Provider credits charged (Helius) or 0 for free providers and for answers served from cache. */
+  credits: number;
+  ms: number;
+  outcome: "ok" | "timeout" | "rate_limited" | "http" | "network" | "rpc" | "invalid";
+  cached: boolean;
+  attempts: number;
+  rawId?: string;
+  at: Date;
+};
+
+/** Every request to a provider goes through a meter (phase 1: provider, endpoint, cost, case). */
+export interface Meter {
+  record(call: CallRecord): void;
+}
+
+/** Keeps the calls in memory: tests, the report script and the diagnostics of one process. */
+export class MemoryMeter implements Meter {
+  readonly calls: CallRecord[] = [];
+
+  record(call: CallRecord): void {
+    this.calls.push(call);
+  }
+}
+
+/** Sends each call to several meters (the database and an in-memory copy). */
+export class TeeMeter implements Meter {
+  constructor(private readonly meters: readonly Meter[]) {}
+
+  record(call: CallRecord): void {
+    for (const meter of this.meters) meter.record(call);
+  }
+}

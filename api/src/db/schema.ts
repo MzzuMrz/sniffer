@@ -59,6 +59,8 @@ export const builds = pgTable(
     createdAt: instant("created_at").notNull().defaultNow(),
     faults: jsonb("faults").$type<Record<string, string>>().notNull().default({}),
     seq: integer("seq").notNull().default(0),
+    /** Live mode: read every source again instead of serving answers from the cache ("bajo demanda"). */
+    refresh: boolean("refresh").notNull().default(false),
   },
   table => [index("builds_case_session_idx").on(table.caseId, table.sessionId, table.createdAt)],
 );
@@ -246,4 +248,81 @@ export const alerts = pgTable(
     seen: boolean("seen").notNull().default(false),
   },
   table => [unique("alerts_public_id_unique").on(table.sessionId, table.publicId)],
+);
+
+/* ---- phase 1: live data ------------------------------------------------------------------------ */
+
+/**
+ * The evidence store of raw answers (phase 1, point 4): every provider answer that supports a datum,
+ * with its source, its query (without secrets), when it was fetched and the hash of its body. One row
+ * per (query, body): asking again and getting the same answer only moves `last_fetched_at`. It is
+ * also the cache: a query answered within its TTL is served from here.
+ */
+export const rawResponses = pgTable(
+  "raw_responses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").notNull(),
+    endpoint: text("endpoint").notNull(),
+    query: jsonb("query").notNull(),
+    queryHash: text("query_hash").notNull(),
+    /* `json`, not `jsonb`: stored exactly as it came, key order included. */
+    body: json("body").notNull(),
+    bodyHash: text("body_hash").notNull(),
+    bytes: integer("bytes").notNull(),
+    firstFetchedAt: instant("first_fetched_at").notNull(),
+    lastFetchedAt: instant("last_fetched_at").notNull(),
+  },
+  table => [
+    unique("raw_responses_query_body_unique").on(table.queryHash, table.bodyHash),
+    index("raw_responses_query_idx").on(table.queryHash, table.lastFetchedAt),
+  ],
+);
+
+/** Every request to a provider: who it was for, what it cost, how long it took, whether it hit the cache. */
+export const providerCalls = pgTable(
+  "provider_calls",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    at: instant("at").notNull(),
+    provider: text("provider").notNull(),
+    endpoint: text("endpoint").notNull(),
+    caseId: text("case_id"),
+    buildId: uuid("build_id"),
+    module: text("module"),
+    credits: integer("credits").notNull(),
+    ms: integer("ms").notNull(),
+    outcome: text("outcome").notNull(),
+    cached: boolean("cached").notNull(),
+    attempts: integer("attempts").notNull(),
+    rawId: uuid("raw_id"),
+  },
+  table => [index("provider_calls_build_idx").on(table.buildId), index("provider_calls_case_idx").on(table.caseId)],
+);
+
+/** The alias each piece of evidence has in a case (ADR 0013): stable across builds. */
+export const caseEvidence = pgTable(
+  "case_evidence",
+  {
+    caseId: text("case_id")
+      .notNull()
+      .references(() => cases.id),
+    alias: text("alias").notNull(),
+    key: text("key").notNull(),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [primaryKey({ columns: [table.caseId, table.alias] }), unique("case_evidence_key_unique").on(table.caseId, table.key)],
+);
+
+/** The raw answers behind each piece of evidence of a case. */
+export const evidenceRaw = pgTable(
+  "evidence_raw",
+  {
+    caseId: text("case_id").notNull(),
+    alias: text("alias").notNull(),
+    rawId: uuid("raw_id")
+      .notNull()
+      .references(() => rawResponses.id),
+  },
+  table => [primaryKey({ columns: [table.caseId, table.alias, table.rawId] })],
 );
