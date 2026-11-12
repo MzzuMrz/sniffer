@@ -66,8 +66,8 @@ por qué falta. La capa de persistencia lo rechaza.
 ## Terminado
 
 - Terminado significa `pnpm verify` en verde dentro de `api/`.
-- PENDIENTE: `pnpm verify` todavía no existe. Hoy solo hay `pnpm typecheck`. Cuando se cree, tiene que
-  correr typecheck, lint y tests, y esta nota se borra.
+- `pnpm verify` corre typecheck y tests (Vitest). PENDIENTE: todavía no hay lint; cuando se configure,
+  se suma a `verify` y esta nota se borra.
 - Está prohibido debilitar, saltear o borrar tests para que pasen (nada de `.skip`, `.only`, asserts
   aflojados ni umbrales bajados). Si un test falla, se arregla el código; si el test está mal, se
   explica por qué antes de cambiarlo.

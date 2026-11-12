@@ -1,0 +1,358 @@
+# Cambios aditivos al contrato
+
+Estado: **propuesta, sin aprobar**. Nada de esto está implementado: `api/src/contract/` describe el
+contrato actual tal cual y sus schemas son estrictos, así que hoy rechazan cualquiera de estos campos.
+Cuando Thiago apruebe un cambio, se extiende el schema y se agrega al fixture en el mismo PR.
+
+Cada cambio dice qué problema del dominio resuelve (`domain-model.md`), cómo queda antes y después, y
+por qué no rompe la UI actual.
+
+## Cómo se comprobó que no rompen la UI
+
+Se leyeron las vistas de `web/src/` (React). Leen los campos por nombre (`d.token`, `link.reason`,
+`h.when`), así que un campo nuevo al lado de uno existente no cambia nada en pantalla. Hay cuatro
+lugares que recorren claves y donde una clave nueva **sí** aparecería:
+
+| Dónde | Qué recorre | Consecuencia |
+| --- | --- | --- |
+| `web/src/views/Holders.jsx:31` | `Object.entries(d.nodes)` | un nodo nuevo se dibuja; un campo nuevo **dentro** de un nodo, no |
+| `web/src/views/Cases.jsx:83` | `Object.keys(d.live)` | una clave nueva en `live` agrega una fila a la comparación |
+| `web/src/hooks/useCaseApp.js:66` | `Object.values(e.modules)` | un módulo nuevo cambia cuándo el caso figura armado |
+| `web/js/mock-api.js:114` | `JSON.stringify(FIXTURE[m])` buscando `"E-xx"` | un campo nuevo que repita un alias suma ese módulo a `cited_in` |
+
+Regla para todos los cambios de abajo: **ninguno agrega claves a `nodes`, `live`, `snapshot.values`
+ni `modules`**. Lo nuevo va como campo hermano o como campo dentro de un objeto existente. Los
+cambios que agregan alias de evidencia (C10) solo los repiten donde el módulo ya los cita.
+
+## C01 · Direcciones completas al lado de las cortas
+
+**Problema.** Las direcciones viajan truncadas (`D3a9…7e2c`). El dominio guarda la completa; sin ella
+el usuario no puede abrir la wallet en un explorador ni copiarla, y dos direcciones distintas pueden
+compartir la forma corta.
+
+**Antes / después** (kv con `addr`, nodo, link, hop, deployer):
+
+```jsonc
+// overview.token[]
+{ "k": "Deployer", "v": "D3a9…7e2c", "addr": true }
+{ "k": "Deployer", "v": "D3a9…7e2c", "addr": true, "address": "D3a9…(44 caracteres)…7e2c" }
+
+// holders.nodes.dep
+{ "x": 330, "y": 400, "pct": 0, "label": "D3a9…7e2c (deployer, 0%)", "kind": "zero" }
+{ "x": 330, "y": 400, "pct": 0, "label": "D3a9…7e2c (deployer, 0%)", "kind": "zero", "address": "<completa>" }
+
+// holders.links[] y GET /links/{id}
+{ "id": "dep-f", "from": "dep", "to": "funder", … }
+{ "id": "dep-f", "from": "dep", "to": "funder", "from_address": "<completa>", "to_address": "<completa>", … }
+
+// funding.groups[].hops[]
+{ "from": "5Lf1…a9F3", "to": "D3a9…7e2c", … }
+{ "from": "5Lf1…a9F3", "to": "D3a9…7e2c", "from_address": "<completa>", "to_address": "<completa>", … }
+
+// deployer
+{ "address": "D3a9…7e2c", … }
+{ "address": "D3a9…7e2c", "address_full": "<completa>", … }
+```
+
+Para las direcciones que van dentro de la prosa (`reason`, `text`, `title`, alertas), cada payload
+suma un mapa `addresses` de forma corta a completa: `{ "D3a9…7e2c": "<completa>" }`. Si dos
+direcciones del mismo payload chocan en la forma corta, el presenter alarga ambas a 6 + 6.
+
+**No rompe la UI.** Campos nuevos dentro de objetos que las vistas leen por nombre. `addresses` es un
+campo nuevo del payload, no una clave de `nodes`.
+
+## C02 · Firmas completas y URLs en la evidencia
+
+**Problema.** `evidence.ref` es una firma truncada o un texto (`"3 transactions"`, `"archive capture
+1 of 23"`). No se puede abrir ni verificar, y `E-08` agrupa tres transacciones sin decir cuáles.
+
+**Antes / después** (`EVIDENCE[id]` y `GET /evidence/{id}`):
+
+```jsonc
+{ "kind": "tx", "at": "2026-03-12 17:07 to 17:10", "text": "three bonding-curve buys, 18.4% of supply", "ref": "3 transactions" }
+{ "kind": "tx", "at": "2026-03-12 17:07 to 17:10", "text": "three bonding-curve buys, 18.4% of supply", "ref": "3 transactions",
+  "signatures": ["<firma 1>", "<firma 2>", "<firma 3>"], "source": "helius-rpc", "read_at": "2026-10-19T14:22:00Z" }
+
+{ "kind": "social", …, "ref": "archive capture 1 of 23" }
+{ "kind": "social", …, "ref": "archive capture 1 of 23",
+  "post_url": "https://x.com/…/status/…", "capture_url": "https://web.archive.org/web/2026…/https://x.com/…", "captured_at": "2026-03-12T17:40:02Z" }
+```
+
+**No rompe la UI.** El drawer (`web/src/components/Evidence.jsx`) lee `id`, `at`, `text`, `ref` y
+`kind`; los campos nuevos no se muestran hasta que el front los use.
+
+## C03 · ISO 8601 al lado de las fechas de pantalla
+
+**Problema.** Conviven cinco formatos de pantalla, tres sin año y ninguno con zona. Un caso que cruza
+de año no se puede ordenar, y `"03-11 ??:??"` no dice qué se sabe.
+
+**Antes / después.** Cada fecha de pantalla gana un hermano ISO en UTC; cuando solo se conoce el día,
+se dice con `*_precision`:
+
+| Dónde | Campo existente | Campo nuevo |
+| --- | --- | --- |
+| evidencia | `at` | `at_iso`, y `at_end_iso` si es un rango |
+| notas, snapshots | `at` | `at_iso` |
+| alertas | `at` (`MM-DD HH:MM`) | `at_iso` (cuándo se disparó), `event_at_iso` (cuándo pasó) |
+| hops | `when` | `when_iso`, `when_precision: "minute" \| "day"` |
+| timeline social | `when` | `when_iso` |
+| handles | `date` (`MM-DD`) | `date_iso` (`2026-03-11`) |
+| launches | `created` | `created_iso` |
+| casos guardados | `opened`, `last` | `opened_at`, `last_read_at` |
+| kv con fecha en `v` | `v: "2026-03-12 17:05 UTC"` | `value` (C04) con `{ "type": "instant", "iso": … }` |
+
+```jsonc
+{ "when": "03-11 ??:??", "from": "Ua4r…Tx61", … }
+{ "when": "03-11 ??:??", "when_iso": "2026-03-11T00:00:00Z", "when_precision": "day", "from": "Ua4r…Tx61", … }
+```
+
+**No rompe la UI.** Las vistas siguen mostrando `at`, `when` y `date`; `Cases.jsx:98` hace
+`n.at.slice(5, 10)` sobre el campo viejo, que no cambia.
+
+## C04 · Valores numéricos al lado de los formateados
+
+**Problema.** Montos y conteos viajan como texto (`"120.00 SOL"`, `"$1.84M"`, `"2.0% -> 38.40 SOL"`,
+`"2,317 holders"`). El dominio los tiene como `Amount` y `Usd`; el front no puede ordenar, sumar ni
+comparar con un snapshot sin parsear texto.
+
+**Antes / después.**
+
+```jsonc
+// funding hop: un monto por movimiento, con su dirección
+{ "amount": "2.0% -> 38.40 SOL", … }
+{ "amount": "2.0% -> 38.40 SOL", "amounts": [
+    { "side": "out", "raw": "20000000000000", "decimals": 6, "asset": "<mint>", "share_of_supply": 2.0 },
+    { "side": "in",  "raw": "38400000000",    "decimals": 9, "asset": "SOL" } ], … }
+
+// kv con valor tipado
+{ "k": "Market cap", "v": "$1.84M", "note": "peak $3.2M on 2026-03-16" }
+{ "k": "Market cap", "v": "$1.84M", "note": "peak $3.2M on 2026-03-16",
+  "value": { "type": "usd", "value": "1840000.00", "source": "market-aggregator", "read_at": "2026-10-19T14:22:00Z" } }
+
+// holders y casos guardados
+{ "holders": "2,317 holders", … }          → + "holder_count": 2317
+{ "evidence": "9 items · 2 notes", … }      → + "evidence_count": 9, "note_count": 2
+{ "peak": "$310K", "now": "$4.1K", … }      → + "peak_usd": "310000.00", "now_usd": "4100.00"
+
+// cases.live y snapshot.values: lista hermana, no claves nuevas en el mapa
+{ "live": { "Market cap": "$1.84M", … } }
+{ "live": { "Market cap": "$1.84M", … },
+  "live_fields": [ { "field": "market_cap_usd", "label": "Market cap", "display": "$1.84M", "value": "1840000.00", "read_at": "…" }, … ] }
+```
+
+`value` de kv es una unión discriminada por `type`: `instant`, `amount`, `usd`, `count`, `pct`,
+`address`.
+
+**No rompe la UI.** `live_fields` es hermano de `live`: `Cases.jsx:83` sigue recorriendo `live`, que
+no cambia. El resto son campos nuevos en objetos leídos por nombre.
+
+## C05 · Id en las notas, y evidencia al crearlas
+
+**Problema.** Las notas no tienen id ni autor: no se pueden editar, borrar ni referenciar, y `addNote`
+siempre devuelve `ev: []` aunque las notas del seed citan evidencia.
+
+**Antes / después.**
+
+```jsonc
+{ "at": "2026-03-14 09:50", "text": "Funder pays the subject again…", "ev": ["E-12"] }
+{ "id": "n_01JC…", "at": "2026-03-14 09:50", "at_iso": "2026-03-14T09:50:00Z", "text": "Funder pays the subject again…", "ev": ["E-12"] }
+```
+
+`POST /cases/{id}/notes` acepta `{ "text": …, "ev"?: ["E-12"] }`; un alias que no existe en el caso
+responde `not_found`. Sin `author`: las notas son privadas del dueño del caso.
+
+**No rompe la UI.** `Cases.jsx:98` usa `${i} ${n.at}` como key y no lee `id`.
+
+## C06 · `rule_id` con parámetros en los watches
+
+**Problema.** `rule` es texto: un watch del seed junta tres reglas en un string con ` · `, con textos
+que no están en `WATCH_RULES`, y "duplicado" se decide con `includes` sobre texto. El motor de
+vigilancia necesita saber qué regla evaluar y con qué umbral.
+
+**Antes / después.**
+
+```jsonc
+{ "id": "w2", "kind": "wallet", "target": "D3a9…7e2c", "rule": "creates a token · sends more than 5 SOL" }
+{ "id": "w2", "kind": "wallet", "target": "D3a9…7e2c", "rule": "creates a token · sends more than 5 SOL",
+  "target_ref": { "address": "<completa>" },
+  "rules": [ { "rule_id": "wallet.creates_token", "params": {}, "label": "creates a token" },
+             { "rule_id": "wallet.sends_sol_over", "params": { "min_lamports": "5000000000" }, "label": "sends more than 5 SOL" } ] }
+```
+
+`WATCH_RULES` gana un hermano `WATCH_RULE_CATALOG` con `{ rule_id, kind, label, params }`.
+`POST /watches` acepta además `rule_id` + `params`; si llega solo `rule` (texto), se resuelve contra el
+catálogo como hoy. El catálogo completo está en `domain-model.md` (Watch).
+
+**No rompe la UI.** `rule` sigue siendo el texto unido por ` · `. `Watchlists.jsx:49` recorre
+`WATCH_RULES`, que no cambia.
+
+## C07 · `kind` semántico en `holders.supply`
+
+**Problema.** `supply[].cls` son clases CSS (`"oth faded"`). El backend no debería elegir estilos, y
+con datos reales necesita decir qué es cada tramo.
+
+**Antes / después.**
+
+```jsonc
+{ "cls": "clu",       "pct": 18.4, "label": "cluster A (4 wallets)" }
+{ "cls": "clu",       "pct": 18.4, "label": "cluster A (4 wallets)", "kind": "group", "group_id": "G1" }
+{ "cls": "oth faded", "pct": 2.5,  "label": "funder + exchange" }
+{ "cls": "oth faded", "pct": 2.5,  "label": "funder + exchange", "kind": "excluded" }
+```
+
+`kind` en `pool | group | top_other | excluded | rest`. El backend sigue mandando `cls` (derivado de
+`kind` con una tabla fija) hasta que el front lo calcule. Lo mismo para los nodos: suma `role`
+(`pool | service | group_member | funder | deployer | holder | former_holder`) y `group_id` al lado de
+`kind`, que hoy también es una clase CSS (`Holders.jsx:35`).
+
+**No rompe la UI.** `cls` y `kind` de nodos no cambian.
+
+## C08 · Quién calcula `x` e `y` de los nodos
+
+**Problema.** `holders.nodes` trae coordenadas para un lienzo de 760 × 460. Es presentación, pero el
+contrato las exige y no se pueden quitar sin romper la UI.
+
+**Propuesta.** En la v1, el backend las calcula: un layout determinista (mismo grafo, mismas
+posiciones), con grupos juntos, cuentas conocidas a un costado y el tamaño ya usado por el front
+(`7 + √pct × 8`) para evitar solapamientos. El payload suma la descripción del espacio:
+
+```jsonc
+{ "nodes": { … } }
+{ "nodes": { … }, "layout": { "width": 760, "height": 460, "algorithm": "threadline-layered-v1" } }
+```
+
+Si más adelante el front quiere su propio layout, ignora `x`/`y`; quitarlos sería un cambio que rompe
+y necesita versión. Las claves de `nodes` pasan a ser la dirección completa (no cambia la forma: hoy
+son strings arbitrarios como `subj`).
+
+**No rompe la UI.** `layout` es un campo del payload, no un nodo.
+
+## C09 · Gaps con id, módulo y tipo
+
+**Problema.** Los gaps no tienen id ni módulo de origen: un finding, una alerta o el summary no pueden
+apuntar a un gap, y la regla de oro ("o un Gap que explique por qué falta") no se puede mostrar.
+
+```jsonc
+{ "tag": "trace", "text": "40 SOL into 8eZ1…44dQ from Ua4r…Tx61." }
+{ "tag": "trace", "text": "40 SOL into 8eZ1…44dQ from Ua4r…Tx61.", "id": "G-03", "module": "funding", "kind": "trace_end" }
+```
+
+Findings, items de summary, links y alertas suman `gaps: ["G-03"]` cuando no tienen evidencia.
+
+**No rompe la UI.** `GapList` usa `g.text` como key y muestra `tag` y `text`.
+
+## C10 · Alertas con su watch y su evidencia
+
+**Problema.** Una alerta no dice qué watch ni qué regla la disparó, y tres del fixture (`a4`, `a2`,
+`a1`) no tienen evidencia ni gap.
+
+```jsonc
+{ "id": "a4", "at": "10-19 08:14", "text": "D3a9…7e2c funded a new wallet…", "seen": false }
+{ "id": "a4", "at": "10-19 08:14", "text": "D3a9…7e2c funded a new wallet…", "seen": false,
+  "watch_id": "w2", "rule_id": "wallet.funds_fresh_wallet", "case_id": "0142", "at_iso": "2026-10-19T08:14:00Z", "ev": ["E-17"] }
+```
+
+Los alias de `ev` son los del caso `case_id`. Una alerta sobre una wallet que no está en ningún caso
+no lleva alias: lleva `signatures` (C02) directo.
+
+**No rompe la UI.** `ev` ya es opcional en el contrato; el resto son campos nuevos.
+
+## C11 · Fuente de cada etiqueta
+
+**Problema.** Regla 7: una etiqueta se devuelve con su fuente. Hoy las etiquetas de servicios viajan
+como `fromNote: "known service"` y la fuente solo aparece como `service-labels` en `meta.sources`.
+
+```jsonc
+{ "from": "Exchange hot wallet 7", "fromNote": "known service", … }
+{ "from": "Exchange hot wallet 7", "fromNote": "known service",
+  "from_labels": [ { "label": "Exchange hot wallet 7", "category": "exchange", "source": "helius-wallet-identity", "read_at": "…" } ], … }
+```
+
+Igual en nodos (`labels`) y en kv con `addr`. Es una lista porque una dirección puede tener etiquetas
+de varias fuentes que no coinciden (caso C).
+
+**No rompe la UI.** Campos nuevos; `fromNote` sigue igual.
+
+## C12 · Puntaje de terceros estructurado
+
+**Problema.** Regla 6: el puntaje ajeno va con su fuente y qué mide; hoy es texto libre en `source`.
+
+```jsonc
+{ "state": "context", "name": "Provider score", "result": "82 / 100 from a demo provider", …, "source": "external provider (demo) · fetched 2026-10-19 · shown with its source" }
+{ …lo mismo…, "provider": { "id": "rugcheck", "measures": ["authorities", "lp_status", "top_holder_share"], "value": 82, "scale": 100, "fetched_at": "2026-10-19T14:20:11Z", "url": "https://…" } }
+```
+
+**No rompe la UI.** Campo nuevo en el check.
+
+## C13 · Findings con id, alternativas y lo que falta
+
+**Problema.** Un `indication` tiene que nombrar su alternativa y un `hypothesis` el dato que falta;
+hoy eso viaja como prosa en `why` (summary) o no viaja (findings de overview y deployer).
+
+```jsonc
+{ "text": "Cluster A acted in coordination…", "why": "Alternative: a payout service…" }
+{ "text": "Cluster A acted in coordination…", "why": "Alternative: a payout service…",
+  "id": "F-07", "level": "indication", "alternatives": ["a payout service or OTC desk funding unrelated clients"] }
+```
+
+`confirm_with` para las hipótesis. Aplica a `findings[]`, `connections[]` y `summary.blocks[].items[]`.
+
+**No rompe la UI.** `FindingList` usa `f.text` como key; `why` no cambia.
+
+## C14 · Estado del caso y del módulo
+
+**Problema.** `getCase` no devuelve `status` ni `last_read_at` del PRD, y un módulo `failed` hoy se
+contesta como `module_building`, sin decir qué pasó.
+
+- `GET /cases/{id}` suma `status` (`open | closed | archived`) y `last_read_at` (igual a
+  `meta.read_at`).
+- Error nuevo `module_failed` para un módulo en `failed`, con `error.gaps` (los gaps que explican la
+  falla) y `error.retry_after` si se va a reintentar.
+
+**No rompe la UI.** Campos nuevos. El front solo compara `error.code` contra `module_building`
+(`docs/backend/inventory.md`); cualquier otro código muestra `error.message`, que es lo que tiene que
+pasar con `module_failed`.
+
+## C15 · Evidencia de lectura de cuenta (kind `account`)
+
+**Problema.** "Mint and freeze authorities are revoked" es un `fact` sin `ev` en el fixture: lo prueba
+una lectura del mint en un slot, no una transacción. El dominio la guarda como evidencia `account`.
+
+**Propuesta.** `EVIDENCE[id].kind` admite `account`, con `account` y `slot`; alias `E-xx`.
+
+**Rompe la UI a medias.** El drawer muestra `"Capture"` para todo lo que no es `tx`
+(`Evidence.jsx:67`): se vería mal etiquetado. **No se emite hasta que el front lo soporte**; mientras
+tanto el presenter manda esos findings sin `ev`, como el fixture.
+
+## Lo que el dominio necesita y no es un campo
+
+- **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`
+  importando `EVIDENCE` de `data.js`, no de la API. Con datos reales eso no existe en el cliente.
+  Propuesta: `GET /cases/{id}/links/{link_id}` suma `evidence: [{ id, at, text }]` (aditivo) y el
+  front lo usa. No es un cambio de contrato, pero bloquea salir del mock.
+- **`deployer.pattern` es obligatorio.** Con menos de tres lanzamientos previos no hay patrón que
+  describir (caso B). El presenter manda un `pattern` que lo dice ("1 earlier launch; no pattern is
+  described below 3"), con `level: "fact"`. Hacer el campo opcional rompería la UI.
+- **`meta.sources` mezcla ids y frases** (`derived from modules 01-06`). Propuesta: solo ids
+  (`derived`), y `meta.source_names` con los nombres para mostrar.
+
+## Para Thiago
+
+Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la etapa 4):
+
+1. **C01 y C02**: direcciones y firmas completas. Sin esto no hay forma de verificar nada desde la UI.
+2. **C03 y C04**: ISO y valores numéricos al lado de los de pantalla. Los textos de pantalla siguen
+   igual; ¿preferís que el backend deje de mandarlos más adelante y el front formatee? (eso sí rompe).
+3. **C08**: el backend calcula `x`/`y` en la v1. ¿Te sirve, o el front prefiere su propio layout?
+4. **C05, C06, C09, C10**: ids en notas y gaps, `rule_id` en watches, alertas con su watch. Incluye
+   que `POST /notes` acepte `ev` y que `POST /watches` acepte `rule_id` + `params`.
+5. **C07**: `kind` semántico en `supply` y `role` en nodos; `cls` queda por compatibilidad.
+6. **C11, C12, C13, C14**: fuentes de etiquetas y puntajes, alternativas de los findings, estado del
+   caso y error `module_failed`.
+7. **C15**: evidencia `account`. Requiere un cambio en el drawer antes de emitirse.
+8. **Front, fuera del contrato**: que el panel de vínculos tome la evidencia de la API y no de
+   `data.js`.
+9. **Decisiones tuyas**: ¿`meta.route` es parte del contrato real o ayuda del mock? ¿El share es
+   público por link o lleva token revocable?
+
+Hasta que respondas, el backend implementa el contrato actual sin estos campos.
