@@ -21,6 +21,8 @@ export type WebContract = {
   constant(name: Exclude<ExportedName, "api">): unknown;
   /** Names of the functions `api` exposes. */
   methodNames(): string[];
+  /** Number of declared parameters of a method of `api` (`Function.length`). */
+  arity(name: string): number;
   /** A non-function member of `api`, in wire form. */
   member(name: string): unknown;
   /** Calls a method of `api` with the live arguments and returns what it returns, untouched. */
@@ -66,6 +68,11 @@ export function loadWebContract(): WebContract {
   return {
     constant: name => toWire(scope[name]),
     methodNames: () => Object.keys(api).filter(key => typeof api[key] === "function"),
+    arity: name => {
+      const method = api[name];
+      if (typeof method !== "function") throw new Error(`api.${name} is not a function`);
+      return method.length;
+    },
     member: name => toWire(api[name]),
     invoke,
     call: async (name, ...args) => toWire(await invoke(name, ...args)),
