@@ -79,8 +79,18 @@ export async function streamBuildStatus(
     }
   };
 
-  /* Subscribe before reading, so no change between the read and the subscription is lost. */
-  const stop = await runtime.bus.subscribe(build.id, change => deliver(change.seq, change.modules));
+  /*
+   * Subscribe before reading, so no change between the read and the subscription is lost; and hold
+   * the live changes until the replay is written, so a live change never jumps ahead of an older one
+   * still being read (seen under load: seq 2 arrived live before the replay of seq 1, which was then
+   * dropped as already seen).
+   */
+  let replaying = true;
+  const held: { seq: number; modules: ModuleStatusMap }[] = [];
+  const stop = await runtime.bus.subscribe(build.id, change => {
+    if (replaying) held.push({ seq: change.seq, modules: change.modules });
+    else deliver(change.seq, change.modules);
+  });
   if (closed) {
     await stop();
     return;
@@ -88,6 +98,8 @@ export async function streamBuildStatus(
   subscription.stop = stop;
   /* Replay what the client has not seen (everything, on a first connection), then go live. */
   for (const event of await runtime.builds.eventsAfter(build.id, lastSent)) deliver(event.seq, event.modules);
+  replaying = false;
+  for (const change of held.sort((a, b) => a.seq - b.seq)) deliver(change.seq, change.modules);
   const current = await runtime.builds.status(build.id);
   if (current.seq > lastSent) {
     deliver(current.seq, current.modules);
