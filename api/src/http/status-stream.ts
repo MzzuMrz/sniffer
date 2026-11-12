@@ -1,0 +1,95 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { statusEventSchema, type ModuleStatusMap } from "../contract/index.js";
+import type { Runtime } from "../runtime.js";
+import { isTerminal } from "../store/build-store.js";
+import type { ApiService } from "./api-service.js";
+import { fail, messages } from "./envelope.js";
+import { sessionOf } from "./session.js";
+
+const RETRY_MS = 2000;
+const KEEP_ALIVE_MS = 15_000;
+
+/**
+ * GET /cases/{id}/events (ADR 0006). Sends the current status first, then one `status` event per
+ * change, then `done` when every module is ready, partial or failed, and closes. Each event carries
+ * `{ case_id, modules }`, the payload of `onStatus` in the mock, and the build's sequence number as
+ * its id: on reconnection, `Last-Event-ID` skips what the client already has.
+ */
+export async function streamBuildStatus(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  runtime: Runtime,
+  api: ApiService,
+  id: string,
+): Promise<void> {
+  const found = await api.currentBuild(sessionOf(req), id);
+  if (found === undefined) {
+    const answer = fail("getCase", `GET /cases/${id}/events`, "not_found", messages.noCase(id));
+    await reply.code(answer.status).send(answer.body);
+    return;
+  }
+  const { build } = found;
+  const lastEventHeader = req.headers["last-event-id"];
+  const lastEventId = typeof lastEventHeader === "string" && /^\d+$/.test(lastEventHeader) ? Number(lastEventHeader) : undefined;
+
+  reply.hijack();
+  const raw = reply.raw;
+  const headers: Record<string, string | number | string[]> = {};
+  for (const [name, value] of Object.entries(reply.getHeaders())) if (value !== undefined) headers[name] = value;
+  raw.writeHead(200, {
+    ...headers,
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-cache, no-transform",
+    connection: "keep-alive",
+    "x-accel-buffering": "no",
+  });
+  raw.write(`retry: ${RETRY_MS}\n\n`);
+
+  let lastSent = lastEventId ?? -1;
+  let closed = false;
+  const subscription: { stop?: () => Promise<void> } = {};
+  const keepAlive = setInterval(() => raw.write(": keep-alive\n\n"), KEEP_ALIVE_MS);
+
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
+    clearInterval(keepAlive);
+    void subscription.stop?.();
+    raw.end();
+  };
+  raw.on("close", close);
+
+  const write = (event: "status" | "done", seq: number, modules: ModuleStatusMap): void => {
+    const payload = statusEventSchema.safeParse({ case_id: build.caseId, modules });
+    if (!payload.success) {
+      runtime.log.error(`contract violation in the status stream of build ${build.id}; event not sent`);
+      return;
+    }
+    raw.write(`id: ${seq}\nevent: ${event}\ndata: ${JSON.stringify(payload.data)}\n\n`);
+  };
+
+  const deliver = (seq: number, modules: ModuleStatusMap): void => {
+    if (closed || seq <= lastSent) return;
+    lastSent = seq;
+    write("status", seq, modules);
+    if (isTerminal(modules)) {
+      write("done", seq, modules);
+      close();
+    }
+  };
+
+  /* Subscribe before reading, so no change between the read and the subscription is lost. */
+  const stop = await runtime.bus.subscribe(build.id, change => deliver(change.seq, change.modules));
+  if (closed) {
+    await stop();
+    return;
+  }
+  subscription.stop = stop;
+  const current = await runtime.builds.status(build.id);
+  if (current.seq > lastSent) {
+    deliver(current.seq, current.modules);
+  } else if (!closed && isTerminal(current.modules)) {
+    write("done", current.seq, current.modules);
+    close();
+  }
+}

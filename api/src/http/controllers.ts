@@ -1,0 +1,144 @@
+import { Body, Controller, Delete, Get, Headers, Inject, Param, Post, Req, Res } from "@nestjs/common";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { RUNTIME } from "./tokens.js";
+import type { Runtime } from "../runtime.js";
+import { ApiService } from "./api-service.js";
+import { checkAnswer, type RouteResult } from "./envelope.js";
+import { sessionOf } from "./session.js";
+import { streamBuildStatus } from "./status-stream.js";
+
+/** Checks the answer against the contract and sends it. Controllers never send anything else. */
+async function send(reply: FastifyReply, runtime: Runtime, result: Promise<RouteResult>): Promise<void> {
+  const answer = checkAnswer(await result, message => runtime.log.error(message));
+  await reply.code(answer.status).send(answer.body);
+}
+
+@Controller()
+export class CasesController {
+  constructor(
+    @Inject(ApiService) private readonly api: ApiService,
+    @Inject(RUNTIME) private readonly runtime: Runtime,
+  ) {}
+
+  @Post("cases")
+  async createCase(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Body() body: unknown,
+    @Headers("x-demo-fault") fault: string | undefined,
+  ): Promise<void> {
+    await send(reply, this.runtime, this.api.createCase(sessionOf(req), body, fault));
+  }
+
+  @Get("cases/:id")
+  async getCase(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await send(reply, this.runtime, this.api.getCase(sessionOf(req), id));
+  }
+
+  /** Build status as Server-Sent Events: current state on connect, one event per change, then `done`. */
+  @Get("cases/:id/events")
+  async events(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await streamBuildStatus(req, reply, this.runtime, this.api, id);
+  }
+
+  @Get("cases/:id/modules/:module")
+  async getModule(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Param("id") id: string,
+    @Param("module") module: string,
+  ): Promise<void> {
+    await send(reply, this.runtime, this.api.getModule(sessionOf(req), id, module));
+  }
+
+  @Get("cases/:id/links/:linkId")
+  async getLink(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Param("id") id: string,
+    @Param("linkId") linkId: string,
+  ): Promise<void> {
+    await send(reply, this.runtime, this.api.getLink(sessionOf(req), id, linkId));
+  }
+
+  @Get("cases/:id/evidence/:evidenceId")
+  async getEvidence(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Param("id") id: string,
+    @Param("evidenceId") evidenceId: string,
+  ): Promise<void> {
+    await send(reply, this.runtime, this.api.getEvidence(sessionOf(req), id, evidenceId));
+  }
+
+  @Get("cases/:id/notes")
+  async listNotes(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await send(reply, this.runtime, this.api.listNotes(sessionOf(req), id));
+  }
+
+  @Post("cases/:id/notes")
+  async addNote(
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    await send(reply, this.runtime, this.api.addNote(sessionOf(req), id, body));
+  }
+
+  @Get("cases/:id/snapshots")
+  async listSnapshots(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await send(reply, this.runtime, this.api.listSnapshots(sessionOf(req), id));
+  }
+
+  @Post("cases/:id/snapshots")
+  async takeSnapshot(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await send(reply, this.runtime, this.api.takeSnapshot(sessionOf(req), id));
+  }
+
+  @Get("cases/:id/share")
+  async getShare(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await send(reply, this.runtime, this.api.getShare(sessionOf(req), id));
+  }
+}
+
+@Controller()
+export class WatchesController {
+  constructor(
+    @Inject(ApiService) private readonly api: ApiService,
+    @Inject(RUNTIME) private readonly runtime: Runtime,
+  ) {}
+
+  @Get("watches")
+  async listWatches(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    await send(reply, this.runtime, this.api.listWatches(sessionOf(req)));
+  }
+
+  @Post("watches")
+  async createWatch(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Body() body: unknown): Promise<void> {
+    await send(reply, this.runtime, this.api.createWatch(sessionOf(req), body));
+  }
+
+  @Delete("watches/:id")
+  async deleteWatch(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await send(reply, this.runtime, this.api.deleteWatch(sessionOf(req), id));
+  }
+
+  @Get("alerts")
+  async listAlerts(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    await send(reply, this.runtime, this.api.listAlerts(sessionOf(req)));
+  }
+
+  @Post("alerts/seen")
+  async markAlertsSeen(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    await send(reply, this.runtime, this.api.markAlertsSeen(sessionOf(req)));
+  }
+}
+
+@Controller()
+export class HealthController {
+  @Get("health")
+  health(): { ok: true } {
+    return { ok: true };
+  }
+}

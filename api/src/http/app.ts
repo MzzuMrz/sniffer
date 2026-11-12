@@ -1,0 +1,89 @@
+import "reflect-metadata";
+import fastifyCookie from "@fastify/cookie";
+import {
+  Catch,
+  HttpException,
+  Module,
+  type ArgumentsHost,
+  type DynamicModule,
+  type ExceptionFilter,
+  type LoggerService,
+} from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Runtime } from "../runtime.js";
+import { ApiService } from "./api-service.js";
+import { CasesController, HealthController, WatchesController } from "./controllers.js";
+import { internalError } from "./envelope.js";
+import { sessionHook } from "./session.js";
+import { RUNTIME } from "./tokens.js";
+
+@Module({})
+class ApiModule {
+  static forRuntime(runtime: Runtime): DynamicModule {
+    return {
+      module: ApiModule,
+      controllers: [CasesController, WatchesController, HealthController],
+      providers: [
+        { provide: RUNTIME, useValue: runtime },
+        { provide: ApiService, useValue: new ApiService(runtime) },
+      ],
+    };
+  }
+}
+
+/**
+ * Anything that escapes a route (a database error, a bug) still answers with an envelope, so the
+ * front gets `{ ok: false }` and never a stack trace. Unknown routes answer 404 the same way.
+ */
+@Catch()
+class EnvelopeExceptionFilter implements ExceptionFilter {
+  constructor(private readonly runtime: Runtime) {}
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const http = host.switchToHttp();
+    const request = http.getRequest<FastifyRequest>();
+    const reply = http.getResponse<FastifyReply>();
+    const route = `${request.method} ${request.url.split("?")[0] ?? request.url}`;
+    if (exception instanceof HttpException && exception.getStatus() < 500) {
+      void reply.code(exception.getStatus()).send({
+        ok: false,
+        data: null,
+        error: { code: exception.getStatus() === 404 ? "not_found" : "bad_request", message: exception.message },
+        meta: { route },
+      });
+      return;
+    }
+    const detail = exception instanceof Error ? (exception.stack ?? exception.message) : String(exception);
+    this.runtime.log.error(`unhandled error in ${route}: ${detail}`);
+    if (!reply.sent) void reply.code(500).send(internalError(route));
+  }
+}
+
+const nestLogger = (runtime: Runtime): LoggerService => ({
+  log: (message: unknown) => runtime.log.info(String(message)),
+  error: (message: unknown) => runtime.log.error(String(message)),
+  warn: (message: unknown) => runtime.log.info(String(message)),
+});
+
+/** Builds the HTTP app on top of a runtime. The caller decides where it listens. */
+export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplication> {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    ApiModule.forRuntime(runtime),
+    new FastifyAdapter({ trustProxy: true }),
+    { logger: nestLogger(runtime), abortOnError: false },
+  );
+  app.enableCors({
+    origin: runtime.config.corsOrigins,
+    credentials: true,
+    methods: ["GET", "POST", "DELETE", "OPTIONS"],
+    allowedHeaders: ["content-type", "x-demo-fault", "last-event-id"],
+    maxAge: 600,
+  });
+  await app.register(fastifyCookie);
+  app.getHttpAdapter().getInstance().addHook("onRequest", sessionHook(runtime.users, { secure: runtime.config.cookieSecure }));
+  app.useGlobalFilters(new EnvelopeExceptionFilter(runtime));
+  await app.init();
+  return app;
+}
