@@ -36,15 +36,35 @@ export class ApiService {
   constructor(private readonly rt: Runtime) {}
 
   /** POST /cases. Any valid mint opens the demo case; `demo` says so. */
-  async createCase(sessionId: string, body: unknown, faultHeader: string | string[] | undefined): Promise<RouteResult> {
+  async createCase(
+    sessionId: string,
+    body: unknown,
+    faultHeader: string | string[] | undefined,
+    options: { refresh?: boolean } = {},
+  ): Promise<RouteResult> {
     const route = "POST /cases";
     const value = asText(field(body, "mint")).trim();
     if (!BASE58_ADDRESS.test(value)) return fail("createCase", route, "invalid_mint", messages.invalidMint);
-    const { web, builds, queues, bus, log } = this.rt;
+    const { web, builds, queues, bus, log, config } = this.rt;
     const { faults, ignored } = parseDemoFaults(faultHeader);
     if (ignored.length > 0) log.info(`x-demo-fault entries ignored: ${ignored.join(", ")}`);
 
-    const { build, change } = await builds.createBuild({ caseId: web.caseId, sessionId, mint: value, faults });
+    let caseId = web.caseId;
+    let buildSession: string | null = sessionId;
+    if (config.dataMode === "live") {
+      /* Live: one case per mint, builds shared by every session. A build younger than the price
+         freshness (1 min) is reopened from the database instead of read again. */
+      const kase = await builds.openLiveCase(value);
+      caseId = kase.id;
+      buildSession = null;
+      const latest = await builds.cachedBuild(kase.id);
+      if (latest !== undefined && options.refresh !== true && Object.keys(faults).length === 0 && Date.now() - latest.createdAt.getTime() < config.live.cacheMarketTtlMs) {
+        const { modules } = await builds.status(latest.id);
+        return ok("createCase", route, { case_id: kase.id, mint: value, demo: false, modules }, { status: 201 });
+      }
+    }
+
+    const { build, change } = await builds.createBuild({ caseId, sessionId: buildSession, mint: value, faults, refresh: options.refresh === true });
     try {
       await queues.enqueueBuild(build, faults, build.createdAt.getTime());
     } catch (error) {
@@ -59,7 +79,7 @@ export class ApiService {
     return ok(
       "createCase",
       route,
-      { case_id: build.caseId, mint: value, demo: value !== web.mint, modules: change.modules },
+      { case_id: build.caseId, mint: value, demo: config.dataMode === "demo" && value !== web.mint, modules: change.modules },
       { status: 201 },
     );
   }

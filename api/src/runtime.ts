@@ -6,6 +6,13 @@ import { presentDemoCase } from "./demo/demo-case.js";
 import { DemoModuleSource, type ModuleReading, type ModuleSource } from "./demo/demo-source.js";
 import { loadWebFixture, type WebFixture } from "./demo/web-fixture.js";
 import { ModuleQueues } from "./jobs/module-queues.js";
+import { LIVE_DEFAULTS } from "./live/config.js";
+import { LiveModuleSource } from "./live/live-source.js";
+import { DexScreenerClient } from "./providers/dexscreener.js";
+import { HeliusClient } from "./providers/helius.js";
+import { ProviderHttp } from "./providers/http.js";
+import { MemoryMeter, TeeMeter } from "./providers/meter.js";
+import { DbMeter, DbRawStore, EvidenceStore } from "./store/live-store.js";
 import type { PresentedCase } from "./presenters/index.js";
 import { ModuleRunner, startModuleWorkers } from "./jobs/module-runner.js";
 import { BuildStore } from "./store/build-store.js";
@@ -22,6 +29,8 @@ export type Log = { info(message: string): void; error(message: string): void };
 export type Runtime = {
   config: AppConfig;
   web: WebFixture;
+  /** Live mode only: the case evidence store and the provider meter. */
+  live: { evidence: EvidenceStore; meter: DbMeter; memory: MemoryMeter } | undefined;
   database: Database;
   builds: BuildStore;
   users: UserStore;
@@ -42,19 +51,53 @@ const consoleLog: Log = {
 
 export async function createRuntime(
   config: AppConfig,
-  options: { source?: ModuleSource; log?: Log } = {},
+  options: { source?: ModuleSource; log?: Log; fetch?: typeof fetch } = {},
 ): Promise<Runtime> {
   const log = options.log ?? consoleLog;
   const web = loadWebFixture(config.webJsDir);
-  const demo = presentDemoCase(web.mint);
-  const source = options.source ?? new DemoModuleSource(demo);
   const database = openDatabase(config.databaseUrl);
   const builds = new BuildStore(database.db);
   const users = new UserStore(database.db, web);
 
-  if (config.migrateOnStart) {
-    await migrateDatabase(database.db);
-    await builds.ensureDemoCase(web, demo.evidence, await readCachedBuild(demo));
+  let source: ModuleSource;
+  let live: Runtime["live"];
+  if (config.dataMode === "live") {
+    const apiKey = config.live.heliusApiKey;
+    if (apiKey === undefined) throw new Error("live mode needs HELIUS_API_KEY");
+    const evidence = new EvidenceStore(database.db);
+    const meter = new DbMeter(database.db, message => log.error(message));
+    const memory = new MemoryMeter();
+    const http = new ProviderHttp({
+      fetch: options.fetch ?? fetch,
+      store: new DbRawStore(database.db),
+      meter: new TeeMeter([meter, memory]),
+      secrets: [apiKey],
+      timeoutMs: config.live.providerTimeoutMs,
+      retries: config.live.providerRetries,
+      backoffMs: 300,
+      maxBackoffMs: 3_000,
+      rateLimits: { helius: config.live.heliusRps, dexscreener: 4 },
+    });
+    const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
+    source =
+      options.source ??
+      new LiveModuleSource({
+        helius: new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl),
+        dex: new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs),
+        evidence,
+        config: { ...LIVE_DEFAULTS, topHolders: config.live.topHolders },
+      });
+    live = { evidence, meter, memory };
+    if (config.migrateOnStart) await migrateDatabase(database.db);
+  } else {
+    /* Demo mode, unchanged: case 0142 from GRAIN's facts through the engine. */
+    const demo = presentDemoCase(web.mint);
+    source = options.source ?? new DemoModuleSource(demo);
+    live = undefined;
+    if (config.migrateOnStart) {
+      await migrateDatabase(database.db);
+      await builds.ensureDemoCase(web, demo.evidence, await readCachedBuild(demo));
+    }
   }
 
   /* BullMQ needs `maxRetriesPerRequest: null` on connections that workers block on. */
@@ -66,6 +109,7 @@ export async function createRuntime(
   return {
     config,
     web,
+    live,
     database,
     builds,
     users,
@@ -81,7 +125,9 @@ export async function createRuntime(
         source,
         buildMs: web.buildMs,
         timeScale: config.demoTimeScale,
-        moduleTimeoutMs: config.moduleTimeoutMs,
+        /* Live modules wait for real sources, not for the mock's latencies. */
+        simulateLatency: config.dataMode === "demo",
+        moduleTimeoutMs: config.dataMode === "live" ? config.live.moduleTimeoutMs : config.moduleTimeoutMs,
         log: message => log.info(message),
       });
       const workers = startModuleWorkers(runner, redis, config.queuePrefix);

@@ -1,8 +1,8 @@
-import { loadConfig } from "./config.js";
+import { loadConfig, loadDotEnv } from "./config.js";
 import { createRuntime } from "./runtime.js";
 
 /** Worker entry point: runs the nine module queues, without HTTP. */
-const runtime = await createRuntime(loadConfig());
+const runtime = await createRuntime((loadDotEnv(), loadConfig()));
 const workers = runtime.startWorkers();
 runtime.log.info("module workers running");
 

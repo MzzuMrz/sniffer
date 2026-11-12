@@ -15,6 +15,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Runtime } from "../runtime.js";
 import { ApiService } from "./api-service.js";
 import { CasesController, HealthController, WatchesController } from "./controllers.js";
+import { DiagnosticsController } from "./diagnostics.js";
 import { internalError } from "./envelope.js";
 import { sessionHook } from "./session.js";
 import { RUNTIME } from "./tokens.js";
@@ -24,7 +25,7 @@ class ApiModule {
   static forRuntime(runtime: Runtime): DynamicModule {
     return {
       module: ApiModule,
-      controllers: [CasesController, WatchesController, HealthController],
+      controllers: [CasesController, WatchesController, HealthController, DiagnosticsController],
       providers: [
         { provide: RUNTIME, useValue: runtime },
         { provide: ApiService, useValue: new ApiService(runtime) },

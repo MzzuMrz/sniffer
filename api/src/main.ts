@@ -1,4 +1,4 @@
-import { loadConfig } from "./config.js";
+import { loadConfig, loadDotEnv } from "./config.js";
 import { createHttpApp } from "./http/app.js";
 import { createRuntime } from "./runtime.js";
 
@@ -7,7 +7,7 @@ import { createRuntime } from "./runtime.js";
  * the module workers, which is all a laptop needs. In production run `node dist/worker.js` apart
  * and set RUN_WORKERS=false here.
  */
-const config = loadConfig();
+const config = (loadDotEnv(), loadConfig());
 const runtime = await createRuntime(config);
 if (config.runWorkers) runtime.startWorkers();
 const app = await createHttpApp(runtime);

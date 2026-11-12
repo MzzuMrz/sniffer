@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 
@@ -30,6 +31,25 @@ const envSchema = z.object({
   COOKIE_SECURE: booleanFlag.default(false),
   /** Folder holding web/js/data.js and web/js/mock-api.js. Defaults to the repository's web/js. */
   WEB_JS_DIR: z.string().min(1).optional(),
+  /** `demo` serves case 0142 from GRAIN's facts; `live` reads real sources for overview, security and holders. */
+  DATA_MODE: z.enum(["demo", "live"]).default("demo"),
+  /** Helius API key. Required in live mode. Lives only in the environment of api/ (api/.env). */
+  HELIUS_API_KEY: z.string().min(1).optional(),
+  HELIUS_RPC_URL: z.url().default("https://mainnet.helius-rpc.com/"),
+  /** Requests per second to Helius from this process (the Free plan allows 10 RPC requests per second). */
+  HELIUS_RPS: z.coerce.number().positive().default(8),
+  DEXSCREENER_URL: z.url().default("https://api.dexscreener.com/"),
+  /** One provider request; then it is retried with backoff. */
+  PROVIDER_TIMEOUT_MS: z.coerce.number().int().positive().default(8_000),
+  PROVIDER_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  /** PRD: price, volume and liquidity are fresh for 1 minute; holders and links for 15. */
+  CACHE_MARKET_TTL_MS: z.coerce.number().int().min(0).default(60_000),
+  CACHE_CHAIN_TTL_MS: z.coerce.number().int().min(0).default(900_000),
+  /** A live module whose sources have not answered this long after it started ends `failed`. */
+  LIVE_MODULE_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  LIVE_TOP_HOLDERS: z.coerce.number().int().min(1).max(100).default(20),
+  /** Serve GET /internal/cases/{id}/diagnostics (calls, cache hits, timings and cost per module). */
+  INTERNAL_DIAGNOSTICS: booleanFlag.default(false),
 });
 
 export type AppConfig = {
@@ -45,6 +65,20 @@ export type AppConfig = {
   migrateOnStart: boolean;
   cookieSecure: boolean;
   webJsDir: URL;
+  dataMode: "demo" | "live";
+  live: {
+    heliusApiKey: string | undefined;
+    heliusRpcUrl: string;
+    heliusRps: number;
+    dexscreenerUrl: string;
+    providerTimeoutMs: number;
+    providerRetries: number;
+    cacheMarketTtlMs: number;
+    cacheChainTtlMs: number;
+    moduleTimeoutMs: number;
+    topHolders: number;
+  };
+  internalDiagnostics: boolean;
 };
 
 /** The repository's web/js, resolved from this file (src/ or dist/ are both two levels under api/). */
@@ -54,6 +88,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   const e = parsed.data;
+  if (e.DATA_MODE === "live" && e.HELIUS_API_KEY === undefined) {
+    throw new Error("Invalid environment: DATA_MODE=live needs HELIUS_API_KEY (set it in api/.env)");
+  }
   return {
     databaseUrl: e.DATABASE_URL,
     redisUrl: e.REDIS_URL,
@@ -69,5 +106,32 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     migrateOnStart: e.MIGRATE_ON_START,
     cookieSecure: e.COOKIE_SECURE,
     webJsDir: e.WEB_JS_DIR === undefined ? DEFAULT_WEB_JS : pathToFileURL(e.WEB_JS_DIR.replace(/\/?$/, "/")),
+    dataMode: e.DATA_MODE,
+    live: {
+      heliusApiKey: e.HELIUS_API_KEY,
+      heliusRpcUrl: e.HELIUS_RPC_URL,
+      heliusRps: e.HELIUS_RPS,
+      dexscreenerUrl: e.DEXSCREENER_URL,
+      providerTimeoutMs: e.PROVIDER_TIMEOUT_MS,
+      providerRetries: e.PROVIDER_RETRIES,
+      cacheMarketTtlMs: e.CACHE_MARKET_TTL_MS,
+      cacheChainTtlMs: e.CACHE_CHAIN_TTL_MS,
+      moduleTimeoutMs: e.LIVE_MODULE_TIMEOUT_MS,
+      topHolders: e.LIVE_TOP_HOLDERS,
+    },
+    internalDiagnostics: e.INTERNAL_DIAGNOSTICS,
   };
+}
+
+/** api/.env, resolved from this file (src/ or dist/ are both one level under api/). */
+export const API_DOTENV = new URL("../.env", import.meta.url);
+
+/**
+ * Loads api/.env into process.env when it exists, without overriding what the environment already
+ * sets. Secrets (HELIUS_API_KEY) live there or in the real environment, never in the repository.
+ */
+export function loadDotEnv(file: URL = API_DOTENV): boolean {
+  if (!existsSync(file)) return false;
+  process.loadEnvFile(file);
+  return true;
 }

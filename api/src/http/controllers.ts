@@ -26,8 +26,11 @@ export class CasesController {
     @Res() reply: FastifyReply,
     @Body() body: unknown,
     @Headers("x-demo-fault") fault: string | undefined,
+    @Headers("cache-control") cacheControl: string | undefined,
   ): Promise<void> {
-    await send(reply, this.runtime, this.api.createCase(sessionOf(req), body, fault));
+    /* Live mode: `Cache-Control: no-cache` reads every source again ("bajo demanda"). */
+    const refresh = /\bno-cache\b/i.test(cacheControl ?? "");
+    await send(reply, this.runtime, this.api.createCase(sessionOf(req), body, fault, { refresh }));
   }
 
   @Get("cases/:id")

@@ -70,17 +70,45 @@ export class BuildStore {
     });
   }
 
+  /**
+   * The live case of a mint, created the first time it is asked for. Live ids continue after the
+   * highest numeric id in use, from 1001; the demo's 0142 is never reused.
+   */
+  async openLiveCase(mint: string): Promise<CaseRow> {
+    return this.db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK + 1})`);
+      const [existing] = await tx.select().from(cases).where(eq(cases.mint, mint)).orderBy(desc(cases.openedAt)).limit(1);
+      if (existing !== undefined) return existing;
+      const ids = await tx.select({ id: cases.id }).from(cases);
+      const highest = Math.max(0, ...ids.map(row => (/^\d+$/.test(row.id) ? Number(row.id) : 0)));
+      const next = Math.max(1001, highest + 1);
+      const [created] = await tx.insert(cases).values({ id: String(next).padStart(4, "0"), mint, openedAt: new Date() }).returning();
+      if (created === undefined) throw new Error("could not open a live case");
+      return created;
+    });
+  }
+
   /** Starts a build: every module `queued`, sequence 1. */
   async createBuild(input: {
     caseId: string;
-    sessionId: string;
+    /** Null in live mode: a live build is shared by every session (a case reopens from the database). */
+    sessionId: string | null;
     mint: string;
     faults: DemoFaults;
+    refresh?: boolean;
   }): Promise<{ build: BuildRow; change: StatusChange }> {
     return this.db.transaction(async tx => {
       const [build] = await tx
         .insert(builds)
-        .values({ caseId: input.caseId, sessionId: input.sessionId, input: input.mint, readAt: new Date(), faults: input.faults, seq: 1 })
+        .values({
+          caseId: input.caseId,
+          sessionId: input.sessionId,
+          input: input.mint,
+          readAt: new Date(),
+          faults: input.faults,
+          seq: 1,
+          refresh: input.refresh === true,
+        })
         .returning();
       if (build === undefined) throw new Error("could not create a build");
       await tx.insert(moduleRuns).values(MODULE_ORDER.map(module => ({ buildId: build.id, module, status: "queued" })));

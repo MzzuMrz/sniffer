@@ -62,6 +62,10 @@ export type TestApiOptions = {
   workers?: boolean;
   /** Origins allowed to call the API with cookies (the page's origin in the e2e test). */
   corsOrigins?: string[];
+  /** More environment (DATA_MODE=live, HELIUS_API_KEY, INTERNAL_DIAGNOSTICS…). */
+  env?: Record<string, string>;
+  /** The fetch providers use (a fake one simulates Helius down). */
+  fetch?: typeof fetch;
 };
 
 /** Starts the HTTP app (and the workers) on a random port, as `pnpm start` would. */
@@ -75,10 +79,11 @@ export async function startTestApi(options: TestApiOptions): Promise<TestApi> {
     MODULE_TIMEOUT_MS: String(options.moduleTimeoutMs ?? 5000),
     PORT: "0",
     ...(options.corsOrigins === undefined ? {} : { CORS_ORIGINS: options.corsOrigins.join(",") }),
+    ...options.env,
   });
   let runtime: Runtime;
   try {
-    runtime = await createRuntime(config, { log });
+    runtime = await createRuntime(config, { log, ...(options.fetch === undefined ? {} : { fetch: options.fetch }) });
   } catch (error) {
     throw new Error(`Cannot start the API runtime. ${servicesHint}`, { cause: error });
   }

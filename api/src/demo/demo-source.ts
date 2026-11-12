@@ -54,6 +54,8 @@ export type ReadRequest = {
   answerAt: number;
   fault: DemoFault | undefined;
   signal: AbortSignal;
+  /** The build this read is for: live sources read the mint and meter each call against it. */
+  build?: { id: string; caseId: string; mint: string; refresh?: boolean };
 };
 
 export interface ModuleSource {

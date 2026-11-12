@@ -13,6 +13,8 @@ export type RunnerDeps = {
   /** Mock latency per module, in ms, before scaling. */
   buildMs: Record<ModuleId, number>;
   timeScale: number;
+  /** Demo: wait the mock's latencies. Live: start each module at once. */
+  simulateLatency?: boolean;
   moduleTimeoutMs: number;
   log: (message: string) => void;
 };
@@ -33,8 +35,9 @@ export class ModuleRunner {
 
   async run(job: ModuleJob): Promise<ModuleStatus> {
     const { builds, source, timeScale, moduleTimeoutMs } = this.deps;
-    const latency = this.deps.buildMs[job.module];
-    await sleepUntil(job.enqueuedAt + (START_MS + BUILDING_SHARE * latency) / timeScale);
+    const simulate = this.deps.simulateLatency !== false;
+    const latency = simulate ? this.deps.buildMs[job.module] : 0;
+    if (simulate) await sleepUntil(job.enqueuedAt + (START_MS + BUILDING_SHARE * latency) / timeScale);
     await this.move(job, "building");
 
     const controller = new AbortController();
@@ -43,10 +46,12 @@ export class ModuleRunner {
       moduleTimeoutMs,
     );
     try {
+      const build = await builds.findBuild(job.buildId);
       const reading = await source.read(job.module, {
         answerAt: job.enqueuedAt + (START_MS + latency) / timeScale,
         fault: job.fault,
         signal: controller.signal,
+        ...(build === undefined ? {} : { build: { id: build.id, caseId: build.caseId, mint: build.input, refresh: build.refresh } }),
       });
       const checked = moduleSchemas[job.module].payload.safeParse(reading.payload);
       if (!checked.success) {
