@@ -1,0 +1,137 @@
+/**
+ * The only module that knows screen formats: short addresses and signatures, screen dates,
+ * amounts with K and M, counts and durations. The engine's texts and the presenters both format
+ * through here, so a format changes in one place.
+ */
+
+/** `D3a9…7e2c`: four characters, an ellipsis, four characters. */
+export const short = (value: string): string => `${value.slice(0, 4)}…${value.slice(-4)}`;
+
+const iso = (instant: string): string => new Date(instant).toISOString();
+
+/** `2026-03-12 17:05` */
+export const screenDateTime = (instant: string): string => iso(instant).slice(0, 16).replace("T", " ");
+/** `2026-03-12` */
+export const screenDate = (instant: string): string => iso(instant).slice(0, 10);
+/** `03-12 17:05` */
+export const shortDateTime = (instant: string): string => iso(instant).slice(5, 16).replace("T", " ");
+/** `03-12` */
+export const shortDate = (instant: string): string => iso(instant).slice(5, 10);
+/** `17:05` */
+export const clock = (instant: string): string => iso(instant).slice(11, 16);
+/** `03-11` from a day `2026-03-11`. */
+export const shortDay = (day: string): string => day.slice(5, 10);
+
+const LAMPORTS_PER_SOL = 1_000_000_000n;
+
+/** `18.00 SOL`, from lamports. */
+export function sol(lamports: string | bigint): string {
+  const raw = BigInt(lamports);
+  const hundredths = (raw * 100n + LAMPORTS_PER_SOL / 2n) / LAMPORTS_PER_SOL;
+  const whole = hundredths / 100n;
+  const cents = (hundredths % 100n).toString().padStart(2, "0");
+  return `${whole.toLocaleString("en-US")}.${cents} SOL`;
+}
+
+/** A share of supply with one decimal, from raw units: `1.1%`. */
+export function share(raw: string | bigint, supply: string | bigint): string {
+  return `${percent(shareValue(raw, supply))}%`;
+}
+
+/** The share of supply as a number with one decimal (18.4). */
+export function shareValue(raw: string | bigint, supply: string | bigint): number {
+  const tenThousandths = (BigInt(raw) * 10_000n + BigInt(supply) / 2n) / BigInt(supply);
+  return Number(tenThousandths) / 100;
+}
+
+/** One decimal, as data.js writes percentages (18.4, 2.0, 0.8). */
+export const percent = (value: number): string => (Math.round(value * 10) / 10).toFixed(1);
+
+/** A share that drops a trailing `.0` where data.js does (`100%`, `60%`). */
+export const wholePercent = (value: number): string => `${Math.round(value)}%`;
+
+/** A token amount with thousands separators: `48,000,000`. */
+export function tokens(raw: string | bigint, decimals: number): string {
+  const whole = BigInt(raw) / 10n ** BigInt(decimals);
+  return whole.toLocaleString("en-US");
+}
+
+/** `$1.84M`, `$412K`, `$96.3K`, `$4.1K`: two decimals under ten million, one under a hundred thousand. */
+export function usd(value: string | number): string {
+  const amount = Number(value);
+  if (amount >= 1_000_000) return `$${trim((amount / 1_000_000).toFixed(amount >= 10_000_000 ? 1 : 2))}M`;
+  if (amount >= 1_000) return `$${trim((amount / 1_000).toFixed(amount >= 100_000 ? 0 : 1))}K`;
+  return `$${trim(amount.toFixed(2))}`;
+}
+const trim = (text: string): string => (text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text);
+
+/** `2,317` */
+export const count = (value: number | string): string => Number(value).toLocaleString("en-US");
+
+/* ---- durations --------------------------------------------------------------------------------- */
+
+const seconds = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 1000);
+export const minutesBetween = (from: string, to: string): number => Math.round(seconds(from, to) / 60);
+/** Whole minutes that have passed between two moments (6 min 35 s is six). */
+export const minutesElapsed = (from: string, to: string): number => Math.floor(seconds(from, to) / 60);
+export const secondsBetween = seconds;
+
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/** Small numbers as words, as data.js writes them in prose ("one minute", "four minutes"). */
+export const word = (n: number): string => WORDS[n] ?? String(n);
+export const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** `one minute`, `four minutes`, `18 minutes`. */
+export const minutesInWords = (n: number): string => `${n <= 10 ? word(n) : String(n)} minute${n === 1 ? "" : "s"}`;
+
+/** `6 h`, `19 h`, `3 weeks`: the time a deployer took to sell. */
+export function sellDuration(from: string, to: string): string {
+  const hours = (Date.parse(to) - Date.parse(from)) / 3_600_000;
+  if (hours < 48) return `${Math.round(hours)} h`;
+  const days = hours / 24;
+  if (days < 14) return `${Math.round(days)} days`;
+  return `${Math.round(days / 7)} weeks`;
+}
+
+/** `MOSS and TALLOW`, `GRAIN, MOSS and TALLOW`. */
+export function list(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;
+}
+
+/** A share of supply as a plain fraction for prose: 18.4% is "a fifth", 26% "a quarter". */
+export function fraction(pct: number): string {
+  const options: [number, string][] = [
+    [10, "a tenth"],
+    [20, "a fifth"],
+    [25, "a quarter"],
+    [33.3, "a third"],
+    [50, "half"],
+  ];
+  const [, words] = options.reduce((best, option) => (Math.abs(option[0] - pct) < Math.abs(best[0] - pct) ? option : best));
+  return words;
+}
+
+/** A share with up to two decimals, trailing zeros dropped: `3.45%`, `1.7%`. */
+export function sharePrecise(raw: string | bigint, supply: string | bigint): string {
+  const tenThousandths = (BigInt(raw) * 10_000n + BigInt(supply) / 2n) / BigInt(supply);
+  return `${trim((Number(tenThousandths) / 100).toFixed(2))}%`;
+}
+
+const SOURCE_NAMES: Record<string, string> = {
+  "helius-das": "Helius DAS",
+  "helius-wallet-identity": "Helius",
+  "helius-rpc": "Helius RPC",
+  "insightx-labels": "InsightX",
+  "market-aggregator": "market aggregator",
+  "x-api": "X API",
+  "x-account": "X API",
+  "archive-today": "archive-today",
+  wayback: "Wayback Machine",
+  rugcheck: "RugCheck",
+  "solana-rpc": "Solana RPC",
+  "service-labels": "service labels",
+};
+
+/** How prose names a source id: "Helius DAS", "market aggregator". */
+export const sourceName = (id: string): string => SOURCE_NAMES[id] ?? id;

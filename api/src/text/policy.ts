@@ -1,0 +1,80 @@
+/**
+ * Language policy (rule 6 and rule 2): generated text never states a verdict, never advises a
+ * trade, and never claims a common owner from funding. Describing a trade ("bought 6.9%", "dev
+ * buy", "sells 2.0%") is a fact and stays allowed. Word-for-word quotes of evidence (a post, a
+ * bio) are excluded: they are marked with `quote()` and say what the source said.
+ */
+
+export type PolicyRule = { id: string; pattern: RegExp; why: string };
+
+/** Verdict words: forbidden as words in any generated text. */
+export const VERDICT_TERMS: readonly PolicyRule[] = [
+  { id: "scam", pattern: /\bscam(s|mer|mers|my)?\b/i, why: "verdict" },
+  { id: "rug", pattern: /\brug(s|ged|ging|gers?|pulls?|[- ]pulls?|[- ]pulled)?\b/i, why: "verdict" },
+  { id: "insider", pattern: /\binsiders?\b/i, why: "verdict about people, not wallets" },
+  { id: "fraud", pattern: /\bfraud(s|ulent|sters?)?\b/i, why: "verdict" },
+  { id: "honeypot", pattern: /\bhoney ?pots?\b/i, why: "verdict" },
+  { id: "safe", pattern: /\b(safe|safer|safest|safely|unsafe)\b/i, why: "verdict about the token" },
+  { id: "guaranteed", pattern: /\bguarantee(d|s)\b/i, why: "promise" },
+  { id: "legit", pattern: /\b(legit|illegitimate)\b/i, why: "verdict" },
+  { id: "trustworthy", pattern: /\b(trustworthy|untrustworthy|trusted)\b/i, why: "verdict" },
+  { id: "clean", pattern: /\bclean\b/i, why: "verdict (case B: the engine never calls a token clean)" },
+  { id: "dump", pattern: /\b(dump|dumps|dumped|dumping|pump[- ]and[- ]dump)\b/i, why: "verdict about intent" },
+  { id: "ponzi", pattern: /\bponzi\b/i, why: "verdict" },
+  { id: "red-flag", pattern: /\b(red|green) flags?\b/i, why: "verdict" },
+  { id: "own-score", pattern: /\b(our|threadline|risk|safety|trust) (score|rating)s?\b/i, why: "rule 6: no score of our own" },
+];
+
+/** Trade advice: buy and sell are only forbidden as a recommendation. */
+export const ADVICE_PATTERNS: readonly PolicyRule[] = [
+  {
+    id: "should-trade",
+    pattern: /\b(should|must|better|recommend(ed|s)?(\s+to)?|consider|time to)\s+(buy|sell|buying|selling|exit|enter)\b/i,
+    why: "advice",
+  },
+  { id: "trade-now", pattern: /\b(buy|sell)\s+(now|signal|signals|rating|zone|opportunity|recommendation)\b/i, why: "advice" },
+  { id: "strong-buy", pattern: /\b(strong|good|great)\s+(buy|sell)\b/i, why: "advice" },
+  { id: "trade-the-token", pattern: /\b(buy|sell)\s+(the|this)\s+(token|dip|coin)\b/i, why: "advice" },
+  { id: "ape", pattern: /\bape\s+in\b/i, why: "advice" },
+];
+
+/** Claims of a common owner, forbidden outside a hypothesis (rule 2). */
+export const OWNERSHIP_CLAIMS: readonly PolicyRule[] = [
+  {
+    id: "same-owner",
+    pattern: /\b(same|one|single|common) (owner|person|operator|entity|team)\b/i,
+    why: "rule 2: funding never states a common owner",
+  },
+  { id: "controls", pattern: /\b(controls|owns|runs) (both|the deployer|the funder)\b/i, why: "rule 2" },
+];
+
+/** The rule-2 caveat says what funding does not show; it is the one sentence that names an owner. */
+export const FUNDING_CAVEAT = "Funding shows a relationship between the two wallets. On its own it does not show that one person controls both.";
+
+/* ---- quotes ------------------------------------------------------------------------------------ */
+
+const OPEN = "";
+const CLOSE = "";
+
+/** Marks a word-for-word quote of evidence. The policy skips it; the final text shows it in quotes. */
+export const quote = (text: string): string => `${OPEN}${text}${CLOSE}`;
+
+/** Removes quoted spans, for checking. */
+export const withoutQuotes = (marked: string): string => marked.replace(new RegExp(`${OPEN}[^${CLOSE}]*${CLOSE}`, "g"), " ");
+
+/** The text as shown: quotes become plain double quotes. */
+export const plain = (marked: string): string => marked.replaceAll(OPEN, '"').replaceAll(CLOSE, '"');
+
+export type Violation = { rule: string; match: string };
+
+/** What a text (with quote marks) breaks. `allowOwnership` is for hypotheses, which may name one. */
+export function violations(marked: string, options: { allowOwnership?: boolean } = {}): Violation[] {
+  const checked = withoutQuotes(marked).replace(FUNDING_CAVEAT, " ");
+  const rules = [...VERDICT_TERMS, ...ADVICE_PATTERNS, ...(options.allowOwnership === true ? [] : OWNERSHIP_CLAIMS)];
+  const found: Violation[] = [];
+  for (const rule of rules) {
+    const match = rule.pattern.exec(checked);
+    if (match !== null) found.push({ rule: rule.id, match: match[0] });
+  }
+  return found;
+}
