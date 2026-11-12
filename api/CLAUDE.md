@@ -1,0 +1,79 @@
+# Threadline · backend (`api/`)
+
+Threadline arma el expediente de investigación de un token de Solana (pump.fun) a partir de su mint:
+token, holders, deployer, flujo de fondos y cuentas sociales, con la evidencia detrás de cada vínculo.
+Solo lectura, sin wallet, sin veredictos de compra.
+
+## Territorio
+
+- `api/` es el backend. Todo el trabajo de backend vive acá y en `docs/backend/`.
+- `web/`, `src/`, `films/` y `out/` son de Thiago: no se tocan sin pedido explícito. Se leen, no se editan.
+- `docs/prd.md`, `docs/docs-tecnicos.md` y `docs/tokenomics.md` también son de Thiago: solo lectura.
+
+## Contrato
+
+- El contrato es `web/js/mock-api.js` + `web/js/data.js`. El backend lo cumple tal cual: mismas rutas,
+  mismo sobre `{ ok, data, error, meta }`, mismos nombres de campo, mismos códigos de error.
+- `meta.read_at` es obligatorio en toda respuesta exitosa.
+- Si el contrato y el PRD difieren, gana el contrato (es lo que el front ya consume).
+- No se cambia ni se quita nada del contrato. Solo se proponen cambios aditivos, escritos en
+  `docs/backend/contract-changes.md` antes de implementarlos.
+- `docs/backend/inventory.md` es el inventario del contrato, con la lista de lo que todavía no define.
+
+## Niveles de evidencia
+
+Son cuatro, con estos identificadores exactos:
+
+- `fact`: una transacción lo prueba.
+- `indication`: patrón consistente; queda una alternativa razonable.
+- `hypothesis`: falta un dato para confirmarlo.
+- `weak`: solo timing o servicio compartido. No cuenta para grupos.
+
+## Reglas de evidencia (reglas de código)
+
+Son requisitos de producto (`docs/prd.md`, "Reglas de evidencia"). Se validan en el código y se cubren
+con tests; no dependen de que el front las muestre.
+
+Regla de oro: ningún Link, Finding o Alert se guarda sin al menos una Evidence o un Gap que explique
+por qué falta. La capa de persistencia lo rechaza.
+
+1. Todo Link se guarda con tipo, razón y caveat no vacíos. Un Link sin Evidence de tipo `tx` solo puede
+   tener nivel `weak`; el código rechaza cualquier otro nivel.
+2. Todo Link de fondeo compartido lleva un caveat que dice que un funder común no prueba dueño común.
+   Ningún código deriva "mismo dueño" a partir de fondeo solo.
+3. Un Link cuyo único sustento es un servicio compartido (mismo exchange, mismo bridge, mismo bloque)
+   se crea como `weak`. Ningún Group se arma con links `weak`: el constructor de Group los rechaza.
+4. Toda falla parcial produce un Gap persistido y devuelto en la respuesta: traza que sale de la chain,
+   chequeo que no corrió, fuente que no respondió, captura que falta. El módulo responde `partial` con
+   sus gaps; nunca se traga el error ni tira el caso entero.
+5. Todo dato leído de una fuente lleva su fecha de lectura (`read_at`). Un Snapshot guarda `taken_at`
+   y nunca se pisa ni se mezcla con el dato vivo.
+6. El backend no calcula puntajes propios ni emite veredictos. Ningún texto generado presenta como
+   hecho palabras como scam, rug o insider. Un puntaje de terceros se guarda con su fuente y qué mide.
+7. Toda etiqueta de wallet y toda conclusión de terceros se guarda con su fuente (`label_source` o
+   equivalente) y se devuelve con ella. Una etiqueta sin fuente no se persiste.
+
+## Cómo se trabaja
+
+- Todo es TypeScript, estricto (`tsconfig.json`, con `noUncheckedIndexedAccess`). Sin `any`, sin
+  `@ts-ignore`, sin archivos `.js` propios.
+- pnpm y Node 22. Los comandos se corren dentro de `api/`.
+- Todavía no hay framework (nada de NestJS por ahora). Elegir uno es una decisión que va a un ADR.
+- Código, identificadores, comentarios y mensajes de commit van en inglés. Commits con Conventional
+  Commits y scope `api` (ejemplo: `feat(api): add case repository`).
+- Las decisiones de arquitectura se registran en `docs/backend/decisions/` (formato en el ADR 0001).
+
+## Terminado
+
+- Terminado significa `pnpm verify` en verde dentro de `api/`.
+- PENDIENTE: `pnpm verify` todavía no existe. Hoy solo hay `pnpm typecheck`. Cuando se cree, tiene que
+  correr typecheck, lint y tests, y esta nota se borra.
+- Está prohibido debilitar, saltear o borrar tests para que pasen (nada de `.skip`, `.only`, asserts
+  aflojados ni umbrales bajados). Si un test falla, se arregla el código; si el test está mal, se
+  explica por qué antes de cambiarlo.
+- Si algo no se pudo verificar, se dice. No se reporta como hecho lo que no se corrió.
+
+## Cierre de sesión
+
+Cada sesión termina actualizando `docs/backend/progress.md`: estado de la etapa, fecha y notas de lo
+que quedó hecho y lo que quedó abierto.

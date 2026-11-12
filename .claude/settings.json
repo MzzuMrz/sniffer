@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/scripts/api-setup.sh\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
