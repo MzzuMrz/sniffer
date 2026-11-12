@@ -1,0 +1,74 @@
+{
+  "_source": "https://docs.coingecko.com/reference/token-info-contract-address",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /onchain/networks/{network}/tokens/{address}/info - docs example (see geckoterminal-token-info.json for a live keyless response).",
+  "response": {
+    "data": {
+      "id": "solana_<ADDRESS_1>",
+      "type": "token",
+      "attributes": {
+        "address": "<ADDRESS_1>",
+        "name": "Wojak",
+        "symbol": "WOJAK",
+        "decimals": 6,
+        "image_url": "https://coin-images.coingecko.com/coins/images/70552/large/o6zl61yh9k32fu3rimuoe4sxlfeq.?1762469550",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/70552/thumb/o6zl61yh9k32fu3rimuoe4sxlfeq.?1762469550",
+          "small": "https://coin-images.coingecko.com/coins/images/70552/small/o6zl61yh9k32fu3rimuoe4sxlfeq.?1762469550",
+          "large": "https://coin-images.coingecko.com/coins/images/70552/large/o6zl61yh9k32fu3rimuoe4sxlfeq.?1762469550"
+        },
+        "banner_image_url": "https://assets.geckoterminal.com/jqqvglmmbsvkrafnplr30mcp6783",
+        "coingecko_coin_id": "wojak-4",
+        "websites": [
+          "https://wojakmeme.fun"
+        ],
+        "discord_url": null,
+        "farcaster_url": null,
+        "zora_url": null,
+        "telegram_handle": null,
+        "twitter_handle": "wojakonx",
+        "description": "Wojak aka Feels Guy - the biggest meme in crypto",
+        "gt_score": 72.74778837438193,
+        "gt_score_details": {
+          "pool": 77.143,
+          "transaction": 64,
+          "creation": 100,
+          "info": 100,
+          "holders": 81.25
+        },
+        "gt_verified": true,
+        "categories": [
+          "Pump Fun",
+          "Wojak"
+        ],
+        "gt_category_ids": [
+          "pump-fun",
+          "wojak"
+        ],
+        "holders": {
+          "count": 19901,
+          "distribution_percentage": {
+            "top_10": "32.9547",
+            "1120": "7.1417",
+            "2140": "9.5026",
+            "rest": "50.401"
+          },
+          "last_updated": "2026-09-29T03:08:40Z"
+        },
+        "mint_authority": "no",
+        "freeze_authority": "no",
+        "is_honeypot": "unknown",
+        "is_nsfw": false,
+        "developer_address": "<ADDRESS_2>",
+        "developer_holding_percentage": "10.72",
+        "launchpad_details": {
+          "graduation_percentage": 100,
+          "completed": true,
+          "completed_at": "2025-11-03T20:41:29.000Z",
+          "migrated_destination_pool_address": "<ADDRESS_3>"
+        }
+      }
+    }
+  }
+}

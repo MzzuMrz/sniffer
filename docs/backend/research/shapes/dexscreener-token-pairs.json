@@ -1,0 +1,84 @@
+{
+  "_source": "https://api.dexscreener.com/token-pairs/v1/solana/{tokenAddress}",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Top-level JSON array of Pair objects = all pools of one mint. For the sampled migrated pump.fun token only the pumpswap pool was returned (the old pumpfun bonding-curve pair was no longer listed).",
+  "response": [
+    {
+      "chainId": "solana",
+      "dexId": "pumpswap",
+      "url": "https://dexscreener.com/solana/<POOL>",
+      "pairAddress": "<POOL>",
+      "baseToken": {
+        "address": "<MINT>",
+        "name": "Dessa",
+        "symbol": "DESSA"
+      },
+      "quoteToken": {
+        "address": "<WSOL_MINT>",
+        "name": "Wrapped SOL",
+        "symbol": "SOL"
+      },
+      "priceNative": "0.0001088",
+      "priceUsd": "0.008857",
+      "txns": {
+        "m5": {
+          "buys": 86,
+          "sells": 90
+        },
+        "h1": {
+          "buys": 1638,
+          "sells": 1445
+        },
+        "h6": {
+          "buys": 2309,
+          "sells": 2430
+        },
+        "h24": {
+          "buys": 4610,
+          "sells": 4429
+        }
+      },
+      "volume": {
+        "h24": 1462194.77,
+        "h6": 674110.84,
+        "h1": 484529.93,
+        "m5": 19579.44
+      },
+      "priceChange": {
+        "m5": 0.4,
+        "h1": 6.92,
+        "h6": 30.88,
+        "h24": 23.5
+      },
+      "liquidity": {
+        "usd": 280448.9,
+        "base": 15951715,
+        "quote": 1709.5835
+      },
+      "fdv": 8672401,
+      "marketCap": 8672401,
+      "pairCreatedAt": 1793019918000,
+      "info": {
+        "imageUrl": "https://cdn.dexscreener.com/cms/images/HmECRYytNn0hGid_?width=800&height=800&quality=95&format=auto",
+        "header": "https://cdn.dexscreener.com/cms/images/m-GKv4WsFxEfPrdV?width=1500&height=500&quality=95&format=auto",
+        "openGraph": "https://cdn.dexscreener.com/token-images/og/solana/<MINT>?timestamp=1794509700000",
+        "websites": [
+          {
+            "url": "https://www.dessatalks.space/",
+            "label": "Website"
+          }
+        ],
+        "socials": [
+          {
+            "url": "https://x.com/DessaOnSOL",
+            "type": "twitter"
+          }
+        ]
+      },
+      "boosts": {
+        "active": 10
+      }
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "_source": "https://api.dexscreener.com/latest/dex/search?q={query}",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Envelope {schemaVersion, pairs[]} (unlike /tokens/v1 and /token-pairs/v1 which return a bare array). Observed header: cache-control: public, max-age=60.",
+  "response": {
+    "schemaVersion": "1.0.0",
+    "pairs": [
+      {
+        "chainId": "solana",
+        "dexId": "pumpswap",
+        "url": "https://dexscreener.com/solana/<ADDRESS_1>",
+        "pairAddress": "<ADDRESS_1>",
+        "baseToken": {
+          "address": "<ADDRESS_2>",
+          "name": "Pump",
+          "symbol": "PUMP"
+        },
+        "quoteToken": {
+          "address": "<USDC_MINT>",
+          "name": "USD Coin",
+          "symbol": "USDC"
+        },
+        "priceNative": "0.003364",
+        "priceUsd": "0.003364",
+        "txns": {
+          "m5": {
+            "buys": 2,
+            "sells": 3
+          },
+          "h1": {
+            "buys": 50,
+            "sells": 121
+          },
+          "h6": {
+            "buys": 1027,
+            "sells": 872
+          },
+          "h24": {
+            "buys": 3002,
+            "sells": 4809
+          }
+        },
+        "volume": {
+          "h24": 2278353.73,
+          "h6": 837275.53,
+          "h1": 48336.48,
+          "m5": 113.32
+        },
+        "priceChange": {
+          "h1": -0.37,
+          "h6": 0.05,
+          "h24": -5.51
+        },
+        "liquidity": {
+          "usd": 20660996.8,
+          "base": 3066120329,
+          "quote": 10346010
+        },
+        "fdv": 2769206358,
+        "marketCap": 1541801051,
+        "pairCreatedAt": 1752512149000,
+        "info": {
+          "imageUrl": "https://cdn.dexscreener.com/cms/images/a0d07b12d0c34be414b8ac98a827ff862cfd684554c8da4c63fa647eef0af501?width=800&height=800&quality=95&format=auto",
+          "header": "https://cdn.dexscreener.com/cms/images/986e66945a1887359c4554253c9c02c3d21805f5d562132e14bf9677f9f38cf5?width=1500&height=500&quality=95&format=auto",
+          "openGraph": "https://cdn.dexscreener.com/token-images/og/solana/<ADDRESS_2>?timestamp=1794509700000",
+          "websites": [
+            {
+              "url": "https://pump.fun",
+              "label": "Website"
+            }
+          ],
+          "socials": [
+            {
+              "url": "https://x.com/pumpfun",
+              "type": "twitter"
+            }
+          ]
+        }
+      },
+      {
+        "chainId": "solana",
+        "dexId": "pumpfun",
+        "url": "https://dexscreener.com/solana/<ADDRESS_3>",
+        "pairAddress": "<ADDRESS_3>",
+        "baseToken": {
+          "address": "<ADDRESS_4>",
+          "name": "apeonpump",
+          "symbol": "pump"
+        },
+        "quoteToken": {
+          "address": "<ADDRESS_2>",
+          "name": "Pump",
+          "symbol": "PUMP"
+        },
+        "priceNative": "0.0009674",
+        "priceUsd": "0.000003263",
+        "txns": {
+          "m5": {
+            "buys": 0,
+            "sells": 2
+          },
+          "h1": {
+            "buys": 5,
+            "sells": 5
+          },
+          "h6": {
+            "buys": 7,
+            "sells": 19
+          },
+          "h24": {
+            "buys": 782,
+            "sells": 582
+          }
+        },
+        "volume": {
+          "h24": 48319.9,
+          "h6": 193.28,
+          "h1": 52.86,
+          "m5": 25.53
+        },
+        "priceChange": {
+          "m5": -2,
+          "h1": -0.57,
+          "h6": -7.98,
+          "h24": -9.99
+        },
+        "fdv": 3263.21,
+        "marketCap": 3263.21,
+        "pairCreatedAt": 1794483319000
+      }
+    ]
+  }
+}

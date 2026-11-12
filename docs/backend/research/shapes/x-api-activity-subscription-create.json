@@ -1,0 +1,23 @@
+{
+  "_source": "https://docs.x.com/x-api/activity/quickstart",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Response of POST https://api.x.com/2/activity/subscriptions with body {event_type, filter:{user_id}, tag} using an app-only Bearer token (public events).",
+  "response": {
+    "data": [
+      {
+        "created_at": "2025-10-09T16:35:08.000Z",
+        "event_type": "profile.update.bio",
+        "filter": {
+          "user_id": "2244994945"
+        },
+        "subscription_id": "1976325569252868096",
+        "tag": "Xdevelopers' bio updates",
+        "updated_at": "2025-10-09T16:35:08.000Z"
+      }
+    ],
+    "meta": {
+      "total_subscriptions": 1
+    }
+  }
+}

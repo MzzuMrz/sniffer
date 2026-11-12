@@ -1,0 +1,42 @@
+{
+  "_source": "https://docs.insightx.network/reference/scanner-api-overview",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /scanner/v1/tokens/{network}/{token_address} (requires X-API-Key; not called). The docs example leaves `results.advanced` and `extensions` as empty objects; the Solana `advanced` field list is documented only as tables at https://docs.insightx.network/reference/scanner-solana-indicators (honeypot{score,message}, renounced, mintable, freezable, drainable, pausable, transfer_paused, metadata_mutable, authorities{...}, tax{pct,max_amount}, top_accounts_frozen[], creator{address,balance}, locked_liquidity[], locked_liquidity_weighted, holder_count, top_holders[]). No full populated example is published. Docs example text for results.simple.reasons is [] here.",
+  "response": {
+    "network": {
+      "name": "Solana",
+      "symbol": "<TOKEN_SYMBOL>"
+    },
+    "token": {
+      "address": "<MINT>",
+      "name": "<TOKEN_NAME>",
+      "symbol": "<TOKEN_SYMBOL>",
+      "logo": "<LOGO_URL>",
+      "decimals": 6,
+      "total_supply": 1000000000.0,
+      "additional_info": {},
+      "age": 1712218394,
+      "socials": [
+        {
+          "type": "twitter",
+          "url": "https://twitter.com/..."
+        },
+        {
+          "type": "website",
+          "url": "https://..."
+        }
+      ]
+    },
+    "extensions": {},
+    "results": {
+      "generated_at": 1756397766,
+      "simple": {
+        "score": 87,
+        "message": "OK",
+        "reasons": []
+      },
+      "advanced": {}
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "_source": "https://web.archive.org/cdx/search/cdx?url=twitter.com/nasa/status/*&output=json&collapse=urlkey&limit=8&showResumeKey=true&filter=statuscode:200",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Prefix query listing captured individual post URLs for one account (one row per unique URL because of collapse=urlkey). Took 44 s. urlkey is lower-cased SURT; 'original' keeps the handle's case at capture time. Trimmed from 8 rows to 3. A follow-up showNumPages=true on the same prefix returned HTTP 503 with an HTML 'Temporarily Offline' page.",
+  "response": [
+    [
+      "urlkey",
+      "timestamp",
+      "original",
+      "mimetype",
+      "statuscode",
+      "digest",
+      "length"
+    ],
+    [
+      "com,twitter)/nasa/status/1000040295915024385",
+      "20190617065645",
+      "https://twitter.com/NASA/status/1000040295915024385",
+      "text/html",
+      "200",
+      "2B62OZXSC6DP5GYMHHI56AZXSWPV7MMK",
+      "72758"
+    ],
+    [
+      "com,twitter)/nasa/status/1000064961639575552",
+      "20190617065644",
+      "https://twitter.com/NASA/status/1000064961639575552",
+      "text/html",
+      "200",
+      "QIGZSHSOGBPPNIAUWDDOYQHIZC4TVJLO",
+      "71110"
+    ],
+    [
+      "com,twitter)/nasa/status/1000092642414419969/photo/1",
+      "20200206215455",
+      "https://twitter.com/NASA/status/1000092642414419969/photo/1",
+      "text/html",
+      "200",
+      "PERXRB5VPMGER5NEDSHOPPTYWHT6DOHO",
+      "71202"
+    ],
+    [],
+    [
+      "eJxLzs_VKSnPLClJLdLUz0ssTtQvLkksKS3WNzQwMDAyNzA3NLNQMDIwtDQwMzQ3NDQ2NTYBALeUDpc"
+    ]
+  ]
+}

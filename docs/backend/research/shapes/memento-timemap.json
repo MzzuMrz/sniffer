@@ -1,0 +1,17 @@
+{
+  "_source": "https://web.archive.org/web/timemap/link/https://twitter.com/nasa/status/1000040295915024385",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Memento TimeMap from the Wayback Machine (single archive). Content-Type application/link-format - the body is NOT JSON; each array item below is one line of the text body. The cross-archive aggregator timetravel.mementoweb.org does not resolve (NXDOMAIN) - discontinued per https://mementoweb.org/about/ - so no aggregator shape exists. The JSON variant https://web.archive.org/web/timemap/json/<url> returns the same array-of-arrays as the CDX API. Trimmed: the live body listed 4 mementos; the 2025-08-18 one is omitted here.",
+  "response": {
+    "content_type": "application/link-format",
+    "lines": [
+      "<https://twitter.com/NASA/status/1000040295915024385>; rel=\"original\",",
+      "<https://web.archive.org/web/timemap/link/https://twitter.com/nasa/status/1000040295915024385>; rel=\"self\"; type=\"application/link-format\"; from=\"Mon, 17 Jun 2019 06:56:45 GMT\",",
+      "<https://web.archive.org/web/https://twitter.com/nasa/status/1000040295915024385>; rel=\"timegate\",",
+      "<https://web.archive.org/web/20190617065645/https://twitter.com/NASA/status/1000040295915024385>; rel=\"first memento\"; datetime=\"Mon, 17 Jun 2019 06:56:45 GMT\",",
+      "<https://web.archive.org/web/20211208063426/https://twitter.com/NASA/status/1000040295915024385>; rel=\"memento\"; datetime=\"Wed, 08 Dec 2021 06:34:26 GMT\",",
+      "<https://web.archive.org/web/20250823233952/https://twitter.com/NASA/status/1000040295915024385>; rel=\"memento\"; datetime=\"Sat, 23 Aug 2025 23:39:52 GMT\""
+    ]
+  }
+}

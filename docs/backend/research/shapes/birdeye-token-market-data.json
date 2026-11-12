@@ -1,0 +1,21 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/stats/get-defi-v3-token-market-data",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /defi/v3/token/market-data?address=. 10 CU.",
+  "response": {
+    "success": true,
+    "data": {
+      "address": "<WSOL_MINT>",
+      "price": 185.74132384799458,
+      "liquidity": 23338480211.61425,
+      "total_supply": 607187823.0928401,
+      "circulating_supply": 539542621.8877238,
+      "fdv": 112779870085.64606,
+      "market_cap": 100215360861.8438,
+      "holder": 3498897,
+      "is_scaled_ui_token": false,
+      "multiplier": null
+    }
+  }
+}

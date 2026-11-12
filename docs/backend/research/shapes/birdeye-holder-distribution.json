@@ -1,0 +1,30 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/holder/get-holder-v1-distribution",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /holder/v1/distribution?token_address=. Lite+.",
+  "response": {
+    "success": true,
+    "data": {
+      "token_address": "<ADDRESS_1>",
+      "mode": "percent",
+      "summary": {
+        "wallet_count": 2,
+        "total_holding": "0.007374018405092705",
+        "percent_of_supply": 1.7374018405092703e-06
+      },
+      "holders": [
+        {
+          "wallet": "<ADDRESS_2>",
+          "holding": "0.000017910381239401126",
+          "percent_of_supply": 1.7910381239401128e-06
+        },
+        {
+          "wallet": "<ADDRESS_3>",
+          "holding": "0.0000007910381239401126",
+          "percent_of_supply": 1.7910381239401128e-06
+        }
+      ]
+    }
+  }
+}

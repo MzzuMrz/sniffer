@@ -1,0 +1,21 @@
+{
+  "_source": "https://www.helius.dev/docs/wallet-api/identity.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://api.helius.xyz/v1/wallet/{wallet}/identity. Paid plans only (403 on Free). 404 body when the address has no label. BETA.",
+  "response": {
+    "found": {
+      "address": "<WALLET_1>",
+      "type": "exchange",
+      "name": "Binance 1",
+      "category": "Centralized Exchange",
+      "tags": [
+        "Centralized Exchange"
+      ]
+    },
+    "not_found_404": {
+      "error": "No identity information available for this address",
+      "code": 404
+    }
+  }
+}

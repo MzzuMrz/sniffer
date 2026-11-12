@@ -1,0 +1,60 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com getAccountInfo [<METADATA_PDA>, {\"encoding\":\"jsonParsed\"}]",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Metaplex Token Metadata PDA (seeds [\"metadata\", metaplex_program_id, mint] under metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s) of a pump coin created with the legacy `create` instruction (2025-03-31). IMPORTANT: jsonParsed is requested but the RPC has no parser for this program, so data comes back as [base64, \"base64\"] and must be Borsh-decoded client-side. `_decoded` was decoded by the researcher following the Metadata/Data/Creator structs in the mpl-token-metadata source; it is not part of the RPC response. For coins created with `create_v2` (Token-2022) this PDA does not exist: the same call returned {\"value\": null} (see `_also_observed_create_v2_coin`).",
+  "_decoded": {
+    "key": 4,
+    "update_authority": "<PUMP_MINT_AUTHORITY_PDA>",
+    "mint": "<MINT>",
+    "data": {
+      "name": "<TOKEN_NAME> (padded with \\u0000 to 32 bytes)",
+      "symbol": "<TOKEN_SYMBOL> (padded to 10 bytes)",
+      "uri": "<METADATA_URI> (padded to 200 bytes)",
+      "seller_fee_basis_points": 0,
+      "creators": [
+        {
+          "address": "<CREATOR>",
+          "verified": false,
+          "share": 100
+        }
+      ]
+    },
+    "primary_sale_happened": false,
+    "is_mutable": false,
+    "edition_nonce": 255,
+    "token_standard": 2
+  },
+  "_also_observed_create_v2_coin": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468636348
+      },
+      "value": null
+    },
+    "id": 1
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468634595
+      },
+      "value": {
+        "data": [
+          "<BASE64 607 bytes, Borsh-encoded Metaplex Metadata account; first byte 0x04 = Key::MetadataV1>",
+          "base64"
+        ],
+        "executable": false,
+        "lamports": 3733800,
+        "owner": "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s",
+        "rentEpoch": 18446744073709551615,
+        "space": 607
+      }
+    },
+    "id": 1
+  }
+}

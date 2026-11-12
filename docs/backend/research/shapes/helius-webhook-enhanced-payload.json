@@ -1,0 +1,81 @@
+{
+  "_source": "https://www.helius.dev/docs/webhooks.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Body POSTed to your endpoint by an 'enhanced' webhook: a JSON array of enhanced transactions. Docs example is an NFT sale; arrays trimmed. tokenTransfers[].tokenAmount is decimal-adjusted (number); accountData[].tokenBalanceChanges[].rawTokenAmount.tokenAmount is a raw integer string. nativeBalanceChange is lamports. No pump.fun example is published.",
+  "response": [
+    {
+      "accountData": [
+        {
+          "account": "<WALLET_1>",
+          "nativeBalanceChange": -72938049280,
+          "tokenBalanceChanges": []
+        },
+        {
+          "account": "<TOKEN_ACCOUNT_1>",
+          "nativeBalanceChange": -2039280,
+          "tokenBalanceChanges": [
+            {
+              "mint": "<MINT>",
+              "rawTokenAmount": {
+                "decimals": 0,
+                "tokenAmount": "-1"
+              },
+              "tokenAccount": "<TOKEN_ACCOUNT_1>",
+              "userAccount": "<WALLET_2>"
+            }
+          ]
+        }
+      ],
+      "description": "<WALLET_3> sold <NAME> to <WALLET_1> for 72 SOL on MAGIC_EDEN.",
+      "events": {
+        "nft": {
+          "amount": 72000000000,
+          "buyer": "<WALLET_1>",
+          "description": "...",
+          "fee": 10000,
+          "feePayer": "<WALLET_1>",
+          "nfts": [
+            {
+              "mint": "<MINT>",
+              "tokenStandard": "NonFungible"
+            }
+          ],
+          "saleType": "INSTANT_SALE",
+          "seller": "<WALLET_3>",
+          "signature": "<TX_SIG_1>",
+          "slot": 171942732,
+          "source": "MAGIC_EDEN",
+          "staker": "",
+          "timestamp": 1673445241,
+          "type": "NFT_SALE"
+        }
+      },
+      "fee": 10000,
+      "feePayer": "<WALLET_1>",
+      "nativeTransfers": [
+        {
+          "amount": 72936000000,
+          "fromUserAccount": "<WALLET_1>",
+          "toUserAccount": "<WALLET_4>"
+        }
+      ],
+      "signature": "<TX_SIG_1>",
+      "slot": 171942732,
+      "source": "MAGIC_EDEN",
+      "timestamp": 1673445241,
+      "tokenTransfers": [
+        {
+          "fromTokenAccount": "<TOKEN_ACCOUNT_1>",
+          "fromUserAccount": "<WALLET_2>",
+          "mint": "<MINT>",
+          "toTokenAccount": "<TOKEN_ACCOUNT_2>",
+          "toUserAccount": "<WALLET_1>",
+          "tokenAmount": 1,
+          "tokenStandard": "NonFungible"
+        }
+      ],
+      "type": "NFT_SALE"
+    }
+  ]
+}

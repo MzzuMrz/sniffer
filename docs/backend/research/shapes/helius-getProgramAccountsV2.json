@@ -1,0 +1,29 @@
+{
+  "_source": "https://www.helius.dev/docs/api-reference/rpc/http/llms.txt",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "End of pagination is paginationKey === null; fewer results than limit does NOT mean the end. limit 1-10,000.",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "accounts": [
+        {
+          "pubkey": "<TOKEN_ACCOUNT_1>",
+          "account": {
+            "lamports": 15298080,
+            "owner": "<TOKEN_PROGRAM_ID>",
+            "data": [
+              "<BASE64>",
+              "base64"
+            ],
+            "executable": false,
+            "rentEpoch": 28,
+            "space": 165
+          }
+        }
+      ],
+      "paginationKey": "<PAGINATION_KEY>"
+    },
+    "id": 1
+  }
+}

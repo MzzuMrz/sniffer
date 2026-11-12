@@ -1,0 +1,224 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "getTransaction(<TX_SIG>, {encoding:'jsonParsed', maxSupportedTransactionVersion:0}). Arrays trimmed to 2 items. preBalances/postBalances are lamports, index-aligned with the account list ([INFERRED] static keys, then loaded writable, then loaded readonly; with jsonParsed the accountKeys entries are objects {pubkey, signer, writable, source}). pre/postTokenBalances carry accountIndex, mint, owner, programId, uiTokenAmount. Live response includes `transactionIndex` and meta.costUnits, which are not in the Helius/Solana reference examples I read.",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "blockTime": 1793895568,
+      "meta": {
+        "computeUnitsConsumed": 105957,
+        "costUnits": 114149,
+        "err": null,
+        "fee": 5000,
+        "innerInstructions": [
+          {
+            "index": 0,
+            "instructions": [
+              {
+                "parsed": {
+                  "info": {
+                    "destination": "<ADDRESS_1>",
+                    "lamports": 1000000,
+                    "source": "<ADDRESS_2>"
+                  },
+                  "type": "transfer"
+                },
+                "program": "system",
+                "programId": "<SYSTEM_PROGRAM_ID>",
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  "<ADDRESS_3>",
+                  "<ADDRESS_2>",
+                  "<ADDRESS_4>",
+                  "<ADDRESS_5>",
+                  "<WSOL_MINT>",
+                  "<ADDRESS_6>",
+                  "<ADDRESS_7>",
+                  "<ADDRESS_8>",
+                  "<ADDRESS_9>",
+                  "<TOKEN_2022_PROGRAM_ID>",
+                  "<TOKEN_PROGRAM_ID>",
+                  "<SYSTEM_PROGRAM_ID>",
+                  "<ADDRESS_10>",
+                  "<ADDRESS_11>",
+                  "<ADDRESS_12>",
+                  "<ADDRESS_13>",
+                  "<PUMPSWAP_PROGRAM_ID>"
+                ],
+                "data": "<INSTRUCTION_DATA>",
+                "programId": "<PUMPSWAP_PROGRAM_ID>",
+                "stackHeight": 2
+              }
+            ]
+          }
+        ],
+        "logMessages": [
+          "<LOG_LINE_1>",
+          "<LOG_LINE_2>"
+        ],
+        "postBalances": [
+          78123544,
+          193191588
+        ],
+        "postTokenBalances": [
+          {
+            "accountIndex": 1,
+            "mint": "<WSOL_MINT>",
+            "owner": "<ADDRESS_14>",
+            "programId": "<TOKEN_PROGRAM_ID>",
+            "uiTokenAmount": {
+              "amount": "191703148",
+              "decimals": 9,
+              "uiAmount": 0.191703148,
+              "uiAmountString": "0.191703148"
+            }
+          },
+          {
+            "accountIndex": 2,
+            "mint": "<ADDRESS_5>",
+            "owner": "<ADDRESS_2>",
+            "programId": "<TOKEN_2022_PROGRAM_ID>",
+            "uiTokenAmount": {
+              "amount": "0",
+              "decimals": 6,
+              "uiAmount": null,
+              "uiAmountString": "0"
+            }
+          }
+        ],
+        "preBalances": [
+          79128544,
+          193191588
+        ],
+        "preTokenBalances": [
+          {
+            "accountIndex": 1,
+            "mint": "<WSOL_MINT>",
+            "owner": "<ADDRESS_14>",
+            "programId": "<TOKEN_PROGRAM_ID>",
+            "uiTokenAmount": {
+              "amount": "191703148",
+              "decimals": 9,
+              "uiAmount": 0.191703148,
+              "uiAmountString": "0.191703148"
+            }
+          },
+          {
+            "accountIndex": 2,
+            "mint": "<ADDRESS_5>",
+            "owner": "<ADDRESS_2>",
+            "programId": "<TOKEN_2022_PROGRAM_ID>",
+            "uiTokenAmount": {
+              "amount": "258120245712757",
+              "decimals": 6,
+              "uiAmount": 258120245.712757,
+              "uiAmountString": "258120245.712757"
+            }
+          }
+        ],
+        "rewards": [],
+        "status": {
+          "Ok": null
+        }
+      },
+      "slot": 465770371,
+      "transaction": {
+        "message": {
+          "accountKeys": [
+            {
+              "pubkey": "<ADDRESS_2>",
+              "signer": true,
+              "source": "transaction",
+              "writable": true
+            },
+            {
+              "pubkey": "<ADDRESS_15>",
+              "signer": false,
+              "source": "transaction",
+              "writable": true
+            }
+          ],
+          "addressTableLookups": [
+            {
+              "accountKey": "<ADDRESS_16>",
+              "readonlyIndexes": [
+                0,
+                3,
+                2,
+                14,
+                8,
+                22,
+                23,
+                21
+              ],
+              "writableIndexes": [
+                37
+              ]
+            }
+          ],
+          "instructions": [
+            {
+              "accounts": [
+                "<ADDRESS_3>",
+                "<ADDRESS_2>",
+                "<ADDRESS_4>",
+                "<ADDRESS_5>",
+                "<WSOL_MINT>",
+                "<ADDRESS_6>",
+                "<ADDRESS_7>",
+                "<ADDRESS_8>",
+                "<ADDRESS_9>",
+                "<TOKEN_2022_PROGRAM_ID>",
+                "<TOKEN_PROGRAM_ID>",
+                "<SYSTEM_PROGRAM_ID>",
+                "<ADDRESS_10>",
+                "<ADDRESS_11>",
+                "<ADDRESS_12>",
+                "<ADDRESS_13>",
+                "<PUMPSWAP_PROGRAM_ID>",
+                "<ADDRESS_17>",
+                "<ADDRESS_2>",
+                "<ADDRESS_4>",
+                "<ADDRESS_18>",
+                "<WSOL_MINT>",
+                "<ADDRESS_19>",
+                "<ADDRESS_7>",
+                "<ADDRESS_20>",
+                "<ADDRESS_21>",
+                "<TOKEN_2022_PROGRAM_ID>",
+                "<TOKEN_PROGRAM_ID>",
+                "<SYSTEM_PROGRAM_ID>",
+                "<ADDRESS_10>",
+                "<ADDRESS_11>",
+                "<ADDRESS_15>",
+                "<ADDRESS_13>",
+                "<PUMPSWAP_PROGRAM_ID>",
+                "<ADDRESS_1>"
+              ],
+              "data": "<INSTRUCTION_DATA>",
+              "programId": "<ADDRESS_22>",
+              "stackHeight": 1
+            },
+            {
+              "accounts": [],
+              "data": "<INSTRUCTION_DATA>",
+              "programId": "<COMPUTE_BUDGET_PROGRAM_ID>",
+              "stackHeight": 1
+            }
+          ],
+          "recentBlockhash": "<BLOCKHASH>"
+        },
+        "signatures": [
+          "<TX_SIG_1>"
+        ]
+      },
+      "transactionIndex": 552,
+      "version": 0
+    },
+    "id": 1
+  }
+}

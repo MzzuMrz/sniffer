@@ -1,0 +1,36 @@
+{
+  "_source": "https://www.helius.dev/docs/wallet-api/transfers.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://api.helius.xyz/v1/wallet/{wallet}/transfers. limit 1-100 (default 50); page with cursor=pagination.nextCursor. BETA.",
+  "response": {
+    "data": [
+      {
+        "signature": "<TX_SIG_1>",
+        "timestamp": 1704067200,
+        "direction": "in",
+        "counterparty": "<WALLET_2>",
+        "mint": "<NATIVE_SOL_PSEUDO_MINT>",
+        "symbol": "SOL",
+        "amount": 1.5,
+        "amountRaw": "1500000000",
+        "decimals": 9
+      },
+      {
+        "signature": "<TX_SIG_2>",
+        "timestamp": 1704067100,
+        "direction": "out",
+        "counterparty": "<WALLET_3>",
+        "mint": "<MINT>",
+        "symbol": "<SYMBOL>",
+        "amount": 100.0,
+        "amountRaw": "100000000",
+        "decimals": 6
+      }
+    ],
+    "pagination": {
+      "hasMore": true,
+      "nextCursor": "<TX_SIG_1>"
+    }
+  }
+}

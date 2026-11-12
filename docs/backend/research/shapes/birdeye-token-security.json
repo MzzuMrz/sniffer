@@ -1,0 +1,71 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/security/get-defi-token-security",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /defi/token_security?address=&include=holder,market,liquidity,top_holder_list. 30 CU + 10 per include. Lite plan and above.",
+  "response": {
+    "data": {
+      "creatorAddress": "<ADDRESS_1>",
+      "creatorOwnerAddress": null,
+      "ownerAddress": null,
+      "ownerOfOwnerAddress": null,
+      "creationTx": "<SIGNATURE_2>",
+      "creationTime": 1793925357,
+      "creationSlot": 465909523,
+      "mintTx": "<SIGNATURE_2>",
+      "mintTime": 1793925357,
+      "mintSlot": 465909523,
+      "creatorBalance": 0,
+      "ownerBalance": null,
+      "ownerPercentage": null,
+      "creatorPercentage": 0,
+      "metaplexUpdateAuthority": null,
+      "metaplexOwnerUpdateAuthority": null,
+      "metaplexUpdateAuthorityBalance": null,
+      "metaplexUpdateAuthorityPercent": null,
+      "mutableMetadata": null,
+      "top10HolderBalance": 579835844.6357961,
+      "top10HolderPercent": 0.5798358446357973,
+      "top10UserBalance": 279116788.444701,
+      "top10UserPercent": 0.27911678844470156,
+      "isTrueToken": null,
+      "fakeToken": null,
+      "totalSupply": 999999999.999998,
+      "preMarketHolder": [],
+      "lockInfo": null,
+      "freezeable": null,
+      "freezeAuthority": null,
+      "transferFeeEnable": null,
+      "transferFeeData": null,
+      "isToken2022": true,
+      "nonTransferable": null,
+      "jupStrictList": false,
+      "risk_score": 0.5133848899,
+      "token_rating": "E",
+      "liquidity": {
+        "exit_liquidity": 100,
+        "current": 30,
+        "min_24h": 5,
+        "max_24h": 200,
+        "max_drawdown_24h_percent": 30
+      },
+      "top_holder_list": {
+        "holders": [
+          {
+            "owner": "<ADDRESS_3>",
+            "balance": "184306964482516",
+            "tags": [
+              "pool"
+            ]
+          },
+          {
+            "owner": "<ADDRESS_4>",
+            "balance": "25994890682889",
+            "tags": []
+          }
+        ]
+      }
+    },
+    "success": true
+  }
+}

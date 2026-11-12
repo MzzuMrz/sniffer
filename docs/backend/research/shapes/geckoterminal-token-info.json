@@ -1,0 +1,72 @@
+{
+  "_source": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}/info",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Public keyless API. holders.count with holders.last_updated (observed 3 days stale at call time; docs mark holders as Beta). developer_address + developer_holding_percentage present.",
+  "response": {
+    "data": {
+      "id": "solana_<MINT>",
+      "type": "token",
+      "attributes": {
+        "address": "<MINT>",
+        "name": "Dessa",
+        "symbol": "DESSA",
+        "decimals": 6,
+        "image_url": "https://coin-images.coingecko.com/coins/images/102179916/large/0qbrlkftn63b9iept180av0ayudr.?1793346809",
+        "image": {
+          "thumb": "https://coin-images.coingecko.com/coins/images/102179916/thumb/0qbrlkftn63b9iept180av0ayudr.?1793346809",
+          "small": "https://coin-images.coingecko.com/coins/images/102179916/small/0qbrlkftn63b9iept180av0ayudr.?1793346809",
+          "large": "https://coin-images.coingecko.com/coins/images/102179916/large/0qbrlkftn63b9iept180av0ayudr.?1793346809"
+        },
+        "banner_image_url": null,
+        "coingecko_coin_id": "dessa",
+        "websites": [
+          "https://www.dessatalks.space"
+        ],
+        "discord_url": null,
+        "farcaster_url": null,
+        "zora_url": null,
+        "telegram_handle": null,
+        "twitter_handle": "DessaOnSOL",
+        "description": "Zero books. All yap.",
+        "gt_score": 91.68831168831169,
+        "gt_score_details": {
+          "pool": 77.143,
+          "transaction": 100.0,
+          "creation": 50.0,
+          "info": 100.0,
+          "holders": 100.0
+        },
+        "gt_verified": true,
+        "categories": [
+          "Pump Fun"
+        ],
+        "gt_category_ids": [
+          "pump-fun"
+        ],
+        "holders": {
+          "count": 34754,
+          "distribution_percentage": {
+            "top_10": "3.4104",
+            "11_20": "0.7739",
+            "21_40": "0.7438",
+            "rest": "95.0719"
+          },
+          "last_updated": "2026-11-09T03:50:56Z"
+        },
+        "mint_authority": "no",
+        "freeze_authority": "no",
+        "is_honeypot": "unknown",
+        "is_nsfw": false,
+        "developer_address": "<DEV_WALLET>",
+        "developer_holding_percentage": "0.0",
+        "launchpad_details": {
+          "graduation_percentage": 100.0,
+          "completed": true,
+          "completed_at": "2026-10-26T13:05:18.000Z",
+          "migrated_destination_pool_address": "<POOL>"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "_source": "https://docs.insightx.network/reference/dex-metrics-clusters",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /dex-metrics/v1/{network}/{token_address}/clusters (requires X-API-Key; not called). Example copied from the docs page; addresses replaced by placeholders; arrays trimmed to <=2.",
+  "response": {
+    "total_cluster_pct": 45.32,
+    "clusters": [
+      {
+        "pct": 18.75,
+        "tags": [
+          "funding_address",
+          "wallet"
+        ],
+        "cluster_addresses": [
+          {
+            "address": "<ADDRESS_1>",
+            "balance": 1250000000.0,
+            "percentage": 12.5,
+            "tags": [
+              "wallet",
+              "funding_address"
+            ]
+          },
+          {
+            "address": "<ADDRESS_2>",
+            "balance": 625000000.0,
+            "percentage": 6.25,
+            "tags": [
+              "wallet"
+            ]
+          }
+        ]
+      },
+      {
+        "pct": 14.2,
+        "tags": [
+          "volume_bot",
+          "team"
+        ],
+        "cluster_addresses": [
+          {
+            "address": "<ADDRESS_3>",
+            "balance": 920000000.0,
+            "percentage": 9.2,
+            "tags": [
+              "wallet",
+              "volume_bot"
+            ]
+          },
+          {
+            "address": "<ADDRESS_4>",
+            "balance": 500000000.0,
+            "percentage": 5.0,
+            "tags": [
+              "wallet"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

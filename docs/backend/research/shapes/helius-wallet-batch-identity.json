@@ -1,0 +1,33 @@
+{
+  "_source": "https://www.helius.dev/docs/wallet-api/identity.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "POST https://api.helius.xyz/v1/wallet/batch-identity with body {addresses:[...]} (max 100). Response is an array in request order. The docs only show per-item shapes for a domain input and an unresolved domain; the docs do NOT show what an address with no label looks like inside a batch response (see Missing shapes). BETA.",
+  "response": [
+    {
+      "address": "<WALLET_1>",
+      "type": "exchange",
+      "name": "Binance 1",
+      "category": "Centralized Exchange",
+      "tags": [
+        "Centralized Exchange"
+      ]
+    },
+    {
+      "address": "<WALLET_2>",
+      "type": "wallet",
+      "name": "<NAME>",
+      "category": "Key Opinion Leader",
+      "tags": [
+        "Key Opinion Leader"
+      ],
+      "inputDomain": "<DOMAIN>.sol"
+    },
+    {
+      "address": null,
+      "type": "unknown",
+      "inputDomain": "nonexistent-xyz.sol",
+      "unresolved": true
+    }
+  ]
+}

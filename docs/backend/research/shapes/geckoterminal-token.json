@@ -1,0 +1,148 @@
+{
+  "_source": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}?include=top_pools&include_composition=true",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Public keyless API (JSON:API envelope). reserve_in_usd of the pool == base_token_liquidity_usd + quote_token_liquidity_usd (both sides); token-level total_reserve_in_usd counts only the requested token side across pools (per docs). market_cap_usd is null for unverified tokens per docs (here non-null because the token has a coingecko_coin_id). launchpad_details present for pump.fun tokens (completed/completed_at/migrated_destination_pool_address). Header observed: cache-control: max-age=30, public, must-revalidate, s-maxage=60.",
+  "response": {
+    "data": {
+      "id": "solana_<MINT>",
+      "type": "token",
+      "attributes": {
+        "address": "<MINT>",
+        "name": "Dessa",
+        "symbol": "DESSA",
+        "decimals": 6,
+        "image_url": "https://coin-images.coingecko.com/coins/images/102179916/large/0qbrlkftn63b9iept180av0ayudr.?1793346809",
+        "coingecko_coin_id": "dessa",
+        "total_supply": "979126964371755.0",
+        "normalized_total_supply": "979126964.371755",
+        "price_usd": "0.00827082023",
+        "fdv_usd": "8098183.10443013",
+        "total_reserve_in_usd": "140027.83350541330501499014705",
+        "volume_usd": {
+          "h24": "1455097.71607474"
+        },
+        "market_cap_usd": "8098183.10443013",
+        "launchpad_details": {
+          "graduation_percentage": 100.0,
+          "completed": true,
+          "completed_at": "2026-10-26T13:05:18.000Z",
+          "migrated_destination_pool_address": "<POOL>"
+        }
+      },
+      "relationships": {
+        "top_pools": {
+          "data": [
+            {
+              "id": "solana_<POOL>",
+              "type": "pool"
+            },
+            {
+              "id": "solana_<ADDRESS_1>",
+              "type": "pool"
+            }
+          ]
+        }
+      }
+    },
+    "included": [
+      {
+        "id": "solana_<POOL>",
+        "type": "pool",
+        "attributes": {
+          "base_token_price_usd": "0.008270820229760737242193604391887688151616816272083122679538224",
+          "base_token_price_native_currency": "0.000102414934853701",
+          "base_token_balance": "16427126.31618",
+          "base_token_liquidity_usd": "136833.7433398544034558736930901280240015866044505515017",
+          "quote_token_price_usd": "81.333290644490192914586526813670995356892625848",
+          "quote_token_price_native_currency": "1.0",
+          "quote_token_balance": "1660.160263711",
+          "quote_token_liquidity_usd": "135026.2893601449455011995161693814761731754655",
+          "base_token_price_quote_token": "0.0001024149349",
+          "quote_token_price_base_token": "9764.200909062",
+          "address": "<POOL>",
+          "name": "DESSA / SOL",
+          "pool_created_at": "2026-10-26T13:05:18Z",
+          "token_price_usd": "0.008270820229760737242193604391887688151616816272083122679538224",
+          "fdv_usd": "8098183.1046644",
+          "market_cap_usd": "8098183.1046644",
+          "price_change_percentage": {
+            "m5": "-5.84",
+            "m15": "-6.65",
+            "m30": "-5.9",
+            "h1": "-11.33",
+            "h6": "21.58",
+            "h24": "16.58"
+          },
+          "transactions": {
+            "m5": {
+              "buys": 72,
+              "sells": 54,
+              "buyers": 45,
+              "sellers": 37
+            },
+            "m15": {
+              "buys": 253,
+              "sells": 241,
+              "buyers": 142,
+              "sellers": 180
+            },
+            "m30": {
+              "buys": 465,
+              "sells": 443,
+              "buyers": 263,
+              "sellers": 312
+            },
+            "h1": {
+              "buys": 1542,
+              "sells": 1306,
+              "buyers": 820,
+              "sellers": 637
+            },
+            "h6": {
+              "buys": 2387,
+              "sells": 2490,
+              "buyers": 1394,
+              "sellers": 1250
+            },
+            "h24": {
+              "buys": 4685,
+              "sells": 4466,
+              "buyers": 3094,
+              "sellers": 2343
+            }
+          },
+          "volume_usd": {
+            "m5": "18248.7023724594",
+            "m15": "58805.5221489955",
+            "m30": "125301.411745898",
+            "h1": "429299.863948062",
+            "h6": "693007.082488631",
+            "h24": "1481345.41756881"
+          },
+          "reserve_in_usd": "271860.0327"
+        },
+        "relationships": {
+          "base_token": {
+            "data": {
+              "id": "solana_<MINT>",
+              "type": "token"
+            }
+          },
+          "quote_token": {
+            "data": {
+              "id": "solana_<WSOL_MINT>",
+              "type": "token"
+            }
+          },
+          "dex": {
+            "data": {
+              "id": "pumpswap",
+              "type": "dex"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

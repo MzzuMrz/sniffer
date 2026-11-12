@@ -1,0 +1,136 @@
+{
+  "_source": "https://www.helius.dev/docs/api-reference/parsed-events/scan.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "POST https://mainnet.helius-rpc.com/v1/parsed-events/scan, docs example 'Stopped on limit' for a Pump.fun buy (Token-2022 mint), heavily trimmed: instructions[] had 9 entries and decoded.accounts 18. Each data[] item is a TransactionResult, the same envelope returned by /v1/parsed-events/transactions (array) and /v1/parsed-events/transaction-history ({data, paginationToken}). Docs account names seen on the pump `buy` instruction: global, fee_recipient, mint, bonding_curve, associated_bonding_curve, associated_user, user, system_program, token_program, creator_vault, event_authority, program, global_volume_accumulator, user_volume_accumulator, fee_config, fee_program. With returnShape:'signatures' data[] is {signature, slot, transactionIndex, blockTime}; with 'count' data is omitted.",
+  "response": {
+    "data": [
+      {
+        "signature": "<TX_SIG_1>",
+        "parserStatus": "OK",
+        "parsed": {
+          "slot": 460869102,
+          "blockTime": 1792848886,
+          "fee": 45000,
+          "feePayer": "<FEE_PAYER>",
+          "transactionStatus": "OK",
+          "error": null,
+          "decodedError": null,
+          "nativeTransfers": [
+            {
+              "fromUserAccount": "<WALLET_1>",
+              "toUserAccount": "<BONDING_CURVE>",
+              "amount": 4207183
+            }
+          ],
+          "tokenTransfers": [
+            {
+              "fromUserAccount": "<BONDING_CURVE>",
+              "toUserAccount": "<WALLET_1>",
+              "fromTokenAccount": "<TOKEN_ACCOUNT_1>",
+              "toTokenAccount": "<TOKEN_ACCOUNT_2>",
+              "rawTokenAmount": 612181177082,
+              "decimals": 6,
+              "tokenStandard": "Fungible",
+              "mint": "<MINT>"
+            }
+          ],
+          "summary": {
+            "type": "swap",
+            "description": "<WALLET_1> swapped 0.004207183 SOL for 612181.177082 <MINT> via Pump.fun",
+            "parsedData": {
+              "type": "swap",
+              "protocol": "pump_fun",
+              "kind": "buy",
+              "in_amount": "4207183",
+              "actual_out_amount": "612181177082",
+              "input_mint": "<WSOL_MINT>",
+              "output_mint": "<MINT>",
+              "inner_swaps": []
+            }
+          },
+          "instructions": [
+            {
+              "instructionIndex": 0,
+              "innerInstructionIndex": null,
+              "stackHeight": 1,
+              "programId": "<COMPUTE_BUDGET_PROGRAM_ID>",
+              "rawAccounts": [],
+              "rawData": "<INSTRUCTION_DATA>",
+              "summary": null,
+              "programName": "compute_budget",
+              "instructionName": "set_compute_unit_limit",
+              "decoded": {
+                "args": {
+                  "units": "400000"
+                },
+                "accounts": []
+              }
+            },
+            {
+              "instructionIndex": 2,
+              "innerInstructionIndex": 0,
+              "stackHeight": 2,
+              "programId": "<PUMP_FUN_PROGRAM_ID>",
+              "rawAccounts": [
+                "<PUMP_GLOBAL>",
+                "<FEE_RECIPIENT>"
+              ],
+              "rawData": "<INSTRUCTION_DATA>",
+              "summary": {
+                "type": "swap",
+                "description": "<WALLET_1> swapped 0.004207183 SOL for 612181.177082 <MINT> via Pump.fun",
+                "parsedData": {
+                  "type": "swap",
+                  "protocol": "pump_fun",
+                  "kind": "buy",
+                  "in_amount": "4207183",
+                  "actual_out_amount": "612181177082",
+                  "input_mint": "<WSOL_MINT>",
+                  "output_mint": "<MINT>",
+                  "inner_swaps": []
+                }
+              },
+              "programName": "pump",
+              "instructionName": "buy",
+              "decoded": {
+                "args": {
+                  "amount": "612181177082",
+                  "max_sol_cost": "4207183",
+                  "track_volume": [
+                    false
+                  ]
+                },
+                "accounts": [
+                  {
+                    "name": "mint",
+                    "pubkey": "<MINT>",
+                    "isSigner": false,
+                    "isWritable": false
+                  },
+                  {
+                    "name": "user",
+                    "pubkey": "<WALLET_1>",
+                    "isSigner": true,
+                    "isWritable": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "paginationToken": "460869102:203",
+    "scan": {
+      "stoppedOn": "limit",
+      "scannedTransactions": 1,
+      "matchedTransactions": 1,
+      "scannedThrough": {
+        "slot": 460869102,
+        "blockTime": 1792848886
+      },
+      "creditsCharged": 11
+    }
+  }
+}

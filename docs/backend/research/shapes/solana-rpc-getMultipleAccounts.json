@@ -1,0 +1,90 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "getMultipleAccounts([<MINT>, <TOKEN_ACCOUNT>], {encoding:'jsonParsed'}). Max 100 pubkeys per call. value[] is index-aligned with the request; missing accounts are null.",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468635666
+      },
+      "value": [
+        {
+          "data": {
+            "parsed": {
+              "info": {
+                "decimals": 6,
+                "extensions": [
+                  {
+                    "extension": "metadataPointer",
+                    "state": {
+                      "authority": null,
+                      "metadataAddress": "<ADDRESS_1>"
+                    }
+                  },
+                  {
+                    "extension": "tokenMetadata",
+                    "state": {
+                      "additionalMetadata": [],
+                      "mint": "<ADDRESS_1>",
+                      "name": "<TOKEN_NAME>",
+                      "symbol": "<SYMBOL>",
+                      "updateAuthority": null,
+                      "uri": "<URI>"
+                    }
+                  }
+                ],
+                "freezeAuthority": null,
+                "isInitialized": true,
+                "mintAuthority": null,
+                "supply": "1999127711844387"
+              },
+              "type": "mint"
+            },
+            "program": "spl-token-2022",
+            "space": 399
+          },
+          "executable": false,
+          "lamports": 2677160,
+          "owner": "<TOKEN_2022_PROGRAM_ID>",
+          "rentEpoch": 18446744073709551615,
+          "space": 399
+        },
+        {
+          "data": {
+            "parsed": {
+              "info": {
+                "extensions": [
+                  {
+                    "extension": "immutableOwner"
+                  }
+                ],
+                "isNative": false,
+                "mint": "<ADDRESS_1>",
+                "owner": "<ADDRESS_2>",
+                "state": "initialized",
+                "tokenAmount": {
+                  "amount": "0",
+                  "decimals": 6,
+                  "uiAmount": 0.0,
+                  "uiAmountString": "0"
+                }
+              },
+              "type": "account"
+            },
+            "program": "spl-token-2022",
+            "space": 170
+          },
+          "executable": false,
+          "lamports": 1513840,
+          "owner": "<TOKEN_2022_PROGRAM_ID>",
+          "rentEpoch": 18446744073709551615,
+          "space": 170
+        }
+      ]
+    },
+    "id": 1
+  }
+}

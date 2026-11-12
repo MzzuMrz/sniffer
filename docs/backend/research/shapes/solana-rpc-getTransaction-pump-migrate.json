@@ -1,0 +1,216 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com getTransaction [<TX_SIG_1>, {\"encoding\":\"jsonParsed\",\"maxSupportedTransactionVersion\":0}]",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Migration of a completed bonding curve to PumpSwap via pump `migrate_v2` (discriminator bbcb121fceedfe29), 2026-11-12, v0 transaction with an address lookup table (accountKeys[].source = \"lookupTable\" for those). Kept 3 of the 50 inner instructions of the migrate_v2 instruction (original inner indexes): [22] CPI to pump AMM create_pool (e992d18ecf6840bc), [46] Token-2022 burn of ALL LP tokens that were minted to the pool-authority ATA at inner index [33] (mintTo, same amount), [49] pump event self-CPI carrying CompletePumpAmmMigrationEvent. Not kept but present: [34] AMM self-CPI CreatePoolEvent, [36] CPI to pump AMM init_boost (8ce9215e845ac28f) which moved wSOL from the pool quote vault to a boost vault, [43] InitBoostEvent, [44][45][47] closeAccount. Trimmed. Original sizes: accountKeys=29, top-level instructions=3 (kept indexes [2]), innerInstructions per top-level index={2: 50} (kept {2: [22, 46, 49]}), logMessages=187. All \"Program log: Instruction: X\" lines in original order: ['MigrateV2', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'TransferChecked', 'CreatePool', 'InitializeMint2', 'GetAccountDataSize', 'InitializeImmutableOwner', 'InitializeAccount3', 'TransferChecked', 'MintTo', 'InitBoost', 'CloseAccount', 'Burn', 'CloseAccount'].",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "blockTime": 1794509624,
+      "meta": {
+        "computeUnitsConsumed": 309774,
+        "costUnits": 320519,
+        "err": null,
+        "fee": 238333,
+        "innerInstructions": [
+          {
+            "index": 2,
+            "instructions": [
+              {
+                "accounts": [
+                  "<POOL>",
+                  "ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw",
+                  "<POOL_AUTHORITY>",
+                  "<MINT>",
+                  "So11111111111111111111111111111111111111112",
+                  "<LP_MINT>",
+                  "<ADDR_1>",
+                  "<ADDR_2>",
+                  "<POOL_AUTHORITY_LP_ATA>",
+                  "<POOL_BASE_TOKEN_ACCOUNT>",
+                  "<POOL_QUOTE_TOKEN_ACCOUNT>",
+                  "11111111111111111111111111111111",
+                  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+                  "<PUMP_AMM_EVENT_AUTHORITY_PDA>",
+                  "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+                ],
+                "data": "<BASE58_IX_DATA 70 bytes, first 8 bytes (discriminator) hex e992d18ecf6840bc>",
+                "programId": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+                "stackHeight": 2
+              },
+              {
+                "parsed": {
+                  "info": {
+                    "account": "<POOL_AUTHORITY_LP_ATA>",
+                    "amount": "4193388351407",
+                    "authority": "<POOL_AUTHORITY>",
+                    "mint": "<LP_MINT>"
+                  },
+                  "type": "burn"
+                },
+                "program": "spl-token",
+                "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "stackHeight": 2
+              },
+              {
+                "accounts": [
+                  "<PUMP_EVENT_AUTHORITY_PDA>"
+                ],
+                "data": "<BASE58_IX_DATA 208 bytes, first 8 bytes (discriminator) hex e445a52e51cb9a1d>",
+                "programId": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+                "stackHeight": 2
+              }
+            ]
+          }
+        ],
+        "logMessages": [
+          "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+          "Program ComputeBudget111111111111111111111111111111 success",
+          "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+          "Program data: <BASE64_ANCHOR_EVENT>"
+        ],
+        "postBalances": [
+          138818597350,
+          17585994306,
+          0
+        ],
+        "postTokenBalances": [
+          {
+            "accountIndex": 1,
+            "mint": "So11111111111111111111111111111111111111112",
+            "owner": "<BOOST_VAULT_AUTHORITY>",
+            "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "uiTokenAmount": {
+              "amount": "17584505866",
+              "decimals": 9,
+              "uiAmount": 17.584505866,
+              "uiAmountString": "17.584505866"
+            }
+          },
+          {
+            "accountIndex": 3,
+            "mint": "So11111111111111111111111111111111111111112",
+            "owner": "<POOL>",
+            "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "uiTokenAmount": {
+              "amount": "67778711654",
+              "decimals": 9,
+              "uiAmount": 67.778711654,
+              "uiAmountString": "67.778711654"
+            }
+          }
+        ],
+        "preBalances": [
+          138820324123,
+          0,
+          0
+        ],
+        "preTokenBalances": [
+          {
+            "accountIndex": 11,
+            "mint": "<MINT>",
+            "owner": "<BONDING_CURVE>",
+            "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+            "uiTokenAmount": {
+              "amount": "205996287129610",
+              "decimals": 6,
+              "uiAmount": 205996287.12961,
+              "uiAmountString": "205996287.12961"
+            }
+          }
+        ],
+        "rewards": [],
+        "status": {
+          "Ok": null
+        }
+      },
+      "slot": 468632750,
+      "transaction": {
+        "message": {
+          "accountKeys": [
+            {
+              "pubkey": "<MIGRATE_CALLER>",
+              "signer": true,
+              "source": "transaction",
+              "writable": true
+            },
+            {
+              "pubkey": "<BOOST_VAULT>",
+              "signer": false,
+              "source": "transaction",
+              "writable": true
+            },
+            {
+              "pubkey": "<ADDR_2>",
+              "signer": false,
+              "source": "transaction",
+              "writable": true
+            }
+          ],
+          "addressTableLookups": [
+            {
+              "accountKey": "<ADDR_3>",
+              "readonlyIndexes": [
+                10,
+                12,
+                11
+              ],
+              "writableIndexes": [
+                124,
+                2
+              ]
+            }
+          ],
+          "instructions": [
+            {
+              "accounts": [
+                "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf",
+                "<PUMP_WITHDRAW_AUTHORITY>",
+                "<MINT>",
+                "So11111111111111111111111111111111111111112",
+                "<BONDING_CURVE>",
+                "<ASSOCIATED_BONDING_CURVE>",
+                "<ADDR_4>",
+                "<MIGRATE_CALLER>",
+                "11111111111111111111111111111111",
+                "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+                "<POOL>",
+                "<POOL_AUTHORITY>",
+                "<ADDR_1>",
+                "<ADDR_2>",
+                "ADyA8hdefvWN2dbGGWFotbzWxrAvLW83WG6QCVXvJKqw",
+                "<LP_MINT>",
+                "<POOL_AUTHORITY_LP_ATA>",
+                "<POOL_BASE_TOKEN_ACCOUNT>",
+                "<POOL_QUOTE_TOKEN_ACCOUNT>",
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+                "<PUMP_AMM_EVENT_AUTHORITY_PDA>",
+                "SysvarRent111111111111111111111111111111111",
+                "<PUMP_EVENT_AUTHORITY_PDA>",
+                "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+                "<BOOST_VAULT_AUTHORITY>",
+                "<BOOST_VAULT>"
+              ],
+              "data": "<BASE58_IX_DATA 8 bytes, first 8 bytes (discriminator) hex bbcb121fceedfe29>",
+              "programId": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+              "stackHeight": 1
+            }
+          ],
+          "recentBlockhash": "<RECENT_BLOCKHASH>"
+        },
+        "signatures": [
+          "<TX_SIG_1>"
+        ]
+      },
+      "transactionIndex": 280,
+      "version": 0
+    },
+    "id": 1
+  }
+}

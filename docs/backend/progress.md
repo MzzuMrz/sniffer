@@ -17,6 +17,18 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Reglas y presenters sobre hechos de prueba: lanzamientos previos y patrón (8-01), cortes del trace (8-02, 8-03 sin test de borde de profundidad), post inaccesible (8-04), fuente social caída (8-05), summary por nivel (8-06). Faltan las fuentes reales (Helius, archivos, X). |
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Falta auth (9-01), reglas por `rule_id` (9-04), alertas reales (9-05), token de share (9-06) y rate limit (9-07). |
 
+## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
+
+`docs/backend/research/`: fuentes por módulo, cobertura de cada campo de `data.js`, primitivas onchain de
+pump.fun, clientes TypeScript, panorama, respuestas a las nueve preguntas del PRD, costo estimado del caso
+0142 y preguntas abiertas. Sin código. Lo que quedó abierto de esa sesión:
+
+- Antes de construir el módulo 06: aprobación escrita de X (Developer Agreement VII.B). Ver
+  `research/open-questions.md` #1.
+- Antes de mostrar puntajes o datos de terceros: permiso escrito de cada proveedor y de Helius para sus
+  etiquetas (`open-questions.md` #3).
+- Thiago tiene que tildar o corregir `research/prd-answers.md`; lo que se acepte va a ADR.
+
 ## Sesión 2026-11-12 · etapas 1 y 2
 
 Hecho:

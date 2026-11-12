@@ -1,0 +1,21 @@
+{
+  "_source": "https://www.helius.dev/docs/billing/rate-limits.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "HTTP 429 bodies. JSON-RPC endpoints (RPC, DAS, Priority Fee, ZK Compression) use the first form; REST endpoints (Wallet API, Admin API) the second. Response headers on 429 are not documented in a reference table; the authentication page's sample code reads a Retry-After header.",
+  "response": {
+    "json_rpc": {
+      "jsonrpc": "2.0",
+      "error": {
+        "code": -32005,
+        "message": "Too many requests"
+      },
+      "id": "1"
+    },
+    "rest": {
+      "error": "RATE_LIMIT_EXCEEDED",
+      "code": 429,
+      "details": "Too many requests. Retry after 2 seconds."
+    }
+  }
+}

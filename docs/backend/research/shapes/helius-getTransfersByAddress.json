@@ -1,0 +1,33 @@
+{
+  "_source": "https://www.helius.dev/docs/rpc/gettransfersbyaddress.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "amount is a raw integer string; uiAmount a decimal string. fromTokenAccount/toTokenAccount are omitted for native SOL rows. type is one of transfer|mint|burn|wrap|unwrap|changeOwner|withdrawWithheldFee. Token-2022 fee rows add feeAmount/feeUiAmount. Developer plan or higher.",
+  "response": {
+    "jsonrpc": "2.0",
+    "id": "1",
+    "result": {
+      "data": [
+        {
+          "signature": "<TX_SIG_1>",
+          "slot": 315073428,
+          "blockTime": 1736159420,
+          "type": "transfer",
+          "fromUserAccount": "<WALLET_1>",
+          "toUserAccount": "<WALLET_2>",
+          "fromTokenAccount": "<TOKEN_ACCOUNT_1>",
+          "toTokenAccount": "<TOKEN_ACCOUNT_2>",
+          "mint": "<MINT>",
+          "amount": "2500000",
+          "decimals": 6,
+          "uiAmount": "2.5",
+          "confirmationStatus": "finalized",
+          "transactionIdx": 35,
+          "instructionIdx": 1,
+          "innerInstructionIdx": 0
+        }
+      ],
+      "paginationToken": "315073428:35:1:0:splTransfer"
+    }
+  }
+}

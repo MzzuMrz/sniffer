@@ -1,0 +1,50 @@
+{
+  "_source": "https://docs.google.com/document/d/1Nsv52MvSjbLb2PCpHlat0gkzw0EvtSgpKHu4mk0MnrA/edit",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "Save Page Now 2 (doc dated 2026-07-22). capture_request = response of POST https://web.archive.org/save (auth header 'Authorization: LOW <accesskey>:<secret>'); status_* = responses of GET https://web.archive.org/save/status/<job_id>. resources[] trimmed to 2. Not called live (needs archive.org S3 keys).",
+  "response": {
+    "capture_request": {
+      "url": "http://brewster.kahle.org/",
+      "job_id": "ac58789b-f3ca-48d0-9ea6-1d1225e98695"
+    },
+    "status_success": {
+      "status": "success",
+      "job_id": "ac58789b-f3ca-48d0-9ea6-1d1225e98695",
+      "original_url": "http://brewster.kahle.org/",
+      "screenshot": "http://web.archive.org/screenshot/http://brewster.kahle.org/",
+      "timestamp": "20180326070330",
+      "duration_sec": 6.203,
+      "resources": [
+        "http://brewster.kahle.org/",
+        "http://brewster.kahle.org/favicon.ico"
+      ],
+      "outlinks": {
+        "https://archive.org/": "xxxxxx89b-f3ca-48d0-9ea6-1d1225e98695",
+        "https://other.com": "yyyy89b-f3ca-48d0-9ea6-1d1225e98695"
+      }
+    },
+    "status_pending": {
+      "status": "pending",
+      "job_id": "e70f33c7-9eca-4c88-826d-26930564d7c8",
+      "resources": [
+        "https://ajax.googleapis.com/ajax/libs/jquery/1.7.2/jquery.min.js"
+      ]
+    },
+    "status_error": {
+      "status": "error",
+      "exception": "[Errno -2] Name or service not known",
+      "status_ext": "error:invalid-host-resolution",
+      "job_id": "2546c79b-ec70-4bec-b78b-1941c42a6374",
+      "message": "Couldn't resolve host for http://example5123.com.",
+      "resources": []
+    },
+    "user_status": {
+      "available": 12,
+      "processing": 3
+    },
+    "system_status": {
+      "status": "ok"
+    }
+  }
+}

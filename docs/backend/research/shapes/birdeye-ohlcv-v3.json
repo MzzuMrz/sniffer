@@ -1,0 +1,38 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/price-ohlcv/get-defi-v3-ohlcv",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /defi/v3/ohlcv?address=&type=&time_from=&time_to= (chart_type=price|mcap on Solana). unix_time = candle open, seconds.",
+  "response": {
+    "success": true,
+    "data": {
+      "is_scaled_ui_token": false,
+      "items": [
+        {
+          "o": 128.27328370924414,
+          "h": 128.6281001340782,
+          "l": 127.91200927364626,
+          "c": 127.97284640184616,
+          "v": 58641.16636665621,
+          "v_usd": 7506048,
+          "unix_time": 1726670700,
+          "address": "<WSOL_MINT>",
+          "type": "15m",
+          "currency": "usd"
+        },
+        {
+          "o": 127.97284640184616,
+          "h": 128.49450996585105,
+          "l": 127.89354285873108,
+          "c": 128.04188346328968,
+          "v": 47861.13031539581,
+          "v_usd": 7506048,
+          "unix_time": 1726671600,
+          "address": "<WSOL_MINT>",
+          "type": "15m",
+          "currency": "usd"
+        }
+      ]
+    }
+  }
+}

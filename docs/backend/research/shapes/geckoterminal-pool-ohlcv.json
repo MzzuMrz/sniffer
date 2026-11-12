@@ -1,0 +1,46 @@
+{
+  "_source": "https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/ohlcv/day?limit=30",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "ohlcv_list items are [timestamp_sec, open, high, low, close, volume_usd], newest first. For the PumpSwap pool the series starts on the migration day (bonding-curve history is a separate pool).",
+  "response": {
+    "data": {
+      "id": "e45da214-2b92-43e3-92bf-7bd5b75f6187",
+      "type": "ohlcv_request_response",
+      "attributes": {
+        "ohlcv_list": [
+          [
+            1794441600,
+            0.007195467819673946,
+            0.010534005985788972,
+            0.006173750963845283,
+            0.007887206455477785,
+            1403081.9377802145
+          ],
+          [
+            1794355200,
+            0.011159913007562694,
+            0.011166483603651235,
+            0.006840924850773412,
+            0.007195467819673946,
+            1019408.4614963336
+          ]
+        ]
+      }
+    },
+    "meta": {
+      "base": {
+        "name": "Dessa",
+        "symbol": "DESSA",
+        "coingecko_coin_id": "dessa",
+        "address": "<MINT>"
+      },
+      "quote": {
+        "name": "Wrapped SOL",
+        "symbol": "SOL",
+        "coingecko_coin_id": "wrapped-solana",
+        "address": "<WSOL_MINT>"
+      }
+    }
+  }
+}

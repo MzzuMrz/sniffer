@@ -1,0 +1,42 @@
+{
+  "_source": "https://api.dexscreener.com/token-boosts/latest/v1",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Top-level array. amount = boosts in this order, totalAmount = total boosts for the token (field meanings are not defined in the docs; inferred from names). description replaced with <TEXT> and links trimmed to 1 item.",
+  "response": [
+    {
+      "url": "https://dexscreener.com/solana/<ADDRESS_1>",
+      "chainId": "solana",
+      "tokenAddress": "<ADDRESS_1>",
+      "description": "<TEXT>",
+      "icon": "xAPiv2SwQDqcSDSm",
+      "header": "https://cdn.dexscreener.com/cms/images/TyLG4uSJvQsZvMRT?width=900&height=300&fit=crop&quality=95&format=auto",
+      "openGraph": "https://cdn.dexscreener.com/token-images/og/solana/<ADDRESS_1>?timestamp=1794509700000",
+      "links": [
+        {
+          "type": "twitter",
+          "url": "https://x.com/DoggleOnX"
+        }
+      ],
+      "totalAmount": 50,
+      "amount": 50
+    },
+    {
+      "url": "https://dexscreener.com/solana/<ADDRESS_2>",
+      "chainId": "solana",
+      "tokenAddress": "<ADDRESS_2>",
+      "description": "<TEXT>",
+      "icon": "sqvo9lqQ83emmi8O",
+      "header": "https://cdn.dexscreener.com/cms/images/8Xrv1dCvIb2jbYlV?width=900&height=300&fit=crop&quality=95&format=auto",
+      "openGraph": "https://cdn.dexscreener.com/token-images/og/solana/<ADDRESS_2>?timestamp=1794509700000",
+      "links": [
+        {
+          "type": "twitter",
+          "url": "https://x.com/ni_hao_bear"
+        }
+      ],
+      "totalAmount": 100,
+      "amount": 100
+    }
+  ]
+}

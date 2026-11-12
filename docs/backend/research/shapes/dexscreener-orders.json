@@ -1,0 +1,33 @@
+{
+  "_source": "https://api.dexscreener.com/orders/v1/solana/{tokenAddress}",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Live shape is an object {orders[], boosts[]}; the published OpenAPI schema (OrdersResponse) documents a bare array of {type,status,paymentTimestamp} - discrepancy. paymentTimestamp is ms epoch.",
+  "response": {
+    "orders": [
+      {
+        "chainId": "solana",
+        "tokenAddress": "<MINT>",
+        "type": "tokenProfile",
+        "status": "approved",
+        "paymentTimestamp": 1793030256600
+      }
+    ],
+    "boosts": [
+      {
+        "chainId": "solana",
+        "tokenAddress": "<MINT>",
+        "id": "70TYeBfIJY0ATiS5B8J8",
+        "amount": 10,
+        "paymentTimestamp": 1794506342626
+      },
+      {
+        "chainId": "solana",
+        "tokenAddress": "<MINT>",
+        "id": "qOpHbnaDqAhbM3Kmfhct",
+        "amount": 10,
+        "paymentTimestamp": 1794281642178
+      }
+    ]
+  }
+}

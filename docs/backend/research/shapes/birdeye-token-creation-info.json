@@ -1,0 +1,18 @@
+{
+  "_source": "https://data.birdeye.so/docs/data-api/creation-trending/get-defi-token-creation-info",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /defi/token_creation_info?address=. owner = creator wallet. 35 CU. Lite+.",
+  "response": {
+    "success": true,
+    "data": {
+      "txHash": "<SIGNATURE_1>",
+      "slot": 223012712,
+      "tokenAddress": "<ADDRESS_2>",
+      "decimals": 5,
+      "owner": "<ADDRESS_3>",
+      "blockUnixTime": 1697044029,
+      "blockHumanTime": "2023-10-11T17:07:09.000Z"
+    }
+  }
+}

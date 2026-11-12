@@ -1,0 +1,26 @@
+{
+  "_source": "https://api.jup.ag/price/v3?ids={mint1},{mint2}",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "Keyless call. Object keyed by mint. First key = pre-migration bonding-curve token, second = graduated token; both priced. Keys liquidity, createdAt and launchpad are returned live (docs sample shows liquidity/createdAt; launchpad is undocumented). Mints with no reliable price are omitted entirely. Header observed: cache-control: public, max-age=5.",
+  "response": {
+    "<MINT_BONDING>": {
+      "createdAt": "2026-11-12T13:27:51Z",
+      "liquidity": 2445.1848093564417,
+      "usdPrice": 2.2817984087441625e-06,
+      "blockId": 468611021,
+      "decimals": 6,
+      "priceChange24h": -3.0518243451504423,
+      "launchpad": "pump.fun"
+    },
+    "<MINT>": {
+      "createdAt": "2026-10-26T13:05:18Z",
+      "liquidity": 136563.67559392066,
+      "usdPrice": 0.008451136652334197,
+      "blockId": 468634987,
+      "decimals": 6,
+      "priceChange24h": 18.26661540185078,
+      "launchpad": "pump.fun"
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "_source": "https://docs.solanatracker.io/data-api/tokens/get-token-holders-top-100",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /tokens/{tokenAddress}/holders. total = holder count.",
+  "response": {
+    "total": 2,
+    "enrich": [
+      "identity",
+      "walletPnl"
+    ],
+    "accounts": [
+      {
+        "wallet": "<ADDRESS_1>",
+        "amount": 1032622458.645721,
+        "value": {
+          "quote": 7.100269258380428,
+          "usd": 597.7253928072596
+        },
+        "percentage": 103.2622458645721,
+        "identity": {
+          "pool": {
+            "program": "pumpfun",
+            "poolAddress": "<ADDRESS_1>"
+          },
+          "type": "pool",
+          "tags": [
+            "pool"
+          ]
+        }
+      },
+      {
+        "wallet": "<ADDRESS_2>",
+        "amount": 967377541.354279,
+        "value": {
+          "quote": 6.651647909279076,
+          "usd": 559.9588853192754
+        },
+        "percentage": 96.7377541354279,
+        "pnl": {
+          "wallet": {
+            "realized": 63155439.72,
+            "unrealized": 21353443.56,
+            "total": 84508883.29,
+            "invested": 203648590.41,
+            "proceeds": 266804030.13,
+            "totalTrades": 24242430,
+            "tokensTraded": 639911
+          },
+          "token": {
+            "realized": 63.48,
+            "unrealized": -2.48,
+            "total": 61,
+            "invested": 48.27,
+            "proceeds": 109.27,
+            "roi": 126.36,
+            "buys": 5,
+            "sells": 6,
+            "totalTrades": 11,
+            "balance": 967377541.354279,
+            "costBasis": 2.48,
+            "value": 0,
+            "price": 0,
+            "avgCost": 0,
+            "totalBought": 31796306.208048,
+            "totalSold": 64418764.853769004,
+            "avgBuy": 9.65,
+            "avgSell": 18.21,
+            "firstBuy": 1779813188896,
+            "lastBuy": 1779813195367,
+            "firstSell": 1779813188038,
+            "lastSell": 1779813194596,
+            "firstTrade": 1779813188038,
+            "lastTrade": 1779813195367,
+            "holdTimeSecs": 26
+          }
+        },
+        "identity": {
+          "bot": {
+            "name": "Mayhem Bot",
+            "avatar": "https://kol-avatar.solanatracker.io/<ADDRESS_2>"
+          },
+          "name": "Mayhem Bot",
+          "avatar": "https://kol-avatar.solanatracker.io/<ADDRESS_2>",
+          "type": "bot",
+          "tags": [
+            "bot"
+          ]
+        }
+      }
+    ]
+  }
+}

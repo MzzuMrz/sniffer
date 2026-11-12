@@ -1,0 +1,27 @@
+{
+  "_source": "https://www.helius.dev/docs/wallet-api/funded-by.md",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET https://api.helius.xyz/v1/wallet/{wallet}/funded-by. First incoming SOL transfer only. amount is SOL (decimal), amountRaw lamports string. funderName/funderType null when the funder is not in the identity database. 404 when the wallet never received SOL. Paid plans only. BETA.",
+  "response": {
+    "found": {
+      "funder": "<WALLET_1>",
+      "funderName": null,
+      "funderType": null,
+      "mint": "<NATIVE_SOL_PSEUDO_MINT>",
+      "symbol": "SOL",
+      "amount": 0.09811972,
+      "amountRaw": "98119720",
+      "decimals": 9,
+      "date": "2022-01-19T20:46:34.000Z",
+      "signature": "<TX_SIG_1>",
+      "timestamp": 1642625194,
+      "slot": 116984883,
+      "explorerUrl": "https://orbmarkets.io/tx/<TX_SIG_1>?tab=summary"
+    },
+    "not_found_404": {
+      "error": "No funding transaction found",
+      "code": 404
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_source": "https://docs.insightx.network/reference/labels-api-overview",
+  "_accessed": "2026-11-12",
+  "_origin": "official docs example",
+  "_notes": "GET /labels/v1/{network}/{addresses} (requires X-API-Key; not called). Addresses replaced by placeholders; entity label names kept as published.",
+  "response": [
+    {
+      "address": "<ADDRESS_1>",
+      "label": "Wintermute",
+      "tags": [
+        "market-maker"
+      ],
+      "smart_contract": false
+    },
+    {
+      "address": "<ADDRESS_2>",
+      "label": "Raydium: Authority V4",
+      "tags": [
+        "dex"
+      ],
+      "smart_contract": true
+    }
+  ]
+}

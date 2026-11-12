@@ -1,0 +1,57 @@
+{
+  "_source": "https://api.mainnet-beta.solana.com",
+  "_accessed": "2026-11-12",
+  "_origin": "live unauthenticated call",
+  "_notes": "getAccountInfo(<MINT>, {encoding:'jsonParsed'}) on a Token-2022 mint created by pump.fun. [INFERRED, not captured today] Legacy SPL Token mints have the same parsed.info fields but no `extensions` array and program='spl-token'. supply is a raw integer string (divide by 10^decimals). mintAuthority/freezeAuthority are null when revoked.",
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.4.0",
+        "slot": 468635504
+      },
+      "value": {
+        "data": {
+          "parsed": {
+            "info": {
+              "decimals": 6,
+              "extensions": [
+                {
+                  "extension": "metadataPointer",
+                  "state": {
+                    "authority": null,
+                    "metadataAddress": "<ADDRESS_1>"
+                  }
+                },
+                {
+                  "extension": "tokenMetadata",
+                  "state": {
+                    "additionalMetadata": [],
+                    "mint": "<ADDRESS_1>",
+                    "name": "<TOKEN_NAME>",
+                    "symbol": "<SYMBOL>",
+                    "updateAuthority": null,
+                    "uri": "<URI>"
+                  }
+                }
+              ],
+              "freezeAuthority": null,
+              "isInitialized": true,
+              "mintAuthority": null,
+              "supply": "1999127711844387"
+            },
+            "type": "mint"
+          },
+          "program": "spl-token-2022",
+          "space": 399
+        },
+        "executable": false,
+        "lamports": 2677160,
+        "owner": "<TOKEN_2022_PROGRAM_ID>",
+        "rentEpoch": 18446744073709551615,
+        "space": 399
+      }
+    },
+    "id": 1
+  }
+}
