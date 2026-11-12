@@ -56,9 +56,9 @@ por qué falta. La capa de persistencia lo rechaza.
 ## Cómo se trabaja
 
 - Todo es TypeScript, estricto (`tsconfig.json`, con `noUncheckedIndexedAccess`). Sin `any`, sin
-  `@ts-ignore`, sin archivos `.js` propios.
+  `@ts-ignore`, sin archivos `.js` propios (excepción: `clients/http-api.js`, script de navegador).
 - pnpm y Node 22. Los comandos se corren dentro de `api/`.
-- Todavía no hay framework (nada de NestJS por ahora). Elegir uno es una decisión que va a un ADR.
+- Stack: NestJS sobre Fastify, BullMQ sobre Redis, Postgres con Drizzle, oxlint (ADR 0002 a 0004, 0006, 0015).
 - Código, identificadores, comentarios y mensajes de commit van en inglés. Commits con Conventional
   Commits y scope `api` (ejemplo: `feat(api): add case repository`).
 - Las decisiones de arquitectura se registran en `docs/backend/decisions/` (formato en el ADR 0001).
@@ -66,8 +66,8 @@ por qué falta. La capa de persistencia lo rechaza.
 ## Terminado
 
 - Terminado significa `pnpm verify` en verde dentro de `api/`.
-- `pnpm verify` corre typecheck y tests (Vitest). PENDIENTE: todavía no hay lint; cuando se configure,
-  se suma a `verify` y esta nota se borra.
+- `pnpm verify` corre typecheck, lint, tests y build; los tests usan Postgres y Redis reales
+  (`pnpm services:up`). `pnpm test:e2e` corre `web/dist` contra la API en Chromium.
 - Está prohibido debilitar, saltear o borrar tests para que pasen (nada de `.skip`, `.only`, asserts
   aflojados ni umbrales bajados). Si un test falla, se arregla el código; si el test está mal, se
   explica por qué antes de cambiarlo.
