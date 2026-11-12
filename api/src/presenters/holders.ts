@@ -48,7 +48,7 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
     const placed = view?.nodes.find(n => n.address === address);
     const pct = p.pct(address);
     let label = p.display(address);
-    if (p.isKnown(address)) label = p.categoryOf(address) === "pool" ? "PumpSwap pool" : `${p.labelOf(address) ?? short(address)} (labeled)`;
+    if (p.isKnown(address)) label = p.categoryOf(address) === "pool" ? `${p.venue(address)} pool` : `${p.labelOf(address) ?? short(address)} (labeled)`;
     else if (address === facts.token.creator) label = `${short(address)} (deployer, ${p.pctText(address)})`;
     else if (hubs.has(address)) label = `${short(address)} (funder)`;
     else if (focus.has(address)) label = `${short(address)} (subject)`;
@@ -102,7 +102,7 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   if (known.length > 0) {
     groups.push({
       k: "Known accounts",
-      v: known.map(a => `${p.categoryOf(a) === "pool" ? "PumpSwap pool" : `labeled ${p.labelOf(a) ?? short(a)}`} ${p.pctText(a)}`).join(" · "),
+      v: known.map(a => `${p.categoryOf(a) === "pool" ? `${p.venue(a)} pool` : `labeled ${p.labelOf(a) ?? short(a)}`} ${p.pctText(a)}`).join(" · "),
       note: knownNote({}),
     });
   }
@@ -115,7 +115,7 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   const sum = (addresses: readonly string[]) => addresses.reduce((total, a) => total + p.pct(a), 0);
   const round = (value: number) => Math.round(value * 10) / 10;
   const supply: Record<string, unknown>[] = [
-    ...pool.map(a => ({ cls: "pool", pct: p.pct(a), label: "PumpSwap pool" })),
+    ...pool.map(a => ({ cls: "pool", pct: p.pct(a), label: `${p.venue(a)} pool` })),
     ...analysis.groups.map(g => ({ cls: "clu", pct: shareValue(g.raw, p.supply), label: `${g.label.replace(/^Cluster/, "cluster")} (${g.members.length} wallets)` })),
     ...(others.length === 0 ? [] : [{ cls: "oth", pct: round(sum(others)), label: "other top holders" }]),
     ...(hubNodes.length + exchanges.length === 0

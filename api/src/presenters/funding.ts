@@ -37,8 +37,8 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
     return solAmount === undefined ? "" : sol(solAmount.raw);
   };
   const name = (address: string, hop: Hop): string => {
-    if (p.categoryOf(address) === "pool") return hop.kind === "liquidity" ? `PumpSwap ${facts.token.symbol}/SOL` : "PumpSwap pool";
-    if (p.categoryOf(address) === "launchpad") return "pump.fun bonding curve";
+    if (p.categoryOf(address) === "pool") return hop.kind === "liquidity" ? `${p.venue(address)} ${facts.token.symbol}/SOL` : `${p.venue(address)} pool`;
+    if (p.categoryOf(address) === "launchpad") return p.venue(address);
     return p.display(address);
   };
   const createBuy = facts.transactions.find(tx => tx.signature === facts.token.create_signature)?.moves.find(m => m.to === facts.token.creator && m.asset === mint);

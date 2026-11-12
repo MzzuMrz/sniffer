@@ -41,9 +41,9 @@ const T = {
   devHeld: template("present.deployer.dev_held", () => "still holds its allocation", [{}]),
   attribution: template(
     "present.deployer.attribution",
-    (p: { deployer: string; usernames?: string }) =>
-      `Attribution: creator field of each pump.fun create instruction signed by ${p.deployer}.${p.usernames === undefined ? "" : ` The ${p.usernames} usernames belong to one account ID, see Social history.`}`,
-    [{ deployer: "D3a9…7e2c", usernames: "three" }, { deployer: "VgRH…5SGq" }],
+    (p: { launchpad: string; deployer: string; usernames?: string }) =>
+      `Attribution: creator field of each ${p.launchpad} create instruction signed by ${p.deployer}.${p.usernames === undefined ? "" : ` The ${p.usernames} usernames belong to one account ID, see Social history.`}`,
+    [{ launchpad: "pump.fun", deployer: "D3a9…7e2c", usernames: "three" }, { launchpad: "pump.fun", deployer: "VgRH…5SGq" }],
   ),
 };
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
@@ -148,7 +148,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       profile,
       pattern,
       launches,
-      attribution: T.attribution({ deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
+      attribution: T.attribution({ launchpad: p.facts.token.launchpad, deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
       connections,
     },
     sources: p.sources([...facts.transactions.map(t => t.source), ...facts.holdings.map(h => h.source)]),

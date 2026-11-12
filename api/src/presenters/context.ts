@@ -118,6 +118,12 @@ export class Presenting {
     return ["exchange", "bridge", "pool", "launchpad", "program", "market_maker"].includes(this.categoryOf(address) ?? "");
   }
 
+  /** The venue a pool or a curve belongs to, from its label: `PumpSwap`, `pump.fun bonding curve`. */
+  venue(address: string): string {
+    const label = this.labelOf(address) ?? short(address);
+    return this.categoryOf(address) === "pool" ? (label.split(" ")[0] ?? label) : label.replace(/\s*\([^)]*\)$/, "");
+  }
+
   /** A wallet as hops and evidence name it: its label when it is a service, its short address otherwise. */
   display(address: string): string {
     return this.isKnown(address) ? (this.labelOf(address) ?? short(address)) : short(address);
