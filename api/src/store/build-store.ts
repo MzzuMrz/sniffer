@@ -1,0 +1,224 @@
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import {
+  moduleIdSchema,
+  moduleStatusSchema,
+  type ModuleId,
+  type ModuleStatus,
+  type ModuleStatusMap,
+} from "../contract/index.js";
+import type { Db } from "../db/client.js";
+import { builds, cases, evidence, evidenceCitations, moduleGaps, moduleResults, moduleRuns } from "../db/schema.js";
+import type { DemoFaults, ModuleGap, ModuleReading } from "../demo/demo-source.js";
+import type { WebFixture } from "../demo/web-fixture.js";
+
+export type BuildRow = typeof builds.$inferSelect;
+export type CaseRow = typeof cases.$inferSelect;
+export type EvidenceRow = typeof evidence.$inferSelect;
+export type ResultRow = typeof moduleResults.$inferSelect;
+
+/** A status change as the stream publishes it: the full map, with the build's sequence number. */
+export type StatusChange = { buildId: string; caseId: string; seq: number; modules: ModuleStatusMap };
+
+const MODULE_ORDER = moduleIdSchema.options;
+const TERMINAL: readonly ModuleStatus[] = ["ready", "partial", "failed"];
+
+export const isTerminal = (modules: ModuleStatusMap): boolean =>
+  MODULE_ORDER.every(id => TERMINAL.includes(modules[id]));
+
+/** Arbitrary key for the advisory lock that serialises seeding of the demo case. */
+const SEED_LOCK = 4_201_420;
+
+/** Cases, builds, module runs, results and evidence. */
+export class BuildStore {
+  constructor(private readonly db: Db) {}
+
+  async findCase(id: string): Promise<CaseRow | undefined> {
+    const [row] = await this.db.select().from(cases).where(eq(cases.id, id));
+    return row;
+  }
+
+  /**
+   * Creates the demo case once: the case, its evidence and the cached build that is served before
+   * anyone builds (as the mock does: "The demo case starts already built"). Idempotent.
+   */
+  async ensureDemoCase(web: WebFixture, readings: Map<ModuleId, ModuleReading>): Promise<void> {
+    await this.db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK})`);
+      const [existing] = await tx.select({ id: cases.id }).from(cases).where(eq(cases.id, web.caseId));
+      if (existing !== undefined) return;
+
+      await tx.insert(cases).values({ id: web.caseId, mint: web.mint, openedAt: new Date(web.openedAt) });
+      await tx
+        .insert(evidence)
+        .values(Object.entries(web.evidence).map(([alias, e]) => ({ caseId: web.caseId, alias, ...e })));
+      const readAt = new Date(web.cachedReadAt);
+      const [build] = await tx
+        .insert(builds)
+        .values({ caseId: web.caseId, sessionId: null, input: web.mint, readAt, createdAt: readAt })
+        .returning();
+      if (build === undefined) throw new Error("could not create the cached build");
+      for (const module of MODULE_ORDER) {
+        const reading = readings.get(module);
+        if (reading === undefined) throw new Error(`no cached reading for ${module}`);
+        await tx
+          .insert(moduleRuns)
+          .values({ buildId: build.id, module, status: reading.partial ? "partial" : "ready", updatedAt: readAt });
+        await BuildStore.writeResult(tx, build.id, module, { ...reading, readAt });
+      }
+    });
+  }
+
+  /** Starts a build: every module `queued`, sequence 1. */
+  async createBuild(input: {
+    caseId: string;
+    sessionId: string;
+    mint: string;
+    faults: DemoFaults;
+  }): Promise<{ build: BuildRow; change: StatusChange }> {
+    return this.db.transaction(async tx => {
+      const [build] = await tx
+        .insert(builds)
+        .values({ caseId: input.caseId, sessionId: input.sessionId, input: input.mint, readAt: new Date(), faults: input.faults, seq: 1 })
+        .returning();
+      if (build === undefined) throw new Error("could not create a build");
+      await tx.insert(moduleRuns).values(MODULE_ORDER.map(module => ({ buildId: build.id, module, status: "queued" })));
+      const modules = Object.fromEntries(MODULE_ORDER.map(id => [id, "queued"])) as ModuleStatusMap;
+      return { build, change: { buildId: build.id, caseId: build.caseId, seq: 1, modules } };
+    });
+  }
+
+  /** The build a session sees for a case: its latest one, or the cached build. */
+  async currentBuild(caseId: string, sessionId: string): Promise<BuildRow | undefined> {
+    const [own] = await this.db
+      .select()
+      .from(builds)
+      .where(and(eq(builds.caseId, caseId), eq(builds.sessionId, sessionId)))
+      .orderBy(desc(builds.createdAt))
+      .limit(1);
+    if (own !== undefined) return own;
+    return this.cachedBuild(caseId);
+  }
+
+  /** The build served before a session builds its own (the mock's "reopened case served from cache"). */
+  async cachedBuild(caseId: string): Promise<BuildRow | undefined> {
+    const [cached] = await this.db
+      .select()
+      .from(builds)
+      .where(and(eq(builds.caseId, caseId), isNull(builds.sessionId)))
+      .orderBy(desc(builds.createdAt))
+      .limit(1);
+    return cached;
+  }
+
+  async findBuild(id: string): Promise<BuildRow | undefined> {
+    const [row] = await this.db.select().from(builds).where(eq(builds.id, id));
+    return row;
+  }
+
+  /** Current status of the nine modules and the build's sequence number. */
+  async status(buildId: string): Promise<{ seq: number; modules: ModuleStatusMap }> {
+    const [build] = await this.db.select({ seq: builds.seq }).from(builds).where(eq(builds.id, buildId));
+    if (build === undefined) throw new Error(`no build ${buildId}`);
+    const runs = await this.db.select().from(moduleRuns).where(eq(moduleRuns.buildId, buildId));
+    return { seq: build.seq, modules: toStatusMap(runs) };
+  }
+
+  /**
+   * Moves one module to `status`. The build row is locked first, so sequence numbers follow the
+   * order in which changes commit and every map includes all changes with a lower number.
+   */
+  async setStatus(buildId: string, module: ModuleId, status: ModuleStatus): Promise<StatusChange> {
+    return this.db.transaction(async tx => {
+      const [build] = await tx
+        .update(builds)
+        .set({ seq: sql`${builds.seq} + 1` })
+        .where(eq(builds.id, buildId))
+        .returning({ seq: builds.seq, caseId: builds.caseId });
+      if (build === undefined) throw new Error(`no build ${buildId}`);
+      await tx
+        .update(moduleRuns)
+        .set({ status, updatedAt: new Date() })
+        .where(and(eq(moduleRuns.buildId, buildId), eq(moduleRuns.module, module)));
+      const runs = await tx.select().from(moduleRuns).where(eq(moduleRuns.buildId, buildId));
+      return { buildId, caseId: build.caseId, seq: build.seq, modules: toStatusMap(runs) };
+    });
+  }
+
+  /** Stores what a module read: payload, citations and the gaps it reported. */
+  async recordResult(buildId: string, module: ModuleId, reading: ModuleReading): Promise<void> {
+    await this.db.transaction(tx => BuildStore.writeResult(tx, buildId, module, reading));
+  }
+
+  async recordGap(buildId: string, module: ModuleId, gap: ModuleGap): Promise<void> {
+    await this.db.insert(moduleGaps).values({ buildId, module, ...gap });
+  }
+
+  async gaps(buildId: string): Promise<{ module: string; tag: string; text: string }[]> {
+    return this.db
+      .select({ module: moduleGaps.module, tag: moduleGaps.tag, text: moduleGaps.text })
+      .from(moduleGaps)
+      .where(eq(moduleGaps.buildId, buildId))
+      .orderBy(asc(moduleGaps.id));
+  }
+
+  async result(buildId: string, module: ModuleId): Promise<ResultRow | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(moduleResults)
+      .where(and(eq(moduleResults.buildId, buildId), eq(moduleResults.module, module)));
+    return row;
+  }
+
+  /** Every result of a build, in module order. */
+  async results(buildId: string): Promise<ResultRow[]> {
+    const rows = await this.db.select().from(moduleResults).where(eq(moduleResults.buildId, buildId));
+    return rows.sort((a, b) => moduleIndex(a.module) - moduleIndex(b.module));
+  }
+
+  async findEvidence(caseId: string, alias: string): Promise<EvidenceRow | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(evidence)
+      .where(and(eq(evidence.caseId, caseId), eq(evidence.alias, alias)));
+    return row;
+  }
+
+  /** Modules of a build that cite an alias, in module order. */
+  async citingModules(buildId: string, alias: string): Promise<ModuleId[]> {
+    const rows = await this.db
+      .select({ module: evidenceCitations.module })
+      .from(evidenceCitations)
+      .where(and(eq(evidenceCitations.buildId, buildId), eq(evidenceCitations.alias, alias)));
+    return MODULE_ORDER.filter(id => rows.some(row => row.module === id));
+  }
+
+  private static async writeResult(
+    tx: Pick<Db, "insert">,
+    buildId: string,
+    module: ModuleId,
+    reading: ModuleReading,
+  ): Promise<void> {
+    await tx
+      .insert(moduleResults)
+      .values({ buildId, module, payload: reading.payload, sources: reading.sources, readAt: reading.readAt });
+    if (reading.cites.length > 0) {
+      await tx.insert(evidenceCitations).values(reading.cites.map(alias => ({ buildId, module, alias })));
+    }
+    if (reading.gaps.length > 0) {
+      await tx.insert(moduleGaps).values(reading.gaps.map(gap => ({ buildId, module, ...gap })));
+    }
+  }
+}
+
+const moduleIndex = (id: string): number => MODULE_ORDER.indexOf(moduleIdSchema.parse(id));
+
+function toStatusMap(runs: { module: string; status: string }[]): ModuleStatusMap {
+  const byModule = new Map(runs.map(run => [run.module, moduleStatusSchema.parse(run.status)]));
+  return Object.fromEntries(
+    MODULE_ORDER.map(id => {
+      const status = byModule.get(id);
+      if (status === undefined) throw new Error(`build has no run for ${id}`);
+      return [id, status];
+    }),
+  ) as ModuleStatusMap;
+}
