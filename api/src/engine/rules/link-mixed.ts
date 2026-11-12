@@ -1,4 +1,4 @@
-import { share, short, sol } from "../../format/index.js";
+import { screenDate, share, short, sol } from "../../format/index.js";
 import type { Group } from "../../domain/analysis.js";
 import { template } from "../../text/templates.js";
 import type { Context, Move } from "../context.js";
@@ -15,9 +15,24 @@ export const id = "link.mixed";
 
 const reason = template(
   `${id}.reason`,
-  (p: { solFrom: string; solTo: string; amount: string; tokenFrom: string; tokenTo: string; share: string; back: boolean }) =>
-    `${p.solFrom} sent ${p.solTo} ${p.amount} before launch; ${p.tokenFrom} later sent ${p.share} of supply ${p.back ? "back " : ""}to ${p.tokenTo}.`,
-  [{ solFrom: "The funder", solTo: "the deployer", amount: "24.00 SOL", tokenFrom: "the deployer", tokenTo: "the funder", share: "1.1%", back: true }],
+  (p: {
+    solFrom: string;
+    solTo: string;
+    amount: string;
+    /** "before launch" (GRAIN) or the day of the first SOL transfer when it came after the create. */
+    when: string;
+    tokenFrom: string;
+    tokenTo: string;
+    share: string;
+    back: boolean;
+    /** Whether the token moved after the SOL ("later") or not ("also"). */
+    tokenLater: boolean;
+  }) =>
+    `${p.solFrom} sent ${p.solTo} ${p.amount} ${p.when}; ${p.tokenFrom} ${p.tokenLater ? "later" : "also"} sent ${p.share} of supply ${p.back ? "back " : ""}to ${p.tokenTo}.`,
+  [
+    { solFrom: "The funder", solTo: "the deployer", amount: "24.00 SOL", when: "before launch", tokenFrom: "the deployer", tokenTo: "the funder", share: "1.1%", back: true, tokenLater: true },
+    { solFrom: "3boQ…iyYw", solTo: "D5yy…Sk3M", amount: "1.00 SOL", when: "on 2025-06-11", tokenFrom: "3boQ…iyYw", tokenTo: "D5yy…Sk3M", share: "4.5%", back: false, tokenLater: false },
+  ],
 );
 const caveat = template(
   `${id}.caveat`,
@@ -58,6 +73,9 @@ export function run(ctx: Context): void {
         solFrom: nameOf(ctx, firstSol.from, { capital: true }),
         solTo: nameOf(ctx, firstSol.to),
         amount: ctx.isService(firstSol.from) ? "" : solTotal(solMoves),
+        /* Read live (2025): a transfer two months after the create was worded "before launch". */
+        when: firstSol.tx.at <= ctx.createdAt ? "before launch" : `on ${screenDate(firstSol.tx.at)}`,
+        tokenLater: firstToken.tx.at > firstSol.tx.at,
         tokenFrom: nameOf(ctx, firstToken.from),
         tokenTo: nameOf(ctx, firstToken.to),
         share: share(tokenRaw, ctx.supply),
