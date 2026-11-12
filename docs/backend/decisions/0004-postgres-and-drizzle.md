@@ -1,6 +1,6 @@
 # 0004 · Postgres con Drizzle
 
-Fecha: 2026-11-12 · Estado: propuesta · Responde la pregunta 6 del PRD ("¿Qué base de datos y dónde se
+Fecha: 2026-11-12 · Estado: aceptada en el motor (2026-11-12, API demo); hosting sin decidir · Responde la pregunta 6 del PRD ("¿Qué base de datos y dónde se
 hostea?") en su primera mitad.
 
 ## Contexto
@@ -32,3 +32,10 @@ misma región que Redis.
 
 - La pregunta 6 del PRD queda respondida a medias: motor sí, hosting no.
 - Las invariantes viven en dos lugares (repositorio y base). Los tests de cada regla cubren los dos.
+
+## Al implementarla
+
+- Los payloads de módulo y los valores de snapshot se guardan como `json`, no `jsonb`: `jsonb` reordena
+  las claves y el front dibuja `holders.nodes` y lista `live` en el orden de las claves (lo encontró el
+  test en navegador, `src/e2e/main-flow.e2e.ts`).
+- El trigger que impide `UPDATE` en `snapshots` está en la migración 0001.

@@ -1,6 +1,6 @@
 # 0006 · SSE para el estado de armado
 
-Fecha: 2026-11-12 · Estado: propuesta · Responde la pregunta 8 del PRD ("¿Polling o SSE?").
+Fecha: 2026-11-12 · Estado: aceptada (2026-11-12, al construir la API demo por pedido explícito) · Responde la pregunta 8 del PRD ("¿Polling o SSE?").
 
 ## Contexto
 
@@ -29,3 +29,12 @@ Server-Sent Events.
 - Hay que configurar el proxy para no bufferear `text/event-stream`.
 - El evento `done` es un agregado al contrato: va a `contract-changes.md` cuando se implemente la
   etapa 5.
+
+## Al implementarla
+
+- Además del estado actual, el stream reenvía cada cambio que el cliente no vio, guardado en
+  `build_events`: un cliente que conecta tarde ve los mismos eventos que `onStatus` en el mock (una
+  carrera real que encontró el test de stream).
+- El evento `done` y los status HTTP quedan propuestos en `contract-changes.md` (C17).
+- `api/clients/http-api.js` implementa `onStatus` sobre este stream, con polling cada 2 s si no hay
+  `EventSource` o si el stream se corta.

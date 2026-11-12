@@ -1,7 +1,9 @@
 # Cambios aditivos al contrato
 
-Estado: **propuesta, sin aprobar**. Nada de esto está implementado: `api/src/contract/` describe el
-contrato actual tal cual y sus schemas son estrictos, así que hoy rechazan cualquiera de estos campos.
+Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo lo que C16 y C17 marcan como
+"Estado en la API demo" (errores del servidor y de la red, y el stream de estado, que no agregan campos
+a ningún payload): `api/src/contract/` describe el contrato actual tal cual y sus schemas son estrictos,
+así que hoy rechazan cualquiera de estos campos.
 Cuando Thiago apruebe un cambio, se extiende el schema y se agrega al fixture en el mismo PR.
 
 Cada cambio dice qué problema del dominio resuelve (`domain-model.md`), cómo queda antes y después, y
@@ -324,6 +326,49 @@ una lectura del mint en un slot, no una transacción. El dominio la guarda como 
 (`Evidence.jsx:67`): se vería mal etiquetado. **No se emite hasta que el front lo soporte**; mientras
 tanto el presenter manda esos findings sin `ev`, como el fixture.
 
+## C16 · Errores que el mock no produce
+
+**Problema.** Con la API real aparecen tres situaciones que el mock no tiene: un caso inexistente en
+`getShare` (el mock se rompe leyendo `cases[id].read_at`), un error del servidor y un error de red.
+
+**Propuesta.**
+
+- `GET /cases/{id}/share` puede responder `not_found` (`No case {id}.`), como ya lo hacen `getLink` y
+  `getEvidence`.
+- Código `internal` (HTTP 500): el servidor no pudo armar una respuesta válida. Mensaje fijo, sin
+  detalles; el detalle queda en el log.
+- Código `network`: no lo emite la API, lo arma el cliente (`api/clients/http-api.js`) cuando no hay
+  respuesta o la respuesta no es el sobre. Ya está pedido en `docs/docs-tecnicos.md` ("Pasar del mock al
+  backend real", paso 5); acá solo se registra como código del contrato.
+
+**Estado en la API demo.** `internal` y `network` ya existen, porque son la única forma honesta de
+responder un error del servidor o de la red. `getShare` con un caso inexistente responde hoy 500
+`internal`: la validación de salida rechaza `not_found` porque el contrato no lo permite en esa ruta.
+Con este cambio aprobado pasa a 404 `not_found`.
+
+**No rompe la UI.** El front solo distingue `module_building`; cualquier otro código muestra
+`error.message`.
+
+## C17 · Stream de estado y códigos HTTP
+
+**Problema.** El mock expone `onStatus(fn)` pero no dice cómo llega el estado en el backend real, ni qué
+status HTTP acompaña a cada error (`inventory.md`, "Transporte").
+
+**Propuesta** (implementada en la API demo, ADR 0006):
+
+- `GET /cases/{id}/events`, `text/event-stream`. Eventos `status` con `{ case_id, modules }` (el payload
+  de `onStatus`), `id:` = número de cambio del armado, y un evento `done` con el mismo payload cuando los
+  nueve módulos están en `ready`, `partial` o `failed`; después el servidor cierra. Reenvía desde el
+  primer cambio, o desde `Last-Event-ID`.
+- Status HTTP: 200 para lecturas, 201 para lo que crea (`POST /cases`, notas, snapshots, watches); 400
+  para `invalid_mint`, `empty_note`, `note_too_long`, `bad_kind`, `empty_target` y `bad_rule`; 404 para
+  `not_found`; 409 para `module_building` y `duplicate`; 500 para `internal`. El cuerpo es siempre el
+  sobre.
+
+**No rompe la UI.** `http-api.js` traduce el stream a `onStatus` y devuelve el sobre sea cual sea el
+status. Efecto visible solo en las herramientas del navegador: la consola registra los 4xx como
+"Failed to load resource".
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`
@@ -354,5 +399,7 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
    `data.js`.
 9. **Decisiones tuyas**: ¿`meta.route` es parte del contrato real o ayuda del mock? ¿El share es
    público por link o lleva token revocable?
+10. **C16 y C17**: errores que el mock no produce (`not_found` en share, `internal`, `network`) y el
+    stream de estado con sus status HTTP. Ya funcionan en la API demo (`docs/backend/for-thiago.md`).
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.

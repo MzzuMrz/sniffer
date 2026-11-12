@@ -1,6 +1,6 @@
 # 0002 · NestJS como framework HTTP
 
-Fecha: 2026-11-12 · Estado: propuesta
+Fecha: 2026-11-12 · Estado: aceptada (2026-11-12, al construir la API demo por pedido explícito)
 
 ## Contexto
 
@@ -32,3 +32,13 @@ NestJS sobre el adaptador de Fastify.
 - Nest suma peso y decoradores; se limita a la capa HTTP y de jobs. Si estorba, el dominio se puede
   mover a otro framework sin reescribirlo.
 - `api/CLAUDE.md` dice "nada de NestJS por ahora": cuando este ADR se acepte, esa línea se actualiza.
+
+## Al implementarla
+
+- Los controllers inyectan con `@Inject(token)` explícito: el proyecto compila sin
+  `emitDecoratorMetadata` y Vitest no emite metadata de tipos.
+- El sobre y el control contra el contrato no los hace un interceptor sino `send()` en
+  `src/http/controllers.ts`, que pasa por `checkAnswer` (`src/http/envelope.ts`): cada handler devuelve
+  un `RouteResult` y nada sale sin validar. El filtro de excepciones sigue siendo global.
+- Los jobs no usan `@nestjs/bullmq`: los workers son BullMQ directo sobre el mismo `Runtime`
+  (`src/runtime.ts`), que el proceso HTTP recibe como provider.

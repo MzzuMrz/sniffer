@@ -1,6 +1,6 @@
 # 0003 · BullMQ para los jobs de módulo
 
-Fecha: 2026-11-12 · Estado: propuesta
+Fecha: 2026-11-12 · Estado: aceptada (2026-11-12, al construir la API demo por pedido explícito)
 
 ## Contexto
 
@@ -32,3 +32,13 @@ BullMQ sobre Redis.
 - Hace falta Redis en desarrollo y en producción.
 - Los tests de jobs usan un Redis real en contenedor; el dominio no depende de BullMQ.
 - El límite de tasa queda en un solo lugar por proveedor, que es donde se mide el costo por caso.
+
+## Al implementarla
+
+- Una cola por módulo (`module-<id>`), concurrencia 25 por worker. Hecho.
+- Todavía sin `FlowProducer`: el summary corre como los demás, con su latencia del mock, porque en la
+  demo no depende de los otros. Se suma en la etapa 8, cuando el summary se derive de verdad.
+- `attempts: 1`: la fuente demo falla a pedido (`x-demo-fault`) y un reintento escondería el estado
+  `failed`. El runner cierra el módulo `failed` con su Gap y el job termina bien; los reintentos con
+  backoff llegan con las fuentes reales (etapa 6).
+- El limitador por proveedor no existe todavía: no hay proveedores.
