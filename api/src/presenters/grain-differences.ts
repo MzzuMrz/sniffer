@@ -256,3 +256,31 @@ export function applyDifferences(root: { FIXTURE: unknown; EVIDENCE: unknown }, 
 /** Every path the list changes, for the tests that report which values differ. */
 export const differencePaths = (differences: readonly Difference[] = GRAIN_DIFFERENCES): string[] =>
   differences.flatMap(d => d.changes.map(c => c.path));
+
+/**
+ * The same list as a classic script for data.js's scope: it rewrites FIXTURE and EVIDENCE in place,
+ * as applyDifferences does. The parity test runs it after data.js in the mock's vm, and the e2e test
+ * appends it to the data.js it serves, so the mock shows what the engine derives. web/ is not touched.
+ */
+export function differencesScript(differences: readonly Difference[] = GRAIN_DIFFERENCES): string {
+  const changes = differences.flatMap(d => d.changes);
+  return `
+;(function (changes) {
+  var roots = { FIXTURE: FIXTURE, EVIDENCE: EVIDENCE };
+  changes.forEach(function (change) {
+    var steps = change.path.split(".");
+    var key = steps.pop();
+    var parent = roots[steps.shift()];
+    steps.forEach(function (step) { parent = parent[step]; });
+    if (Array.isArray(parent)) { parent[Number(key)] = change.value; return; }
+    if (key in parent || !change.before) { parent[key] = change.value; return; }
+    var entries = Object.entries(parent);
+    Object.keys(parent).forEach(function (k) { delete parent[k]; });
+    entries.forEach(function (entry) {
+      if (entry[0] === change.before) parent[key] = change.value;
+      parent[entry[0]] = entry[1];
+    });
+  });
+})(${JSON.stringify(changes)});
+`;
+}

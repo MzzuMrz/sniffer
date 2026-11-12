@@ -10,6 +10,7 @@ import {
   type TestApi,
   type TestDatabase,
 } from "../testing/api-harness.js";
+import { GRAIN_DIFFERENCES } from "../presenters/grain-differences.js";
 import { loadWebContract, toWire, type WebContract } from "../testing/web-contract.js";
 
 /*
@@ -17,7 +18,12 @@ import { loadWebContract, toWire, type WebContract } from "../testing/web-contra
  * called with the same arguments, and the answers must be equal: data, error and meta. Each
  * scenario starts from a fresh mock and a fresh session, so both start from SEED.
  *
- * The only differences allowed are listed below, one by one. A comparison may only mask a path
+ * Since stage 4 the API serves case 0142 from the engine, not from FIXTURE. The mock is loaded with
+ * the closed list of differences of presenters/grain-differences.ts applied to FIXTURE and EVIDENCE
+ * (each tied to an evidence rule or to a datum that cannot be derived, documented in engine.md), so
+ * every module, link, evidence and share answer is compared whole: the engine's values must be those.
+ *
+ * The only other differences allowed are listed below, one by one. A comparison may only mask a path
  * that this list allows for that method; anything else that differs fails the test.
  */
 const ALLOWED_DIFFERENCES = {
@@ -63,8 +69,10 @@ afterAll(async () => {
   await db?.drop();
 });
 
-const fixture = parseOrFail(fixtureSchema, loadWebContract().constant("FIXTURE"), "FIXTURE");
-const evidenceIds = Object.keys(parseOrFail(evidenceMapSchema, loadWebContract().constant("EVIDENCE"), "EVIDENCE"));
+/** The mock as the engine sees case 0142: data.js with the closed list of differences applied. */
+const engineMock = (): WebContract => loadWebContract({ differences: GRAIN_DIFFERENCES });
+const fixture = parseOrFail(fixtureSchema, engineMock().constant("FIXTURE"), "FIXTURE");
+const evidenceIds = Object.keys(parseOrFail(evidenceMapSchema, engineMock().constant("EVIDENCE"), "EVIDENCE"));
 const watchRules = parseOrFail(watchRulesConfigSchema, loadWebContract().constant("WATCH_RULES"), "WATCH_RULES");
 const fixtureMint = parseOrFail(z.object({ mint: z.string() }).loose(), loadWebContract().constant("A"), "A").mint;
 const caseId = parseOrFail(z.string(), loadWebContract().member("DEMO_CASE"), "DEMO_CASE");
@@ -153,7 +161,7 @@ async function same(pair: Pair, method: string, args: unknown[], masks: string[]
   return raw;
 }
 
-const fresh = (): Pair => ({ mock: loadWebContract(), http: new HttpSession(api.url) });
+const fresh = (): Pair => ({ mock: engineMock(), http: new HttpSession(api.url) });
 
 /** Collects the mock's status events of one build. */
 function mockEvents(mock: WebContract): Promise<StatusEvent[]> {
@@ -306,6 +314,10 @@ const scenarios: Record<string, () => Promise<void>> = {
 };
 
 describe("parity with web/js/mock-api.js", () => {
+  it("compares every evidence the engine cites, data.js's and the new ones", () => {
+    expect(evidenceIds).toHaveLength(31);
+  });
+
   it("has a scenario for every method of the mock", () => {
     const methods = loadWebContract().methodNames().sort();
     expect(Object.keys(scenarios).sort()).toEqual(methods);

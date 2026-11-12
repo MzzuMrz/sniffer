@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { moduleIdSchema, type ModuleId } from "../contract/index.js";
-import type { WebFixture } from "./web-fixture.js";
+import type { PresentedCase } from "../presenters/index.js";
 
 /** Faults the `x-demo-fault` header can force on a module. */
 export const demoFaultSchema = z.enum(["failed", "partial", "timeout"]);
@@ -79,14 +79,13 @@ export function sleepUntil(until: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-const EVIDENCE_ALIAS = /"([ES]-\d{2,})"/g;
-
 /**
- * The demo adapter: every module reads its payload of case 0142 from data.js, after the latency the
- * mock uses. Any mint gets the same case, as in the mock. Faults are forced per build.
+ * The demo adapter: every module answers its payload of case 0142, as the engine and the presenters
+ * derived it from GRAIN's facts, after the latency the mock uses. Any mint gets the same case, as in
+ * the mock. Faults are forced per build.
  */
 export class DemoModuleSource implements ModuleSource {
-  constructor(private readonly web: WebFixture) {}
+  constructor(private readonly demo: PresentedCase) {}
 
   async read(module: ModuleId, request: ReadRequest): Promise<ModuleReading> {
     if (request.fault === "timeout") {
@@ -98,26 +97,18 @@ export class DemoModuleSource implements ModuleSource {
       throw new SourceUnavailableError(`demo fault: the source of ${module} failed (x-demo-fault)`);
     }
 
-    const { sources, ...payload } = this.web.fixture[module];
-    const text = JSON.stringify(this.web.fixture[module]);
-    const cites = [...new Set([...text.matchAll(EVIDENCE_ALIAS)].map(match => match[1] ?? ""))].filter(
-      alias => alias in this.web.evidence,
-    );
-    const fixturePartial = "partial" in payload && payload.partial === true;
-    const gaps: ModuleGap[] = [];
-    if (fixturePartial && "gaps" in payload) {
-      for (const gap of payload.gaps) if (gap.tag === "partial") gaps.push({ tag: gap.tag, text: gap.text });
-    }
+    const presented = this.demo.modules[module];
+    const gaps: ModuleGap[] = [...presented.gaps];
     if (request.fault === "partial") {
       gaps.push({ tag: "partial", text: `demo fault: part of the sources of ${module} did not answer (x-demo-fault)` });
     }
     return {
-      payload,
-      sources,
+      payload: structuredClone(presented.payload),
+      sources: [...presented.sources],
       readAt: new Date(),
-      partial: fixturePartial || request.fault === "partial",
+      partial: presented.partial || request.fault === "partial",
       gaps,
-      cites,
+      cites: [...presented.cites],
     };
   }
 }

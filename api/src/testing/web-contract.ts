@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { differencesScript, type Difference } from "../presenters/grain-differences.js";
 
 /**
  * Loads the frontend's contract files (web/js/data.js and web/js/mock-api.js) for the contract
@@ -41,8 +42,11 @@ export const toWire = (value: unknown): unknown => {
   return parsed;
 };
 
-/** Evaluates both scripts in a fresh context: every call gets its own mock state. */
-export function loadWebContract(): WebContract {
+/**
+ * Evaluates both scripts in a fresh context: every call gets its own mock state. With `differences`,
+ * the closed list of differences is applied to FIXTURE and EVIDENCE between the two scripts.
+ */
+export function loadWebContract(options: { differences?: readonly Difference[] } = {}): WebContract {
   const context = vm.createContext({
     console,
     setTimeout: (fn: () => void, ms = 0) => setTimeout(fn, ms / TIME_SCALE),
@@ -51,6 +55,10 @@ export function loadWebContract(): WebContract {
   for (const file of ["data.js", "mock-api.js"]) {
     const url = new URL(file, WEB_JS);
     new vm.Script(readFileSync(url, "utf8"), { filename: url.pathname }).runInContext(context);
+    /* With `differences`, data.js shows what the engine derives (presenters/grain-differences.ts). */
+    if (file === "data.js" && options.differences !== undefined) {
+      new vm.Script(differencesScript(options.differences), { filename: "grain-differences.js" }).runInContext(context);
+    }
   }
   /* Top-level `const` is not a property of the global object, but it is in scope for a later script. */
   const scope: unknown = vm.runInContext(`({ ${EXPORTED.join(", ")} })`, context);

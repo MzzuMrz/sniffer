@@ -11,6 +11,7 @@ import type { Db } from "../db/client.js";
 import { buildEvents, builds, cases, evidence, evidenceCitations, moduleGaps, moduleResults, moduleRuns } from "../db/schema.js";
 import type { DemoFaults, ModuleGap, ModuleReading } from "../demo/demo-source.js";
 import type { WebFixture } from "../demo/web-fixture.js";
+import type { ContractEvidence } from "../presenters/index.js";
 
 export type BuildRow = typeof builds.$inferSelect;
 export type CaseRow = typeof cases.$inferSelect;
@@ -39,10 +40,10 @@ export class BuildStore {
   }
 
   /**
-   * Creates the demo case once: the case, its evidence and the cached build that is served before
+   * Creates the demo case once: the case, its evidence (as the engine cites it) and the cached build that is served before
    * anyone builds (as the mock does: "The demo case starts already built"). Idempotent.
    */
-  async ensureDemoCase(web: WebFixture, readings: Map<ModuleId, ModuleReading>): Promise<void> {
+  async ensureDemoCase(web: WebFixture, demoEvidence: Record<string, ContractEvidence>, readings: Map<ModuleId, ModuleReading>): Promise<void> {
     await this.db.transaction(async tx => {
       await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK})`);
       const [existing] = await tx.select({ id: cases.id }).from(cases).where(eq(cases.id, web.caseId));
@@ -51,7 +52,7 @@ export class BuildStore {
       await tx.insert(cases).values({ id: web.caseId, mint: web.mint, openedAt: new Date(web.openedAt) });
       await tx
         .insert(evidence)
-        .values(Object.entries(web.evidence).map(([alias, e]) => ({ caseId: web.caseId, alias, ...e })));
+        .values(Object.entries(demoEvidence).map(([alias, e]) => ({ caseId: web.caseId, alias, ...e })));
       const readAt = new Date(web.cachedReadAt);
       const [build] = await tx
         .insert(builds)

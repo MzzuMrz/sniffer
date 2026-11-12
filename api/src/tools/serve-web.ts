@@ -19,7 +19,13 @@ const TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
-export function serveWeb(options: { swap: boolean; port: number; host: string }): Promise<{ server: Server; url: string }> {
+export function serveWeb(options: {
+  swap: boolean;
+  port: number;
+  host: string;
+  /** JavaScript appended to js/data.js as served (the e2e test applies the closed list of differences). */
+  appendToData?: string;
+}): Promise<{ server: Server; url: string }> {
   const server = createServer((req, res) => {
     const path = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
     const file = path === "/" ? "index.html" : path.slice(1);
@@ -29,10 +35,10 @@ export function serveWeb(options: { swap: boolean; port: number; host: string })
     }
     const source = options.swap && file === "js/mock-api.js" ? HTTP_CLIENT : new URL(file, WEB_DIST);
     readFile(source).then(
-      body =>
+      read =>
         res
           .writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" })
-          .end(body),
+          .end(file === "js/data.js" && options.appendToData !== undefined ? Buffer.concat([read, Buffer.from(options.appendToData)]) : read),
       () => res.writeHead(404).end(),
     );
   });

@@ -2,9 +2,11 @@ import { Redis } from "ioredis";
 import { moduleIdSchema, type ModuleId } from "./contract/index.js";
 import type { AppConfig } from "./config.js";
 import { migrateDatabase, openDatabase, type Database } from "./db/client.js";
+import { presentDemoCase } from "./demo/demo-case.js";
 import { DemoModuleSource, type ModuleReading, type ModuleSource } from "./demo/demo-source.js";
 import { loadWebFixture, type WebFixture } from "./demo/web-fixture.js";
 import { ModuleQueues } from "./jobs/module-queues.js";
+import type { PresentedCase } from "./presenters/index.js";
 import { ModuleRunner, startModuleWorkers } from "./jobs/module-runner.js";
 import { BuildStore } from "./store/build-store.js";
 import { UserStore } from "./store/user-store.js";
@@ -44,14 +46,15 @@ export async function createRuntime(
 ): Promise<Runtime> {
   const log = options.log ?? consoleLog;
   const web = loadWebFixture(config.webJsDir);
-  const source = options.source ?? new DemoModuleSource(web);
+  const demo = presentDemoCase(web.mint);
+  const source = options.source ?? new DemoModuleSource(demo);
   const database = openDatabase(config.databaseUrl);
   const builds = new BuildStore(database.db);
   const users = new UserStore(database.db, web);
 
   if (config.migrateOnStart) {
     await migrateDatabase(database.db);
-    await builds.ensureDemoCase(web, await readCachedBuild(web));
+    await builds.ensureDemoCase(web, demo.evidence, await readCachedBuild(demo));
   }
 
   /* BullMQ needs `maxRetriesPerRequest: null` on connections that workers block on. */
@@ -96,8 +99,8 @@ export async function createRuntime(
 }
 
 /** The cached build of the demo case is what the demo source answers, read at `CACHED_READ`. */
-async function readCachedBuild(web: WebFixture): Promise<Map<ModuleId, ModuleReading>> {
-  const source = new DemoModuleSource(web);
+async function readCachedBuild(demo: PresentedCase): Promise<Map<ModuleId, ModuleReading>> {
+  const source = new DemoModuleSource(demo);
   const signal = new AbortController().signal;
   const readings = new Map<ModuleId, ModuleReading>();
   for (const module of moduleIdSchema.options) {

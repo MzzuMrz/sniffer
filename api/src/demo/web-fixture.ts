@@ -2,15 +2,11 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { z } from "zod";
 import {
-  evidenceMapSchema,
-  fixtureSchema,
   isoInstantSchema,
   moduleIdSchema,
   modulesConfigSchema,
   seedSchema,
   watchRulesConfigSchema,
-  type EvidenceMap,
-  type Fixture,
   type ModuleId,
   type ModuleInfo,
   type Seed,
@@ -18,9 +14,10 @@ import {
 } from "../contract/index.js";
 
 /**
- * The demo data source: case 0142 ($GRAIN) exactly as the frontend's mock serves it. data.js is
- * evaluated in a `vm` context (it is a classic script that declares top-level constants), never
- * copied. The few constants that live inside mock-api.js (build latencies, the cached read time,
+ * What the demo still reads from the frontend's contract files: the mint of the demo case, the UI
+ * configuration (MODULES, WATCH_RULES) and the user's seed state (SEED). The payloads of case 0142
+ * come from the engine (demo/demo-case.ts), not from FIXTURE or EVIDENCE. data.js is evaluated in a
+ * `vm` context (it is a classic script that declares top-level constants), never copied. The few constants that live inside mock-api.js (build latencies, the cached read time,
  * the case id and its opening date) are read from that file's text, so the mock stays the single
  * source. Both files are only read.
  */
@@ -35,8 +32,6 @@ export type WebFixture = {
   cachedReadAt: string;
   /** Milliseconds each module takes to build in the mock (`BUILD_MS`). */
   buildMs: Record<ModuleId, number>;
-  fixture: Fixture;
-  evidence: EvidenceMap;
   modules: ModuleInfo[];
   seed: Seed;
   watchRules: WatchRulesConfig;
@@ -44,8 +39,6 @@ export type WebFixture = {
 
 const constantsSchema = z.object({
   A: z.object({ mint: z.string().min(1) }).loose(),
-  FIXTURE: fixtureSchema,
-  EVIDENCE: evidenceMapSchema,
   MODULES: modulesConfigSchema,
   SEED: seedSchema,
   WATCH_RULES: watchRulesConfigSchema,
@@ -99,7 +92,7 @@ export function loadWebFixture(dir: URL): WebFixture {
   const context = vm.createContext({});
   new vm.Script(data.text, { filename: data.url.pathname }).runInContext(context, { timeout: 1000 });
   const constants: unknown = JSON.parse(
-    JSON.stringify(vm.runInContext("({ A, FIXTURE, EVIDENCE, MODULES, SEED, WATCH_RULES })", context)),
+    JSON.stringify(vm.runInContext("({ A, MODULES, SEED, WATCH_RULES })", context)),
   );
   const parsed = validated(constantsSchema, constants, "data.js");
 
@@ -110,8 +103,6 @@ export function loadWebFixture(dir: URL): WebFixture {
     openedAt: parse(isoInstantSchema, mockConstant(mock, /opened_at: ("[^"]+")/, "opened_at"), "opened_at"),
     cachedReadAt: parse(isoInstantSchema, mockConstant(mock, /const CACHED_READ = ("[^"]+");/, "CACHED_READ"), "CACHED_READ"),
     buildMs: parse(buildMsSchema, mockConstant(mock, /const BUILD_MS = (\{[^}]*\});/, "BUILD_MS"), "BUILD_MS"),
-    fixture: parsed.FIXTURE,
-    evidence: parsed.EVIDENCE,
     modules: parsed.MODULES,
     seed: parsed.SEED,
     watchRules: parsed.WATCH_RULES,

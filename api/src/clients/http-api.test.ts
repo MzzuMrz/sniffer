@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { statusEventSchema, type StatusEvent } from "../contract/index.js";
 import { parseOrFail } from "../testing/expect-schema.js";
 import { createTestDatabase, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
+import { GRAIN_DIFFERENCES } from "../presenters/grain-differences.js";
 import { loadWebContract, toWire } from "../testing/web-contract.js";
 
 /*
@@ -105,7 +106,8 @@ describe("api/clients/http-api.js", () => {
   });
 
   it("answers like the mock, keeping the session between calls", async () => {
-    const mock = loadWebContract();
+    /* The API derives case 0142 with the engine: the mock gets the closed list of differences. */
+    const mock = loadWebContract({ differences: GRAIN_DIFFERENCES });
     const client = loadClient(api.url);
     /* Same allowed differences as the parity test: read time, creation timestamps, generated ids. */
     const strip = (method: string, answer: unknown) => {

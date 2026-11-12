@@ -134,6 +134,12 @@ describe("GRAIN rebuilt from facts", () => {
     expect(JSON.stringify(presentedAgain)).toBe(JSON.stringify(presented));
   });
 
+  it("the script the parity and e2e tests run on the mock applies the same list", () => {
+    const patched = loadWebContract({ differences: GRAIN_DIFFERENCES });
+    expect(JSON.stringify(patched.constant("FIXTURE"))).toBe(JSON.stringify(expected.FIXTURE));
+    expect(patched.constant("EVIDENCE")).toEqual(expected.EVIDENCE);
+  });
+
   it("every difference is tied to a rule or to a datum that cannot be derived", () => {
     for (const difference of GRAIN_DIFFERENCES) {
       expect(difference.because, difference.id).toMatch(/^(Rule \d|Golden rule|Not derivable|Wording|Consequence)/);
