@@ -67,6 +67,13 @@ export const OWNERSHIP_CLAIMS: readonly PolicyRule[] = [
   },
   { id: "alt-wallets", pattern: /\b(alts?|sybil|sock[- ]?puppets?|burner|insider) wallets?\b/i, why: "rule 2" },
   { id: "one-and-the-same", pattern: /\bone and the same\b/i, why: "rule 2" },
+  {
+    id: "share-owner",
+    pattern: /\bshare (an?|one|the same|a common|a single) (owners?|operators?|controllers?|person|team|entity|wallet owner)\b/i,
+    why: "rule 2",
+  },
+  { id: "common-control", pattern: /\b(common|joint|shared) control\b|\bunder (the same|one|a single) control\b/i, why: "rule 2" },
+  { id: "wallet-owner", pattern: /\b(same|one|single|common) wallet owners?\b/i, why: "rule 2" },
 ];
 
 /** The rule-2 caveat says what funding does not show; it is the one sentence that names an owner. */
