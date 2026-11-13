@@ -10,6 +10,9 @@ import react from "@vitejs/plugin-react";
    in the browser match the files on disk. */
 const DATA = fileURLToPath(new URL("js/data.js", import.meta.url));
 const API = fileURLToPath(new URL("js/mock-api.js", import.meta.url));
+/* The real API's browser client: a classic script too (api/clients/http-api.js, tested by the backend). */
+const HTTP_CLIENT = fileURLToPath(new URL("../api/clients/http-api.js", import.meta.url));
+const REPO = fileURLToPath(new URL("..", import.meta.url));
 const TOP_LEVEL = /^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm;
 const declared = code => [...code.matchAll(TOP_LEVEL)].map(m => m[1]);
 
@@ -22,6 +25,7 @@ function contractModules() {
       if (file === DATA) {
         return { code: `${code}\nexport { ${declared(code).join(", ")} };\n`, map: null };
       }
+      if (file === HTTP_CLIENT) return { code: `${code}\nexport { api };\n`, map: null };
       if (file === API) {
         this.addWatchFile(DATA);
         const own = declared(code);
@@ -33,9 +37,20 @@ function contractModules() {
   };
 }
 
+/* `pnpm dev` with VITE_API_URL=/api (scripts/dev.sh): the page and the API share one origin through this
+   proxy, so the session cookie (SameSite=Lax) and the CSRF header need nothing else. */
+const API_TARGET = process.env.THREADLINE_API_TARGET ?? "http://127.0.0.1:8787";
+
 export default defineConfig({
   base: "./",
   plugins: [contractModules(), react()],
+  server: {
+    host: "127.0.0.1",
+    port: 5180,
+    strictPort: true,
+    fs: { allow: [REPO] },
+    proxy: { "/api": { target: API_TARGET, rewrite: path => path.replace(/^\/api/, "") } }
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./test/setup.js"]
