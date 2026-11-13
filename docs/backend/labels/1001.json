@@ -1,0 +1,412 @@
+{
+  "case_id": "1001",
+  "mint": "3tM2sPnYv5RytAUZHShFHzc9gUcSSDtfEemLWnhSpump",
+  "symbol": "21",
+  "status": "proposed",
+  "criteria_version": "labels-v1",
+  "proposed_at": "2026-11-13",
+  "source": "database threadline_p3final: raw_responses (helius getTransactionsForAddress, getProgramAccountsV2, getMultipleAccounts); module_results not used",
+  "supply_raw": "936391608280540",
+  "decimals": 6,
+  "deployer": "5YastnoFsq2qGVxYi32mLBhhYrbQ9XBnSEbYEeASyZ75",
+  "created_at": "2026-11-12T16:49:06Z",
+  "picked_because": "Sin cluster en la fase 3 (2 links, uno solo no débil). Dos exchanges (F7p3 y HBQ2, más de 1.000 firmas por hora) fondean a varios top holders, y hay una sola transferencia directa de SOL entre dos top holders.",
+  "notes": [],
+  "left_out": [
+    "8DfH…m8hU fondea a 7Q9a…mqC8 y a 7huc…4F37 (y a holders de 1012): no hay datos de su actividad y aparece en dos tokens sin relación. No se puede decidir si es un servicio."
+  ],
+  "short_collisions": [],
+  "pairs": [
+    {
+      "id": "1001-01",
+      "a": "92bMpA5egdNgRCPgerz8tLJdzTZttnhmqzHtuGqngEcD",
+      "b": "5mBz3xXjftxMmMrWQ6Xt54D58vQ5pw1XaLi9fj5gQW3k",
+      "a_short": "92bM…gEcD",
+      "b_short": "5mBz…QW3k",
+      "expect": "link",
+      "type": "funding",
+      "min_level": "fact",
+      "category": "direct_sol",
+      "why": "92bM mandó 4,26 SOL directo a 5mBz el 2026-11-07; los dos son top holders.",
+      "context": {
+        "a_holds_pct": 0.7527,
+        "b_holds_pct": 1.9915
+      },
+      "evidence": [
+        {
+          "kind": "sol_transfer",
+          "signature": "QPpWkEb8mchjrdrcqD4XQNLFojVCgyaenPotfiC2BopKLAxCLY1ywZitDN4qzwiUVYXsa99pjodbLarFo6fJWKt",
+          "at": "2026-11-07T20:42:25Z",
+          "slot": 466650479,
+          "from": "92bMpA5egdNgRCPgerz8tLJdzTZttnhmqzHtuGqngEcD",
+          "to": "5mBz3xXjftxMmMrWQ6Xt54D58vQ5pw1XaLi9fj5gQW3k",
+          "amount": "4.255926597 SOL",
+          "raw": "4255926597",
+          "read_from": [
+            "5mBz…QW3k",
+            "92bM…gEcD"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1001-02",
+      "a": "7HVQZr9DnUXKMAn374HjZCryVRQR9ADxtzasoANgssSq",
+      "b": "5YastnoFsq2qGVxYi32mLBhhYrbQ9XBnSEbYEeASyZ75",
+      "a_short": "7HVQ…ssSq",
+      "b_short": "5Yas…yZ75",
+      "expect": "link",
+      "type": "funding",
+      "min_level": "fact",
+      "category": "deployer_funding",
+      "why": "7HVQ mandó 1,94 SOL al deployer 7 minutos antes del create; firmó 3 transacciones en esa hora (no es ritmo de servicio).",
+      "context": {
+        "a_holds_pct": 0,
+        "b_holds_pct": 0
+      },
+      "evidence": [
+        {
+          "kind": "sol_transfer",
+          "signature": "2RLexD9BLLBSe8ewRymtKbe73r7EZmdsroaiwLoaovQLYcZr3LYrqB29VbXN1m8wANuMv4T6zRHCFK6VBjp6TEcE",
+          "at": "2026-11-12T16:41:58Z",
+          "slot": 468595993,
+          "from": "7HVQZr9DnUXKMAn374HjZCryVRQR9ADxtzasoANgssSq",
+          "to": "5YastnoFsq2qGVxYi32mLBhhYrbQ9XBnSEbYEeASyZ75",
+          "amount": "1.942208488 SOL",
+          "raw": "1942208488",
+          "read_from": [
+            "5Yas…yZ75",
+            "7HVQ…ssSq"
+          ]
+        },
+        {
+          "kind": "activity",
+          "address": "7HVQZr9DnUXKMAn374HjZCryVRQR9ADxtzasoANgssSq",
+          "observation": "3 firmas entre 2026-11-12T16:11:58Z y 2026-11-12T17:11:58Z",
+          "source": "raw_responses: helius getTransactionsForAddress (signatures)"
+        }
+      ]
+    },
+    {
+      "id": "1001-03",
+      "a": "3YVxXbbUxQbmnR5nL255cuZwm3WTPNnyNMbFZ6c4iCdA",
+      "b": "FQje1ntjRYexxpEgoL4JhFPa4DPcr45JDCXimmgbSciT",
+      "a_short": "3YVx…iCdA",
+      "b_short": "FQje…SciT",
+      "expect": "no_link",
+      "category": "shared_service",
+      "why": "Los dos recibieron SOL de F7p3, que firma más de 1.000 transacciones por hora: compartir exchange no es un vínculo.",
+      "context": {
+        "a_holds_pct": 1.126,
+        "b_holds_pct": 0.7512
+      },
+      "evidence": [
+        {
+          "kind": "sol_transfer",
+          "signature": "2xkqcwocruWDoVYJ6544usYmzw5TMztnXbzXjndELwoHrtU7mDZJ2ZNGjrrSoiCgjdCP481q8FaB7E538VDTHAWP",
+          "at": "2026-10-26T09:06:27Z",
+          "slot": 461606957,
+          "from": "F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe",
+          "to": "3YVxXbbUxQbmnR5nL255cuZwm3WTPNnyNMbFZ6c4iCdA",
+          "amount": "0.05299961 SOL",
+          "raw": "52999610",
+          "read_from": [
+            "3YVx…iCdA"
+          ]
+        },
+        {
+          "kind": "sol_transfer",
+          "signature": "5EjNr8hTsiHxwLo3u1PkMmkiTkPRrfQTYR2aNWTDzfDNNDz4yn2tdb4f2kpQoDG8yiWePWuQwgsZM7cxyLF8Um8K",
+          "at": "2026-11-04T10:21:30Z",
+          "slot": 465266440,
+          "from": "F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe",
+          "to": "FQje1ntjRYexxpEgoL4JhFPa4DPcr45JDCXimmgbSciT",
+          "amount": "0.123385757 SOL",
+          "raw": "123385757",
+          "read_from": [
+            "FQje…SciT"
+          ]
+        },
+        {
+          "kind": "activity",
+          "address": "F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe",
+          "observation": "1000 (tope de 1.000) firmas entre 2026-10-08T15:25:24Z y 2026-10-08T16:25:24Z",
+          "source": "raw_responses: helius getTransactionsForAddress (signatures)"
+        },
+        {
+          "kind": "activity",
+          "address": "F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe",
+          "observation": "una página de 100 transacciones abarca 84 s (de 2026-10-25T13:27:41Z a 2026-10-25T13:29:05Z)",
+          "source": "raw_responses: helius getTransactionsForAddress (full)"
+        },
+        {
+          "kind": "activity",
+          "address": "F7p3dFrjRTbtRp8FRF6qHLomXbKRBzpvBLjtQcfcgmNe",
+          "observation": "una página de 100 transacciones abarca 384 s (de 2025-11-19T08:15:12Z a 2025-11-19T08:21:36Z)",
+          "source": "raw_responses: helius getTransactionsForAddress (full)"
+        }
+      ]
+    },
+    {
+      "id": "1001-04",
+      "a": "7Q9aJHHb2kMXE5vr6Xd2y4p7jEihtt1gm28fhTP6mqC8",
+      "b": "FQje1ntjRYexxpEgoL4JhFPa4DPcr45JDCXimmgbSciT",
+      "a_short": "7Q9a…mqC8",
+      "b_short": "FQje…SciT",
+      "expect": "no_link",
+      "category": "shared_service",
+      "why": "Los dos recibieron 0,05 SOL de HBQ2 (más de 1.000 firmas por hora), con cuatro días de diferencia.",
+      "context": {
+        "a_holds_pct": 4.2332,
+        "b_holds_pct": 0.7512
+      },
+      "evidence": [
+        {
+          "kind": "sol_transfer",
+          "signature": "2ms3YPYPQnt7gjVkTo32Hzw3L5hmSzr27Ap2FNCYvrNdt8VjmyE4toyJYaxMoP6npKbUBajDv6UQZBir2xjaDQZM",
+          "at": "2026-11-06T04:47:12Z",
+          "slot": 465979984,
+          "from": "7Q9aJHHb2kMXE5vr6Xd2y4p7jEihtt1gm28fhTP6mqC8",
+          "to": "HBQ2TC2gmX9qeNuCsY9gRTk9hiZLRZaKhvHGj2ZbVoWB",
+          "amount": "0.05 SOL",
+          "raw": "50000000",
+          "other_programs": [
+            "Send9wszHjEiS3hwKcPeSLsPRu5Gb62iCrJEcG4Mq3b"
+          ],
+          "read_from": [
+            "7Q9a…mqC8"
+          ]
+        },
+        {
+          "kind": "sol_transfer",
+          "signature": "57gFTaQz8AaxnFA1dWkUR6wNjZu5DESeJGcekKy6wX74A31zrH1Ma9jh76qfKVWx8tcRrN2MMq9X9yv88sDLANm8",
+          "at": "2026-11-10T08:38:26Z",
+          "slot": 467656085,
+          "from": "FQje1ntjRYexxpEgoL4JhFPa4DPcr45JDCXimmgbSciT",
+          "to": "HBQ2TC2gmX9qeNuCsY9gRTk9hiZLRZaKhvHGj2ZbVoWB",
+          "amount": "0.05 SOL",
+          "raw": "50000000",
+          "other_programs": [
+            "Send9wszHjEiS3hwKcPeSLsPRu5Gb62iCrJEcG4Mq3b"
+          ],
+          "read_from": [
+            "FQje…SciT"
+          ]
+        },
+        {
+          "kind": "activity",
+          "address": "HBQ2TC2gmX9qeNuCsY9gRTk9hiZLRZaKhvHGj2ZbVoWB",
+          "observation": "1000 (tope de 1.000) firmas entre 2026-10-25T12:03:28Z y 2026-10-25T13:03:28Z",
+          "source": "raw_responses: helius getTransactionsForAddress (signatures)"
+        },
+        {
+          "kind": "activity",
+          "address": "HBQ2TC2gmX9qeNuCsY9gRTk9hiZLRZaKhvHGj2ZbVoWB",
+          "observation": "una página de 100 transacciones abarca 132 s (de 2026-10-22T18:40:56Z a 2026-10-22T18:43:08Z)",
+          "source": "raw_responses: helius getTransactionsForAddress (full)"
+        }
+      ]
+    },
+    {
+      "id": "1001-05",
+      "a": "HePvL3uwEmmgPB7U3VRYNDMC6jsBf8FpQXkC919tMYN5",
+      "b": "7Q9aJHHb2kMXE5vr6Xd2y4p7jEihtt1gm28fhTP6mqC8",
+      "a_short": "HePv…MYN5",
+      "b_short": "7Q9a…mqC8",
+      "expect": "no_link",
+      "category": "program_account",
+      "why": "HePv es el pool de PumpSwap; 7Q9a le compró. Un pool no es una persona.",
+      "context": {
+        "a_holds_pct": 64.532,
+        "b_holds_pct": 4.2332,
+        "off_curve": [
+          "HePv…MYN5"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "token_transfer",
+          "signature": "4VSu9U29NtZWLzy3bdxxfv4NfKYukyDXQRSdYUutZgty6TCQnyQvghPKxkGCJMDbP9HdJdAGySjSjeTvnGiYuhsk",
+          "at": "2026-11-13T02:18:36Z",
+          "slot": 468756571,
+          "from": "HePvL3uwEmmgPB7U3VRYNDMC6jsBf8FpQXkC919tMYN5",
+          "to": "7Q9aJHHb2kMXE5vr6Xd2y4p7jEihtt1gm28fhTP6mqC8",
+          "amount": "1.9135% del supply (17918762856050 unidades crudas)",
+          "raw": "17918762856050",
+          "other_programs": [
+            "DF1ow4tspfHX9JwWJsAb9epbkA8hmpSEAtxXy1V27QBH",
+            "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+          ],
+          "read_from": [
+            "7Q9a…mqC8"
+          ]
+        },
+        {
+          "kind": "account",
+          "observation": "pool de PumpSwap: la cuenta que tiene el token es de un programa (pAMMBay6…XEA), leída con getMultipleAccounts"
+        }
+      ]
+    },
+    {
+      "id": "1001-06",
+      "a": "HePvL3uwEmmgPB7U3VRYNDMC6jsBf8FpQXkC919tMYN5",
+      "b": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+      "a_short": "HePv…MYN5",
+      "b_short": "DcRZ…uN2a",
+      "expect": "no_link",
+      "category": "program_account",
+      "why": "Compra de DcRZ en el pool de PumpSwap.",
+      "context": {
+        "a_holds_pct": 64.532,
+        "b_holds_pct": 3.4657,
+        "off_curve": [
+          "HePv…MYN5"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "token_transfer",
+          "signature": "2bvUp7LKj6jyDpaLRp9B6fQfqhFnVcCgXx24eXDDfAhphgyWqK5QyNcr83AJQj6KiMoTvUkk8xkQyy1Ba5o9dBFL",
+          "at": "2026-11-12T19:04:11Z",
+          "slot": 468635662,
+          "from": "HePvL3uwEmmgPB7U3VRYNDMC6jsBf8FpQXkC919tMYN5",
+          "to": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+          "amount": "1.4426% del supply (13508697507412 unidades crudas)",
+          "raw": "13508697507412",
+          "other_programs": [
+            "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u",
+            "3TK9D8aoBFYjYZtKCjciPrVrRStsnvo7KmpcJqDavpaU",
+            "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+          ],
+          "read_from": [
+            "DcRZ…uN2a"
+          ]
+        },
+        {
+          "kind": "account",
+          "observation": "pool de PumpSwap: la cuenta que tiene el token es de un programa (pAMMBay6…XEA), leída con getMultipleAccounts"
+        }
+      ]
+    },
+    {
+      "id": "1001-07",
+      "a": "7Q9aJHHb2kMXE5vr6Xd2y4p7jEihtt1gm28fhTP6mqC8",
+      "b": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+      "a_short": "7Q9a…mqC8",
+      "b_short": "DcRZ…uN2a",
+      "expect": "no_link",
+      "category": "no_transfer_seen",
+      "why": "Los dos mayores holders: ninguna transferencia entre ellos en los historiales leídos.",
+      "context": {
+        "a_holds_pct": 4.2332,
+        "b_holds_pct": 3.4657
+      },
+      "evidence": [
+        {
+          "kind": "history_read",
+          "address": "7Q9aJHHb2kMXE5vr6Xd2y4p7jEihtt1gm28fhTP6mqC8",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2026-11-05T14:09:10Z a 2026-11-05T14:59:06Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "7Q9aJHHb2kMXE5vr6Xd2y4p7jEihtt1gm28fhTP6mqC8",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-11-05T14:16:38Z a 2026-11-13T03:33:47Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2026-09-30T16:59:39Z a 2026-09-30T17:37:19Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-11-12T17:37:47Z a 2026-11-13T04:36:49Z"
+        },
+        {
+          "kind": "search",
+          "observation": "ninguna de las 54070 transacciones guardadas mueve SOL ni 21 entre las dos wallets"
+        }
+      ]
+    },
+    {
+      "id": "1001-08",
+      "a": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+      "b": "5iZvwfoMdnxXpPGw9hBKEz3tHv2jYG3TgExHDsWrpTyV",
+      "a_short": "DcRZ…uN2a",
+      "b_short": "5iZv…pTyV",
+      "expect": "no_link",
+      "category": "no_transfer_seen",
+      "why": "Top holders sin ninguna transferencia entre ellos en los historiales leídos.",
+      "context": {
+        "a_holds_pct": 3.4657,
+        "b_holds_pct": 2.7583
+      },
+      "evidence": [
+        {
+          "kind": "history_read",
+          "address": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2026-09-30T16:59:39Z a 2026-09-30T17:37:19Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "DcRZySJU9X5u1s1yjB22CoBXY5iUij2VGHUKGs3SuN2a",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-11-12T17:37:47Z a 2026-11-13T04:36:49Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "5iZvwfoMdnxXpPGw9hBKEz3tHv2jYG3TgExHDsWrpTyV",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2025-04-23T16:33:37Z a 2025-04-23T16:36:22Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "5iZvwfoMdnxXpPGw9hBKEz3tHv2jYG3TgExHDsWrpTyV",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-11-13T01:48:11Z a 2026-11-13T04:52:49Z"
+        },
+        {
+          "kind": "search",
+          "observation": "ninguna de las 54070 transacciones guardadas mueve SOL ni 21 entre las dos wallets"
+        }
+      ]
+    },
+    {
+      "id": "1001-09",
+      "a": "9v7qgr2FwWXeSd9udFHEGZKY2MchsemSVgCKRA4uf1Lc",
+      "b": "5rcZ9qRJtYnwWJLJUpgCed3x4D4LNRoB9NpRV4bm7eJ4",
+      "a_short": "9v7q…f1Lc",
+      "b_short": "5rcZ…7eJ4",
+      "expect": "no_link",
+      "category": "no_transfer_seen",
+      "why": "Top holders sin ninguna transferencia entre ellos en los historiales leídos.",
+      "context": {
+        "a_holds_pct": 2.3607,
+        "b_holds_pct": 2.3537
+      },
+      "evidence": [
+        {
+          "kind": "history_read",
+          "address": "9v7qgr2FwWXeSd9udFHEGZKY2MchsemSVgCKRA4uf1Lc",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2026-06-21T02:31:08Z a 2026-09-06T19:56:01Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "9v7qgr2FwWXeSd9udFHEGZKY2MchsemSVgCKRA4uf1Lc",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-11-12T16:51:07Z a 2026-11-13T04:52:54Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "5rcZ9qRJtYnwWJLJUpgCed3x4D4LNRoB9NpRV4bm7eJ4",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2026-02-07T11:01:04Z a 2026-02-07T15:26:34Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "5rcZ9qRJtYnwWJLJUpgCed3x4D4LNRoB9NpRV4bm7eJ4",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-11-12T07:56:18Z a 2026-11-13T04:48:51Z"
+        },
+        {
+          "kind": "search",
+          "observation": "ninguna de las 54070 transacciones guardadas mueve SOL ni 21 entre las dos wallets"
+        }
+      ]
+    }
+  ]
+}

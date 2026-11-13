@@ -1,0 +1,419 @@
+{
+  "case_id": "1014",
+  "mint": "7LSsEoJGhLeZzGvDofTdNg7M3JttxQqGWNLo6vWMpump",
+  "symbol": "Figure",
+  "status": "proposed",
+  "criteria_version": "labels-v1",
+  "proposed_at": "2026-11-13",
+  "source": "database threadline_p3final: raw_responses (helius getTransactionsForAddress, getProgramAccountsV2, getMultipleAccounts); module_results not used",
+  "supply_raw": "999203433930456",
+  "decimals": 6,
+  "deployer": "5L5k7gtNLbeXdzpvNrFshg1E1id1ceUDfc6vPUTxp98q",
+  "created_at": "2025-03-31T16:34:23Z",
+  "picked_because": "Cluster de 3 (D5yy, BKx1, EMNv; 11,9 %) con 3boQ como fondeador, revisado a mano contra el RPC público en la fase 1: es el positivo más firme de la muestra.",
+  "notes": [],
+  "left_out": [
+    "FWzn…ouN5 fondea a BKx1, EMNv y m3XC, y a holders de 1003: sin datos de actividad. El par BKx1–m3XC no se etiqueta."
+  ],
+  "short_collisions": [],
+  "pairs": [
+    {
+      "id": "1014-01",
+      "a": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+      "b": "EMNvuyjiRUtbBuswM4HhbfiLab3k7zKxTqHyvbbj3aa1",
+      "a_short": "3boQ…iyYw",
+      "b_short": "EMNv…3aa1",
+      "expect": "link",
+      "type": "mixed",
+      "min_level": "fact",
+      "category": "mixed",
+      "why": "3boQ mandó 37 SOL a EMNv diez días antes del create y más SOL después; EMNv le devolvió el 0,5 % del supply.",
+      "context": {
+        "a_holds_pct": 6.4764,
+        "b_holds_pct": 3.0498
+      },
+      "evidence": [
+        {
+          "kind": "sol_transfer",
+          "signature": "RjdtHDzhbdhunuKtgmjawhsvddSiAZJtUNYHCQFCx1zWkzPTpV7KJPPKmFUcxEQwVKcTQUY2qqiGiaHuwLbeNDD",
+          "at": "2025-03-21T19:40:06Z",
+          "slot": 328281602,
+          "from": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "to": "EMNvuyjiRUtbBuswM4HhbfiLab3k7zKxTqHyvbbj3aa1",
+          "amount": "37 SOL",
+          "raw": "37000000000",
+          "read_from": [
+            "3boQ…iyYw",
+            "EMNv…3aa1"
+          ]
+        },
+        {
+          "kind": "token_transfer",
+          "signature": "48oyWavA4mdCJbE1zNvEnN7YaiQzHqvrnFMZy7PnmvtArNG884QSBbTYbSTsz2U97R5bapjshKagd7vJS4FSZmKt",
+          "at": "2025-04-13T12:20:09Z",
+          "slot": 333190612,
+          "from": "EMNvuyjiRUtbBuswM4HhbfiLab3k7zKxTqHyvbbj3aa1",
+          "to": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "amount": "0.5003% del supply (5000000000000 unidades crudas)",
+          "raw": "5000000000000",
+          "read_from": [
+            "EMNv…3aa1"
+          ]
+        },
+        {
+          "kind": "sol_transfer",
+          "signature": "2QEyH8dfLcS8FpMhDkHxKWnv5UMJSQsHvJaHkC1zEzhyweyQUpZSDw3aWbGZUKMAyXnWfHU5AfKnKQpn7CyzuxXC",
+          "at": "2025-06-11T13:02:16Z",
+          "slot": 346096405,
+          "from": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "to": "EMNvuyjiRUtbBuswM4HhbfiLab3k7zKxTqHyvbbj3aa1",
+          "amount": "2 SOL",
+          "raw": "2000000000",
+          "read_from": [
+            "EMNv…3aa1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1014-02",
+      "a": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+      "b": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+      "a_short": "3boQ…iyYw",
+      "b_short": "D5yy…Sk3M",
+      "expect": "link",
+      "type": "mixed",
+      "min_level": "fact",
+      "category": "mixed",
+      "why": "3boQ mandó a D5yy el 3,5 % del supply, 1 SOL y después otro 1 %: las transferencias que la fase 1 confirmó en el RPC público.",
+      "context": {
+        "a_holds_pct": 6.4764,
+        "b_holds_pct": 4.8195
+      },
+      "evidence": [
+        {
+          "kind": "token_transfer",
+          "signature": "5ZqE4HdhiZ1EpvEjd22nqfpKzF3mfBrbHRkWXHfhMhcMqE9r9UgLKbW2aV956MyuLas9fgaA7p4xGw3QWkynCFZF",
+          "at": "2025-05-02T06:11:32Z",
+          "slot": 337276560,
+          "from": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "to": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+          "amount": "3.5027% del supply (35000000000000 unidades crudas)",
+          "raw": "35000000000000",
+          "read_from": [
+            "D5yy…Sk3M"
+          ]
+        },
+        {
+          "kind": "sol_transfer",
+          "signature": "BJ7MWjYUYoXcZbeAV8FTX1r5tfXsobBNXPmBRpfaVgXXVEomCraeU46hDEbVkvUqU3UcjLFnrPUFVdczZPwgVdu",
+          "at": "2025-06-11T13:02:45Z",
+          "slot": 346096476,
+          "from": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "to": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+          "amount": "1 SOL",
+          "raw": "1000000000",
+          "read_from": [
+            "D5yy…Sk3M"
+          ]
+        },
+        {
+          "kind": "token_transfer",
+          "signature": "39xvECH2jBTHxPveo6sqXHF5aWxP3cKqnXQqYVNHHS9qD9hDaES1QjspESfoerYh2QocMEZmitySy8LoK6GYNfSv",
+          "at": "2025-10-11T12:10:08Z",
+          "slot": 372658279,
+          "from": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "to": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+          "amount": "1.0007% del supply (10000000000000 unidades crudas)",
+          "raw": "10000000000000",
+          "read_from": [
+            "3boQ…iyYw",
+            "D5yy…Sk3M"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1014-03",
+      "a": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+      "b": "BKx1MBa91A26a7wDC2xfgcukeTP5u9j1E5i97xXC7VCo",
+      "a_short": "3boQ…iyYw",
+      "b_short": "BKx1…7VCo",
+      "expect": "link",
+      "type": "mixed",
+      "min_level": "fact",
+      "category": "mixed",
+      "why": "3boQ mandó 0,059 SOL y el 1 % del supply a BKx1.",
+      "context": {
+        "a_holds_pct": 6.4764,
+        "b_holds_pct": 3.986
+      },
+      "evidence": [
+        {
+          "kind": "sol_transfer",
+          "signature": "rBGoD3x2qhe1aookCt9kHyhCqZJkHfSQBogjUvhazzyVGSrqcujfnz8jn3VtUKwrddw7RYoZxU6YqZcw3TKyE7v",
+          "at": "2025-09-04T15:32:41Z",
+          "slot": 364629470,
+          "from": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "to": "BKx1MBa91A26a7wDC2xfgcukeTP5u9j1E5i97xXC7VCo",
+          "amount": "0.058883712 SOL",
+          "raw": "58883712",
+          "read_from": [
+            "BKx1…7VCo"
+          ]
+        },
+        {
+          "kind": "token_transfer",
+          "signature": "KVKyCpasgXHL36BW3hxafDLg9YbGB2JnzAooDMXNFLw98x9X1bNUqtQE6ieECPQo34AqL2fC2VbeXdswmxP4rXW",
+          "at": "2025-10-11T12:09:34Z",
+          "slot": 372658193,
+          "from": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "to": "BKx1MBa91A26a7wDC2xfgcukeTP5u9j1E5i97xXC7VCo",
+          "amount": "1.0007% del supply (10000000000000 unidades crudas)",
+          "raw": "10000000000000",
+          "read_from": [
+            "BKx1…7VCo",
+            "3boQ…iyYw"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1014-04",
+      "a": "BKx1MBa91A26a7wDC2xfgcukeTP5u9j1E5i97xXC7VCo",
+      "b": "EMNvuyjiRUtbBuswM4HhbfiLab3k7zKxTqHyvbbj3aa1",
+      "a_short": "BKx1…7VCo",
+      "b_short": "EMNv…3aa1",
+      "expect": "link",
+      "type": "funding",
+      "min_level": "fact",
+      "category": "direct_sol",
+      "why": "BKx1 mandó 0,96 SOL directo a EMNv.",
+      "context": {
+        "a_holds_pct": 3.986,
+        "b_holds_pct": 3.0498
+      },
+      "evidence": [
+        {
+          "kind": "sol_transfer",
+          "signature": "2gXa6Y6K1TeLgknGHqsyKhzWqBS4hqEJKKEjxE2R2hVk33mxwRyCLLaoASGMa2jPoPg5gSArwmWteNH1EJv5prau",
+          "at": "2025-06-18T12:51:53Z",
+          "slot": 347605007,
+          "from": "BKx1MBa91A26a7wDC2xfgcukeTP5u9j1E5i97xXC7VCo",
+          "to": "EMNvuyjiRUtbBuswM4HhbfiLab3k7zKxTqHyvbbj3aa1",
+          "amount": "0.961777682 SOL",
+          "raw": "961777682",
+          "read_from": [
+            "EMNv…3aa1",
+            "BKx1…7VCo"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1014-05",
+      "a": "GseMAnNDvntR5uFePZ51yZBXzNSn7GdFPkfHwfr6d77J",
+      "b": "BKx1MBa91A26a7wDC2xfgcukeTP5u9j1E5i97xXC7VCo",
+      "a_short": "GseM…d77J",
+      "b_short": "BKx1…7VCo",
+      "expect": "no_link",
+      "category": "program_account",
+      "why": "GseM es el pool de PumpSwap; BKx1 le compró el 1,2 % del supply.",
+      "context": {
+        "a_holds_pct": 67.5465,
+        "b_holds_pct": 3.986,
+        "off_curve": [
+          "GseM…d77J"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "token_transfer",
+          "signature": "5cdu6cNP6uWhCjq1ErAE66KNa5yQX7MLn1tRWnghyCMKMNN6HjGEdnTW94KUJScxVun9etkSTMfhkM8QqhAq3rL",
+          "at": "2025-05-27T14:51:24Z",
+          "slot": 342825674,
+          "from": "GseMAnNDvntR5uFePZ51yZBXzNSn7GdFPkfHwfr6d77J",
+          "to": "BKx1MBa91A26a7wDC2xfgcukeTP5u9j1E5i97xXC7VCo",
+          "amount": "1.1971% del supply (11962119538577 unidades crudas)",
+          "raw": "11962119538577",
+          "other_programs": [
+            "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+            "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+          ],
+          "read_from": [
+            "BKx1…7VCo"
+          ]
+        },
+        {
+          "kind": "account",
+          "observation": "pool de PumpSwap: la cuenta que tiene el token es de un programa (pAMMBay6…XEA), leída con getMultipleAccounts"
+        }
+      ]
+    },
+    {
+      "id": "1014-06",
+      "a": "GseMAnNDvntR5uFePZ51yZBXzNSn7GdFPkfHwfr6d77J",
+      "b": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+      "a_short": "GseM…d77J",
+      "b_short": "3boQ…iyYw",
+      "expect": "no_link",
+      "category": "program_account",
+      "why": "3boQ le vendió al pool de PumpSwap.",
+      "context": {
+        "a_holds_pct": 67.5465,
+        "b_holds_pct": 6.4764,
+        "off_curve": [
+          "GseM…d77J"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "token_transfer",
+          "signature": "23nNSL77eemBwkfAcSRJo4pwSCYHH4VvwtXqv5TNdvo6n285cAmAnNV6dB57qXor7UcGtJDGGtre2DgpBX3D7c41",
+          "at": "2025-07-20T04:33:42Z",
+          "slot": 354483106,
+          "from": "GseMAnNDvntR5uFePZ51yZBXzNSn7GdFPkfHwfr6d77J",
+          "to": "3boQGR98y97YxAWsLcNZDL14GEFpd8D1pVgnZaFZiyYw",
+          "amount": "0.0358% del supply (357885079881 unidades crudas)",
+          "raw": "357885079881",
+          "other_programs": [
+            "6m2CDdhRgxpH4WjvdzxAYbGxwdGUz5MziiL5jek2kBma",
+            "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+          ],
+          "read_from": [
+            "3boQ…iyYw"
+          ]
+        },
+        {
+          "kind": "account",
+          "observation": "pool de PumpSwap: la cuenta que tiene el token es de un programa (pAMMBay6…XEA), leída con getMultipleAccounts"
+        }
+      ]
+    },
+    {
+      "id": "1014-07",
+      "a": "2NT31abGAERy4czFxpyMRzXvpcQKumi56iNSUzLWVT9s",
+      "b": "AUqA1tni7ZL5iV3eMn3MGqph5encRAaYg1bvocKDLKf3",
+      "a_short": "2NT3…VT9s",
+      "b_short": "AUqA…LKf3",
+      "expect": "no_link",
+      "category": "no_transfer_seen",
+      "why": "Top holders fuera del cluster: ninguna transferencia entre ellos en los historiales leídos.",
+      "context": {
+        "a_holds_pct": 0.9838,
+        "b_holds_pct": 0.9775
+      },
+      "evidence": [
+        {
+          "kind": "history_read",
+          "address": "2NT31abGAERy4czFxpyMRzXvpcQKumi56iNSUzLWVT9s",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2025-06-14T02:22:11Z a 2025-06-14T02:23:22Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "2NT31abGAERy4czFxpyMRzXvpcQKumi56iNSUzLWVT9s",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-04-09T17:13:37Z a 2026-09-21T06:04:30Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "AUqA1tni7ZL5iV3eMn3MGqph5encRAaYg1bvocKDLKf3",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2025-01-19T05:54:05Z a 2025-01-22T18:52:02Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "AUqA1tni7ZL5iV3eMn3MGqph5encRAaYg1bvocKDLKf3",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-02-26T20:57:41Z a 2026-10-03T19:01:27Z"
+        },
+        {
+          "kind": "search",
+          "observation": "ninguna de las 54070 transacciones guardadas mueve SOL ni Figure entre las dos wallets"
+        }
+      ]
+    },
+    {
+      "id": "1014-08",
+      "a": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+      "b": "2NT31abGAERy4czFxpyMRzXvpcQKumi56iNSUzLWVT9s",
+      "a_short": "D5yy…Sk3M",
+      "b_short": "2NT3…VT9s",
+      "expect": "no_link",
+      "category": "no_transfer_seen",
+      "why": "Un miembro del cluster y un top holder de afuera: ninguna transferencia entre ellos.",
+      "context": {
+        "a_holds_pct": 4.8195,
+        "b_holds_pct": 0.9838
+      },
+      "evidence": [
+        {
+          "kind": "history_read",
+          "address": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+          "observation": "historial completo, desde la más vieja, límite 100: 27 transacciones de 2025-06-11T13:03:13Z a 2025-10-27T12:05:27Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2025-05-02T06:11:32Z a 2025-06-11T13:03:13Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "D5yy6QmSeYm4du6tBr9ZciR6xsUdKc2KrPVh6qQdSk3M",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 36 transacciones de 2025-05-02T06:11:32Z a 2025-10-27T12:05:27Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "2NT31abGAERy4czFxpyMRzXvpcQKumi56iNSUzLWVT9s",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2025-06-14T02:22:11Z a 2025-06-14T02:23:22Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "2NT31abGAERy4czFxpyMRzXvpcQKumi56iNSUzLWVT9s",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-04-09T17:13:37Z a 2026-09-21T06:04:30Z"
+        },
+        {
+          "kind": "search",
+          "observation": "ninguna de las 54070 transacciones guardadas mueve SOL ni Figure entre las dos wallets"
+        }
+      ]
+    },
+    {
+      "id": "1014-09",
+      "a": "AUqA1tni7ZL5iV3eMn3MGqph5encRAaYg1bvocKDLKf3",
+      "b": "3uBvkUK3MsHa5Akvv2Vmy6uZASZd2wxZ1kbTaGpXNf2v",
+      "a_short": "AUqA…LKf3",
+      "b_short": "3uBv…Nf2v",
+      "expect": "no_link",
+      "category": "no_transfer_seen",
+      "why": "Top holders sin ninguna transferencia entre ellos en los historiales leídos.",
+      "context": {
+        "a_holds_pct": 0.9775,
+        "b_holds_pct": 0.6287
+      },
+      "evidence": [
+        {
+          "kind": "history_read",
+          "address": "AUqA1tni7ZL5iV3eMn3MGqph5encRAaYg1bvocKDLKf3",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2025-01-19T05:54:05Z a 2025-01-22T18:52:02Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "AUqA1tni7ZL5iV3eMn3MGqph5encRAaYg1bvocKDLKf3",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-02-26T20:57:41Z a 2026-10-03T19:01:27Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "3uBvkUK3MsHa5Akvv2Vmy6uZASZd2wxZ1kbTaGpXNf2v",
+          "observation": "historial completo, desde la más vieja, límite 10: 10 transacciones de 2024-02-05T17:50:22Z a 2024-03-20T17:42:56Z"
+        },
+        {
+          "kind": "history_read",
+          "address": "3uBvkUK3MsHa5Akvv2Vmy6uZASZd2wxZ1kbTaGpXNf2v",
+          "observation": "historial de sus cuentas de token, desde la más nueva, límite 100: 100 transacciones de 2026-02-15T10:41:25Z a 2026-10-28T15:26:37Z"
+        },
+        {
+          "kind": "search",
+          "observation": "ninguna de las 54070 transacciones guardadas mueve SOL ni Figure entre las dos wallets"
+        }
+      ]
+    }
+  ]
+}
