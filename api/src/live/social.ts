@@ -153,7 +153,11 @@ export async function readLinks(r: ReadContext, metadataUri: string | null): Pro
       links: {},
       readAt: now,
       coverage: [{ module: "social", source: SOURCE.metadata, what: "links to X", outcome: "failed", from: null, to: null, detail: "the token's off-chain metadata could not be read", read_at: now }],
-      sourceReads: [failedRead(r, "social", "the token's off-chain metadata (its links)", error)],
+      /*
+       * One outcome and one detail whatever happened (a refused address, a timeout, a 404): the URI is
+       * the token creator's, and telling them apart would turn the gap into a port scanner (hardening B8).
+       */
+      sourceReads: [{ ...failedRead(r, "social", "the token's off-chain metadata (its links)", error), outcome: "error", detail: "the token's off-chain metadata could not be read" }],
     };
   }
 }

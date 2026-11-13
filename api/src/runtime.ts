@@ -33,6 +33,7 @@ import { createMetrics, type Metrics } from "./observability/metrics.js";
 import { MetricsMeter } from "./observability/metrics-meter.js";
 import { within } from "./observability/ops-server.js";
 import { RedisRateGate } from "./providers/rate-gate.js";
+import type { Resolve } from "./providers/safe-fetch.js";
 import { AnalysisQueue, QueueDispatcher } from "./queue/analysis-queue.js";
 import { isTerminal } from "./store/build-store.js";
 
@@ -105,7 +106,7 @@ function passwordOf(url: string): string | undefined {
 
 export async function createRuntime(
   config: AppConfig,
-  options: { source?: ModuleSource; log?: Log; fetch?: typeof fetch; walletHistory?: WalletHistory; service?: string } = {},
+  options: { source?: ModuleSource; log?: Log; fetch?: typeof fetch; resolve?: Resolve; walletHistory?: WalletHistory; service?: string } = {},
 ): Promise<Runtime> {
   const log = options.log ?? createLog({ service: options.service ?? "api", format: config.logFormat, secrets: secretsOf(config) });
   const metrics = createMetrics();
@@ -133,6 +134,7 @@ export async function createRuntime(
     const memory = new MemoryMeter(5_000);
     const http = new ProviderHttp({
       fetch: options.fetch ?? fetch,
+      ...(options.resolve === undefined ? {} : { resolve: options.resolve }),
       store: new DbRawStore(database.db),
       meter: new TeeMeter([meter, memory, new MetricsMeter(metrics)]),
       secrets: secretsOf(config),

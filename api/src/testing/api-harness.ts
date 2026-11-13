@@ -101,7 +101,8 @@ export async function startTestApi(options: TestApiOptions): Promise<TestApi> {
       log,
       walletHistory: options.walletHistory ?? new FixedWalletHistory(new Map(), true),
       ...(options.source === undefined ? {} : { source: options.source }),
-      ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+      /* A simulated network has no DNS: every host resolves to a public documentation-free address. */
+      ...(options.fetch === undefined ? {} : { fetch: options.fetch, resolve: async () => ["93.184.216.34"] }),
     });
   } catch (error) {
     throw new Error(`Cannot start the API runtime. ${servicesHint}`, { cause: error });

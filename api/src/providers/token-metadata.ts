@@ -31,8 +31,10 @@ export function ipfsCid(uri: string): string | null {
   return m?.[1] ?? null;
 }
 
-/** A slower gateway gets more time than the provider layer's default. */
-const GATEWAY_TIMEOUT_MS = 15_000;
+/** Short timeouts: the URI is the creator's, and a slow host must not hold a module (hardening B8). */
+const TIMEOUT_MS = 5_000;
+/** The public fallback gateway is slower (3.5 to 7 s, seen live). */
+const GATEWAY_TIMEOUT_MS = 8_000;
 
 export class TokenMetadataClient {
   private readonly gateways: string[];
@@ -49,7 +51,8 @@ export class TokenMetadataClient {
   urlsOf(uri: string): string[] {
     const cid = ipfsCid(uri);
     if (cid !== null) return this.gateways.map(g => `${g}${cid}`);
-    return /^https?:\/\//.test(uri) ? [uri] : [];
+    /* Only https: an http URI is refused before any request (hardening B8). */
+    return /^https:\/\//i.test(uri) ? [uri] : [];
   }
 
   /**
@@ -73,7 +76,8 @@ export class TokenMetadataClient {
             ttlMs: this.ttlMs,
             schema: offchainMetadataSchema,
             credits: () => 0,
-            ...(i === 0 ? {} : { timeoutMs: GATEWAY_TIMEOUT_MS }),
+            untrustedUrl: true,
+            timeoutMs: i === 0 ? TIMEOUT_MS : GATEWAY_TIMEOUT_MS,
           },
           ctx,
           signal,

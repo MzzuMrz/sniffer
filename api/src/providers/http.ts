@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { BudgetLedger } from "./budget.js";
 import { ProviderError, redact, type ProviderFailure } from "./errors.js";
 import type { RateGate } from "./rate-gate.js";
+import { guardedFetch, resolveAll, type Resolve } from "./safe-fetch.js";
 import type { CallContext, Meter } from "./meter.js";
 import { queryHashOf, type RawRef, type RawStore } from "./raw-store.js";
 
@@ -44,6 +45,8 @@ export type RequestSpec<T> = {
   bodyError?: (payload: unknown) => { failure: "rate_limited" | "http"; detail: string; status?: number } | null;
   /** Extra request headers. May carry a credential (X's bearer token): never logged, never stored. */
   headers?: Record<string, string>;
+  /** The URL comes from someone else (a token's metadata URI): fetched under the SSRF guard (safe-fetch.ts). */
+  untrustedUrl?: boolean;
 };
 
 export type Fetched<T> = { data: T; raw: RawRef; cached: boolean };
@@ -69,6 +72,8 @@ export type HttpOptions = {
    * If the shared gate fails, the process falls back to its own turns and says so once.
    */
   gate?: RateGate;
+  /** How the SSRF guard resolves host names (tests inject one; DNS by default). */
+  resolve?: Resolve;
   onGateError?: (error: unknown) => void;
   /** Credits one case build may spend; requests of a build past it are not sent (ADR 0018). */
   budget?: { ledger: BudgetLedger; credits: number };
@@ -198,20 +203,26 @@ export class ProviderHttp {
     let response: Response;
     try {
       /* Raced against the signal too: a fetch that ignores its signal still ends at the timeout. */
+      const init: RequestInit = {
+        method: spec.method,
+        headers: {
+          accept: spec.responseType === "text" ? "text/html,text/plain;q=0.9,*/*;q=0.5" : "application/json",
+          ...(spec.body === undefined ? {} : { "content-type": "application/json" }),
+          ...spec.headers,
+        },
+        ...(spec.body === undefined ? {} : { body: JSON.stringify(spec.body) }),
+        signal: combined,
+      };
       response = await Promise.race([
-        this.options.fetch(spec.url, {
-          method: spec.method,
-          headers: {
-            accept: spec.responseType === "text" ? "text/html,text/plain;q=0.9,*/*;q=0.5" : "application/json",
-            ...(spec.body === undefined ? {} : { "content-type": "application/json" }),
-            ...spec.headers,
-          },
-          ...(spec.body === undefined ? {} : { body: JSON.stringify(spec.body) }),
-          signal: combined,
-        }),
+        /* A URL someone else chose (a token's metadata URI) goes through the guard (hardening B8). */
+        spec.untrustedUrl === true
+          ? guardedFetch(spec.url, init, { fetch: this.options.fetch, resolve: this.options.resolve ?? resolveAll })
+          : this.options.fetch(spec.url, init),
         aborted(combined),
       ]);
     } catch (error) {
+      /* One answer for every way an untrusted URL fails: a gap never tells a refusal from a timeout. */
+      if (spec.untrustedUrl === true) throw new ProviderError(spec.provider, spec.endpoint, "http", "the URL could not be read");
       if (timeout.aborted) throw new ProviderError(spec.provider, spec.endpoint, "timeout", `no answer within ${timeoutMs} ms`);
       if (signal?.aborted === true) throw new ProviderError(spec.provider, spec.endpoint, "timeout", "the module deadline passed");
       throw new ProviderError(spec.provider, spec.endpoint, "network", this.clean(error instanceof Error ? error.message : String(error)));
