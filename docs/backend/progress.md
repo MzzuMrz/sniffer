@@ -13,7 +13,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 4 | API HTTP y presenters | en curso | 2026-11-12 | Las 15 rutas del mock en NestJS, sobre y mensajes idénticos, validación de salida (4-01, 4-05, 4-07). Desde la rama `api/engine`, GRAIN vive como hechos crudos y la API lo sirve por motor y presenters (4-02, 4-03, 4-04), con 14 diferencias cerradas con `data.js` (`engine.md`). Falta 4-06 (bodies con campos de más). |
 | 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Limitador por proveedor en proceso (fase 1); presupuesto por armado en Redis (fase 2). Falta el summary como padre del flujo (5-05) y llevar el limitador a Redis (5-06). Producción: límites por proveedor compartidos en Redis para todos los procesos (5-06) y la cola de análisis con despacho de a 5 (ADR 0023). |
 | 6 | Fuentes onchain: overview y security | en curso | 2026-11-12 | Fase 1 live (rama `api/phase-1`): token, metadata, create, migración, LP, mercado y chequeos desde la cadena, con medidor, caché y evidence store (6-01, 6-03, 6-05, 6-06). 20 tokens reales: overview p95 2,1 s, 423 créditos por caso. Fase 3: el chequeo de GoPlus como contraste, citado y nunca combinado, con un hallazgo de discrepancia si contradice la cadena (ADR 0020). Falta 6-02 (discriminador desconocido como gap); 6-04 queda en el chequeo de GoPlus, sin puntaje: ningún proveedor autoriza mostrar el suyo. |
-| 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor sobre hechos de prueba (7-02, 7-03, 7-04, 7-06) y, desde la fase 1, sobre la lista real de holders con layout para casos sin vista (7-01, 7-05). Medido en vivo: faltan un mínimo para transferencias del token y el fondeador común fuera del caso (`research/phase1-report.md`). |
+| 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor sobre hechos de prueba (7-02, 7-03, 7-04, 7-06) y, desde la fase 1, sobre la lista real de holders con layout para casos sin vista (7-01, 7-05). Medido en vivo: faltan un mínimo para transferencias del token y el fondeador común fuera del caso (`research/phase1-report.md`). Etiquetas de verdad propuestas para 10 tokens y `pnpm labels:eval` (`labels/README.md`): línea base de la fase 3, precisión 81,8 % y recall 45,8 % en links no débiles, sin revisar. |
 | 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Fase 3 (rama `api/phase-3`): social con la metadata del token y Wayback, cobertura por fuente y X apagado hasta la aprobación escrita (8-04, 8-05; ADR 0019). Falta el pico de market cap. |
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Fase 3: watch service aparte con webhooks de Helius y jobs, reglas por `rule_id` y alertas con evidencia y deduplicadas (9-04, 9-05; ADR 0021). Falta auth (9-01), token de share (9-06) y rate limit (9-07). Producción: acceso con wallet (9-01, con firma de mensaje en vez de email: ADR 0022), notas privadas por usuario (9-02) y rate limit por usuario y por IP (9-07). Falta el token revocable del share (9-06). |
 | 10 | Producción: cola gratis, imagen, deploy, observabilidad | hecha | 2026-11-13 | Rama `api/production`: semana gratis (100, FIFO, uno por wallet, 5 a la vez), imagen con UID arbitrario, manifests de OpenShift, logs JSON y métricas, OpenAPI versionado con chequeo en CI, prueba de carga (ADR 0022 a 0026). |
@@ -590,3 +590,36 @@ de esas corridas fueron tests que dependían del comportamiento viejo (arriba) y
 abuso (el tope de largo del objetivo era más corto que una dirección de Solana). `pnpm test:e2e` en
 verde (3 tests). CI de `api/hardening` en verde: `api` (verify y e2e, run 43392678508), `api-image`
 (43392678510) y `no-env` (43392678733).
+
+## Sesión 2026-11-13 · etiquetas de verdad (rama `api/labels`, sobre `api/hardening-2`)
+
+Un harness para medir el mapa de holders contra la realidad, pedido como propuesta para que Thiago (o
+quien tenga la autoridad técnica) revise cada etiqueta a mano.
+
+- **`docs/backend/labels/`**: 10 de los 20 tokens de la fase 3 (1001, 1002, 1003, 1006, 1007, 1010,
+  1012, 1013, 1014, 1017), 131 pares (59 `link`, 72 `no_link`), todos `proposed`. Cada par trae
+  direcciones completas y cortas, tipo y nivel mínimo esperados, una línea de por qué y las firmas,
+  montos y horas de las respuestas crudas de `threadline_p3final`. `module_results` no se usó para
+  proponer. Criterios (`labels-v1`), cómo revisar y advertencias en `labels/README.md`.
+- **`api/src/tools/labels-eval.ts`** (`pnpm labels:eval`): precisión y recall por token y en total, en
+  dos variantes (cualquier link y solo no débiles), con cada FP y FN; desde la base (último armado) o
+  desde la API. Lee `status` y puede evaluar solo lo revisado. Test: `labels-eval.test.ts`.
+- **Línea base** (motor de la fase 3, etiquetas sin revisar): any 75,7 % / 47,5 %, non-weak 81,8 % /
+  45,8 % (precisión / recall). Los FP no débiles son todos polvo (lo que el hardening ya lleva a `weak`);
+  28 de los 32 FN tienen una wallet fuera del mapa.
+
+### Lo que quedó abierto
+
+- **La revisión de las etiquetas.** Hasta que no estén `reviewed`, los números son orientativos.
+- **Medir el motor actual** pide re-armar los 10 casos (unos 609 créditos cada uno al p50): no se hizo.
+- **Formas cortas que chocan.** En 5 de los 10 tokens hay direcciones de address poisoning con los
+  mismos 4 + 4 caracteres que una wallet real. El cruce del script y las claves de nodo del mapa no las
+  distinguen; cada archivo las lista en `short_collisions`. Vale una decisión aparte (claves de nodo más
+  largas, o la dirección completa en el payload).
+- **Lo que no se pudo decidir con los datos** (fondeadores sin datos de actividad que aparecen en más de
+  un token, wallets con ritmo de servicio que mandan mucho SOL): listado en `left_out` de cada archivo.
+
+### Corridas
+
+`pnpm typecheck`, `pnpm lint` y `pnpm test` en verde (50 archivos, 552 tests, con Postgres y Redis).
+`pnpm labels:eval` contra `threadline_p3final`. Sin llamadas a proveedores.
