@@ -124,6 +124,10 @@ const envSchema = z.object({
   SNAPSHOTS_PER_CASE: z.coerce.number().int().positive().default(50),
   WATCHES_PER_SESSION: z.coerce.number().int().positive().default(100),
   WATCH_TARGET_MAX: z.coerce.number().int().positive().default(120),
+  /** Raw provider answers are kept this many days after their last fetch, unless a case cites them (hardening B16). */
+  RAW_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
+  /** How often the workers purge old raw answers and expired sessions. */
+  RETENTION_INTERVAL_MS: z.coerce.number().int().positive().default(3_600_000),
   /** `json` (one object per line, production) or `text`. */
   LOG_FORMAT: z.enum(["json", "text"]).default("json"),
   /**
@@ -181,6 +185,7 @@ export type AppConfig = {
   queue: { freeTotal: number; closesAt: Date | null; concurrency: number; buildTimeoutMs: number; tickMs: number };
   rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
   limits: { notesPerSession: number; snapshotsPerCase: number; watchesPerSession: number; watchTargetMax: number };
+  retention: { rawDays: number; intervalMs: number };
   logFormat: "json" | "text";
   metricsPort: number;
   watch: {
@@ -277,6 +282,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       newCasePerMin: e.RATE_LIMIT_NEW_CASE_PER_MIN,
       authPerMin: e.RATE_LIMIT_AUTH_PER_MIN,
     },
+    retention: { rawDays: e.RAW_RETENTION_DAYS, intervalMs: e.RETENTION_INTERVAL_MS },
     limits: { notesPerSession: e.NOTES_PER_SESSION, snapshotsPerCase: e.SNAPSHOTS_PER_CASE, watchesPerSession: e.WATCHES_PER_SESSION, watchTargetMax: e.WATCH_TARGET_MAX },
     logFormat: e.LOG_FORMAT,
     metricsPort: e.METRICS_PORT,

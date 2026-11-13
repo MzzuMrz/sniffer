@@ -36,6 +36,7 @@ import { RedisRateGate } from "./providers/rate-gate.js";
 import type { Resolve } from "./providers/safe-fetch.js";
 import { AnalysisQueue, QueueDispatcher } from "./queue/analysis-queue.js";
 import { isTerminal } from "./store/build-store.js";
+import { Retention } from "./store/retention.js";
 
 export type { Log } from "./observability/log.js";
 
@@ -78,7 +79,9 @@ export type Runtime = {
   walletHistory: WalletHistory;
   /** The analysis queue (ADR 0023). */
   queue: AnalysisQueue;
-  /** Starts the module workers in this process. */
+  /** Purges old raw answers and expired sessions (hardening B16); the workers run it periodically. */
+  retention: Retention;
+  /** Starts the module workers in this process, and the periodic retention purge. */
   startWorkers(): { close(): Promise<void> };
   /** Starts the queue's dispatcher in this process (any number of processes may: one dispatches at a time). */
   startDispatcher(): QueueDispatcher;
@@ -198,6 +201,8 @@ export async function createRuntime(
   const dispatchers: QueueDispatcher[] = [];
   const auth = new AuthStore(database.db);
   const queue = new AnalysisQueue(database.db, config.queue);
+  const retention = new Retention(database.db, config.retention, log);
+  let retentionStarted = false;
   const walletHistory =
     options.walletHistory ?? (live === undefined ? new FixedWalletHistory(new Map(), null) : new HeliusWalletHistory(live.helius));
   metrics.registry.gauge({
@@ -230,6 +235,7 @@ export async function createRuntime(
     auth,
     walletHistory,
     queue,
+    retention,
     async ready() {
       const [postgres, redisOk] = await Promise.all([
         within(2_000, () => database.pool.query("select 1")),
@@ -272,10 +278,15 @@ export async function createRuntime(
       });
       const workers = startModuleWorkers(runner, redis, config.queuePrefix);
       workerSets.push(workers);
+      if (!retentionStarted) {
+        retentionStarted = true;
+        retention.start();
+      }
       return workers;
     },
     async close() {
       await Promise.all(dispatchers.map(d => d.stop()));
+      await retention.stop();
       await Promise.all(workerSets.map(set => set.close()));
       await queues.close();
       await bus.close();
