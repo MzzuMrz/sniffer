@@ -75,10 +75,19 @@ export type HttpOptions = {
   /** How the SSRF guard resolves host names (tests inject one; DNS by default). */
   resolve?: Resolve;
   onGateError?: (error: unknown) => void;
-  /** Credits one case build may spend; requests of a build past it are not sent (ADR 0018). */
-  budget?: { ledger: BudgetLedger; credits: number };
+  /**
+   * Credits one case build may spend, and every paid request together per UTC day (hardening B10:
+   * a refresh opened a new build budget, so the build cap alone bounded nothing). Past either, the
+   * request is not sent (ADR 0018).
+   */
+  budget?: { ledger: BudgetLedger; credits: number; dailyCredits?: number };
+  /** Consecutive 429s of a provider that open its circuit, and how long it stays open (hardening B10). */
+  circuit?: { failures: number; openMs: number };
   now?: () => Date;
 };
+
+/** Credits a failed call is charged (its attempts that reached the provider), for the budget's settlement. */
+const charged = new WeakMap<ProviderError, number>();
 
 const jsonRpcEnvelope = z.object({
   result: z.unknown().optional(),
@@ -96,6 +105,8 @@ export class ProviderHttp {
   private readonly nextSlot = new Map<string, number>();
   /** The shared gate failed: local turns for 30 s, then the gate is tried again. */
   private gateDown = false;
+  /** Per provider: consecutive 429s and until when its circuit is open (per process). */
+  private readonly circuits = new Map<string, { consecutive: number; openUntil: number }>();
   private readonly now: () => Date;
 
   constructor(private readonly options: HttpOptions) {
@@ -144,34 +155,75 @@ export class ProviderHttp {
   private async withinBudget<T>(spec: RequestSpec<T>, ctx: CallContext, send: () => Promise<Paid<T>>): Promise<Paid<T>> {
     const budget = this.options.budget;
     const estimate = spec.estimate ?? 0;
-    if (budget === undefined || ctx.buildId === undefined || estimate <= 0) return send();
-    const reserved = await budget.ledger.reserve(ctx.buildId, estimate, budget.credits);
-    if (!reserved.ok) {
+    if (budget === undefined || estimate <= 0) return send();
+    const refuse = (detail: string): never => {
       this.record(spec, ctx, { credits: 0, ms: 0, outcome: "budget", cached: false, attempts: 0 });
-      throw new ProviderError(
-        spec.provider,
-        spec.endpoint,
-        "budget",
-        `the case's budget of ${budget.credits.toLocaleString("en-US")} credits was spent (${reserved.used.toLocaleString("en-US")} used, this request needs ${estimate})`,
-      );
+      throw new ProviderError(spec.provider, spec.endpoint, "budget", detail);
+    };
+    /* The day's cap first: it covers every paid request, a build's or not (a wallet check, the watch service). */
+    const day = `day:${this.now().toISOString().slice(0, 10)}`;
+    const daily = budget.dailyCredits;
+    if (daily !== undefined) {
+      const reservedDay = await budget.ledger.reserve(day, estimate, daily);
+      if (!reservedDay.ok) refuse(`today's budget of ${daily.toLocaleString("en-US")} credits for all cases was spent (${reservedDay.used.toLocaleString("en-US")} used, this request needs ${estimate})`);
+    }
+    if (ctx.buildId !== undefined) {
+      const reserved = await budget.ledger.reserve(ctx.buildId, estimate, budget.credits);
+      if (!reserved.ok) {
+        if (daily !== undefined) await budget.ledger.settle(day, estimate, 0);
+        refuse(`the case's budget of ${budget.credits.toLocaleString("en-US")} credits was spent (${reserved.used.toLocaleString("en-US")} used, this request needs ${estimate})`);
+      }
     }
     let actual = 0;
     try {
       const paid = await send();
       actual = paid.credits;
       return paid;
+    } catch (error) {
+      /* A failed call is charged too: what its sent attempts were expected to cost. */
+      actual = error instanceof ProviderError ? (charged.get(error) ?? 0) : 0;
+      throw error;
     } finally {
-      await budget.ledger.settle(ctx.buildId, estimate, actual);
+      if (daily !== undefined) await budget.ledger.settle(day, estimate, actual);
+      if (ctx.buildId !== undefined) await budget.ledger.settle(ctx.buildId, estimate, actual);
     }
+  }
+
+  /** Whether a provider's circuit is open: it answered 429 too many times in a row (hardening B10). */
+  private circuitOpen(provider: string): boolean {
+    const state = this.circuits.get(provider);
+    return state !== undefined && state.openUntil > Date.now();
+  }
+
+  private noteOutcome(provider: string, failure: ProviderFailure | "ok"): void {
+    const circuit = this.options.circuit ?? { failures: 5, openMs: 30_000 };
+    const state = this.circuits.get(provider) ?? { consecutive: 0, openUntil: 0 };
+    if (failure === "rate_limited") {
+      state.consecutive += 1;
+      if (state.consecutive >= circuit.failures) {
+        state.openUntil = Date.now() + circuit.openMs;
+        state.consecutive = 0;
+      }
+    } else if (failure === "ok") state.consecutive = 0;
+    this.circuits.set(provider, state);
   }
 
   private async fetchWithRetries<T>(spec: RequestSpec<T>, queryHash: string, ctx: CallContext, signal?: AbortSignal): Promise<Paid<T>> {
     const started = Date.now();
     let attempt = 0;
+    let cost = 0;
     for (;;) {
       attempt += 1;
+      /* An open circuit: no request, no retry, until it closes (a 429 storm is not retried blindly). */
+      if (this.circuitOpen(spec.provider)) {
+        const open = new ProviderError(spec.provider, spec.endpoint, "rate_limited", "circuit open: the provider answered 429 repeatedly; requests pause for a while");
+        this.record(spec, ctx, { credits: cost, ms: Date.now() - started, outcome: "rate_limited", cached: false, attempts: attempt - 1 });
+        charged.set(open, cost);
+        throw open;
+      }
       try {
         const { data, body } = await this.once(spec, signal);
+        this.noteOutcome(spec.provider, "ok");
         const raw = await this.options.store.save(
           { provider: spec.provider, endpoint: spec.endpoint, query: spec.query, queryHash, body },
           this.now(),
@@ -182,9 +234,13 @@ export class ProviderHttp {
         return { data, raw, cached: false, credits };
       } catch (error) {
         const failure = this.asProviderError(spec, error);
+        this.noteOutcome(spec.provider, failure.error.failure);
+        /* What an attempt that reached the provider costs even when it fails (a 429 is not charged). */
+        if (failure.error.failure !== "rate_limited") cost += spec.estimate ?? 0;
         const aborted = signal?.aborted === true;
         if (aborted || !failure.error.retryable || attempt > this.options.retries) {
-          this.record(spec, ctx, { credits: 0, ms: Date.now() - started, outcome: failure.error.failure, cached: false, attempts: attempt });
+          this.record(spec, ctx, { credits: cost, ms: Date.now() - started, outcome: failure.error.failure, cached: false, attempts: attempt });
+          charged.set(failure.error, cost);
           throw failure.error;
         }
         const backoff = Math.min(this.options.maxBackoffMs, this.options.backoffMs * 2 ** (attempt - 1));

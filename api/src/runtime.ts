@@ -147,7 +147,7 @@ export async function createRuntime(
       maxBackoffMs: 3_000,
       rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5, goplus: 1, wayback: 2, "token-metadata": 4, "x-api": 1 },
       /* One counter per build in Redis: every process that runs the build's modules shares it. */
-      budget: { ledger: new RedisBudget(redis, config.queuePrefix), credits: config.live.budgetCredits },
+      budget: { ledger: new RedisBudget(redis, config.queuePrefix), credits: config.live.budgetCredits, dailyCredits: config.live.dailyCredits },
     });
     const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
     const helius = new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl);

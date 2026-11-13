@@ -160,13 +160,39 @@ describe("provider http", () => {
     expect(await http.spent("b1")).toBe(20);
   });
 
-  it("settles each reservation with what the answer cost, and frees it when the call fails", async () => {
+  it("settles each reservation with what the answer cost; a failed call is charged what its sent attempts cost, a 429 nothing", async () => {
+    /* Hardening B10: failed calls count in the cost too (the provider may bill them); before, a failure freed its reservation. */
     const ledger = new MemoryBudget();
     const { http } = setup([() => new Response("", { status: 403 }), ok(4)], { budget: { ledger, credits: 100 } });
     await http.request(spec({ query: { n: 1 }, estimate: 30, credits: () => 30 }), { buildId: "b" }).catch(() => undefined);
-    expect(await ledger.used("b")).toBe(0);
+    expect(await ledger.used("b")).toBe(30);
     await http.request(spec({ query: { n: 2 }, estimate: 30, credits: () => 12 }), { buildId: "b" });
-    expect(await ledger.used("b")).toBe(12);
+    expect(await ledger.used("b")).toBe(42);
+    const limited = setup([() => new Response("", { status: 429, headers: { "retry-after": "0" } })], { budget: { ledger, credits: 100 }, retries: 0 });
+    await limited.http.request(spec({ query: { n: 3 }, estimate: 30 }), { buildId: "c" }).catch(() => undefined);
+    expect(await ledger.used("c")).toBe(0);
+  });
+
+  it("a daily cap covers every paid request, a build's or not; past it nothing is sent", async () => {
+    const ledger = new MemoryBudget();
+    const { http, calls } = setup([ok(1)], { budget: { ledger, credits: 1_000, dailyCredits: 25 } });
+    await http.request(spec({ query: { n: 1 }, estimate: 10, credits: () => 10 }), { buildId: "a" });
+    await http.request(spec({ query: { n: 2 }, estimate: 10, credits: () => 10 }), {});
+    const refused = await http.request(spec({ query: { n: 3 }, estimate: 10, credits: () => 10 }), { buildId: "b" }).catch((e: unknown) => e);
+    expect((refused as ProviderError).failure).toBe("budget");
+    expect((refused as ProviderError).detail).toMatch(/^today's budget of 25 credits for all cases was spent/);
+    expect(calls()).toBe(2);
+    expect(await ledger.used("b")).toBe(0);
+  });
+
+  it("opens a provider's circuit after repeated 429s: no request is sent until it closes", async () => {
+    const { http, calls } = setup([() => new Response("", { status: 429, headers: { "retry-after": "0" } })], { retries: 0, circuit: { failures: 3, openMs: 60_000 } });
+    for (let i = 0; i < 3; i++) await http.request(spec({ query: { i } }), {}).catch(() => undefined);
+    expect(calls()).toBe(3);
+    const open = await http.request(spec({ query: { i: 9 } }), {}).catch((e: unknown) => e);
+    expect((open as ProviderError).failure).toBe("rate_limited");
+    expect((open as ProviderError).detail).toMatch(/^circuit open/);
+    expect(calls()).toBe(3);
   });
 
   it("never lets two requests in flight pass the budget together", async () => {
