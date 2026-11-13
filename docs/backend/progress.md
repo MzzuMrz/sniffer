@@ -17,6 +17,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Fase 3 (rama `api/phase-3`): social con la metadata del token y Wayback, cobertura por fuente y X apagado hasta la aprobación escrita (8-04, 8-05; ADR 0019). Falta el pico de market cap. |
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Fase 3: watch service aparte con webhooks de Helius y jobs, reglas por `rule_id` y alertas con evidencia y deduplicadas (9-04, 9-05; ADR 0021). Falta auth (9-01), token de share (9-06) y rate limit (9-07). Producción: acceso con wallet (9-01, con firma de mensaje en vez de email: ADR 0022), notas privadas por usuario (9-02) y rate limit por usuario y por IP (9-07). Falta el token revocable del share (9-06). |
 | 10 | Producción: cola gratis, imagen, deploy, observabilidad | hecha | 2026-11-13 | Rama `api/production`: semana gratis (100, FIFO, uno por wallet, 5 a la vez), imagen con UID arbitrario, manifests de OpenShift, logs JSON y métricas, OpenAPI versionado con chequeo en CI, prueba de carga (ADR 0022 a 0026). |
+| 11 | Hardening contra el informe de auditoría | hecha | 2026-11-13 | Rama `api/hardening`: P1 a P9 del Anexo A como tests permanentes, motor (polvo, coordinación, texto de terceros, golden rule en la base, `read_at`), seguridad y costo (SSRF, `x-demo-fault`, tope diario, CSRF, sesiones, mint en cadena, topes, diagnóstico, `.env`, fuentes sin permiso apagadas, retención). OpenAPI 1.1.0. |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
 
@@ -506,3 +507,85 @@ No se hizo o quedó afuera:
   hace falta. `api/clients/http-api.js` no cambió.
 - **El dominio real.** Los manifests usan `threadline.example` (web), `api.threadline.example` y
   `hooks.threadline.example`: hay que cambiarlos antes de aplicar.
+
+## Sesión 2026-11-13 · hardening (rama `api/hardening`)
+
+El informe del auditor (`docs/backend/audit/informe-ryder.pdf` no está en disco; se trabajó con el texto
+completo que pegó el usuario) leyó el backend como lo leería la competencia. Esta etapa cierra sus
+agujeros con arreglos chicos dentro de la arquitectura: sin servicios nuevos, sin infraestructura más
+allá de Postgres y Redis, sin bajar umbrales ni tocar tests para que pasen.
+
+**Base.** La tarea pedía partir de `api/phase-3` (d445d97). `api/hardening` sale de `api/production`
+(c88cf56), que contiene a d445d97 (y a 29d3d6d, el tope de `api/phase-3`): B10 y B11 se apoyan en lo que
+trajo producción (límites en Redis, sesiones con wallet, cola), y partir de phase-3 obligaba a rehacerlo
+o a resolver conflictos contra la rama que se va a mergear. `api/phase-3` ya trackeaba
+`origin/api/phase-3` y su CI estaba en verde (run 43369970404); no hubo que tocarla. No se tocaron `web/`,
+la migración a React del checkout principal ni el worktree `phase3`.
+
+**Primero las pruebas de ataque.** `api/test/adversarial/engine-probes.test.ts` convierte P1 a P9 en 18
+tests (más la regresión de GRAIN). Contra el código de partida fallaban los 18; ahora pasan los 18.
+
+### Qué se cerró
+
+| Punto | Qué cambió | Test |
+| --- | --- | --- |
+| A1 polvo | Una transferencia del token es como mucho `indication`. Debajo de `minTokenTransferBps` (0,1 % del supply, razón en el ADR 0008) es `weak` y no une. Una transferencia sin uso a una wallet con historial no arma grupo. Dos clusters no se funden por un solo link | P1, P2, P8; regresión de GRAIN |
+| A2 coordinación | El fondeo de cada wallet es anterior a su compra y está dentro de la ventana; un intervalo negativo no produce nada. El texto dice lo observado, nunca "acted in coordination" | P3, `thresholds.test.ts` |
+| A3, A5 texto de terceros y política | Símbolos, nombres, handles, bios y etiquetas entran como cita. Un texto propio que rompe la política deja el hallazgo afuera con un gap, nunca tira el módulo. La política suma español, NFKC, homoglifos cirílicos y letras separadas | P4, P4b, P5, P6, `policy-runtime.test.ts` |
+| A4 textos falsos | "before/after the create", decimales del token vendido, "exchange" solo para exchanges, "Facts" en vez de "Verified", números en el patrón del deployer, qué une a las wallets de un grupo, y la nota "listada por el creador del token" en la cuenta de X | P7, P9; D-16 a D-21 |
+| A6 golden rule | `module_results.claims` y `alerts` con CHECK en Postgres: sin evidencia ni gap no se guardan. Las alertas sembradas de GRAIN solo en demo | `golden-rule.test.ts` (R0) |
+| A7 `read_at` | La hora de lectura más vieja de las fuentes del módulo, no la del armado | `read-at.test.ts` |
+| B8 SSRF | https o IPFS por el gateway; DNS resuelto y bloqueados privados, loopback, link-local y metadata, también después de cada redirect; 3 redirects, 1 MB, solo JSON; el gap no distingue timeout de rechazo | `ssrf.test.ts` (169.254.169.254, 10.0.0.0/8, localhost, redirect a IP privada, cuerpo > 1 MB) |
+| B9 `x-demo-fault` | Solo con `DATA_MODE=demo`, y fuera de CORS en live | `demo-fault.test.ts` |
+| B10 costo | Tope diario global (`DAILY_CREDIT_CAP`) sobre el de armado; las fallas cuentan; circuit breaker ante 429; sin rearmar el mismo mint antes de 15 min | `flood.test.ts`, `http.test.ts` |
+| B11 sesiones | CSRF en escrituras (403 `csrf_invalid`), cookie `SameSite=Lax`, `TRUST_PROXY_HOPS`, lecturas sin cookie no crean sesión, sesiones que vencen | `sessions.test.ts` |
+| B12 casos | Ids al azar; el mint tiene que existir en la cadena; notas y snapshots solo de casos existentes y con tope; largo máximo del objetivo de un watch | `abuse.test.ts` |
+| B13 diagnóstico | Apagado por defecto; prendido, exige `ADMIN_TOKEN` (32+ caracteres) y responde 404 sin él | `diagnostics.test.ts` |
+| B14 `.env` | `.env` en el `.gitignore` de la raíz, el de la raíz del checkout en 600, y CI (`no-env.yml`) falla si hay uno trackeado. Solo se lee `api/.env` | `dotenv.test.ts` |
+| B15 fuentes | GoPlus, holders de Jupiter y Wayback apagados por defecto en live, cada uno con su flag; X exige `X_API_APPROVAL_REF`. Apagados, no se les manda nada y el módulo lo dice | `sources-off.test.ts` |
+| B16 retención | Respuestas crudas a los `RAW_RETENTION_DAYS` salvo las citadas por un caso; sesiones vencidas con sus filas | `retention.test.ts` |
+| C17 decisiones | Referencias a los ADR 0019 y 0020 resueltas (existen en esta rama); "VII.B" corregido a XIV.B; ADR 0008 enmendado; ADR 0008, C16, C17 y C18 marcados "pendiente de ratificar por Thiago" | |
+| C18, C19 | `for-thiago-hardening.md` (12 puntos del front con archivo y línea) y `open-decisions.md` (6 decisiones de los socios) | |
+
+**GRAIN.** Sigue dando Cluster A con cuatro wallets y 18,4 %. Cambian textos y un nivel, cada uno en la
+lista cerrada: D-16 (la transferencia w2 → w4 pasa de `fact` a `indication`, con su caveat), D-17 (texto
+de coordinación), D-18 (patrón del deployer con números), D-19 ("Facts"), D-20 (concentración: qué une
+al grupo) y D-21 (nota de la cuenta de X). Ver `engine.md`.
+
+**Tests que cambiaron por semántica nueva, no para pasar** (cada uno con su comentario):
+`thresholds.test.ts` (texto nuevo y la ventana medida por wallet; cada borde sigue probado),
+`grain-reconstruction.test.ts` (nivel `indication`), `http.test.ts` (una falla ahora se cobra),
+`live.test.ts` (créditos > 0 con Helius caído, ids al azar, diagnóstico con token, y GoPlus, Jupiter y
+Wayback prendidos explícitamente porque esos tests prueban esas fuentes), `limits.test.ts` (la sesión
+se abre leyendo sus propias filas, porque una lectura sin cookie ya no crea sesión). Ninguno se borró
+ni se salteó.
+
+**Contrato 1.1.0** (aditivo, publicado): `csrf_invalid`, `chain_unavailable`, `limit_reached`,
+`target_too_long`, `not_found` en notas y snapshots, y el header `x-csrf-token` (C23,
+`api-changelog.md`). `api/clients/http-api.js` maneja el token solo; el e2e en navegador lo prueba.
+
+### Lo que quedó abierto, y por qué
+
+- **El harness contra la realidad** (stretch: 10 tokens reales con etiquetas propuestas y un script de
+  precisión y recall) no se hizo. Se priorizaron los criterios de aceptación.
+- **DNS rebinding.** Se resuelve y se chequea la dirección, pero `fetch` vuelve a resolver: una
+  respuesta que cambia entre las dos no se detecta. Fijar la dirección pide un dispatcher propio de
+  undici; queda anotado en `providers/safe-fetch.ts`.
+- **`x-demo-fault` en live** ya se ignoraba en `api/production`: el test de B9 confirma el
+  comportamiento (también pasaría en producción) y fija que siga así. Lo que cambió es CORS.
+- **El tope diario y los límites por IP no hacen justicia entre usuarios.** Si alguien con muchas
+  direcciones gasta el tope del día, nadie arma casos nuevos hasta el día siguiente (los casos ya
+  armados siguen abriendo). Es la vara pedida: aguantar a alguien con unos dólares, no un ataque
+  organizado.
+- **Todo lo del front** (`for-thiago-hardening.md`) y **las decisiones de los socios**
+  (`open-decisions.md`): no son del backend.
+- **Ratificaciones de Thiago**: ADR 0008 enmendado, C16 a C18 y C23.
+- **El pago** sigue frenado: el modelo pago no está cerrado con Thiago en `docs/backend/decisions/`.
+
+### Corridas
+
+`pnpm verify` completo al cierre: **1 corrida, verde** (531 tests, `openapi:check` igual a la 1.1.0
+publicada). Durante la etapa, la suite completa (`vitest run`) corrió después de cada punto; las fallas
+de esas corridas fueron tests que dependían del comportamiento viejo (arriba) y una del propio test de
+abuso (el tope de largo del objetivo era más corto que una dirección de Solana). `pnpm test:e2e` en
+verde (3 tests). CI de `api/hardening`: ver abajo.
