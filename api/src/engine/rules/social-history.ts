@@ -57,7 +57,7 @@ const nothing = template(
 const noId = template(
   `${id}.no_id`,
   (p: { handle: string }) =>
-    `The numeric ID of @${p.handle} was not read: no capture shows it and the X API is not read. The account is followed by its username, so a rename is not followed.`,
+    `The numeric ID of @${p.handle} was not read: no capture shows it and the X API did not give it. The account is followed by its username, so a rename is not followed.`,
   [{ handle: "graincoinsol" }],
 );
 const reused = template(

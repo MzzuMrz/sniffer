@@ -8,9 +8,10 @@ import { RUNTIME } from "./tokens.js";
 
 /**
  * GET /internal/cases/{id}/diagnostics (INTERNAL_DIAGNOSTICS=true only; outside the contract): for
- * the case's latest build, per module, every provider call with its endpoint, cost, time and
- * whether it came from the cache; when each module ended; its gaps; and the raw answers behind each
- * evidence alias. No secret is stored, so none can be shown.
+ * the case's latest build, per module, every provider call with its endpoint, cost (credits, or
+ * dollars for a provider that charges per request), time and whether it came from the cache; when
+ * each module ended; its gaps; and the raw answers behind each evidence alias. No secret is stored,
+ * so none can be shown.
  */
 @Controller("internal")
 export class DiagnosticsController {
@@ -64,8 +65,18 @@ export class DiagnosticsController {
               credits: own.reduce((sum, c) => sum + c.credits, 0),
               ms: own.reduce((sum, c) => sum + c.ms, 0),
               failed: own.filter(c => c.outcome !== "ok").length,
+              cost_usd: own.reduce((sum, c) => sum + (c.costUsd ?? 0), 0),
             },
-            calls: own.map(c => ({ provider: c.provider, endpoint: c.endpoint, cached: c.cached, ms: c.ms, credits: c.credits, outcome: c.outcome, attempts: c.attempts })),
+            calls: own.map(c => ({
+              provider: c.provider,
+              endpoint: c.endpoint,
+              cached: c.cached,
+              ms: c.ms,
+              credits: c.credits,
+              ...(c.costUsd === null ? {} : { cost_usd: c.costUsd }),
+              outcome: c.outcome,
+              attempts: c.attempts,
+            })),
           },
         ];
       }),
@@ -84,6 +95,8 @@ export class DiagnosticsController {
         calls: calls.length,
         cached: calls.filter(c => c.cached).length,
         credits: calls.reduce((sum, c) => sum + c.credits, 0),
+        /* Providers that charge per request in dollars (X), not credits: what the meter recorded. */
+        cost_usd: calls.reduce((sum, c) => sum + (c.costUsd ?? 0), 0),
       },
       modules: perModule,
       evidence,

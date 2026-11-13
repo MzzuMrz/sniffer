@@ -1,5 +1,6 @@
 import type { Coverage, PostFact, ProfileState, SocialFacts, SocialLink, SourceRead, TokenFact } from "../domain/facts.js";
 import { cdxInstant, cdxTimestamp, WaybackClient, type CaptureExtract, type CdxRow } from "../providers/wayback.js";
+import type { XPost, XUser } from "../providers/x.js";
 import { failedRead, SOURCE, type ReadContext } from "./read-context.js";
 import { pool } from "./readers.js";
 
@@ -12,9 +13,13 @@ import { pool } from "./readers.js";
  * 2. Wayback Machine: the captures of the profile (x.com and twitter.com) and of its posts since a
  *    week before the create. A few captures are read, reduced to what the module shows (username,
  *    name, bio, numeric id when the page has it, a post's text when the capture carries it).
- * 3. What was not read is coverage, source by source: the X API (off without X's written approval
- *    and a key), archive.today (not integrated: no API and its terms could not be read), the
- *    captures not read and their window.
+ * 3. The X API, only when on (X's written approval and a key, ADR 0019): the account today under
+ *    the linked username (stable numeric id, name, bio, pinned post) and how many posts name the
+ *    mint. A pinned post that names the token is a second tie. Post texts are not read on X: a
+ *    post's text is shown from an archive capture, which is its evidence.
+ * 4. What was not read is coverage, source by source: the X API (off, or what it does not read),
+ *    archive.today (not integrated: no API and its terms could not be read), the captures not read
+ *    and their window.
  *
  * Never inferred: a deletion. A post is "captured" (a capture shows it; now is not read) or
  * "missing_later" (a capture shows it, and a later capture of the same URL got HTTP 404 or X's
@@ -167,7 +172,14 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
     to: null,
     detail: "not integrated: it offers no API and its terms could not be read, see ADR 0019",
   });
-  if (linksRead.sourceReads.length > 0 || linksRead.coverage.length > 0) return { social: null, link: null, coverage, sourceReads, links };
+  /* X on, but no account to read there (the metadata could not be read, or links none): said too. */
+  const xIdle = (why: string) => {
+    if (r.x?.enabled === true) cover({ source: SOURCE.x, what: "Nothing was read on X for this token.", outcome: "not_queried", from: null, to: null, detail: why });
+  };
+  if (linksRead.sourceReads.length > 0 || linksRead.coverage.length > 0) {
+    xIdle("the token's metadata could not be read, so no account is linked");
+    return { social: null, link: null, coverage, sourceReads, links };
+  }
   const x = links.x;
   const metadataReadAt = linksRead.readAt;
   const parsed = x === undefined ? null : parseXLink(x);
@@ -179,7 +191,11 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
     to: null,
     detail: parsed === null ? "the token's metadata links no X account or post" : parsed.kind === "account" ? `links the account @${parsed.handle ?? ""}` : parsed.kind === "post" ? `links a post by @${parsed.handle ?? ""}, not an account` : "links something on X that is not an account or a post",
   });
-  if (parsed === null) return { social: null, link: null, coverage, sourceReads, links };
+  if (parsed === null) {
+    xIdle("the token's metadata links no X account");
+    return { social: null, link: null, coverage, sourceReads, links };
+  }
+  if (parsed.kind !== "account") xIdle("the token's metadata links no X account, only a post or another page");
   if (r.wayback === undefined) {
     cover({ source: SOURCE.wayback, what: "Archive captures are not in this module.", outcome: "not_queried", from: null, to: null, detail: "no Wayback reader in this deployment" });
     return { social: null, link: { kind: parsed.kind, url: parsed.url, captures: [], source: SOURCE.metadata, read_at: metadataReadAt }, coverage, sourceReads, links };
@@ -353,7 +369,97 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
       });
     });
   };
-  await Promise.all([profileFlow(), postFlow()]);
+  /* The X API, when on: the account today (stable id, pinned post) and how many posts name the mint. */
+  /* Set by xFlow: declared with `as` so the closure's assignments are not narrowed away. */
+  let xUser = undefined as XUser | undefined;
+  let xPinned = undefined as XPost | undefined;
+  let mentions = null as SocialFacts["mentions"];
+  const xFlow = async () => {
+    const xc = r.x;
+    if (xc === undefined || !xc.enabled) return;
+    const from = iso(new Date(Date.parse(token.created_at) - 7 * 86_400_000));
+    const [user, counted] = await Promise.allSettled([xc.userByUsername(handle, r.ctx, r.signal), xc.countMint(token.mint, from, r.ctx, r.signal)]);
+    if (user.status === "fulfilled") {
+      const readAt = iso(user.value.raw.fetchedAt);
+      xUser = user.value.data.data;
+      if (xUser === undefined) {
+        cover({ source: SOURCE.x, what: `the account under @${handle} today`, outcome: "answered", from: readAt, to: readAt, count: 0, detail: `X answers no account under @${handle} today, and does not say why` });
+      } else {
+        const u = xUser;
+        xPinned = user.value.data.includes?.tweets?.find(t => t.id === u.pinned_tweet_id);
+        profiles.push({
+          observed_at: readAt,
+          username: u.username,
+          ...(u.name === undefined || u.name === "" ? {} : { display_name: u.name }),
+          ...(u.description === undefined || u.description === "" ? {} : { bio: u.description }),
+          ...(u.url === undefined || u.url === "" ? {} : { link: u.url }),
+          account_id: u.id,
+          source: SOURCE.x,
+          read_at: readAt,
+        });
+        const pinnedNames = xPinned !== undefined && mentionsToken(xPinned.text, token.mint, token.symbol);
+        cover({
+          source: SOURCE.x,
+          what: `the account under @${handle} today (numeric ID, name, bio, pinned post)`,
+          outcome: "answered",
+          from: readAt,
+          to: readAt,
+          count: 1,
+          detail: `account ID ${u.id}${u.username === handle ? "" : `, now @${u.username}`}; ${xPinned === undefined ? "no pinned post" : pinnedNames ? "its pinned post names the token" : "its pinned post does not name the token"}`,
+        });
+      }
+    } else {
+      sourceReads.push(failedRead(r, "social", "the account on X", user.reason));
+      cover({ source: SOURCE.x, what: `the account under @${handle} today`, outcome: "failed", from: null, to: null, detail: "the X API did not answer" });
+    }
+    if (counted.status === "fulfilled") {
+      const readAt = iso(counted.value.raw.fetchedAt);
+      const total = counted.value.data.meta.total_tweet_count;
+      mentions = { count: total, source: SOURCE.x, read_at: readAt };
+      cover({ source: SOURCE.x, what: `posts that name the mint since ${from.slice(0, 10)}`, outcome: "answered", from, to: readAt, count: total, detail: `${total} published post${total === 1 ? "" : "s"} name the mint; X counts only posts still published` });
+    } else {
+      sourceReads.push(failedRead(r, "social", "mentions of the mint on X", counted.reason));
+      cover({ source: SOURCE.x, what: `posts that name the mint since ${from.slice(0, 10)}`, outcome: "failed", from: null, to: null, detail: "the X API did not answer" });
+    }
+    cover({
+      source: SOURCE.x,
+      what: "The texts of posts that name the mint, as X shows them today, are not in this module.",
+      outcome: "not_queried",
+      from: null,
+      to: null,
+      detail: "only their count is read on X; a post's text is shown from an archive capture, its evidence",
+    });
+  };
+  await Promise.all([profileFlow(), postFlow(), xFlow()]);
+  /* The pinned post, when it names the token: a second tie; if a capture also shows it, X says it is still up. */
+  const pinned = xPinned;
+  const pinnedNamesToken = pinned !== undefined && mentionsToken(pinned.text, token.mint, token.symbol);
+  if (pinned !== undefined && pinnedNamesToken) {
+    const readAt = mentions?.read_at ?? now();
+    const captured = posts.find(p => p.post_id === pinned.id);
+    const lastCheck = { at: readAt, result: "pinned on the account (X API)" };
+    if (captured !== undefined) {
+      captured.pinned = true;
+      captured.state = "online";
+      captured.last_check = lastCheck;
+      delete captured.later_capture;
+    } else {
+      posts.push({
+        post_id: pinned.id,
+        created_at: pinned.created_at ?? snowflakeTime(pinned.id) ?? readAt,
+        text: pinned.text,
+        mentions: pinned.text.includes(token.mint) ? [token.mint] : [],
+        claims: [],
+        pinned: true,
+        state: "online",
+        delete_event_at: null,
+        capture: null,
+        last_check: lastCheck,
+        source: SOURCE.x,
+        read_at: readAt,
+      });
+    }
+  }
   if (profilesFailed) {
     cover({ source: SOURCE.wayback, what: `captures of @${handle}'s profile`, outcome: "failed", from: null, to: null, detail: "the archive did not answer" });
   }
@@ -381,13 +487,16 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
   const ids = [...new Set(profiles.map(p => p.account_id).filter((id): id is string => id !== undefined))];
   const social: SocialFacts = {
     platform: "x",
-    /* One id across the captures is the account's; several mean the username changed hands (the engine says so). */
-    account_id: ids.length === 0 ? null : (profiles.filter(p => p.account_id !== undefined).at(-1)?.account_id ?? null),
-    linked_by: ["metadata_link"],
+    /*
+     * X's answer today, when read, is the account's id; else one id across the captures is; several
+     * mean the username changed hands (the engine says so).
+     */
+    account_id: xUser?.id ?? (ids.length === 0 ? null : (profiles.filter(p => p.account_id !== undefined).at(-1)?.account_id ?? null)),
+    linked_by: pinnedNamesToken ? ["metadata_link", "pinned_post"] : ["metadata_link"],
     profiles,
     posts,
     captures: all.map(row => ({ archive: SOURCE.wayback, captured_at: cdxInstant(row.timestamp), capture_url: WaybackClient.replayUrl(row.timestamp, row.original) })),
-    mentions: null,
+    mentions,
   };
   return { social, link, coverage, sourceReads, links };
 }

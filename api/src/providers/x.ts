@@ -33,11 +33,12 @@ export type XUser = z.infer<typeof userSchema>;
 const postSchema = z.object({ id: z.string(), text: z.string(), created_at: z.string().optional(), author_id: z.string().optional() }).loose();
 export type XPost = z.infer<typeof postSchema>;
 
-const userAnswerSchema = z.object({ data: userSchema.optional(), errors: z.array(z.unknown()).optional() }).loose();
-const searchAnswerSchema = z
+const userAnswerSchema = z
   .object({
-    data: z.array(postSchema).optional(),
-    meta: z.object({ result_count: z.number().optional(), next_token: z.string().optional() }).loose().optional(),
+    data: userSchema.optional(),
+    /* The pinned post, expanded in the same request. */
+    includes: z.object({ tweets: z.array(postSchema).optional() }).loose().optional(),
+    errors: z.array(z.unknown()).optional(),
   })
   .loose();
 const countAnswerSchema = z.object({ meta: z.object({ total_tweet_count: z.number() }).loose() }).loose();
@@ -83,16 +84,17 @@ export class XClient {
     );
   }
 
-  /** The account a username names today, with its stable id and its pinned post. */
+  /** The account a username names today, with its stable id and its pinned post (one user and at most one post read). */
   userByUsername(username: string, ctx: CallContext, signal?: AbortSignal) {
-    const fields = "user.fields=id,username,name,description,url,created_at,pinned_tweet_id,protected";
-    return this.get("users/by/username", `2/users/by/username/${encodeURIComponent(username)}?${fields}`, userAnswerSchema, a => (a.data === undefined ? 0 : X_PRICES.user), ctx, signal);
-  }
-
-  /** Posts that name the mint, across the full archive (still published ones only). */
-  searchMint(mint: string, from: string, ctx: CallContext, signal?: AbortSignal) {
-    const query = new URLSearchParams({ query: mint, start_time: from, max_results: "100", "tweet.fields": "created_at,author_id" });
-    return this.get("tweets/search/all", `2/tweets/search/all?${query.toString()}`, searchAnswerSchema, a => (a.data?.length ?? 0) * X_PRICES.post, ctx, signal);
+    const fields = "user.fields=id,username,name,description,url,created_at,pinned_tweet_id,protected&expansions=pinned_tweet_id&tweet.fields=created_at,text";
+    return this.get(
+      "users/by/username",
+      `2/users/by/username/${encodeURIComponent(username)}?${fields}`,
+      userAnswerSchema,
+      a => (a.data === undefined ? 0 : X_PRICES.user + (a.includes?.tweets?.length ?? 0) * X_PRICES.post),
+      ctx,
+      signal,
+    );
   }
 
   /** How many published posts name the mint since `from`. */

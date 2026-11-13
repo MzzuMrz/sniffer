@@ -49,7 +49,7 @@ const T = {
     [{ captured: "03-13", missing: "03-20" }],
   ),
   idNotRead: template("present.social.id_not_read", () => "not read", [{}]),
-  idNotReadNote: template("present.social.id_not_read_note", () => "the X API is not read and no capture shows it; followed by username", [{}]),
+  idNotReadNote: template("present.social.id_not_read_note", () => "no capture shows it and the X API did not give it; followed by username", [{}]),
   linkedPost: template(
     "present.social.linked_post",
     (p: { handle: string; post: string }) => `@${p.handle} · post ${p.post}`,

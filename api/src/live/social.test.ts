@@ -71,8 +71,10 @@ function archive(metadata: Record<string, string>): typeof fetch {
   };
 }
 
-function reader(fetchImpl: typeof fetch, x: XClient | undefined = undefined): ReadContext {
-  const http = new ProviderHttp({ fetch: fetchImpl, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: [], timeoutMs: 1000, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {} });
+const httpOf = (fetchImpl: typeof fetch, meter = new MemoryMeter(), store = new MemoryRawStore(), secrets: string[] = []) =>
+  new ProviderHttp({ fetch: fetchImpl, store, meter, secrets, timeoutMs: 1000, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {} });
+
+function reader(fetchImpl: typeof fetch, x: XClient | undefined = undefined, http = httpOf(fetchImpl)): ReadContext {
   return {
     helius: new HeliusClient(http, "key", "https://mainnet.helius-rpc.com/", { chain: 0, history: 0 }),
     dex: new DexScreenerClient(http, "https://api.dexscreener.com/", 0),
@@ -159,6 +161,66 @@ describe("social reader (live)", () => {
     const r = reader(archive({ twitter: `https://x.com/${handle}` }), x);
     const read = await readSocial(r, token, await readLinks(r, URI), OPTIONS);
     expect(read.coverage.find(c => c.source === "x-api")).toMatchObject({ outcome: "not_queried", detail: "X's written approval for this use is not recorded (X_API_APPROVED)" });
+  });
+
+  it("with the X API on: the account by its numeric ID, a pinned post that names the token, the count of mentions, each request priced", async () => {
+    const SECRET = "x-bearer-for-the-test";
+    const pinnedText = `fair launch. no team wallets. $GRAIN ${token.mint}`;
+    const withX: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname !== "api.x.com") return archive({ twitter: `https://x.com/${handle}` })(input, init);
+      if (new Headers(init?.headers).get("authorization") !== `Bearer ${SECRET}`) return new Response("{}", { status: 401 });
+      if (url.pathname === `/2/users/by/username/${handle}`) {
+        return Response.json({
+          data: { id: "1749203381", username: handle, name: "Grain", description: "community token", pinned_tweet_id: POST },
+          includes: { tweets: [{ id: POST, text: pinnedText, created_at: "2026-03-12T17:12:00.000Z" }] },
+        });
+      }
+      if (url.pathname === "/2/tweets/counts/all" && url.searchParams.get("query") === token.mint) return Response.json({ meta: { total_tweet_count: 57 } });
+      return new Response("{}", { status: 404 });
+    };
+    const meter = new MemoryMeter();
+    const store = new MemoryRawStore();
+    const http = httpOf(withX, meter, store, [SECRET]);
+    const x = new XClient(http, "https://api.x.com/", { token: SECRET, approved: true }, 0);
+    const read = await readSocial(reader(withX, x, http), token, await readLinks(reader(withX, x, http), URI), OPTIONS);
+
+    /* X's numeric ID is the account's; the pinned post that names the token is a second tie. */
+    expect(read.social).toMatchObject({ account_id: "1749203381", linked_by: ["metadata_link", "pinned_post"], mentions: { count: 57, source: "x-api" } });
+    expect(read.social?.profiles.at(-1)).toMatchObject({ username: handle, bio: "community token", account_id: "1749203381", source: "x-api" });
+    expect(read.social?.profiles.at(-1)?.capture_url).toBeUndefined();
+    /* The captured post is the pinned one: X shows it today, so the later 404 capture is not its state. */
+    expect(read.social?.posts).toHaveLength(1);
+    expect(read.social?.posts[0]).toMatchObject({ post_id: POST, state: "online", pinned: true, capture: { captured_at: "2026-03-13T00:00:00Z" }, last_check: { result: "pinned on the account (X API)" } });
+    expect(read.social?.posts[0]?.later_capture).toBeUndefined();
+
+    const xCoverage = read.coverage.filter(c => c.source === "x-api").map(c => [c.outcome, c.count, c.detail]);
+    expect(xCoverage).toEqual([
+      ["answered", 1, "account ID 1749203381; its pinned post names the token"],
+      ["answered", 57, "57 published posts name the mint; X counts only posts still published"],
+      ["not_queried", undefined, "only their count is read on X; a post's text is shown from an archive capture, its evidence"],
+    ]);
+    /* Every X request went through the meter with its price; the bearer token is in no record and no stored answer. */
+    const xCalls = meter.calls.filter(c => c.provider === "x-api");
+    expect(xCalls.map(c => [c.endpoint, c.costUsd])).toEqual(
+      expect.arrayContaining([
+        ["users/by/username", 0.015],
+        ["tweets/counts/all", 0.01],
+      ]),
+    );
+    expect(xCalls).toHaveLength(2);
+    expect(JSON.stringify(meter.calls)).not.toContain(SECRET);
+    expect(JSON.stringify(store)).not.toContain(SECRET);
+  });
+
+  it("with the X API on and no account linked, the coverage says nothing was read on X and why", async () => {
+    const meter = new MemoryMeter();
+    const http = httpOf(archive({ twitter: `https://x.com/someone/status/${POST}` }), meter);
+    const x = new XClient(http, "https://api.x.com/", { token: "a-key", approved: true }, 0);
+    const r = reader(archive({ twitter: `https://x.com/someone/status/${POST}` }), x, http);
+    const read = await readSocial(r, token, await readLinks(r, URI), OPTIONS);
+    expect(read.coverage.find(c => c.source === "x-api")).toMatchObject({ outcome: "not_queried", detail: "the token's metadata links no X account, only a post or another page" });
+    expect(meter.calls.filter(c => c.provider === "x-api")).toEqual([]);
   });
 
   it("parses links, profile titles and mentions as X writes them", () => {
