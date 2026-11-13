@@ -50,6 +50,13 @@
       "when": 1794543156290,
       "tag": "0006_watch_service",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794549877614,
+      "tag": "0007_production_access",
+      "breakpoints": true
     }
   ]
 }

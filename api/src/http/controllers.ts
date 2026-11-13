@@ -4,7 +4,7 @@ import { RUNTIME } from "./tokens.js";
 import type { Runtime } from "../runtime.js";
 import { ApiService } from "./api-service.js";
 import { checkAnswer, type RouteResult } from "./envelope.js";
-import { sessionOf } from "./session.js";
+import { principalOf, sessionOf } from "./session.js";
 import { streamBuildStatus } from "./status-stream.js";
 
 /** Checks the answer against the contract and sends it. Controllers never send anything else. */
@@ -30,7 +30,7 @@ export class CasesController {
   ): Promise<void> {
     /* Live mode: `Cache-Control: no-cache` reads every source again ("bajo demanda"). */
     const refresh = /\bno-cache\b/i.test(cacheControl ?? "");
-    await send(reply, this.runtime, this.api.createCase(sessionOf(req), body, fault, { refresh }));
+    await send(reply, this.runtime, this.api.createCase(principalOf(req), body, fault, { refresh }));
   }
 
   @Get("cases/:id")
@@ -139,10 +139,22 @@ export class WatchesController {
   }
 }
 
+/**
+ * Probes on the API's own port (ADR 0025). Liveness asks nothing of anyone: a slow third party must
+ * never get the pod restarted. Readiness asks Postgres and Redis, and only them.
+ */
 @Controller()
 export class HealthController {
+  constructor(@Inject(RUNTIME) private readonly runtime: Runtime) {}
+
   @Get("health")
   health(): { ok: true } {
     return { ok: true };
+  }
+
+  @Get("ready")
+  async ready(@Res() reply: FastifyReply): Promise<void> {
+    const state = await this.runtime.ready();
+    await reply.code(state.ok ? 200 : 503).send(state);
   }
 }

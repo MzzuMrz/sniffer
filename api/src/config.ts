@@ -78,6 +78,32 @@ const envSchema = z.object({
   WATCH_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
   /** Serve GET /internal/cases/{id}/diagnostics (calls, cache hits, timings and cost per module). */
   INTERNAL_DIAGNOSTICS: booleanFlag.default(false),
+  /** Sign-in with a wallet (ADR 0022): the site named in the message the wallet signs, and how long a challenge lives. */
+  AUTH_DOMAIN: z.string().min(1).default("localhost:5180"),
+  AUTH_URI: z.url().default("http://localhost:5180"),
+  AUTH_NONCE_TTL_MS: z.coerce.number().int().positive().default(300_000),
+  /** How long a signed-in session lasts (30 days). */
+  SESSION_MAX_AGE_S: z.coerce.number().int().positive().default(2_592_000),
+  /** The free week (docs/tokenomics.md 1, ADR 0023): analyses in total, when it closes, builds at once. */
+  FREE_QUOTA_TOTAL: z.coerce.number().int().min(0).default(100),
+  FREE_WEEK_ENDS_AT: z.iso.datetime().optional(),
+  BUILD_CONCURRENCY: z.coerce.number().int().positive().default(5),
+  /** A queued build still running this long after it started frees its slot. */
+  QUEUE_BUILD_TIMEOUT_MS: z.coerce.number().int().positive().default(600_000),
+  QUEUE_TICK_MS: z.coerce.number().int().positive().default(1_000),
+  /** Rate limits of the API (ADR 0024), per minute: per IP, per user (or anonymous session), new cases, sign-in. */
+  RATE_LIMITS: booleanFlag.default(true),
+  RATE_LIMIT_IP_PER_MIN: z.coerce.number().int().positive().default(600),
+  RATE_LIMIT_USER_PER_MIN: z.coerce.number().int().positive().default(240),
+  RATE_LIMIT_NEW_CASE_PER_MIN: z.coerce.number().int().positive().default(6),
+  RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().positive().default(20),
+  /** `json` (one object per line, production) or `text`. */
+  LOG_FORMAT: z.enum(["json", "text"]).default("json"),
+  /**
+   * Port of every process's operations server: GET /health, /ready and /metrics. Apart from the
+   * API's port so the public route never exposes the metrics; the workers have only this one.
+   */
+  METRICS_PORT: z.coerce.number().int().min(0).max(65535).default(9464),
 });
 
 export type AppConfig = {
@@ -118,6 +144,11 @@ export type AppConfig = {
     traceDepthForward: number;
   };
   internalDiagnostics: boolean;
+  auth: { domain: string; uri: string; nonceTtlMs: number; sessionMaxAgeS: number };
+  queue: { freeTotal: number; closesAt: Date | null; concurrency: number; buildTimeoutMs: number; tickMs: number };
+  rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
+  logFormat: "json" | "text";
+  metricsPort: number;
   watch: {
     port: number;
     webhookAuth: string | undefined;
@@ -138,6 +169,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const e = parsed.data;
   if (e.DATA_MODE === "live" && e.HELIUS_API_KEY === undefined) {
     throw new Error("Invalid environment: DATA_MODE=live needs HELIUS_API_KEY (set it in api/.env)");
+  }
+  /* Cookies cross origins only to the web's own domain: a wildcard would hand them to any site. */
+  if (e.CORS_ORIGINS.split(",").some(origin => origin.trim() === "*")) {
+    throw new Error("Invalid environment: CORS_ORIGINS must name the web's origins; '*' is not allowed with cookies");
   }
   return {
     databaseUrl: e.DATABASE_URL,
@@ -179,6 +214,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },
     internalDiagnostics: e.INTERNAL_DIAGNOSTICS,
+    auth: { domain: e.AUTH_DOMAIN, uri: e.AUTH_URI, nonceTtlMs: e.AUTH_NONCE_TTL_MS, sessionMaxAgeS: e.SESSION_MAX_AGE_S },
+    queue: {
+      freeTotal: e.FREE_QUOTA_TOTAL,
+      closesAt: e.FREE_WEEK_ENDS_AT === undefined ? null : new Date(e.FREE_WEEK_ENDS_AT),
+      concurrency: e.BUILD_CONCURRENCY,
+      buildTimeoutMs: e.QUEUE_BUILD_TIMEOUT_MS,
+      tickMs: e.QUEUE_TICK_MS,
+    },
+    rateLimits: {
+      enabled: e.RATE_LIMITS,
+      ipPerMin: e.RATE_LIMIT_IP_PER_MIN,
+      userPerMin: e.RATE_LIMIT_USER_PER_MIN,
+      newCasePerMin: e.RATE_LIMIT_NEW_CASE_PER_MIN,
+      authPerMin: e.RATE_LIMIT_AUTH_PER_MIN,
+    },
+    logFormat: e.LOG_FORMAT,
+    metricsPort: e.METRICS_PORT,
     watch: {
       port: e.WATCH_PORT,
       webhookAuth: e.WATCH_WEBHOOK_AUTH,

@@ -5,6 +5,7 @@ import { moduleIdSchema } from "../contract/index.js";
 import { createTestDatabase, HttpSession, startTestApi, waitUntilBuilt, type TestApi, type TestDatabase } from "../testing/api-harness.js";
 import { parseOrFail } from "../testing/expect-schema.js";
 import { replayFetch, type Recording } from "../testing/replay.js";
+import { signIn, testWallet } from "../testing/wallet.js";
 import { OWNERSHIP_CLAIMS, violations } from "../text/policy.js";
 
 /*
@@ -44,6 +45,8 @@ const stop = async (s: Started | undefined) => {
 
 async function build(api: TestApi): Promise<{ session: HttpSession; caseId: string; modules: Record<string, string>; bodies: unknown[] }> {
   const session = new HttpSession(api.url);
+  /* A new mint in live mode is a free analysis: a signed-in wallet asks for it (ADR 0023). */
+  expect((await signIn(session, testWallet())).status).toBe(200);
   const created = await session.call("POST", "/cases", { mint: MINT });
   expect(created.status).toBe(201);
   const caseId = String(data(created.body)["case_id"]);

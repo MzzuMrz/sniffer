@@ -44,6 +44,8 @@ export type WatchDeps = {
   groups?: (mint: string) => Promise<GroupsRead | null>;
   now?: () => Date;
   log: { info(message: string): void; error(message: string): void };
+  /** An alert was written: the time from its event (the metric of ADR 0021 and 0025). */
+  onAlert?: (msFromEvent: number) => void;
 };
 
 const T = {
@@ -144,6 +146,7 @@ export class WatchService {
       const firedAt = this.now();
       if (await this.deps.store.addAlert(watch, draft, receivedAt, firedAt)) {
         fired += 1;
+        this.deps.onAlert?.(firedAt.getTime() - draft.eventAt.getTime());
         this.deps.log.info(`alert ${draft.ruleId} for watch ${watch.publicId}: ${firedAt.getTime() - receivedAt.getTime()} ms after it arrived, ${firedAt.getTime() - draft.eventAt.getTime()} ms after the event`);
       }
     }

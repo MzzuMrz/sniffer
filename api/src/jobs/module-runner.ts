@@ -4,6 +4,7 @@ import { moduleIdSchema, modules as moduleSchemas, type ModuleId, type ModuleSta
 import { SourceUnavailableError, sleepUntil, type ModuleGap, type ModuleSource } from "../demo/demo-source.js";
 import type { BuildStore } from "../store/build-store.js";
 import type { StatusBus } from "../stream/status-bus.js";
+import type { LogFields } from "../observability/log.js";
 import { moduleJobSchema, queueName, type ModuleJob } from "./module-queues.js";
 
 export type RunnerDeps = {
@@ -16,7 +17,9 @@ export type RunnerDeps = {
   /** Demo: wait the mock's latencies. Live: start each module at once. */
   simulateLatency?: boolean;
   moduleTimeoutMs: number;
-  log: (message: string) => void;
+  log: (message: string, fields?: LogFields) => void;
+  /** A module ended: its status and the time since its jobs were queued (the metric of time to ready). */
+  onModuleDone?: (job: ModuleJob, status: ModuleStatus, ms: number) => void;
 };
 
 /** Mock timings (mock-api.js, createCase): building at 120 + 35% of BUILD_MS, done at 120 + BUILD_MS. */
@@ -77,7 +80,7 @@ export class ModuleRunner {
   }
 
   private async fail(job: ModuleJob, gap: ModuleGap): Promise<ModuleStatus> {
-    this.deps.log(`module ${job.module} of build ${job.buildId} failed: ${gap.text}`);
+    this.deps.log(`module failed: ${gap.text}`, { case_id: job.caseId, build_id: job.buildId, module: job.module, gap: gap.tag });
     await this.deps.builds.recordGap(job.buildId, job.module, gap);
     return this.move(job, "failed");
   }
@@ -85,6 +88,11 @@ export class ModuleRunner {
   private async move(job: ModuleJob, status: ModuleStatus): Promise<ModuleStatus> {
     const change = await this.deps.builds.setStatus(job.buildId, job.module, status);
     await this.deps.bus.publish(change);
+    if (status === "ready" || status === "partial" || status === "failed") {
+      const ms = Date.now() - job.enqueuedAt;
+      this.deps.onModuleDone?.(job, status, ms);
+      this.deps.log("module done", { case_id: job.caseId, build_id: job.buildId, module: job.module, status, ms });
+    }
     return status;
   }
 }

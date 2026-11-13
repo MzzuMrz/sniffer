@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { errorEnvelopeSchema, routes, type ErrorCode, type RouteName } from "../contract/index.js";
+import { allRoutes as routes, errorEnvelopeSchema, type AnyErrorCode, type RouteName } from "../contract/index.js";
 
 /**
  * Error messages, word for word as web/js/mock-api.js returns them. The parity test compares every
@@ -19,10 +19,24 @@ export const messages = {
   badRule: "Pick one of the rules offered for this kind.",
   duplicate: (target: string) => `${target} already has that rule.`,
   watchGone: "That watch is already gone.",
+  /* Production (contract-changes.md C22): not in the mock. */
+  unauthenticated: "Sign in with your wallet to analyze a new token. Cases already analyzed open without signing in.",
+  refreshUnauthenticated: "Sign in with your wallet to rebuild a case with fresh data.",
+  walletNotEligible: "This wallet has no earlier transactions. Free analyses need a wallet with at least one.",
+  historyUnavailable: "This wallet's history could not be checked right now. Try again in a minute.",
+  freeAnalysisUsed: "This wallet already used its free analysis. Cases already analyzed still open for free.",
+  quotaExhausted: (total: number) => `The ${total} free analyses are taken. Cases already analyzed still open for free.`,
+  weekOver: "The free week is over. Cases already analyzed still open for free.",
+  rateLimited: (seconds: number) => `Too many requests. Try again in ${seconds} s.`,
+  badWallet: "That is not a Solana wallet address.",
+  badSignIn: "Send the wallet, the message as received and its signature.",
+  nonceInvalid: "This sign-in message is not valid anymore. Ask for a new one and sign it.",
+  badSignature: "The signature does not match this wallet and message.",
+  originRefused: "This origin may not call the API.",
 } as const;
 
 /** HTTP status for each error of the contract. The body is the envelope whatever the status. */
-const ERROR_STATUS: Record<ErrorCode, number> = {
+const ERROR_STATUS: Record<AnyErrorCode, number> = {
   invalid_mint: 400,
   empty_note: 400,
   note_too_long: 400,
@@ -32,6 +46,15 @@ const ERROR_STATUS: Record<ErrorCode, number> = {
   not_found: 404,
   module_building: 409,
   duplicate: 409,
+  bad_request: 400,
+  unauthenticated: 401,
+  nonce_invalid: 401,
+  bad_signature: 401,
+  wallet_not_eligible: 403,
+  free_analysis_used: 403,
+  quota_exhausted: 403,
+  rate_limited: 429,
+  history_unavailable: 503,
 };
 
 /**
@@ -62,7 +85,7 @@ export const ok = (
   },
 });
 
-export const fail = (name: RouteName, route: string, code: ErrorCode, message: string): RouteResult => ({
+export const fail = (name: RouteName, route: string, code: AnyErrorCode, message: string): RouteResult => ({
   name,
   status: ERROR_STATUS[code],
   body: { ok: false, data: null, error: { code, message }, meta: { route } },
@@ -80,6 +103,12 @@ export const internalError = (route: string) => ({
 });
 
 export type CheckedAnswer = { status: number; body: unknown };
+
+/** An error answered before any route runs (rate limits, a refused origin): the envelope of C22. */
+export const earlyError = (code: AnyErrorCode, route: string, message: string) => ({
+  status: ERROR_STATUS[code],
+  body: { ok: false as const, data: null, error: { code, message }, meta: { route } },
+});
 
 /**
  * Every answer goes through here: it is parsed with its route's schema and, if it does not match,

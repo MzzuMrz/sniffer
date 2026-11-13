@@ -34,8 +34,12 @@ export interface Meter {
 export class MemoryMeter implements Meter {
   readonly calls: CallRecord[] = [];
 
+  /** `limit`: keep the last calls only (a long-running process); unbounded by default (tests, scripts). */
+  constructor(private readonly limit = Number.POSITIVE_INFINITY) {}
+
   record(call: CallRecord): void {
     this.calls.push(call);
+    if (this.calls.length > this.limit) this.calls.splice(0, this.calls.length - this.limit);
   }
 }
 

@@ -19,6 +19,9 @@ export type EvidenceRow = typeof evidence.$inferSelect;
 export type ResultRow = typeof moduleResults.$inferSelect;
 
 /** A status change as the stream publishes it: the full map, with the build's sequence number. */
+/** The database or a transaction on it. */
+export type Executor = Pick<Db, "insert" | "select" | "execute" | "update" | "delete">;
+
 export type StatusChange = { buildId: string; caseId: string; seq: number; modules: ModuleStatusMap };
 
 const MODULE_ORDER = moduleIdSchema.options;
@@ -33,6 +36,11 @@ const SEED_LOCK = 4_201_420;
 /** Cases, builds, module runs, results and evidence. */
 export class BuildStore {
   constructor(private readonly db: Db) {}
+
+  async findCaseByMint(mint: string): Promise<CaseRow | undefined> {
+    const [row] = await this.db.select().from(cases).where(eq(cases.mint, mint)).orderBy(desc(cases.openedAt)).limit(1);
+    return row;
+  }
 
   async findCase(id: string): Promise<CaseRow | undefined> {
     const [row] = await this.db.select().from(cases).where(eq(cases.id, id));
@@ -75,7 +83,12 @@ export class BuildStore {
    * highest numeric id in use, from 1001; the demo's 0142 is never reused.
    */
   async openLiveCase(mint: string): Promise<CaseRow> {
-    return this.db.transaction(async tx => {
+    return this.db.transaction(tx => BuildStore.openLiveCaseIn(tx, mint));
+  }
+
+  /** `openLiveCase` inside a transaction the caller holds (the analysis queue reserves and opens at once). */
+  static async openLiveCaseIn(tx: Executor, mint: string): Promise<CaseRow> {
+    {
       await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK + 1})`);
       const [existing] = await tx.select().from(cases).where(eq(cases.mint, mint)).orderBy(desc(cases.openedAt)).limit(1);
       if (existing !== undefined) return existing;
@@ -85,7 +98,7 @@ export class BuildStore {
       const [created] = await tx.insert(cases).values({ id: String(next).padStart(4, "0"), mint, openedAt: new Date() }).returning();
       if (created === undefined) throw new Error("could not open a live case");
       return created;
-    });
+    }
   }
 
   /** Starts a build: every module `queued`, sequence 1. */
@@ -97,7 +110,15 @@ export class BuildStore {
     faults: DemoFaults;
     refresh?: boolean;
   }): Promise<{ build: BuildRow; change: StatusChange }> {
-    return this.db.transaction(async tx => {
+    return this.db.transaction(tx => BuildStore.createBuildIn(tx, input));
+  }
+
+  /** `createBuild` inside a transaction the caller holds. */
+  static async createBuildIn(
+    tx: Executor,
+    input: { caseId: string; sessionId: string | null; mint: string; faults: DemoFaults; refresh?: boolean },
+  ): Promise<{ build: BuildRow; change: StatusChange }> {
+    {
       const [build] = await tx
         .insert(builds)
         .values({
@@ -115,7 +136,7 @@ export class BuildStore {
       const modules = Object.fromEntries(MODULE_ORDER.map(id => [id, "queued"])) as ModuleStatusMap;
       await tx.insert(buildEvents).values({ buildId: build.id, seq: 1, modules });
       return { build, change: { buildId: build.id, caseId: build.caseId, seq: 1, modules } };
-    });
+    }
   }
 
   /** The build a session sees for a case: its latest one, or the cached build. */

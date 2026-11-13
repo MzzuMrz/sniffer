@@ -12,6 +12,7 @@ import {
   type ModuleId,
 } from "../contract/index.js";
 import { parseDemoFaults } from "../demo/demo-source.js";
+import type { Principal } from "../auth/store.js";
 import type { Runtime } from "../runtime.js";
 import type { BuildRow } from "../store/build-store.js";
 import { isoInstant } from "../store/time.js";
@@ -36,9 +37,14 @@ const explainFieldsSchema = z.strictObject({ explain: z.strictObject({ module: z
 export class ApiService {
   constructor(private readonly rt: Runtime) {}
 
-  /** POST /cases. Any valid mint opens the demo case; `demo` says so. */
+  /**
+   * POST /cases. Demo: any valid mint opens the demo case; `demo` says so. Live (ADR 0023): a mint
+   * that already has a case answers it as it stands (no quota, no rebuild); a new mint needs a
+   * signed-in wallet with history, spends one free analysis and waits its turn in the queue; a
+   * refresh on demand (`Cache-Control: no-cache`) needs a signed-in wallet and queues a rebuild.
+   */
   async createCase(
-    sessionId: string,
+    principal: Principal,
     body: unknown,
     faultHeader: string | string[] | undefined,
     options: { refresh?: boolean } = {},
@@ -49,23 +55,9 @@ export class ApiService {
     const { web, builds, queues, bus, log, config } = this.rt;
     const { faults, ignored } = parseDemoFaults(faultHeader);
     if (ignored.length > 0) log.info(`x-demo-fault entries ignored: ${ignored.join(", ")}`);
+    if (config.dataMode === "live") return this.createLiveCase(principal, value, options.refresh === true);
 
-    let caseId = web.caseId;
-    let buildSession: string | null = sessionId;
-    if (config.dataMode === "live") {
-      /* Live: one case per mint, builds shared by every session. A build younger than the price
-         freshness (1 min) is reopened from the database instead of read again. */
-      const kase = await builds.openLiveCase(value);
-      caseId = kase.id;
-      buildSession = null;
-      const latest = await builds.cachedBuild(kase.id);
-      if (latest !== undefined && options.refresh !== true && Object.keys(faults).length === 0 && Date.now() - latest.createdAt.getTime() < config.live.cacheMarketTtlMs) {
-        const { modules } = await builds.status(latest.id);
-        return ok("createCase", route, { case_id: kase.id, mint: value, demo: false, modules }, { status: 201 });
-      }
-    }
-
-    const { build, change } = await builds.createBuild({ caseId, sessionId: buildSession, mint: value, faults, refresh: options.refresh === true });
+    const { build, change } = await builds.createBuild({ caseId: web.caseId, sessionId: principal.ownerId, mint: value, faults, refresh: options.refresh === true });
     try {
       await queues.enqueueBuild(build, faults, build.createdAt.getTime());
     } catch (error) {
@@ -77,12 +69,66 @@ export class ApiService {
       throw error;
     }
     await bus.publish(change);
-    return ok(
-      "createCase",
-      route,
-      { case_id: build.caseId, mint: value, demo: config.dataMode === "demo" && value !== web.mint, modules: change.modules },
-      { status: 201 },
-    );
+    return ok("createCase", route, { case_id: build.caseId, mint: value, demo: value !== web.mint, modules: change.modules }, { status: 201 });
+  }
+
+  private async createLiveCase(principal: Principal, mint: string, refresh: boolean): Promise<RouteResult> {
+    const route = "POST /cases";
+    const { builds, bus, queue, log } = this.rt;
+    const existing = await builds.findCaseByMint(mint);
+    const answer = async (caseId: string, buildId: string) => {
+      const { modules } = await builds.status(buildId);
+      const place = await queue.state(buildId);
+      return ok("createCase", route, { case_id: caseId, mint, demo: false, modules, ...(place === null ? {} : { queue: place }) }, { status: 201 });
+    };
+    if (existing !== undefined) {
+      /* Already asked for: the case as it stands, waiting, building or built. Never a second free analysis. */
+      const pending = await queue.pendingBuild(existing.id);
+      const latest = pending ?? (await builds.cachedBuild(existing.id))?.id ?? null;
+      if (!refresh || pending !== null) {
+        if (latest !== null) return answer(existing.id, latest);
+      }
+      if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.refreshUnauthenticated);
+      const rebuilt = await queue.admitRefresh({ kase: existing, userId: principal.user.id }, new Date());
+      await bus.publish(rebuilt.change);
+      this.kick();
+      log.info("rebuild queued", { case_id: existing.id, build_id: rebuilt.build.id, user_id: principal.user.id });
+      return answer(existing.id, rebuilt.build.id);
+    }
+    /* A new mint: a free analysis for a signed-in wallet with history, while the free week lasts. */
+    if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.unauthenticated);
+    const eligible = await this.walletEligible(principal.user.id, principal.user.wallet);
+    if (eligible === null) return fail("createCase", route, "history_unavailable", messages.historyUnavailable);
+    if (!eligible) return fail("createCase", route, "wallet_not_eligible", messages.walletNotEligible);
+    const admitted = await queue.admitFree({ mint, userId: principal.user.id }, new Date());
+    if (!admitted.ok) {
+      if (admitted.reason === "free_used") return fail("createCase", route, "free_analysis_used", messages.freeAnalysisUsed);
+      return fail("createCase", route, "quota_exhausted", admitted.reason === "week_over" ? messages.weekOver : messages.quotaExhausted(queue.config.freeTotal));
+    }
+    if ("existing" in admitted) {
+      const latest = (await queue.pendingBuild(admitted.existing.id)) ?? (await builds.cachedBuild(admitted.existing.id))?.id;
+      if (latest !== undefined) return answer(admitted.existing.id, latest);
+      return fail("createCase", route, "quota_exhausted", messages.quotaExhausted(queue.config.freeTotal));
+    }
+    await bus.publish(admitted.change);
+    this.kick();
+    log.info("free analysis queued", { case_id: admitted.kase.id, build_id: admitted.build.id, user_id: principal.user.id, position: admitted.queue.position ?? 0 });
+    return answer(admitted.kase.id, admitted.build.id);
+  }
+
+  /** Whether the wallet had a transaction before (cached on the user once true; rechecked after 10 min when false). */
+  private async walletEligible(userId: string, wallet: string): Promise<boolean | null> {
+    const user = await this.rt.auth.user(userId);
+    if (user?.hasHistory === true) return true;
+    if (user?.hasHistory === false && user.historyCheckedAt !== null && Date.now() - user.historyCheckedAt.getTime() < 600_000) return false;
+    const answer = await this.rt.walletHistory.hasHistory(wallet);
+    if (answer !== null) await this.rt.auth.recordHistory(userId, answer, new Date());
+    return answer;
+  }
+
+  /** Lets this process's dispatcher, if it runs one, take the new build without waiting for its tick. */
+  private kick(): void {
+    this.rt.kickDispatchers();
   }
 
   /** GET /cases/{id}: summary and status per module, for the session's current build. */
@@ -92,10 +138,12 @@ export class ApiService {
     if (found === undefined) return fail("getCase", route, "not_found", messages.noCase(id));
     const { kase, build } = found;
     const { modules } = await this.rt.builds.status(build.id);
+    /* Live: while the build waits or builds, its place in the queue (C21). */
+    const place = this.rt.config.dataMode === "live" ? await this.rt.queue.state(build.id) : null;
     return ok(
       "getCase",
       route,
-      { id: kase.id, mint: kase.mint, input: build.input, opened_at: isoInstant(kase.openedAt), modules },
+      { id: kase.id, mint: kase.mint, input: build.input, opened_at: isoInstant(kase.openedAt), modules, ...(place === null ? {} : { queue: place }) },
       { readAt: build.readAt },
     );
   }

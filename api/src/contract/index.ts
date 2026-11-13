@@ -3,6 +3,7 @@
  * contract tests in this folder validate both files against these schemas. Types are derived
  * from the schemas with `z.infer`.
  */
+export * from "./access.js";
 export * from "./alerts.js";
 export * from "./case.js";
 export * from "./config.js";

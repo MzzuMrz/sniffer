@@ -1,6 +1,7 @@
 import type { ExplainItem } from "../presenters/explain.js";
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigserial,
   boolean,
   check,
@@ -15,6 +16,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -30,10 +32,42 @@ const instant = (name: string) => timestamp(name, { withTimezone: true, mode: "d
 const MODULE_IDS = "'overview','holders','security','deployer','funding','social','summary','watchlists','cases'";
 const MODULE_STATUSES = "'queued','building','ready','partial','failed'";
 
-/** An anonymous visitor, identified by the `tl_sid` cookie. Auth replaces this in stage 9. */
+/**
+ * A visitor, identified by the `tl_sid` cookie. Anonymous until it signs in with a wallet (ADR
+ * 0022); then `user_id` names the user, and what it owns lives under the user's data session.
+ */
 export const sessions = pgTable("sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
   createdAt: instant("created_at").notNull().defaultNow(),
+  userId: uuid("user_id").references((): AnyPgColumn => users.id, { onDelete: "cascade" }),
+});
+
+/**
+ * A user: a wallet that signed in by signing a message (never a transaction). `data_session_id` is
+ * the session whose notes, snapshots, watches and alerts are the user's, whatever cookie they use.
+ * `has_history`: whether the wallet had at least one transaction when it was checked (anti-bot).
+ */
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  wallet: text("wallet").notNull().unique(),
+  dataSessionId: uuid("data_session_id").notNull(),
+  createdAt: instant("created_at").notNull().defaultNow(),
+  lastSignInAt: instant("last_sign_in_at").notNull().defaultNow(),
+  hasHistory: boolean("has_history"),
+  historyCheckedAt: instant("history_checked_at"),
+});
+
+/** A sign-in challenge: one use, short-lived, bound to the session that asked for it. */
+export const authNonces = pgTable("auth_nonces", {
+  nonce: text("nonce").primaryKey(),
+  sessionId: uuid("session_id")
+    .notNull()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  wallet: text("wallet").notNull(),
+  message: text("message").notNull(),
+  issuedAt: instant("issued_at").notNull(),
+  expiresAt: instant("expires_at").notNull(),
+  usedAt: instant("used_at"),
 });
 
 /** A case: one token. The demo has a single one, 0142. */
@@ -364,4 +398,34 @@ export const evidenceRaw = pgTable(
       .references(() => rawResponses.id),
   },
   table => [primaryKey({ columns: [table.caseId, table.alias, table.rawId] })],
+);
+
+/**
+ * The analysis queue (ADR 0023): every live build waits here for one of the build slots (5 at a
+ * time). `free` entries spend the free week's quota, one per user (partial unique index); a
+ * refresh on demand is an entry without quota. FIFO by `id`.
+ */
+export const analysisQueue = pgTable(
+  "analysis_queue",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => cases.id),
+    buildId: uuid("build_id")
+      .notNull()
+      .unique()
+      .references(() => builds.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    free: boolean("free").notNull(),
+    state: text("state").notNull().default("waiting"),
+    enqueuedAt: instant("enqueued_at").notNull().defaultNow(),
+    startedAt: instant("started_at"),
+    finishedAt: instant("finished_at"),
+  },
+  table => [
+    check("analysis_queue_state_check", sql.raw(`${table.state.name} in ('waiting','building','done')`)),
+    uniqueIndex("analysis_queue_one_free_per_user").on(table.userId).where(sql`${table.free} and ${table.userId} is not null`),
+    index("analysis_queue_state_idx").on(table.state, table.id),
+  ],
 );

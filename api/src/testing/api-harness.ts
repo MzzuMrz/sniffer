@@ -3,6 +3,9 @@ import pg from "pg";
 import { loadConfig } from "../config.js";
 import { createHttpApp } from "../http/app.js";
 import { SESSION_COOKIE } from "../http/session.js";
+import { FixedWalletHistory, type WalletHistory } from "../auth/wallet-history.js";
+import type { ModuleSource } from "../demo/demo-source.js";
+import type { LogFields } from "../observability/log.js";
 import { createRuntime, type Log, type Runtime } from "../runtime.js";
 
 /*
@@ -48,7 +51,8 @@ export type CapturedLog = Log & { infos: string[]; errors: string[] };
 export const captureLog = (): CapturedLog => {
   const infos: string[] = [];
   const errors: string[] = [];
-  return { infos, errors, info: message => infos.push(message), error: message => errors.push(message) };
+  const line = (message: string, fields?: LogFields) => (fields === undefined ? message : `${message} ${JSON.stringify(fields)}`);
+  return { infos, errors, info: (message, fields) => infos.push(line(message, fields)), error: (message, fields) => errors.push(line(message, fields)) };
 };
 
 export type TestApi = { url: string; runtime: Runtime; log: CapturedLog; close(): Promise<void> };
@@ -66,6 +70,12 @@ export type TestApiOptions = {
   env?: Record<string, string>;
   /** The fetch providers use (a fake one simulates Helius down). */
   fetch?: typeof fetch;
+  /** Who has earlier transactions (anti-bot rule of the free queue). Every wallet has some by default. */
+  walletHistory?: WalletHistory;
+  /** Run the queue's dispatcher (live mode). On by default in live mode. */
+  dispatcher?: boolean;
+  /** The module source (a controlled one for the queue tests). */
+  source?: ModuleSource;
 };
 
 /** Starts the HTTP app (and the workers) on a random port, as `pnpm start` would. */
@@ -78,16 +88,26 @@ export async function startTestApi(options: TestApiOptions): Promise<TestApi> {
     DEMO_TIME_SCALE: String(options.timeScale ?? 10),
     MODULE_TIMEOUT_MS: String(options.moduleTimeoutMs ?? 5000),
     PORT: "0",
+    /* Rate limits are tested on their own (limits.test.ts); the other tests poll fast. */
+    RATE_LIMITS: "false",
+    LOG_FORMAT: "text",
+    QUEUE_TICK_MS: "200",
     ...(options.corsOrigins === undefined ? {} : { CORS_ORIGINS: options.corsOrigins.join(",") }),
     ...options.env,
   });
   let runtime: Runtime;
   try {
-    runtime = await createRuntime(config, { log, ...(options.fetch === undefined ? {} : { fetch: options.fetch }) });
+    runtime = await createRuntime(config, {
+      log,
+      walletHistory: options.walletHistory ?? new FixedWalletHistory(new Map(), true),
+      ...(options.source === undefined ? {} : { source: options.source }),
+      ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    });
   } catch (error) {
     throw new Error(`Cannot start the API runtime. ${servicesHint}`, { cause: error });
   }
   const workers = options.workers === false ? undefined : runtime.startWorkers();
+  if (options.dispatcher ?? config.dataMode === "live") runtime.startDispatcher();
   const app = await createHttpApp(runtime);
   await app.listen(0, "127.0.0.1");
   const url = (await app.getUrl()).replace("[::1]", "127.0.0.1");

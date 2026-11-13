@@ -15,7 +15,7 @@ import {
   successEnvelopeOf,
   watchRulesConfigSchema,
   type ErrorCode,
-  type RouteName,
+  type MockRouteName,
   type StatusEvent,
   type SuccessMeta,
 } from "./index.js";
@@ -51,12 +51,13 @@ function expectOk<D extends z.ZodType>(
 }
 
 /** Validates an error answer of `name` and checks its code. */
-function expectError(name: RouteName, answer: unknown, code: ErrorCode): void {
+function expectError(name: MockRouteName, answer: unknown, code: ErrorCode): void {
   parseOrFail(routes[name].response, answer, `${name} error answer`);
   const envelope = parseOrFail(errorEnvelopeSchema, answer, `${name} error envelope`);
   expect(routes[name].errors).toContain(code);
   expect(envelope.error.code).toBe(code);
-  codesSeen.add(envelope.error.code);
+  /* The envelope's code is the one asserted just above (the envelope schema also admits server-only codes, C22). */
+  codesSeen.add(code);
 }
 
 const allStatuses = (status: string) => Object.fromEntries(moduleIdSchema.options.map(id => [id, status]));

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { alertsDataSchema, alertsSeenDataSchema } from "./alerts.js";
 import { caseDataSchema, createCaseDataSchema } from "./case.js";
-import { errorEnvelopeOf, successEnvelopeOf, type ErrorCode } from "./envelope.js";
+import { authNonceDataSchema, logoutDataSchema, meDataSchema, queueSummarySchema } from "./access.js";
+import { errorEnvelopeOf, successEnvelopeOf, type AnyErrorCode } from "./envelope.js";
 import { evidenceDataSchema } from "./evidence.js";
 import { linkSchema } from "./link.js";
 import { moduleDataSchema } from "./modules/index.js";
@@ -14,7 +15,7 @@ import { deletedWatchDataSchema, watchSchema, watchesDataSchema } from "./watche
  * One route of the contract: the shape of `meta.route`, the payload it answers with and the
  * error codes it can answer with. `response` accepts the success envelope or one of those errors.
  */
-const defineRoute = <D extends z.ZodType, const C extends readonly ErrorCode[]>(path: RegExp, data: D, errors: C) => {
+const defineRoute = <D extends z.ZodType, const C extends readonly AnyErrorCode[]>(path: RegExp, data: D, errors: C) => {
   const success = successEnvelopeOf(data, path);
   const [first, ...rest] = errors;
   const response: z.ZodType =
@@ -24,7 +25,14 @@ const defineRoute = <D extends z.ZodType, const C extends readonly ErrorCode[]>(
 
 /** Every route, keyed by the name of the mock method that implements it. */
 export const routes = {
-  createCase: defineRoute(/^POST \/cases$/, createCaseDataSchema, ["invalid_mint"]),
+  createCase: defineRoute(/^POST \/cases$/, createCaseDataSchema, [
+    "invalid_mint",
+    "unauthenticated",
+    "wallet_not_eligible",
+    "history_unavailable",
+    "free_analysis_used",
+    "quota_exhausted",
+  ]),
   getCase: defineRoute(/^GET \/cases\/[^/]+$/, caseDataSchema, ["not_found"]),
   getModule: defineRoute(/^GET \/cases\/[^/]+\/modules\/[^/]+$/, moduleDataSchema, ["not_found", "module_building"]),
   getLink: defineRoute(/^GET \/cases\/[^/]+\/links\/[^/]+$/, linkSchema, ["not_found"]),
@@ -41,10 +49,24 @@ export const routes = {
   markAlertsSeen: defineRoute(/^POST \/alerts\/seen$/, alertsSeenDataSchema, []),
 } as const;
 
-export type RouteName = keyof typeof routes;
+/** Routes only the real API has (contract-changes.md C20, C21): sign-in and the free week's queue. */
+export const serverRoutes = {
+  authNonce: defineRoute(/^POST \/auth\/nonce$/, authNonceDataSchema, ["bad_request"]),
+  authVerify: defineRoute(/^POST \/auth\/verify$/, meDataSchema, ["bad_request", "nonce_invalid", "bad_signature"]),
+  authLogout: defineRoute(/^POST \/auth\/logout$/, logoutDataSchema, []),
+  getMe: defineRoute(/^GET \/auth\/me$/, meDataSchema, []),
+  getQueue: defineRoute(/^GET \/queue$/, queueSummarySchema, []),
+} as const;
+
+/** Every route of the real API: the mock's and the server's own. */
+export const allRoutes = { ...routes, ...serverRoutes } as const;
+
+export type RouteName = keyof typeof allRoutes;
+/** A route of the mock (the parity and the client tests compare these). */
+export type MockRouteName = keyof typeof routes;
 
 /** Payload type of a route: `RouteData<"getCase">`. */
-export type RouteData<N extends RouteName> = z.infer<(typeof routes)[N]["data"]>;
+export type RouteData<N extends RouteName> = z.infer<(typeof allRoutes)[N]["data"]>;
 
 /** Error codes a route can answer with: `RouteError<"addNote">`. */
-export type RouteError<N extends RouteName> = (typeof routes)[N]["errors"][number];
+export type RouteError<N extends RouteName> = (typeof allRoutes)[N]["errors"][number];

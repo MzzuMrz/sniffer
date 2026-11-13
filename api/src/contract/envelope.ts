@@ -22,6 +22,27 @@ export const errorCodeSchema = z.enum([
 ]);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
+/**
+ * Error codes only the real API answers with (contract-changes.md C22): access, the free-week
+ * queue and rate limits. `errorCodeSchema` stays exactly what the mock produces.
+ */
+export const serverErrorCodeSchema = z.enum([
+  "unauthenticated",
+  "bad_signature",
+  "nonce_invalid",
+  "wallet_not_eligible",
+  "history_unavailable",
+  "free_analysis_used",
+  "quota_exhausted",
+  "rate_limited",
+  "bad_request",
+]);
+export type ServerErrorCode = z.infer<typeof serverErrorCodeSchema>;
+
+/** Any code a route of the real API can answer with. */
+export const anyErrorCodeSchema = z.enum([...errorCodeSchema.options, ...serverErrorCodeSchema.options]);
+export type AnyErrorCode = z.infer<typeof anyErrorCodeSchema>;
+
 /** `"METHOD /path"` with ids already interpolated. The frontend prints it. */
 export const routeLabelSchema = z.string().regex(/^(GET|POST|DELETE) \/.*$/, "expected 'METHOD /path'");
 
@@ -43,7 +64,7 @@ export const apiErrorSchemas = {
 } as const satisfies { [C in ErrorCode]: z.ZodType<{ code: C; message: string }> };
 
 /** Any error of the contract. */
-export const apiErrorSchema = z.strictObject({ code: errorCodeSchema, message: displayTextSchema });
+export const apiErrorSchema = z.strictObject({ code: anyErrorCodeSchema, message: displayTextSchema });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
 /** `meta` of a successful answer. `read_at` is mandatory; `sources` may be empty. */
@@ -71,7 +92,7 @@ export const successEnvelopeOf = <D extends z.ZodType>(data: D, route?: RegExp) 
   });
 
 /** Error envelope limited to the codes a route can answer with. */
-export const errorEnvelopeOf = <const C extends readonly [ErrorCode, ...ErrorCode[]]>(codes: C, route?: RegExp) =>
+export const errorEnvelopeOf = <const C extends readonly [AnyErrorCode, ...AnyErrorCode[]]>(codes: C, route?: RegExp) =>
   z.strictObject({
     ok: z.literal(false),
     data: z.null(),

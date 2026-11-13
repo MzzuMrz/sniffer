@@ -26,8 +26,17 @@ import { ModuleRunner, startModuleWorkers } from "./jobs/module-runner.js";
 import { BuildStore } from "./store/build-store.js";
 import { UserStore } from "./store/user-store.js";
 import { StatusBus } from "./stream/status-bus.js";
+import { AuthStore } from "./auth/store.js";
+import { FixedWalletHistory, HeliusWalletHistory, type WalletHistory } from "./auth/wallet-history.js";
+import { createLog, type Log } from "./observability/log.js";
+import { createMetrics, type Metrics } from "./observability/metrics.js";
+import { MetricsMeter } from "./observability/metrics-meter.js";
+import { within } from "./observability/ops-server.js";
+import { RedisRateGate } from "./providers/rate-gate.js";
+import { AnalysisQueue, QueueDispatcher } from "./queue/analysis-queue.js";
+import { isTerminal } from "./store/build-store.js";
 
-export type Log = { info(message: string): void; error(message: string): void };
+export type { Log } from "./observability/log.js";
 
 /**
  * Everything the HTTP app and the workers share: configuration, the demo source, Postgres, Redis,
@@ -58,29 +67,61 @@ export type Runtime = {
   queues: ModuleQueues;
   source: ModuleSource;
   redis: Redis;
+  /** Fails fast when Redis is down: provider turns, rate limits, readiness. */
+  fastRedis: Redis;
   log: Log;
+  metrics: Metrics;
+  /** Sign-in with a wallet (ADR 0022). */
+  auth: AuthStore;
+  /** Anti-bot rule of the free week: the wallet has at least one earlier transaction. */
+  walletHistory: WalletHistory;
+  /** The analysis queue (ADR 0023). */
+  queue: AnalysisQueue;
   /** Starts the module workers in this process. */
   startWorkers(): { close(): Promise<void> };
+  /** Starts the queue's dispatcher in this process (any number of processes may: one dispatches at a time). */
+  startDispatcher(): QueueDispatcher;
+  /** A pass of this process's dispatchers now (after an admission). */
+  kickDispatchers(): void;
+  /** Readiness: Postgres and Redis answer within 2 s each. Third parties are never asked. */
+  ready(): Promise<{ ok: boolean; checks: Record<string, boolean> }>;
   close(): Promise<void>;
 };
 
-const consoleLog: Log = {
-  info: message => console.log(`[threadline] ${message}`),
-  error: message => console.error(`[threadline] ${message}`),
-};
+/** Every secret the configuration holds: redacted from logs and provider errors. */
+export const secretsOf = (config: AppConfig): string[] =>
+  [config.live.heliusApiKey, config.live.xBearerToken, config.watch.webhookAuth, passwordOf(config.databaseUrl), passwordOf(config.redisUrl)].filter(
+    (secret): secret is string => secret !== undefined && secret !== "",
+  );
+
+function passwordOf(url: string): string | undefined {
+  try {
+    const password = decodeURIComponent(new URL(url).password);
+    return password === "" ? undefined : password;
+  } catch {
+    return undefined;
+  }
+}
 
 export async function createRuntime(
   config: AppConfig,
-  options: { source?: ModuleSource; log?: Log; fetch?: typeof fetch } = {},
+  options: { source?: ModuleSource; log?: Log; fetch?: typeof fetch; walletHistory?: WalletHistory; service?: string } = {},
 ): Promise<Runtime> {
-  const log = options.log ?? consoleLog;
+  const log = options.log ?? createLog({ service: options.service ?? "api", format: config.logFormat, secrets: secretsOf(config) });
+  const metrics = createMetrics();
   const web = loadWebFixture(config.webJsDir);
-  const database = openDatabase(config.databaseUrl);
+  const database = openDatabase(config.databaseUrl, error => log.error(`postgres: an idle connection failed and was dropped: ${error.message}`));
   const builds = new BuildStore(database.db);
   const users = new UserStore(database.db, web, new TargetResolver(database.db, config.dataMode === "demo"));
 
   /* BullMQ needs `maxRetriesPerRequest: null` on connections that workers block on. */
   const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
+  /*
+   * A second connection for what must fail fast when Redis is down (provider turns, rate limits,
+   * readiness): BullMQ's connection waits forever by design, and a request must not.
+   */
+  const fastRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false, connectTimeout: 2_000, lazyConnect: false });
+  fastRedis.on("error", () => undefined);
 
   let source: ModuleSource;
   let live: Runtime["live"];
@@ -89,12 +130,15 @@ export async function createRuntime(
     if (apiKey === undefined) throw new Error("live mode needs HELIUS_API_KEY");
     const evidence = new EvidenceStore(database.db);
     const meter = new DbMeter(database.db, message => log.error(message));
-    const memory = new MemoryMeter();
+    const memory = new MemoryMeter(5_000);
     const http = new ProviderHttp({
       fetch: options.fetch ?? fetch,
       store: new DbRawStore(database.db),
-      meter: new TeeMeter([meter, memory]),
-      secrets: [apiKey, ...[config.live.xBearerToken, config.watch.webhookAuth].filter((secret): secret is string => secret !== undefined)],
+      meter: new TeeMeter([meter, memory, new MetricsMeter(metrics)]),
+      secrets: secretsOf(config),
+      /* Turns per provider shared by every process through Redis (ADR 0024). */
+      gate: new RedisRateGate(fastRedis, config.queuePrefix),
+      onGateError: error => log.error(`provider turns: Redis did not answer, this process takes its own turns for 30 s: ${error instanceof Error ? error.message : String(error)}`),
       timeoutMs: config.live.providerTimeoutMs,
       retries: config.live.providerRetries,
       backoffMs: 300,
@@ -148,6 +192,23 @@ export async function createRuntime(
   const bus = new StatusBus(redis, config.queuePrefix);
   const queues = new ModuleQueues(redis, config.queuePrefix);
   const workerSets: { close(): Promise<void> }[] = [];
+  const dispatchers: QueueDispatcher[] = [];
+  const auth = new AuthStore(database.db);
+  const queue = new AnalysisQueue(database.db, config.queue);
+  const walletHistory =
+    options.walletHistory ?? (live === undefined ? new FixedWalletHistory(new Map(), null) : new HeliusWalletHistory(live.helius));
+  metrics.registry.gauge({
+    name: "threadline_queue_entries",
+    help: "Analyses in the queue by state (waiting, building), and free analyses used.",
+    read: async () => {
+      const q = await queue.summary(new Date());
+      return [
+        { labels: { state: "waiting" }, value: q.waiting },
+        { labels: { state: "building" }, value: q.building },
+        { labels: { state: "free_used" }, value: q.free_used },
+      ];
+    },
+  });
 
   return {
     config,
@@ -160,7 +221,39 @@ export async function createRuntime(
     queues,
     source,
     redis,
+    fastRedis,
     log,
+    metrics,
+    auth,
+    walletHistory,
+    queue,
+    async ready() {
+      const [postgres, redisOk] = await Promise.all([
+        within(2_000, () => database.pool.query("select 1")),
+        within(2_000, () => fastRedis.ping()),
+      ]);
+      return { ok: postgres && redisOk, checks: { postgres, redis: redisOk } };
+    },
+    kickDispatchers() {
+      for (const dispatcher of dispatchers) void dispatcher.kick();
+    },
+    startDispatcher() {
+      const dispatcher = new QueueDispatcher(
+        queue,
+        {
+          isDone: async buildId => isTerminal((await builds.status(buildId)).modules),
+          start: async build => {
+            await queues.enqueueBuild(build, {}, Date.now());
+            log.info("build started", { case_id: build.caseId, build_id: build.id });
+          },
+        },
+        log,
+        config.queue.tickMs,
+      );
+      dispatcher.start();
+      dispatchers.push(dispatcher);
+      return dispatcher;
+    },
     startWorkers() {
       const runner = new ModuleRunner({
         builds,
@@ -171,17 +264,20 @@ export async function createRuntime(
         /* Live modules wait for real sources, not for the mock's latencies. */
         simulateLatency: config.dataMode === "demo",
         moduleTimeoutMs: config.dataMode === "live" ? config.live.moduleTimeoutMs : config.moduleTimeoutMs,
-        log: message => log.info(message),
+        log: (message, fields) => log.info(message, fields),
+        onModuleDone: (job, status, ms) => metrics.moduleReady.observe({ module: job.module, status }, ms / 1000),
       });
       const workers = startModuleWorkers(runner, redis, config.queuePrefix);
       workerSets.push(workers);
       return workers;
     },
     async close() {
+      await Promise.all(dispatchers.map(d => d.stop()));
       await Promise.all(workerSets.map(set => set.close()));
       await queues.close();
       await bus.close();
       redis.disconnect();
+      fastRedis.disconnect();
       await database.close();
     },
   };

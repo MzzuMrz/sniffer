@@ -14,7 +14,9 @@ import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fa
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Runtime } from "../runtime.js";
 import { ApiService } from "./api-service.js";
+import { AuthController } from "./auth.js";
 import { CasesController, HealthController, WatchesController } from "./controllers.js";
+import { ipLimitHook, originGuardHook, RateLimiter, userLimitHook } from "./limits.js";
 import { DiagnosticsController } from "./diagnostics.js";
 import { internalError } from "./envelope.js";
 import { sessionHook } from "./session.js";
@@ -25,7 +27,7 @@ class ApiModule {
   static forRuntime(runtime: Runtime): DynamicModule {
     return {
       module: ApiModule,
-      controllers: [CasesController, WatchesController, HealthController, DiagnosticsController],
+      controllers: [CasesController, WatchesController, HealthController, DiagnosticsController, AuthController],
       providers: [
         { provide: RUNTIME, useValue: runtime },
         { provide: ApiService, useValue: new ApiService(runtime) },
@@ -57,7 +59,7 @@ class EnvelopeExceptionFilter implements ExceptionFilter {
       return;
     }
     const detail = exception instanceof Error ? (exception.stack ?? exception.message) : String(exception);
-    this.runtime.log.error(`unhandled error in ${route}: ${detail}`);
+    this.runtime.log.error(`unhandled error: ${detail}`, { route });
     if (!reply.sent) void reply.code(500).send(internalError(route));
   }
 }
@@ -75,15 +77,34 @@ export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplic
     new FastifyAdapter({ trustProxy: true }),
     { logger: nestLogger(runtime), abortOnError: false },
   );
+  /* Only the web's origins, with cookies (CORS_ORIGINS; a wildcard is refused at startup). */
   app.enableCors({
     origin: runtime.config.corsOrigins,
     credentials: true,
     methods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowedHeaders: ["content-type", "x-demo-fault", "last-event-id"],
+    allowedHeaders: ["content-type", "x-demo-fault", "last-event-id", "cache-control"],
     maxAge: 600,
   });
   await app.register(fastifyCookie);
-  app.getHttpAdapter().getInstance().addHook("onRequest", sessionHook(runtime.users, { secure: runtime.config.cookieSecure }));
+  const fastify = app.getHttpAdapter().getInstance();
+  const { config, metrics, log } = runtime;
+  const limiter = new RateLimiter(runtime.fastRedis, config.queuePrefix, log);
+  /* In order: limits per IP (before a session is created for a cookieless request), the session, limits per user, the origin of a write. */
+  if (config.rateLimits.enabled) fastify.addHook("onRequest", ipLimitHook(limiter, config.rateLimits, metrics));
+  fastify.addHook("onRequest", sessionHook(runtime.users, runtime.auth, { secure: config.cookieSecure }));
+  if (config.rateLimits.enabled) fastify.addHook("onRequest", userLimitHook(limiter, config.rateLimits, metrics));
+  fastify.addHook("onRequest", originGuardHook(config.corsOrigins));
+  /* One structured line per request, with the case id when the route names one, and the HTTP metrics. */
+  fastify.addHook("onResponse", async (request, reply) => {
+    const path = request.url.split("?")[0] ?? request.url;
+    if (path === "/health" || path === "/ready") return;
+    const route = request.routeOptions.url ?? "unmatched";
+    const seconds = reply.elapsedTime / 1000;
+    metrics.httpRequests.inc({ route, method: request.method, status: String(reply.statusCode) });
+    metrics.httpLatency.observe({ route, method: request.method }, seconds);
+    const caseId = /^\/cases\/([^/]+)/.exec(path)?.[1];
+    log.info("request", { method: request.method, route, status: reply.statusCode, ms: Math.round(reply.elapsedTime), case_id: caseId });
+  });
   app.useGlobalFilters(new EnvelopeExceptionFilter(runtime));
   await app.init();
   return app;

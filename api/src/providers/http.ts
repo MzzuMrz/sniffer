@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { BudgetLedger } from "./budget.js";
 import { ProviderError, redact, type ProviderFailure } from "./errors.js";
+import type { RateGate } from "./rate-gate.js";
 import type { CallContext, Meter } from "./meter.js";
 import { queryHashOf, type RawRef, type RawStore } from "./raw-store.js";
 
@@ -61,8 +62,14 @@ export type HttpOptions = {
   backoffMs: number;
   /** Upper bound of one wait, Retry-After included. */
   maxBackoffMs: number;
-  /** Requests per second per provider (a token bucket in this process). */
+  /** Requests per second per provider. */
   rateLimits: Record<string, number>;
+  /**
+   * Where the turns are taken: shared by every process (Redis) when given, else this process only.
+   * If the shared gate fails, the process falls back to its own turns and says so once.
+   */
+  gate?: RateGate;
+  onGateError?: (error: unknown) => void;
   /** Credits one case build may spend; requests of a build past it are not sent (ADR 0018). */
   budget?: { ledger: BudgetLedger; credits: number };
   now?: () => Date;
@@ -82,6 +89,8 @@ const jsonRpcEnvelope = z.object({
 export class ProviderHttp {
   private readonly inflight = new Map<string, Promise<Fetched<unknown>>>();
   private readonly nextSlot = new Map<string, number>();
+  /** The shared gate failed: local turns for 30 s, then the gate is tried again. */
+  private gateDown = false;
   private readonly now: () => Date;
 
   constructor(private readonly options: HttpOptions) {
@@ -247,10 +256,25 @@ export class ProviderHttp {
     return { error: new ProviderError(spec.provider, spec.endpoint, "network", this.clean(error instanceof Error ? error.message : String(error))) };
   }
 
-  /** Waits for this provider's next free slot (token bucket of `rateLimits[provider]` per second). */
+  /** Waits for this provider's next turn: `rateLimits[provider]` per second, across processes when a gate is set. */
   private async slot(provider: string, signal?: AbortSignal): Promise<void> {
     const rps = this.options.rateLimits[provider];
     if (rps === undefined || rps <= 0) return;
+    if (this.options.gate !== undefined && !this.gateDown) {
+      try {
+        const wait = await this.options.gate.reserve(provider, 1000 / rps);
+        if (wait > 0) await sleep(wait, signal);
+        return;
+      } catch (error) {
+        if (signal?.aborted === true) throw error;
+        /* Said once, when it goes down (requests in flight fail together). */
+        if (!this.gateDown) {
+          this.gateDown = true;
+          this.options.onGateError?.(error);
+          setTimeout(() => (this.gateDown = false), 30_000).unref();
+        }
+      }
+    }
     const now = Date.now();
     const next = Math.max(now, this.nextSlot.get(provider) ?? now);
     this.nextSlot.set(provider, next + 1000 / rps);

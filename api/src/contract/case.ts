@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { queueStateSchema } from "./access.js";
 import { isoInstantSchema, mintSchema, moduleStatusMapSchema } from "./primitives.js";
 
 /**
@@ -10,6 +11,8 @@ export const createCaseDataSchema = z.strictObject({
   mint: mintSchema,
   demo: z.boolean(),
   modules: moduleStatusMapSchema,
+  /* C21, additive: the build's place in the analysis queue while it waits or builds (live mode). */
+  queue: queueStateSchema.optional(),
 });
 export type CreateCaseData = z.infer<typeof createCaseDataSchema>;
 
@@ -20,6 +23,8 @@ export const caseDataSchema = z.strictObject({
   input: mintSchema,
   opened_at: isoInstantSchema,
   modules: moduleStatusMapSchema,
+  /* C21, additive: as in POST /cases. */
+  queue: queueStateSchema.optional(),
 });
 export type CaseData = z.infer<typeof caseDataSchema>;
 
