@@ -5,7 +5,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],
-    "rootDir": "src",
+    "rootDir": ".",
     "outDir": "dist",
     "sourceMap": true,
 
@@ -27,5 +27,5 @@
 
     "experimentalDecorators": true
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }
