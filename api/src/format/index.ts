@@ -7,6 +7,28 @@
 /** `D3a9…7e2c`: four characters, an ellipsis, four characters. */
 export const short = (value: string): string => `${value.slice(0, 4)}…${value.slice(-4)}`;
 
+/**
+ * Short forms that tell apart every address given: 4…4, or longer where two addresses would look the
+ * same (address poisoning: vanity addresses made to match a real wallet's ends). Only the colliding
+ * ones grow, one character a side at a time, up to the whole address.
+ */
+export function distinctShorts(addresses: Iterable<string>): (address: string) => string {
+  const unique = [...new Set(addresses)];
+  const width = new Map<string, number>(unique.map(a => [a, 4]));
+  const form = (address: string, k: number): string => (2 * k >= address.length ? address : `${address.slice(0, k)}…${address.slice(-k)}`);
+  for (;;) {
+    const byForm = new Map<string, string[]>();
+    for (const a of unique) {
+      const f = form(a, width.get(a) ?? 4);
+      byForm.set(f, [...(byForm.get(f) ?? []), a]);
+    }
+    const clashes = [...byForm.values()].filter(group => group.length > 1);
+    if (clashes.length === 0) break;
+    for (const group of clashes) for (const a of group) width.set(a, (width.get(a) ?? 4) + 1);
+  }
+  return address => form(address, width.get(address) ?? 4);
+}
+
 const iso = (instant: string): string => new Date(instant).toISOString();
 
 /** `2026-03-12 17:05` */

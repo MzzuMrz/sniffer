@@ -1,4 +1,4 @@
-import { count, list, percent, short, shareValue, word } from "../format/index.js";
+import { count, distinctShorts, list, percent, shareValue, word } from "../format/index.js";
 import type { Link } from "../domain/analysis.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
 import { template } from "../text/templates.js";
@@ -42,6 +42,12 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   const former = [...linked].filter(a => p.holding(a) === 0n && a !== facts.token.creator && !hubs.has(a));
   const order = [...new Set([...known, ...others, ...memberNodes, ...hubNodes, ...deployer, ...former])];
 
+  /*
+   * Every wallet this module names, told apart: two wallets whose 4…4 forms match (a poisoning
+   * address) would otherwise share one node key, and one node would silently take the other's
+   * place and links (labels harness, hardening-3).
+   */
+  const short = distinctShorts([...order, ...analysis.links.flatMap(l => [l.from, l.to]), ...analysis.groups.flatMap(g => [...g.members, ...g.hubs])]);
   const focus = new Set(view?.focus ?? []);
   const keyOf = (address: string): string => view?.nodes.find(n => n.address === address)?.key ?? short(address);
   const nodes: Record<string, Record<string, unknown>> = {};
@@ -57,7 +63,7 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   order.forEach(address => {
     const placed = view?.nodes.find(n => n.address === address) ?? layout.get(address);
     const pct = p.pct(address);
-    let label = p.display(address);
+    let label = p.isKnown(address) ? (p.labelOf(address) ?? short(address)) : short(address);
     if (p.isKnown(address)) label = p.categoryOf(address) === "pool" ? `${p.venue(address)} pool` : `${p.labelOf(address) ?? short(address)} (labeled)`;
     else if (address === facts.token.creator) label = `${short(address)} (deployer, ${p.pctText(address)})`;
     else if (hubs.has(address)) label = `${short(address)} (funder)`;

@@ -19,6 +19,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 10 | Producción: cola gratis, imagen, deploy, observabilidad | hecha | 2026-11-13 | Rama `api/production`: semana gratis (100, FIFO, uno por wallet, 5 a la vez), imagen con UID arbitrario, manifests de OpenShift, logs JSON y métricas, OpenAPI versionado con chequeo en CI, prueba de carga (ADR 0022 a 0026). |
 | 11 | Hardening contra el informe de auditoría | hecha | 2026-11-13 | Rama `api/hardening`: P1 a P9 del Anexo A como tests permanentes, motor (polvo, coordinación, texto de terceros, golden rule en la base, `read_at`), seguridad y costo (SSRF, `x-demo-fault`, tope diario, CSRF, sesiones, mint en cadena, topes, diagnóstico, `.env`, fuentes sin permiso apagadas, retención). OpenAPI 1.1.0. |
 | 12 | Hardening-2: watches, carrera del rebuild, DNS rebinding | hecha | 2026-11-13 | Rama `api/hardening-2`: el watch de clusters solo sobre mints con caso (`case_required`, OpenAPI 1.2.0) y sus lecturas dentro del tope diario; los chequeos del rebuild bajo el lock de admisión; la metadata se conecta a la IP ya validada. |
+| 13 | Hardening-3: direcciones imitadoras en el mapa | hecha | 2026-11-13 | Rama `api/hardening-3`: dos wallets con la misma forma corta (4…4) ya no comparten nodo; la forma crece solo donde colisionan. |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
 
@@ -609,3 +610,27 @@ Se borró la rama remota `api/test-breaking-change`.
 **Fuera de esta rama.** El ADR 0027 (análisis pagos, en propuesta, como documento de opciones) y el
 contrato C24 (sin aprobar) están en `api/payments`, encima de esta; no hay código de pagos. El arnés de
 etiquetas (10 tokens reales y precisión y recall) va en `api/labels`.
+
+## Sesión 2026-11-13 · hardening-3 (rama `api/hardening-3`)
+
+El arnés de etiquetas (`api/labels`) encontró direcciones de *address poisoning* en 5 de los 10 tokens:
+direcciones hechas para compartir los primeros y últimos 4 caracteres con una wallet real. El mapa de
+holders usaba esa forma corta como clave de nodo (`presenters/holders.ts`): si las dos aparecían en un
+caso, una pisaba a la otra sin aviso y sus vínculos quedaban pegados a la wallet equivocada. En los mapas
+guardados de la fase 3 no pasó, porque las imitadoras no estaban entre los holders mostrados, pero
+alcanza con que tengan algo del token.
+
+Ahora `distinctShorts` (`format/index.ts`) alarga la forma, un carácter por lado, solo en las
+direcciones que colisionan, hasta que se distinguen. Se usa en claves de nodo, etiquetas, títulos de
+links y listas de grupos del módulo. Sin colisiones la salida es idéntica, así que GRAIN y la paridad no
+cambian, y el contrato tampoco: las claves de nodo son texto libre.
+
+**Limitación que sigue.** Los textos que arma el motor (por ejemplo, el `reason` de un link) y los demás
+módulos siguen usando 4…4. Se sigue sabiendo qué link es de quién, porque `from` y `to` ya son claves
+distintas, pero el texto puede nombrar igual a dos wallets. La solución completa es C01 (direcciones
+completas al lado de las cortas), que sigue sin aprobar.
+
+Test: `test/adversarial/poisoning.test.ts`, GRAIN con una imitadora de w2 con el 3 % del supply. Con el
+código anterior el mapa tenía un nodo de menos. `pnpm verify`: 1 corrida, verde (543 tests). En una
+corrida previa de la suite completa, `parity.test.ts > getCase` falló con la máquina cargada (load 9,7)
+y pasó solo y en `verify`: es la lentitud del mock que ya figura en la etapa de producción.
