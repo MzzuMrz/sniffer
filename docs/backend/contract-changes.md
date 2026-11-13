@@ -10,7 +10,8 @@ Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo:
   comparar el resto con el mock, campo por campo. Cada sección dice qué quedó implementado.
 - C16, C17 y C18 están implementados pero **pendientes de ratificar por Thiago**: el auditor señaló que
   funcionaban sin aprobación. Siguen como están hasta que responda; cada sección lo dice.
-- C23, implementado en la etapa de hardening (OpenAPI 1.1.0): códigos de error nuevos y el token CSRF.
+- C23, implementado en la etapa de hardening (OpenAPI 1.1.0 y 1.2.0): códigos de error nuevos y el token CSRF.
+- C24 (análisis pagos, ADR 0027): **sin aprobar**, sin código.
 - C20, C21 y C22, implementados en la etapa de producción (acceso con wallet, cola de la semana gratis
   y errores nuevos): rutas que el mock no tiene, un campo opcional y códigos de error que solo da el
   servidor real. El contrato publicado (OpenAPI 1.0.0) los incluye; `api-changelog.md` dice cómo usarlos.
@@ -562,6 +563,50 @@ que no sea `module_building`, y el header lo maneja el cliente.
 cuando la regla de cluster apunta a un mint sin caso: leer sus grupos es un análisis y no puede salir
 gratis por un watch.
 
+## C24 · Análisis pagos (ADR 0027) · sin aprobar, sin implementar
+
+**Problema.** Fuera del cupo gratis, `POST /cases` responde `quota_exhausted` para siempre. Con el
+cobro, tiene que decir cuánto, a dónde y con qué referencia pagar, y tiene que haber una forma de
+presentar el pago.
+
+**Propuesta** (aditiva, la próxima versión menor). Sigue las recomendaciones del ADR 0027; si se
+elige otra opción ahí (por ejemplo, `POST /quotes` aparte), esto cambia:
+
+1. `POST /cases` (live) responde **402 `payment_required`** cuando el mint es nuevo y la wallet no tiene
+   cupo gratis, o cuando es un rebuild. El error suma un campo opcional `quote` (solo con ese código):
+
+   ```jsonc
+   { "ok": false, "data": null, "meta": { "route": "POST /cases" },
+     "error": { "code": "payment_required", "message": "This analysis costs 20 USD. …",
+       "quote": {
+         "id": "q_8f3k2m9x1a7c", "mint": "…", "kind": "new",
+         "treasury": "…", "reference": "…", "expires_at": "2026-11-13T12:02:00Z",
+         "options": [
+           { "currency": "USDC", "amount": "20.00", "raw": "20000000", "mint": "EPjF…Dt1v", "pay_url": "solana:…" },
+           { "currency": "SOL", "amount": "0.1234", "raw": "123400000", "usd_price": "162.07",
+             "price_source": "pyth SOL/USD", "price_read_at": "2026-11-13T12:00:00Z", "pay_url": "solana:…" } ] } } }
+   ```
+
+   Sin wallet sigue siendo `unauthenticated`; `free_analysis_used` y `quota_exhausted` dejan de salir en
+   live después de la semana gratis.
+2. **`POST /payments`** `{ quote_id, signature }`. Si el pago verifica, responde 201 con lo mismo que
+   `POST /cases` (`case_id`, `mint`, `demo`, `modules`, `queue`). Errores:
+   - `payment_pending` (409): la transacción no está finalizada todavía; reintentar con la misma firma.
+   - `payment_mismatch` (400): monto, moneda, destino o referencia no coinciden, o la transacción falló.
+   - `payment_expired` (410): pagada después del vencimiento (queda registrada para reembolso manual).
+   - `signature_used` (409): esa firma ya pagó un análisis.
+   - `not_found` (404): no hay cotización con ese id para esta sesión.
+3. `GET /cases/{id}` y `POST /cases` de un caso pago: `queue.free` es `false` (ya existe).
+
+**Alternativa considerada.** Un `POST /quotes` aparte, sin tocar el error. Se prefirió la cotización en el
+error porque así lo pide el flujo (un pedido, una respuesta con todo); el detector de cambios del ADR 0026
+tiene que tratar un campo opcional nuevo en `error` como aditivo, y si no lo hace se cambia el detector, no
+el contrato.
+
+**No rompe la UI.** El front muestra `error.message` para cualquier código distinto de `module_building`;
+para cobrar de verdad necesita el botón de pago (armar la transferencia con la wallet, a partir de
+`pay_url`) y llamar a `POST /payments`.
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`
@@ -601,6 +646,7 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
     conectar la wallet, la posición en la cola y mostrar los mensajes nuevos (`api-changelog.md`).
 14. **C16, C17, C18 y la enmienda del ADR 0008**: ya implementados; el auditor marcó que nadie los
     ratificó. Necesito un sí o un no.
-15. **C23**: token CSRF y errores nuevos del hardening; el cliente ya lo maneja.
+15. **C23**: token CSRF y errores nuevos del hardening (y `case_required` en watches); el cliente ya lo maneja.
+16. **C24 y ADR 0027**: análisis pagos. Sin aprobar y sin código: es un documento de opciones.
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.
