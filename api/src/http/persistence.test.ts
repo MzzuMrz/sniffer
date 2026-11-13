@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { W } from "../domain/fixtures/grain.js";
 import { createTestDatabase, HttpSession, startTestApi, type TestDatabase } from "../testing/api-harness.js";
 
 /*
@@ -35,11 +36,14 @@ describe("persistence", () => {
       const notes = await again.call("GET", "/cases/0142/notes");
       expect((notes.body as { data: { text: string }[] }).data.map(n => n.text)).toContain(note);
       const watches = await again.call("GET", "/watches");
+      /* The watch keeps its text and, since phase 3, its rule by id and its complete target (C06). */
       expect((watches.body as { data: { id: string; target: string }[] }).data).toContainEqual({
         id: watchId,
         kind: "wallet",
         target: "Hq7m…c2Pv",
         rule: "creates a token",
+        target_ref: { address: W.inter },
+        rules: [{ rule_id: "wallet.creates_token", params: {}, label: "creates a token" }],
       });
       expect(again.cookie).toBe(session.cookie);
     } finally {

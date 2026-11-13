@@ -9,6 +9,7 @@ import { ModuleQueues } from "./jobs/module-queues.js";
 import { withThresholds } from "./engine/config.js";
 import { LIVE_DEFAULTS } from "./live/config.js";
 import { RedisBudget } from "./providers/budget.js";
+import { TargetResolver } from "./watch/targets.js";
 import { GoPlusClient } from "./providers/goplus.js";
 import { TokenMetadataClient } from "./providers/token-metadata.js";
 import { WaybackClient } from "./providers/wayback.js";
@@ -37,7 +38,19 @@ export type Runtime = {
   config: AppConfig;
   web: WebFixture;
   /** Live mode only: the case evidence store and the provider meter. */
-  live: { evidence: EvidenceStore; meter: DbMeter; memory: MemoryMeter } | undefined;
+  live:
+    | {
+        evidence: EvidenceStore;
+        meter: DbMeter;
+        memory: MemoryMeter;
+        /** For the watch service: the metered provider layer, its clients and the live source (groups). */
+        http: ProviderHttp;
+        helius: HeliusClient;
+        wayback: WaybackClient;
+        source: LiveModuleSource | undefined;
+        apiKey: string;
+      }
+    | undefined;
   database: Database;
   builds: BuildStore;
   users: UserStore;
@@ -64,7 +77,7 @@ export async function createRuntime(
   const web = loadWebFixture(config.webJsDir);
   const database = openDatabase(config.databaseUrl);
   const builds = new BuildStore(database.db);
-  const users = new UserStore(database.db, web);
+  const users = new UserStore(database.db, web, new TargetResolver(database.db, config.dataMode === "demo"));
 
   /* BullMQ needs `maxRetriesPerRequest: null` on connections that workers block on. */
   const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
@@ -91,14 +104,16 @@ export async function createRuntime(
       budget: { ledger: new RedisBudget(redis, config.queuePrefix), credits: config.live.budgetCredits },
     });
     const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
-    source =
-      options.source ??
-      new LiveModuleSource({
-        helius: new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl),
+    const helius = new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl);
+    const wayback = new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs);
+    const liveSource =
+      options.source === undefined
+        ? new LiveModuleSource({
+        helius,
         dex: new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs),
         jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs),
         goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs),
-        wayback: new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs),
+        wayback,
         metadata: new TokenMetadataClient(http, config.live.ipfsGateway, config.live.cacheChainTtlMs),
         x: new XClient(
           http,
@@ -112,8 +127,12 @@ export async function createRuntime(
           traceDepthBackward: { value: config.live.traceDepthBackward, source: "TRACE_DEPTH_BACKWARD (research/prd-answers.md, 9)" },
           traceDepthForward: { value: config.live.traceDepthForward, source: "TRACE_DEPTH_FORWARD (research/prd-answers.md, 9)" },
         }),
-      });
-    live = { evidence, meter, memory };
+      })
+        : undefined;
+    if (options.source !== undefined) source = options.source;
+    else if (liveSource !== undefined) source = liveSource;
+    else throw new Error("live mode has no module source");
+    live = { evidence, meter, memory, http, helius, wayback, source: liveSource, apiKey };
     if (config.migrateOnStart) await migrateDatabase(database.db);
   } else {
     /* Demo mode, unchanged: case 0142 from GRAIN's facts through the engine. */

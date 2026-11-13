@@ -4,6 +4,7 @@ import {
   bigserial,
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -225,6 +226,10 @@ export const watches = pgTable(
     kind: text("kind").notNull(),
     target: text("target").notNull(),
     rule: text("rule").notNull(),
+    /** What the target is, complete (contract-changes.md C06): an address, a mint, a handle; null if it could not be resolved. */
+    targetRef: jsonb("target_ref").$type<{ address?: string; mint?: string; handle?: string }>(),
+    /** The rules by id with their parameters (C06), resolved from `rule` or given. */
+    rules: jsonb("rules").$type<{ rule_id: string; params: Record<string, string | number>; label: string }[]>().notNull().default([]),
     createdAt: instant("created_at").notNull().defaultNow(),
   },
   table => [
@@ -246,9 +251,41 @@ export const alerts = pgTable(
     text: text("text").notNull(),
     ev: jsonb("ev").$type<string[]>(),
     seen: boolean("seen").notNull().default(false),
+    /* Phase 3, written by the watch service (ADR 0021; contract-changes.md C10). */
+    watchPublicId: text("watch_public_id"),
+    ruleId: text("rule_id"),
+    /** One event fires one alert per session: `<rule>|<target>|<event>`. */
+    dedupKey: text("dedup_key"),
+    /** When the event happened (block time, capture time, read time). */
+    eventAt: instant("event_at"),
+    /** When the watch service received it (the webhook, the job's read). */
+    receivedAt: instant("received_at"),
+    /** What proves it: transactions, captures or reads, with their source. */
+    evidence: jsonb("evidence").$type<({ kind: "tx"; signature: string } | { kind: "capture"; url: string; captured_at: string } | { kind: "read"; source: string; read_at: string })[]>(),
+    /** Why there is no evidence, when there is none. */
+    gap: text("gap"),
   },
-  table => [unique("alerts_public_id_unique").on(table.sessionId, table.publicId)],
+  table => [
+    unique("alerts_public_id_unique").on(table.sessionId, table.publicId),
+    unique("alerts_dedup_unique").on(table.sessionId, table.dedupKey),
+  ],
 );
+
+/** Every webhook transaction the watch service received, once per signature (a redelivery is ignored). */
+export const webhookEvents = pgTable("webhook_events", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  signature: text("signature").notNull().unique(),
+  receivedAt: instant("received_at").notNull(),
+  payload: jsonb("payload").notNull(),
+  processedAt: instant("processed_at"),
+});
+
+/** What the watch service remembers between runs: the registered webhook, the last capture seen, the last group shares. */
+export const watchState = pgTable("watch_state", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: instant("updated_at").notNull().defaultNow(),
+});
 
 /* ---- phase 1: live data ------------------------------------------------------------------------ */
 
@@ -291,6 +328,8 @@ export const providerCalls = pgTable(
     buildId: uuid("build_id"),
     module: text("module"),
     credits: integer("credits").notNull(),
+    /** US dollars, for providers that bill per item (X); null for the others. */
+    costUsd: doublePrecision("cost_usd"),
     ms: integer("ms").notNull(),
     outcome: text("outcome").notNull(),
     cached: boolean("cached").notNull(),

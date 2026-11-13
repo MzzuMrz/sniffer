@@ -1,3 +1,4 @@
+import { resolveRule, ruleFromId, type RuleParams } from "../watch/catalog.js";
 import { z } from "zod";
 import { moduleExplainSchema } from "../presenters/index.js";
 import {
@@ -212,17 +213,29 @@ export class ApiService {
     const route = "POST /watches";
     const kind = watchKindSchema.safeParse(field(body, "kind"));
     const target = asText(field(body, "target")).trim();
-    const rule = field(body, "rule");
+    const ruleText = field(body, "rule");
+    const ruleId = field(body, "rule_id");
+    const params = field(body, "params");
     if (!kind.success) return fail("createWatch", route, "bad_kind", messages.badKind);
     if (!target) return fail("createWatch", route, "empty_target", messages.emptyTarget);
-    if (typeof rule !== "string" || !this.rt.web.watchRules[kind.data].includes(rule)) {
+    /* A rule by id and parameters (C06), or one of the texts WATCH_RULES offers for the kind, resolved against the catalog. */
+    const byId =
+      typeof ruleId === "string"
+        ? ruleFromId(kind.data, ruleId, typeof params === "object" && params !== null && !Array.isArray(params) ? paramsOf(params) : {})
+        : null;
+    if (typeof ruleId === "string" && byId === null) return fail("createWatch", route, "bad_rule", messages.badRule);
+    if (byId === null && (typeof ruleText !== "string" || !this.rt.web.watchRules[kind.data].includes(ruleText))) {
       return fail("createWatch", route, "bad_rule", messages.badRule);
     }
+    const resolved = byId ?? resolveRule(kind.data, String(ruleText));
+    if (resolved === null) return fail("createWatch", route, "bad_rule", messages.badRule);
+    const rule = byId === null ? String(ruleText) : byId.label;
     const existing = await this.rt.users.listWatches(sessionId);
     if (existing.some(w => w.target === target && w.rule.includes(rule))) {
       return fail("createWatch", route, "duplicate", messages.duplicate(target));
     }
-    const watch = await this.rt.users.createWatch(sessionId, { kind: kind.data, target, rule });
+    const targetRef = await this.rt.users.resolveTarget(kind.data, target);
+    const watch = await this.rt.users.createWatch(sessionId, { kind: kind.data, target, rule, rules: [resolved], targetRef });
     return ok("createWatch", route, watch, { status: 201 });
   }
 
@@ -264,4 +277,9 @@ export class ApiService {
     }
     return {};
   }
+}
+
+/** Rule parameters from a request body: strings and finite numbers only. */
+function paramsOf(value: object): RuleParams {
+  return Object.fromEntries(Object.entries(value).filter((e): e is [string, string | number] => typeof e[1] === "string" || (typeof e[1] === "number" && Number.isFinite(e[1]))));
 }

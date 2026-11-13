@@ -60,6 +60,7 @@ export class DbMeter implements Meter {
         buildId: call.buildId ?? null,
         module: call.module ?? null,
         credits: call.credits,
+        ...(call.costUsd === undefined ? {} : { costUsd: call.costUsd }),
         ms: call.ms,
         outcome: call.outcome,
         cached: call.cached,

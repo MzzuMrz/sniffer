@@ -11,7 +11,7 @@ export type RequestSpec<T> = {
   endpoint: string;
   /** May carry the API key: never logged, never stored. */
   url: string;
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PUT";
   body?: unknown;
   /** What is asked, without secrets: hashed for the cache and stored with the response. */
   query: unknown;

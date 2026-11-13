@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { ModuleId } from "../contract/index.js";
 import type { CaseAnalysis } from "../domain/analysis.js";
@@ -183,6 +184,33 @@ export class LiveModuleSource implements ModuleSource {
     const parsed = caseFactsSchema.safeParse(facts);
     if (!parsed.success) throw new Error(`live facts of ${module} are invalid: ${z.prettifyError(parsed.error)}`);
     return this.analyzeAndPresent(module, build.caseId, parsed.data, r);
+  }
+
+  /**
+   * The groups of related wallets of a token, read now, for the watch service's concentration job
+   * (ADR 0021): the holders module's reads and engine, under a build id of its own, so they get
+   * their own budget. Null when the token or its holder list cannot be read.
+   */
+  async readGroups(mint: string): Promise<{ groups: { members: string[]; pct: number }[]; readAt: string } | null> {
+    const build = { id: randomUUID() };
+    const r: ReadContext = {
+      helius: this.deps.helius,
+      dex: this.deps.dex,
+      jupiter: this.deps.jupiter,
+      ctx: { caseId: `watch:${mint}`, buildId: build.id, module: "holders" },
+      now: this.now,
+      raws: new Map(),
+    };
+    const token = await readToken(r, mint, "holders");
+    if (!token.ok) return null;
+    const part = await this.holdersPart(r, token, build);
+    if (part.holdings.length === 0) return null;
+    const analysis = analyzeCase(this.facts(token, `watch:${mint}`, part, []), this.engine);
+    const supply = BigInt(token.token.supply_raw);
+    return {
+      groups: analysis.groups.map(g => ({ members: [...g.members].sort(), pct: supply === 0n ? 0 : Number((BigInt(g.raw) * 10000n) / supply) / 100 })),
+      readAt: part.holdings[0]?.read_at ?? iso(this.now()),
+    };
   }
 
   /**

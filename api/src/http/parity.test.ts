@@ -41,6 +41,32 @@ const ALLOWED_DIFFERENCES = {
 } as const satisfies Record<string, Record<string, string>>;
 
 /*
+ * Fields the API adds that the mock does not have: additive contract changes implemented on request
+ * (contract-changes.md C06, phase 3: a watch's rules by id and its complete target). The API must
+ * send them; they are checked against the contract and taken out before the comparison, so
+ * everything else is still compared whole. Nothing else may be added.
+ */
+const ADDITIVE_FIELDS: Record<string, { path: "data" | "data[]"; keys: string[]; why: string }> = {
+  listWatches: { path: "data[]", keys: ["target_ref", "rules"], why: "C06: rules by id and the complete target" },
+  createWatch: { path: "data", keys: ["target_ref", "rules"], why: "C06: rules by id and the complete target" },
+};
+
+/** Takes the additive fields out of an HTTP answer, after checking they are there. */
+function withoutAdditive(method: string, answer: unknown): void {
+  const additive = ADDITIVE_FIELDS[method];
+  if (additive === undefined || typeof answer !== "object" || answer === null || !("data" in answer)) return;
+  const data = (answer as { data: unknown }).data;
+  if (data === null || typeof data !== "object") return;
+  const items = additive.path === "data[]" ? (Array.isArray(data) ? (data as Record<string, unknown>[]) : []) : [data as Record<string, unknown>];
+  for (const item of items) {
+    for (const key of additive.keys) {
+      expect(key in item, `${method}: the API sends ${key} (${additive.why})`).toBe(true);
+      delete item[key];
+    }
+  }
+}
+
+/*
  * Where the mock throws instead of answering (it reads `cases[id].read_at` of a case that does not
  * exist), there is nothing to compare. getLink and getEvidence answer `not_found` with the mock's
  * wording for an unknown case (backlog 4-05). getShare has no error code in the contract, so its
@@ -148,6 +174,7 @@ async function same(pair: Pair, method: string, args: unknown[], masks: string[]
   const fromMock = await pair.mock.call(method, ...args);
   const fromHttp = await httpCall(pair.http, method, httpArgs);
   const raw = structuredClone(fromHttp);
+  withoutAdditive(method, fromHttp);
   for (const answer of [fromMock, fromHttp]) {
     if (typeof answer === "object" && answer !== null && "meta" in answer && typeof answer.meta === "object" && answer.meta !== null) {
       if ("read_at" in answer.meta) maskPath(answer, "meta.read_at");

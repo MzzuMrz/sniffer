@@ -6,6 +6,7 @@ import { analyzeCase } from "../engine/analyze.js";
 import { presentCase } from "../presenters/index.js";
 import "../live/live-source.js";
 import "../presenters/live.js";
+import "../watch/service.js";
 import { OWNERSHIP_CLAIMS, plain, violations } from "./policy.js";
 import { registeredTemplates } from "./templates.js";
 
@@ -20,7 +21,7 @@ const OWNERSHIP = new Set(OWNERSHIP_CLAIMS.map(r => r.id));
 const ownershipClaims = (marked: string) => violations(marked).filter(v => OWNERSHIP.has(v.rule));
 
 /** Template families whose texts end up in links, findings, the summary and the trace. */
-const FAMILIES = ["link.", "group.", "finding.", "trace.", "present.summary.", "present.holders.", "present.funding.", "present.deployer.", "present.overview.", "live."];
+const FAMILIES = ["link.", "group.", "finding.", "trace.", "present.summary.", "present.holders.", "present.funding.", "present.deployer.", "present.overview.", "present.social.", "social.", "watch.", "live."];
 
 type Run = () => { analysis: ReturnType<typeof analyzeCase>; presented: ReturnType<typeof presentCase> };
 

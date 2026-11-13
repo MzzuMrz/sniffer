@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { moduleIdSchema } from "../contract/index.js";
 import { buildEvents, evidenceRaw, rawResponses } from "../db/schema.js";
 import type { Runtime } from "../runtime.js";
+import { WatchStore } from "../watch/store.js";
 import { RUNTIME } from "./tokens.js";
 
 /**
@@ -14,6 +15,23 @@ import { RUNTIME } from "./tokens.js";
 @Controller("internal")
 export class DiagnosticsController {
   constructor(@Inject(RUNTIME) private readonly runtime: Runtime) {}
+
+  /**
+   * GET /internal/alerts/latency: how long alerts of the watch service took over the last 24 hours,
+   * from the onchain event (or capture, or read) and from when the event reached the service, to
+   * the alert row that GET /alerts serves (the PRD asks for under 5 minutes from the event).
+   */
+  @Get("alerts/latency")
+  async alertLatency(): Promise<unknown> {
+    if (!this.runtime.config.internalDiagnostics) throw new NotFoundException("Diagnostics are off.");
+    const { fromEventMs, fromReceivedMs } = await new WatchStore(this.runtime.database.db).latencies(24, new Date());
+    const stats = (values: number[]) => {
+      const sorted = [...values].sort((a, b) => a - b);
+      const rank = (p: number) => sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)] ?? null;
+      return { count: sorted.length, p50_ms: rank(0.5), p95_ms: rank(0.95), max_ms: sorted.at(-1) ?? null };
+    };
+    return { window_hours: 24, from_event: stats(fromEventMs), from_arrival: stats(fromReceivedMs), target_ms: 300_000 };
+  }
 
   @Get("cases/:id/diagnostics")
   async diagnostics(@Param("id") id: string): Promise<unknown> {

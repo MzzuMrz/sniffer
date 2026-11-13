@@ -66,6 +66,14 @@ const envSchema = z.object({
   /** Hops the funding trace follows backward and forward (research/prd-answers.md, 9). */
   TRACE_DEPTH_BACKWARD: z.coerce.number().int().min(1).max(6).default(3),
   TRACE_DEPTH_FORWARD: z.coerce.number().int().min(1).max(6).default(3),
+  /** Watch service (ADR 0021): its port, the secret Helius sends back, where Helius reaches it, and how often it reads. */
+  WATCH_PORT: z.coerce.number().int().min(0).max(65535).default(8788),
+  WATCH_WEBHOOK_AUTH: z.string().min(16).optional(),
+  WATCH_PUBLIC_URL: z.url().optional(),
+  HELIUS_API_URL: z.url().default("https://api.helius.xyz/"),
+  WATCH_SOCIAL_INTERVAL_MS: z.coerce.number().int().positive().default(3_600_000),
+  WATCH_CLUSTER_INTERVAL_MS: z.coerce.number().int().positive().default(3_600_000),
+  WATCH_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
   /** Serve GET /internal/cases/{id}/diagnostics (calls, cache hits, timings and cost per module). */
   INTERNAL_DIAGNOSTICS: booleanFlag.default(false),
 });
@@ -108,6 +116,15 @@ export type AppConfig = {
     traceDepthForward: number;
   };
   internalDiagnostics: boolean;
+  watch: {
+    port: number;
+    webhookAuth: string | undefined;
+    publicUrl: string | undefined;
+    heliusApiUrl: string;
+    socialIntervalMs: number;
+    clusterIntervalMs: number;
+    syncIntervalMs: number;
+  };
 };
 
 /** The repository's web/js, resolved from this file (src/ or dist/ are both two levels under api/). */
@@ -160,6 +177,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },
     internalDiagnostics: e.INTERNAL_DIAGNOSTICS,
+    watch: {
+      port: e.WATCH_PORT,
+      webhookAuth: e.WATCH_WEBHOOK_AUTH,
+      publicUrl: e.WATCH_PUBLIC_URL,
+      heliusApiUrl: e.HELIUS_API_URL,
+      socialIntervalMs: e.WATCH_SOCIAL_INTERVAL_MS,
+      clusterIntervalMs: e.WATCH_CLUSTER_INTERVAL_MS,
+      syncIntervalMs: e.WATCH_SYNC_INTERVAL_MS,
+    },
   };
 }
 

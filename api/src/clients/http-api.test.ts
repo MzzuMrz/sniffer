@@ -109,12 +109,19 @@ describe("api/clients/http-api.js", () => {
     /* The API derives case 0142 with the engine: the mock gets the closed list of differences. */
     const mock = loadWebContract({ differences: GRAIN_DIFFERENCES });
     const client = loadClient(api.url);
-    /* Same allowed differences as the parity test: read time, creation timestamps, generated ids. */
+    /*
+     * Same allowed differences as the parity test: read time, creation timestamps, generated ids, and
+     * the additive fields of contract-changes.md C06 on a watch (checked there, then taken out).
+     */
     const strip = (method: string, answer: unknown) => {
-      const copy = structuredClone(answer) as { meta?: { read_at?: string }; data?: { at?: string; id?: string } };
+      const copy = structuredClone(answer) as { meta?: { read_at?: string }; data?: { at?: string; id?: string; rules?: unknown; target_ref?: unknown } };
       delete copy.meta?.read_at;
       if (method === "addNote" && copy.data && typeof copy.data === "object") delete copy.data.at;
-      if (method === "createWatch" && copy.data && typeof copy.data === "object") delete copy.data.id;
+      if (method === "createWatch" && copy.data && typeof copy.data === "object") {
+        delete copy.data.id;
+        delete copy.data.rules;
+        delete copy.data.target_ref;
+      }
       return copy;
     };
     for (const [method, args] of [
@@ -129,7 +136,13 @@ describe("api/clients/http-api.js", () => {
       ["markAlertsSeen", []],
       ["listAlerts", []],
     ] as const) {
-      expect(strip(method, await call(client, method, ...args)), method).toEqual(strip(method, await mock.call(method, ...args)));
+      const answer = await call(client, method, ...args);
+      if (method === "createWatch") {
+        const created = answer as { data: { rules: unknown; target_ref: unknown } };
+        expect(created.data.rules).toEqual([{ rule_id: "token.new_pool", params: {}, label: "a new pool appears" }]);
+        expect(created.data.target_ref).toEqual({ mint: "7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump" });
+      }
+      expect(strip(method, answer), method).toEqual(strip(method, await mock.call(method, ...args)));
     }
     const notes = (await call(client, "listNotes", "0142")) as { data: { text: string }[] };
     expect(notes.data.map(n => n.text)).toContain("kept by the cookie");

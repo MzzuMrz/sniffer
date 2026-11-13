@@ -7,6 +7,8 @@ import { presentCase } from "../presenters/index.js";
 /* Live mode's templates (not-live modules, unreadable tokens) register on import and are checked too. */
 import "../live/live-source.js";
 import "../presenters/live.js";
+/* The watch service's alert texts (phase 3) too. */
+import "../watch/service.js";
 import { FUNDING_CAVEAT, plain, quote, quotedSpans, verbatim, violations } from "./policy.js";
 import { PolicyError, recordRenders, registeredTemplates, template, type Render } from "./templates.js";
 

@@ -3,6 +3,8 @@ import { watchKindSchema, type Alert, type Note, type Snapshot, type Watch, type
 import type { Db } from "../db/client.js";
 import { alerts, notes, sessions, snapshots, watches } from "../db/schema.js";
 import type { WebFixture } from "../demo/web-fixture.js";
+import { resolveRules, type WatchRule } from "../watch/catalog.js";
+import type { TargetRef, TargetResolver } from "../watch/targets.js";
 import { fromScreenDateTime, fromShortDateTime, screenDateTime, shortDateTime } from "./time.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -15,7 +17,13 @@ export class UserStore {
   constructor(
     private readonly db: Db,
     private readonly web: WebFixture,
+    private readonly targets?: TargetResolver,
   ) {}
+
+  /** What a watch's target is, complete; null when it cannot be resolved (or no resolver is set). */
+  resolveTarget(kind: WatchKind, target: string): Promise<TargetRef | null> {
+    return this.targets === undefined ? Promise.resolve(null) : this.targets.resolve(kind, target);
+  }
 
   async sessionExists(id: string): Promise<boolean> {
     if (!UUID.test(id)) return false;
@@ -49,9 +57,19 @@ export class UserStore {
         );
       }
       if (seed.watches.length > 0) {
-        await tx
-          .insert(watches)
-          .values(seed.watches.map(w => ({ sessionId, publicId: w.id, kind: w.kind, target: w.target, rule: w.rule })));
+        /* The seed's free-text rules, resolved against the catalog (C06), and their targets made complete. */
+        const values = await Promise.all(
+          seed.watches.map(async w => ({
+            sessionId,
+            publicId: w.id,
+            kind: w.kind,
+            target: w.target,
+            rule: w.rule,
+            rules: resolveRules(w.kind, w.rule),
+            targetRef: await this.resolveTarget(w.kind, w.target),
+          })),
+        );
+        await tx.insert(watches).values(values);
       }
       if (seed.alerts.length > 0) {
         await tx.insert(alerts).values(
@@ -122,7 +140,7 @@ export class UserStore {
   }
 
   /** Stores a watch; its id has the mock's form, `w<epoch ms>-<n>`. */
-  async createWatch(sessionId: string, input: { kind: WatchKind; target: string; rule: string }): Promise<Watch> {
+  async createWatch(sessionId: string, input: { kind: WatchKind; target: string; rule: string; rules: WatchRule[]; targetRef: TargetRef | null }): Promise<Watch> {
     return this.db.transaction(async tx => {
       const [row] = await tx
         .insert(watches)
@@ -163,6 +181,12 @@ export class UserStore {
       text: row.text,
       ...(row.ev === null ? {} : { ev: row.ev }),
       seen: row.seen,
+      /* Written by the watch service (C10): its watch, rule, time and what proves it. */
+      ...(row.watchPublicId === null ? {} : { watch_id: row.watchPublicId }),
+      ...(row.ruleId === null ? {} : { rule_id: row.ruleId }),
+      ...(row.ruleId === null ? {} : { at_iso: (row.eventAt ?? row.firedAt).toISOString().replace(/\.\d{3}Z$/, "Z") }),
+      ...(row.evidence === null ? {} : { evidence: row.evidence }),
+      ...(row.gap === null ? {} : { gap: row.gap }),
     }));
   }
 
@@ -183,4 +207,6 @@ const toWatch = (row: typeof watches.$inferSelect): Watch => ({
   kind: watchKindSchema.parse(row.kind),
   target: row.target,
   rule: row.rule,
+  target_ref: row.targetRef ?? null,
+  rules: row.rules,
 });
