@@ -57,6 +57,8 @@ const envSchema = z.object({
   WAYBACK_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
   /** IPFS gateway for the token's metadata JSON: ipfs.io and dweb.link refuse automated clients. */
   IPFS_GATEWAY: z.url().default("https://pump.mypinata.cloud/ipfs/"),
+  /** Tried when IPFS_GATEWAY refuses or fails (pump.fun's answers 403 for content it did not pin). */
+  IPFS_FALLBACK_GATEWAY: z.url().default("https://gateway.pinata.cloud/ipfs/"),
   /** X API (ADR 0019): read only with a key and X's written approval for this use. */
   X_API_URL: z.url().default("https://api.x.com/"),
   X_BEARER_TOKEN: z.string().min(1).optional(),
@@ -108,7 +110,7 @@ export type AppConfig = {
     goplusUrl: string;
     waybackUrl: string;
     waybackTimeoutMs: number;
-    ipfsGateway: string;
+    ipfsGateways: string[];
     xApiUrl: string;
     xBearerToken: string | undefined;
     xApiApproved: boolean;
@@ -169,7 +171,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       goplusUrl: e.GOPLUS_URL,
       waybackUrl: e.WAYBACK_URL,
       waybackTimeoutMs: e.WAYBACK_TIMEOUT_MS,
-      ipfsGateway: e.IPFS_GATEWAY,
+      ipfsGateways: [e.IPFS_GATEWAY, e.IPFS_FALLBACK_GATEWAY],
       xApiUrl: e.X_API_URL,
       xBearerToken: e.X_BEARER_TOKEN,
       xApiApproved: e.X_API_APPROVED,

@@ -150,7 +150,33 @@ describe("social reader (live)", () => {
       ["social", "profile captures", "error", "wayback"],
       ["social", "captured posts", "error", "wayback"],
     ]);
-    expect(read.coverage.find(c => c.source === "wayback")?.outcome).toBe("failed");
+    /* One entry, failed: never "nothing", which would say the archive has no capture. */
+    expect(read.coverage.filter(c => c.source === "wayback").map(c => c.outcome)).toEqual(["failed"]);
+  });
+
+  it("an archive that hangs does not hold the module past its time limit: the listing is cut there, and the coverage says so", async () => {
+    const hangs: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === "gateway.test") return Response.json({ twitter: `https://x.com/${handle}` });
+      return new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true }));
+    };
+    /* Timeouts far beyond the limit, so only the module's deadline can end the reads. */
+    const http = new ProviderHttp({ fetch: hangs, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: [], timeoutMs: 60_000, retries: 2, backoffMs: 1, maxBackoffMs: 1, rateLimits: {} });
+    const r: ReadContext = { ...reader(hangs, undefined, http), wayback: new WaybackClient(http, "https://web.archive.org/", 0, 60_000), now: () => new Date() };
+    const links = await readLinks(r, URI);
+    const started = performance.now();
+    const read = await readSocial(r, token, links, { ...OPTIONS, deadline: Date.now() + 300 });
+    expect(performance.now() - started).toBeLessThan(3_000);
+    expect(read.sourceReads.map(s => [s.what, s.outcome])).toEqual([
+      ["profile captures", "timeout"],
+      ["captured posts", "timeout"],
+    ]);
+    expect(read.coverage.filter(c => c.source === "wayback").map(c => [c.outcome, c.detail])).toEqual([
+      [
+        "failed",
+        "profile captures not listed (the archive did not answer within the module's time limit); captured posts not listed (the archive did not answer within the module's time limit); reading stopped at the module's time limit",
+      ],
+    ]);
   });
 
   it("the X API stays off without X's written approval, even with a key, and the coverage says why", async () => {
@@ -221,6 +247,21 @@ describe("social reader (live)", () => {
     const read = await readSocial(r, token, await readLinks(r, URI), OPTIONS);
     expect(read.coverage.find(c => c.source === "x-api")).toMatchObject({ outcome: "not_queried", detail: "the token's metadata links no X account, only a post or another page" });
     expect(meter.calls.filter(c => c.provider === "x-api")).toEqual([]);
+  });
+
+  it("reads IPFS metadata through the next gateway when the first refuses it, and says a read failed when every one does", async () => {
+    const served: string[] = [];
+    const gateways = (fallback: number): typeof fetch => async input => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      served.push(url.hostname);
+      if (url.hostname === "pinned-only.test") return new Response("not pinned here", { status: 403 });
+      return fallback === 200 ? Response.json({ twitter: `https://x.com/${handle}` }) : new Response("down", { status: fallback });
+    };
+    const make = (f: typeof fetch) => new TokenMetadataClient(httpOf(f), ["https://pinned-only.test/ipfs/", "https://any-cid.test/ipfs/"], 0);
+    const answer = await make(gateways(200)).read("https://ipfs.io/ipfs/bafkreigrain", {});
+    expect(answer.data.twitter).toBe(`https://x.com/${handle}`);
+    expect(served).toEqual(["pinned-only.test", "any-cid.test"]);
+    await expect(make(gateways(404)).read("ipfs://bafkreigrain", {})).rejects.toMatchObject({ failure: "http", status: 404 });
   });
 
   it("parses links, profile titles and mentions as X writes them", () => {

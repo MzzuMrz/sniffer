@@ -94,7 +94,7 @@ export async function createRuntime(
       fetch: options.fetch ?? fetch,
       store: new DbRawStore(database.db),
       meter: new TeeMeter([meter, memory]),
-      secrets: [apiKey, ...(config.live.xBearerToken === undefined ? [] : [config.live.xBearerToken])],
+      secrets: [apiKey, ...[config.live.xBearerToken, config.watch.webhookAuth].filter((secret): secret is string => secret !== undefined)],
       timeoutMs: config.live.providerTimeoutMs,
       retries: config.live.providerRetries,
       backoffMs: 300,
@@ -114,7 +114,7 @@ export async function createRuntime(
         jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs),
         goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs),
         wayback,
-        metadata: new TokenMetadataClient(http, config.live.ipfsGateway, config.live.cacheChainTtlMs),
+        metadata: new TokenMetadataClient(http, config.live.ipfsGateways, config.live.cacheChainTtlMs),
         x: new XClient(
           http,
           config.live.xApiUrl,

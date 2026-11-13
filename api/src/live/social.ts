@@ -149,7 +149,12 @@ export async function readLinks(r: ReadContext, metadataUri: string | null): Pro
       sourceReads: [],
     };
   } catch (error) {
-    return { links: {}, readAt: now, coverage: [], sourceReads: [failedRead(r, "social", "the token's off-chain metadata (its links)", error)] };
+    return {
+      links: {},
+      readAt: now,
+      coverage: [{ module: "social", source: SOURCE.metadata, what: "links to X", outcome: "failed", from: null, to: null, detail: "the token's off-chain metadata could not be read", read_at: now }],
+      sourceReads: [failedRead(r, "social", "the token's off-chain metadata (its links)", error)],
+    };
   }
 }
 
@@ -159,6 +164,12 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
   const now = () => iso(r.now());
   const cover = (entry: Omit<Coverage, "module" | "read_at">) => coverage.push({ module: "social", read_at: now(), ...entry });
   const links = linksRead.links;
+  /*
+   * Every archive and X request ends at the module's time limit, a request in flight included: a
+   * listing that hangs (seen live: 47 and 59 s with retries) would otherwise hold the module past it.
+   */
+  const remaining = options.deadline - r.now().getTime();
+  const signal = Number.isFinite(remaining) ? AbortSignal.any([...(r.signal === undefined ? [] : [r.signal]), AbortSignal.timeout(Math.max(0, remaining))]) : r.signal;
 
   /* The X API and archive.today: said, every time, whether and why they were read. */
   if (r.x === undefined || !r.x.enabled) {
@@ -205,7 +216,7 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
   const capture = async (row: CdxRow): Promise<CaptureExtract | null> => {
     if (late()) return null;
     try {
-      return (await wayback.capture(row.timestamp, row.original, r.ctx, r.signal)).data;
+      return (await wayback.capture(row.timestamp, row.original, r.ctx, signal)).data;
     } catch {
       return null;
     }
@@ -227,7 +238,7 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
         const rows = (
           await settled(
             [`x.com/${parsed.handle}/status/${parsed.post_id}`, `twitter.com/${parsed.handle}/status/${parsed.post_id}`].map(url =>
-              wayback.cdx({ url, limit: options.cdxLimit }, r.ctx, r.signal).then(a => a.data),
+              wayback.cdx({ url, limit: options.cdxLimit }, r.ctx, signal).then(a => a.data),
             ),
           )
         ).flat().sort((a, b) => a.timestamp.localeCompare(b.timestamp));
@@ -251,7 +262,7 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
         });
       } catch (error) {
         sourceReads.push(failedRead(r, "social", "captures of the linked post", error));
-        cover({ source: SOURCE.wayback, what: "captures of the linked post", outcome: "failed", from: null, to: null, detail: "the archive did not answer" });
+        cover({ source: SOURCE.wayback, what: "captures of the linked post", outcome: "failed", from: null, to: null, detail: late() ? "the archive did not answer within the module's time limit" : "the archive did not answer" });
       }
     }
     return { social: null, link, coverage, sourceReads, links };
@@ -262,7 +273,7 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
   const link: SocialLink = { kind: "account", url: parsed.url, handle, captures: [], source: SOURCE.metadata, read_at: metadataReadAt };
   const since = cdxTimestamp(new Date(Date.parse(token.created_at) - 7 * 86_400_000).toISOString());
   const list = (url: string, extra: { matchType?: "prefix"; from?: string; collapse?: string } = {}) =>
-    wayback.cdx({ url, limit: options.cdxLimit, ...extra }, r.ctx, r.signal).then(a => a.data);
+    wayback.cdx({ url, limit: options.cdxLimit, ...extra }, r.ctx, signal).then(a => a.data);
   const profiles: ProfileState[] = [];
   const posts: PostFact[] = [];
   let profileRows: CdxRow[] = [];
@@ -378,7 +389,7 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
     const xc = r.x;
     if (xc === undefined || !xc.enabled) return;
     const from = iso(new Date(Date.parse(token.created_at) - 7 * 86_400_000));
-    const [user, counted] = await Promise.allSettled([xc.userByUsername(handle, r.ctx, r.signal), xc.countMint(token.mint, from, r.ctx, r.signal)]);
+    const [user, counted] = await Promise.allSettled([xc.userByUsername(handle, r.ctx, signal), xc.countMint(token.mint, from, r.ctx, signal)]);
     if (user.status === "fulfilled") {
       const readAt = iso(user.value.raw.fetchedAt);
       xUser = user.value.data.data;
@@ -460,25 +471,24 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
       });
     }
   }
-  if (profilesFailed) {
-    cover({ source: SOURCE.wayback, what: `captures of @${handle}'s profile`, outcome: "failed", from: null, to: null, detail: "the archive did not answer" });
-  }
   profiles.sort((a, b) => a.observed_at.localeCompare(b.observed_at));
   posts.sort((a, b) => a.created_at.localeCompare(b.created_at));
 
   const all = [...profileRows, ...postRows].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   const first = all[0];
   const last = all.at(-1);
+  const noAnswer = `the archive did not answer${late() ? " within the module's time limit" : ""}`;
+  /* "nothing" only when the archive answered with no capture: a listing that failed is not an empty archive. */
   cover({
     source: SOURCE.wayback,
     what: `captures of @${handle}'s profile and of its posts since ${cdxInstant(since).slice(0, 10)}`,
-    outcome: all.length === 0 ? "nothing" : "answered",
+    outcome: all.length > 0 ? "answered" : profilesFailed || postsFailed ? "failed" : "nothing",
     from: first === undefined ? null : cdxInstant(first.timestamp),
     to: last === undefined ? null : cdxInstant(last.timestamp),
     count: all.length,
     detail: [
-      `${profileRows.length} profile capture${profileRows.length === 1 ? "" : "s"}, ${profilesRead} read`,
-      postsFailed ? "captured posts not listed (the archive did not answer)" : `${byPost.size} post${byPost.size === 1 ? "" : "s"} captured since ${cdxInstant(since).slice(0, 10)}, ${postsRead} read`,
+      profilesFailed ? `profile captures not listed (${noAnswer})` : `${profileRows.length} profile capture${profileRows.length === 1 ? "" : "s"}, ${profilesRead} read`,
+      postsFailed ? `captured posts not listed (${noAnswer})` : `${byPost.size} post${byPost.size === 1 ? "" : "s"} captured since ${cdxInstant(since).slice(0, 10)}, ${postsRead} read`,
       ...(postsWithoutText > 0 ? [`${postsWithoutText} of them without the post's text in the capture`] : []),
       ...(late() ? ["reading stopped at the module's time limit"] : []),
     ].join("; "),

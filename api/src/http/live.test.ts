@@ -311,6 +311,62 @@ describe("live mode, a budget that runs out", () => {
   }, 60_000);
 });
 
+describe("live mode, social when the token's metadata cannot be read", () => {
+  it("says the link was not read, never that the metadata links no account, and leaves the module partial", async () => {
+    const down = (key: string) => (key.includes("/ipfs/") ? new Response("gateway down", { status: 502 }) : undefined);
+    const s = await start(replayFetch(recording, down));
+    try {
+      const built = await build(s.api);
+      expect(built.modules["social"]).toBe("partial");
+      const social = data((await built.session.call("GET", `/cases/${built.caseId}/modules/social`)).body);
+      expect(social["account_id"]).toBe("not read");
+      const rows = parseOrFail(z.array(z.object({ k: z.string(), v: z.string() }).loose()), social["account"], "account");
+      expect(rows.find(r => r.k === "Linked account")?.v).toMatch(/^not read: .+'s off-chain metadata, where its creator lists its links, could not be read$/);
+      expect(JSON.stringify(social)).not.toContain("links no X account");
+      const coverage = parseOrFail(z.array(z.object({ source: z.string(), outcome: z.string() }).loose()), social["coverage"], "coverage");
+      expect(coverage.find(c => c.source === "token-metadata")?.outcome).toBe("failed");
+      const gaps = parseOrFail(z.array(z.object({ tag: z.string(), text: z.string() }).loose()), social["gaps"], "gaps");
+      expect(gaps).toContainEqual(expect.objectContaining({ tag: "partial", text: expect.stringMatching(/^Token metadata answered with an error on this read: the token's off-chain metadata \(its links\) are missing\./) }));
+    } finally {
+      await stop(s);
+    }
+  }, 60_000);
+});
+
+describe("live mode, a third party that is limited or has nothing", () => {
+  const security = async (answer: unknown) => {
+    const goplus = (key: string) => (key.startsWith("api.gopluslabs.io") ? new Response(JSON.stringify(answer), { status: 200 }) : undefined);
+    const s = await start(replayFetch(recording, goplus));
+    try {
+      const built = await build(s.api);
+      const payload = data((await built.session.call("GET", `/cases/${built.caseId}/modules/security`)).body);
+      const checks = parseOrFail(z.array(z.object({ state: z.string(), name: z.string(), result: z.string(), text: z.string(), source: z.string() }).loose()), payload["checks"], "checks");
+      /* Security has no gaps field: the module's gaps are in the diagnostics. */
+      const diagnostics = (await built.session.call("GET", `/internal/cases/${built.caseId}/diagnostics`)).body;
+      const gaps = parseOrFail(z.object({ modules: z.object({ security: z.object({ gaps: z.array(z.object({ text: z.string() }).loose()) }).loose() }).loose() }).loose(), diagnostics, "diagnostics").modules.security.gaps;
+      return { status: built.modules["security"], row: checks.find(c => c.name === "GoPlus check"), gaps: gaps.map(g => g.text) };
+    } finally {
+      await stop(s);
+    }
+  };
+
+  it("a GoPlus limit answered with HTTP 200 is a failed read: the module goes partial and the row says it did not answer", async () => {
+    /* Seen live on 3 of 20 tokens: {"code":4029,"message":"too many requests"} with HTTP 200. */
+    const { status, row, gaps } = await security({ code: 4029, message: "too many requests" });
+    expect(status).toBe("partial");
+    expect(row).toMatchObject({ state: "unverified", result: "Not available", source: "GoPlus · did not answer" });
+    expect(gaps.some(g => g.startsWith("GoPlus did not answer on this read") && g.includes("code 4029"))).toBe(true);
+  }, 60_000);
+
+  it("GoPlus with no data for the token answered: no partial, and the row never says it did not answer", async () => {
+    const { status, row, gaps } = await security({ code: 2021, message: "no info for this contract", result: {} });
+    expect(status).not.toBe("partial");
+    expect(gaps).toEqual([]);
+    expect(row).toMatchObject({ state: "unverified", result: "No check of this token", text: "GoPlus answered with no check of this token; nothing of it is shown." });
+    expect(row?.source).toMatch(/^GoPlus · fetched \d{4}-\d{2}-\d{2} \d{2}:\d{2} · no check of this token$/);
+  }, 60_000);
+});
+
 describe("live mode, a third party that contradicts the chain", () => {
   it("GoPlus says the token can still be minted, the mint account says no: the chain read stands and a discrepancy finding says both", async () => {
     const goplusKey = recording.requests.find(r => r.key.startsWith("api.gopluslabs.io"));

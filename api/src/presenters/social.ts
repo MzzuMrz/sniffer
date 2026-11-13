@@ -62,6 +62,11 @@ const T = {
   ),
   postCaptures: template("present.social.post_captures", (p: { n: string }) => `${p.n} archive captures`, [{ n: "2" }]),
   noLink: template("present.social.no_link", (p: { symbol: string }) => `none: ${p.symbol}'s metadata links no X account`, [{ symbol: "Max" }]),
+  linkNotRead: template(
+    "present.social.link_not_read",
+    (p: { symbol: string }) => `not read: ${p.symbol}'s off-chain metadata, where its creator lists its links, could not be read`,
+    [{ symbol: "Max" }],
+  ),
   sourcesRead: template("present.social.sources_read", (p: { items: string }) => p.items, [{ items: "Wayback Machine: 6 captures, 2024-04-15 to 2026-08-15 · X API: not read" }]),
   coverageItem: template(
     "present.social.coverage_item",
@@ -127,17 +132,19 @@ export function presentSocial(p: Presenting): { payload: Record<string, unknown>
   if (social === null) {
     /* Live: what the metadata links instead of an account (a post, or nothing), and what was read. */
     const link = facts.social_link;
-    const linkRows: Record<string, unknown>[] =
-      facts.coverage === undefined
-        ? []
-        : link === null || link === undefined || link.kind !== "post"
-          ? [{ k: "Linked account", v: T.noLink({ symbol: facts.token.symbol }) }]
-          : [
-              { k: "Linked post", v: T.linkedPost({ handle: link.handle ?? "unknown", post: link.post_id ?? "" }), note: T.linkedPostNote({ symbol: facts.token.symbol }) },
-              { k: "Post captures", v: T.postCaptures({ n: count(link.captures.length) }) },
-            ];
+    /* The metadata was not read: whether it links an account is not known, and nothing says "none". */
+    const metadataFailed = facts.source_reads.some(r => r.module === "social" && r.source === "token-metadata" && r.outcome !== "ok");
+    const linkRows = (): Record<string, unknown>[] => {
+      if (facts.coverage === undefined) return [];
+      if (metadataFailed) return [{ k: "Linked account", v: T.linkNotRead({ symbol: facts.token.symbol }) }];
+      if (link === null || link === undefined || link.kind !== "post") return [{ k: "Linked account", v: T.noLink({ symbol: facts.token.symbol }) }];
+      return [
+        { k: "Linked post", v: T.linkedPost({ handle: link.handle ?? "unknown", post: link.post_id ?? "" }), note: T.linkedPostNote({ symbol: facts.token.symbol }) },
+        { k: "Post captures", v: T.postCaptures({ n: count(link.captures.length) }) },
+      ];
+    };
     return {
-      payload: { ...(partial ? { partial: true } : {}), account_id: "no linked account", account: [...linkRows, ...coverage.row], handles: [], timeline: [], gaps, note: T.note({}), ...coverage.field },
+      payload: { ...(partial ? { partial: true } : {}), account_id: metadataFailed ? "not read" : "no linked account", account: [...linkRows(), ...coverage.row], handles: [], timeline: [], gaps, note: T.note({}), ...coverage.field },
       sources,
     };
   }

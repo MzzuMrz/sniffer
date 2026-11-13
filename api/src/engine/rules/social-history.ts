@@ -92,9 +92,11 @@ export function run(ctx: Context): void {
     const archived = social?.captures.filter(c => c.archive === read.source).length ?? 0;
     /* Live, the captures listed were read: what is missing is what the failed read was for. */
     const missing = archived > 0 && ctx.facts.coverage === undefined ? `${count(archived)} captures from that source are not in the timeline` : `${read.what} are missing`;
-    const who = read.source === "x-api" || read.source === "x-account" ? "X API" : read.source === "wayback" ? "Wayback Machine" : read.source;
+    /* data.js names archive.today by its id here ("archive-today did not answer"): only these are renamed. */
+    const who = read.source === "x-api" || read.source === "x-account" ? "X API" : read.source === "wayback" ? "Wayback Machine" : read.source === "token-metadata" ? "Token metadata" : read.source;
     const how = HOW[read.outcome] ?? read.outcome;
-    makeGap(ctx, { rule: id, module: "social", kind: "source_unavailable", tag: "partial", text: unavailable({ who, how, missing }), keys: [] });
+    const gap = makeGap(ctx, { rule: id, module: "social", kind: "source_unavailable", tag: "partial", text: unavailable({ who, how, missing }), keys: [] });
+    ctx.note(gap.id, id, [`${read.source}: ${read.outcome} (${read.detail})`]);
   }
   /* Live: what a source did not cover is said, source by source (failures are the gaps above). */
   for (const entry of (ctx.facts.coverage ?? []).filter(c => c.module === "social")) {

@@ -58,6 +58,11 @@ export function presentExplain(p: Presenting, module: ModuleId): ExplainItem[] {
       return [e.capture_url];
     });
   const ruleFacts = (rule: string): string[] => analysis.explain.filter(e => e.rule === rule).flatMap(e => e.facts);
+  /* A gap's own notes when the rule left some for it; the rule's otherwise (older rules note per rule). */
+  const gapFacts = (g: Gap): string[] => {
+    const own = analysis.explain.filter(e => e.output === g.id).flatMap(e => e.facts);
+    return own.length > 0 ? own : ruleFacts(g.rule);
+  };
 
   const finding = (f: Finding): ExplainItem => ({
     output: f.id,
@@ -74,7 +79,7 @@ export function presentExplain(p: Presenting, module: ModuleId): ExplainItem[] {
     rule: g.rule,
     level: g.reason === undefined ? g.kind : `${g.kind} (${g.reason})`,
     evidence: g.evidence,
-    facts: unique(g.evidence.length > 0 ? factsOf(g.evidence) : ruleFacts(g.rule)),
+    facts: unique(g.evidence.length > 0 ? factsOf(g.evidence) : gapFacts(g)),
     thresholds: thresholds(g.rule),
   });
   const check = (c: Check): ExplainItem => {
