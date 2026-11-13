@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: threadline-api
+  labels:
+    app.kubernetes.io/name: threadline-api
+spec:
+  selector:
+    app.kubernetes.io/name: threadline-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    # Scraped inside the cluster only; no Route points here.
+    - name: metrics
+      port: 9464
+      targetPort: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: threadline-worker-metrics
+  labels:
+    app.kubernetes.io/name: threadline-worker
+spec:
+  selector:
+    app.kubernetes.io/name: threadline-worker
+  ports:
+    - name: metrics
+      port: 9464
+      targetPort: metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: threadline-watcher
+  labels:
+    app.kubernetes.io/name: threadline-watcher
+spec:
+  selector:
+    app.kubernetes.io/name: threadline-watcher
+  ports:
+    - name: webhooks
+      port: 8088
+      targetPort: webhooks
+    - name: metrics
+      port: 9464
+      targetPort: metrics

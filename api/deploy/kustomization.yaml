@@ -1,0 +1,20 @@
+# Threadline backend on OpenShift (ADR 0025): `oc apply -k api/deploy` after creating the Secret
+# from secret.template.yaml (it is not listed here on purpose: it has no values).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: threadline
+    includeSelectors: false
+resources:
+  - configmap.yaml
+  - deployment-api.yaml
+  - deployment-worker.yaml
+  - deployment-watcher.yaml
+  - service.yaml
+  - route.yaml
+  - pdb.yaml
+images:
+  - name: threadline-api
+    newName: image-registry.openshift-image-registry.svc:5000/threadline/threadline-api
+    newTag: latest

@@ -1,0 +1,34 @@
+# The API, over TLS (edge). Only port `http`: metrics and probes on 9464 are never exposed.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: threadline-api
+  annotations:
+    haproxy.router.openshift.io/timeout: 120s
+spec:
+  host: api.threadline.example
+  to:
+    kind: Service
+    name: threadline-api
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+---
+# Helius webhooks to the watch service: one path, TLS. WATCH_PUBLIC_URL in the ConfigMap names this host.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: threadline-watcher
+spec:
+  host: hooks.threadline.example
+  path: /webhooks/helius
+  to:
+    kind: Service
+    name: threadline-watcher
+  port:
+    targetPort: webhooks
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
