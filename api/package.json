@@ -25,7 +25,8 @@
     "web:demo": "node dist/web-demo.js",
     "openapi": "pnpm build && node dist/openapi/cli.js generate",
     "openapi:check": "node dist/openapi/cli.js check",
-    "openapi:publish": "pnpm build && node dist/openapi/cli.js publish"
+    "openapi:publish": "pnpm build && node dist/openapi/cli.js publish",
+    "labels:eval": "pnpm build && node dist/tools/labels-eval.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
