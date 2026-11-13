@@ -78,6 +78,18 @@ describe("labels-eval metrics", () => {
     expect(result.counts.any.tp).toBeGreaterThanOrEqual(1);
   });
 
+  it("matches a wallet whose node key the map lengthened to tell it from a look-alike (hardening-3)", () => {
+    const longA = `${A.slice(0, 6)}…${A.slice(-6)}`;
+    const longB = `${B.slice(0, 5)}…${B.slice(-5)}`;
+    const lengthened = toPrediction({
+      nodes: { [longA]: {}, [longB]: {}, [short(C)]: {}, [short(D)]: {} },
+      links: [{ from: longB, to: longA, level: "fact", type: "Funding" }],
+    });
+    const result = evaluateCase(fixture(), lengthened);
+    expect(result.fn.any.map(m => m.id)).not.toContain("9001-01");
+    expect(result.fn.any.find(m => m.id === "9001-03")?.in_map).toEqual({ a: true, b: true });
+  });
+
   it("counts any predicted link, weak included", () => {
     const r = evaluateCase(fixture(), prediction);
     expect(r.counts.any).toEqual({ tp: 2, fp: 2, fn: 1, tn: 1 });

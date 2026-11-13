@@ -623,3 +623,10 @@ quien tenga la autoridad técnica) revise cada etiqueta a mano.
 
 `pnpm typecheck`, `pnpm lint` y `pnpm test` en verde (50 archivos, 552 tests, con Postgres y Redis).
 `pnpm labels:eval` contra `threadline_p3final`. Sin llamadas a proveedores.
+
+**Medición con el motor actual (2026-11-13).** Se rearmaron los 10 casos con el código de
+`api/hardening-3` (6.046 créditos de Helius). Contra las etiquetas propuestas, sin revisar: precisión de
+los vínculos que unen grupos 81,8 % → 100 % (los falsos positivos eran polvo); recall 45,8 % → 37,3 %. El
+recall mezcla motor y datos: 23 de 173 wallets etiquetadas ya no están en el mapa de hoy, y en 1003 seis
+historiales no respondieron a tiempo. Detalle en `docs/backend/labels/README.md`. El script ahora
+reconoce las claves de nodo alargadas para direcciones imitadoras (hardening-3).

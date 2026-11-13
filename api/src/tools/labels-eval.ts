@@ -129,15 +129,29 @@ export function evaluateCase(file: LabelFile, prediction: Prediction): CaseResul
     fn: { any: [], non_weak: [] },
     mismatches: [],
   };
+  /*
+   * The node key of a labeled wallet: its 4…4 form, or a longer `head…tail` form when the map had to
+   * tell it apart from a wallet with the same ends (address poisoning, hardening-3). The longest
+   * key that fits the full address wins.
+   */
+  const keyOf = (address: string, fallback: string): string =>
+    [...prediction.nodes]
+      .filter(key => {
+        const [head = "", tail = ""] = key.split("…");
+        return head !== "" && tail !== "" && address.startsWith(head) && address.endsWith(tail);
+      })
+      .sort((x, y) => y.length - x.length)[0] ?? fallback;
   for (const pair of file.pairs) {
-    const links = byPair.get(pairKey(pair.a_short, pair.b_short)) ?? [];
+    const aKey = keyOf(pair.a, pair.a_short);
+    const bKey = keyOf(pair.b, pair.b_short);
+    const links = byPair.get(pairKey(aKey, bKey)) ?? [];
     const miss: Miss = {
       id: pair.id,
       a_short: pair.a_short,
       b_short: pair.b_short,
       why: pair.why,
       predicted: links.map(l => `${l.level} · ${l.type}`),
-      in_map: { a: prediction.nodes.has(pair.a_short), b: prediction.nodes.has(pair.b_short) },
+      in_map: { a: prediction.nodes.has(aKey), b: prediction.nodes.has(bKey) },
     };
     for (const variant of VARIANTS) {
       const counted = variant === "any" ? links : links.filter(l => l.level !== "weak");

@@ -188,6 +188,42 @@ Lo que dice, con la salvedad de que las etiquetas no están revisadas:
   solo uno `weak`): 92bM–5mBz (1001), deployer–GV6U (1003), EdUg–Hv3n (1007) y BKx1–EMNv (1014).
 - Los aciertos son los casos con transferencias directas entre top holders (1006, 1013, 1014, 1007-A).
 
+## Medición con el motor actual (2026-11-13)
+
+Los 10 casos se rearmaron con el código de `api/hardening-3` (motor con el hardening: polvo y
+transferencias sin uso no unen grupos, y claves de nodo distintas para direcciones imitadoras), en modo
+live, sobre una copia de `threadline_p3final` (`threadline_labels`, para conservar los ids). Costo:
+6.046 créditos de Helius en 911 llamadas, 91 segundos para los 10. Etiquetas propuestas, **sin revisar**.
+
+| | Fase 3 (línea base) | Motor actual |
+| --- | --- | --- |
+| Cualquier vínculo: precisión | 75,7 % | 77,4 % |
+| Cualquier vínculo: recall | 47,5 % | 40,7 % |
+| Vínculos que unen (no `weak`): precisión | 81,8 % | **100 %** |
+| Vínculos que unen (no `weak`): recall | 45,8 % | 37,3 % |
+
+Cómo leerlo:
+
+- **Precisión de lo que une: 100 %.** Los 6 falsos positivos de la línea base eran polvo marcado como
+  `fact`; ahora es `weak` y no une. En la variante "cualquier vínculo" quedan 7: son esos mismos envíos de
+  polvo, ahora `weak` (se ven en el mapa pero no arman grupo).
+- **El recall bajó, pero no se puede atribuir solo al motor.** Al rearmar se leyó la cadena de hoy, no la
+  de la fase 3: 23 de las 173 wallets etiquetadas estaban en el mapa de la fase 3 y hoy no (vendieron o
+  bajaron del umbral), y 1 entró. Además, en 1003 seis historiales no respondieron a tiempo (holders
+  quedó `partial`), y el vínculo del fondeador del deployer se perdió por eso.
+- **Lo que sí es del motor:** 1007-12 era un acierto de la línea base por la razón equivocada (las
+  transferencias de polvo eran `fact`); hoy es `weak` y el vínculo real entre esas wallets, más de diez
+  envíos de SOL, no aparece. Lo mismo vale para el reparto del deployer en 1002 y el fondeador de afuera
+  en 1017, que ya faltaban: el motor no los ve.
+- **Para separar motor de datos** habría que correr el motor actual sobre los mismos hechos de la fase 3
+  (reproduciendo las respuestas guardadas en vez de leer la cadena). No está hecho.
+
+Para repetir la medición (sin gastar créditos: lee lo que quedó guardado):
+
+```sh
+pnpm labels:eval --db postgres://threadline:threadline@127.0.0.1:54329/threadline_labels
+```
+
 ## Advertencias
 
 - **Cruce por forma corta.** El payload del mapa usa la forma corta (`XXXX…YYYY`) como clave de nodo y
