@@ -35,9 +35,20 @@ export function run(ctx: Context): void {
       if (toDeployer === undefined) continue;
       const deployerFunding = ctx.solTransfers(m => m.from === hub && m.to === ctx.deployer && m.tx.at <= ctx.createdAt).at(-1);
       if (deployerFunding === undefined) continue;
-      const fundings = ctx.solTransfers(m => m.from === hub && group.members.includes(m.to) && m.tx.at.slice(0, 10) === ctx.createdAt.slice(0, 10));
+      /* A member counts when the hub funded it on launch day before its first buy, within the coordination window (audit P3). */
+      const pairs = group.members.flatMap(member => {
+        const buy = ctx.buys(m => m.to === member)[0];
+        if (buy === undefined) return [];
+        const funding = ctx
+          .solTransfers(m => m.from === hub && m.to === member && !ctx.isDust(m.raw) && m.tx.at.slice(0, 10) === ctx.createdAt.slice(0, 10) && m.tx.at <= buy.tx.at)
+          .at(-1);
+        if (funding === undefined) return [];
+        const delay = minutesBetween(funding.tx.at, buy.tx.at);
+        return delay >= 0 && delay <= ctx.threshold("coordinationWindowMinutes") ? [{ funding, buy }] : [];
+      });
+      const fundings = pairs.map(p => p.funding).sort((a, b) => a.tx.at.localeCompare(b.tx.at));
       const funded = [...new Set(fundings.map(m => m.to))];
-      const buys = funded.flatMap(w => ctx.buys(m => m.to === w).slice(0, 1));
+      const buys = pairs.map(p => p.buy);
       if (funded.length < 2 || buys.length < 2) continue;
       const bought = buys.reduce((sum, m) => sum + BigInt(m.raw), 0n);
       const firstFunding = fundings[0];

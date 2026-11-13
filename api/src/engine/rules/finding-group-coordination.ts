@@ -1,4 +1,4 @@
-import { minutesBetween, word } from "../../format/index.js";
+import { capitalized, clock, minutesBetween, minutesInWords, short, word } from "../../format/index.js";
 import { template } from "../../text/templates.js";
 import type { Context } from "../context.js";
 import { makeFinding } from "../invariants.js";
@@ -7,17 +7,21 @@ import { citeGroup, citeTx, runs } from "./cite.js";
 export const id = "finding.group_coordination";
 
 /**
- * A group whose members were funded by one wallet and bought within the coordination window is an
- * indication of coordination. It always carries its alternative (ADR 0008): a payout service or an
- * OTC desk funding clients who do not know each other.
+ * What the members of a group did around their common funder, as observed: how many received SOL
+ * from it and when, and how soon each bought after its own funding. An indication, always with its
+ * alternative (ADR 0008): a payout service or an OTC desk funding clients who do not know each other.
+ *
+ * Hardening (audit P3): a wallet counts only if its funding came before its first buy and within
+ * the coordination window; funding after the buys says nothing about them, and no window is ever
+ * negative. The text describes what happened; it never says the wallets "acted in coordination".
  */
 const text = template(
   `${id}.text`,
-  (p: { group: string; window: number; fresh: string; transfers: string }) =>
-    `${p.group} acted in coordination: same funder, buys within ${word(p.window)} minutes, ${p.fresh}, and ${p.transfers} between members.`,
+  (p: { group: string; count: string; hub: string; from: string; to: string; within: string; fresh: string; transfers: string }) =>
+    `In ${p.group}, ${p.count} wallets received SOL from ${p.hub} between ${p.from} and ${p.to}, and each bought within ${p.within} of its funding. ${p.fresh} ${p.transfers}`,
   [
-    { group: "Cluster A", window: 4, fresh: "no earlier history", transfers: "one direct transfer" },
-    { group: "Cluster A", window: 3, fresh: "one of them with no earlier history", transfers: "no direct transfer" },
+    { group: "Cluster A", count: "three", hub: "5Lf1…a9F3", from: "17:06", to: "17:09", within: "one minute", fresh: "One of them had no earlier activity.", transfers: "One direct token transfer joins two of them." },
+    { group: "Cluster B", count: "two", hub: "Rt5k…2mNa", from: "17:06", to: "17:07", within: "two minutes", fresh: "Both had earlier activity.", transfers: "No token moved between them." },
   ],
 );
 const alternative = template(
@@ -26,32 +30,49 @@ const alternative = template(
   [{}],
 );
 
+const freshText = (fresh: number, total: number): string =>
+  fresh === 0 ? (total === 2 ? "Both had earlier activity." : "All had earlier activity.") : fresh === total ? (total === 2 ? "Neither had earlier activity." : "None had earlier activity.") : `${capitalized(word(fresh))} of them had no earlier activity.`;
+
 export function run(ctx: Context): void {
+  const window = ctx.threshold("coordinationWindowMinutes");
   for (const group of ctx.out.groups) {
     const hub = group.hubs[0];
     if (hub === undefined) continue;
-    const fundings = ctx.solTransfers(m => m.from === hub && group.members.includes(m.to) && m.tx.at.slice(0, 10) === ctx.createdAt.slice(0, 10));
-    const funded = [...new Set(fundings.map(m => m.to))];
-    const buys = funded.flatMap(w => ctx.buys(m => m.to === w).slice(0, 1)).sort((a, b) => a.tx.at.localeCompare(b.tx.at));
-    const first = fundings[0];
-    const last = buys.at(-1);
-    if (first === undefined || last === undefined || funded.length < 2) continue;
-    const window = minutesBetween(first.tx.at, last.tx.at);
-    if (window > ctx.threshold("coordinationWindowMinutes")) continue;
-    const fresh = funded.filter(w => {
-      const funding = fundings.find(m => m.to === w);
-      return funding !== undefined && ctx.isFreshAt(w, funding.tx.at);
-    }).length;
-    const transfers = ctx.tokenTransfers(m => group.members.includes(m.from) && group.members.includes(m.to));
+    /* Each member's first buy, and the hub's last funding of it at or before that buy, on launch day. */
+    const pairs = group.members.flatMap(member => {
+      const buy = ctx.buys(m => m.to === member)[0];
+      if (buy === undefined) return [];
+      const funding = ctx
+        .solTransfers(m => m.from === hub && m.to === member && !ctx.isDust(m.raw) && m.tx.at.slice(0, 10) === ctx.createdAt.slice(0, 10) && m.tx.at <= buy.tx.at)
+        .at(-1);
+      if (funding === undefined) return [];
+      const delay = minutesBetween(funding.tx.at, buy.tx.at);
+      return delay >= 0 && delay <= window ? [{ member, funding, buy, delay }] : [];
+    });
+    if (pairs.length < 2) continue;
+    const fundings = pairs.map(p => p.funding).sort((a, b) => a.tx.at.localeCompare(b.tx.at));
+    const buys = pairs.map(p => p.buy).sort((a, b) => a.tx.at.localeCompare(b.tx.at));
+    const fresh = pairs.filter(p => ctx.isFreshAt(p.member, p.funding.tx.at)).length;
+    /* Transfers between members that the group stands on (dust and unused transfers are not group links). */
+    const transferLinks = (ctx.groupLinks.get(group.id) ?? []).filter(l => l.type === "token_transfer" && group.members.includes(l.from) && group.members.includes(l.to));
+    const transfers = ctx.tokenTransfers(m => transferLinks.some(l => l.from === m.from && l.to === m.to));
+    const within = Math.max(1, ...pairs.map(p => p.delay));
     makeFinding(ctx, {
       rule: id,
       module: "holders",
       level: "indication",
       text: text({
         group: group.label,
-        window,
-        fresh: fresh === funded.length ? "no earlier history" : fresh === 0 ? "with earlier history" : `${word(fresh)} of them with no earlier history`,
-        transfers: transfers.length === 0 ? "no direct transfer" : `${word(transfers.length)} direct transfer${transfers.length === 1 ? "" : "s"}`,
+        count: word(pairs.length),
+        hub: short(hub),
+        from: clock(fundings[0]?.tx.at ?? ""),
+        to: clock(fundings.at(-1)?.tx.at ?? ""),
+        within: minutesInWords(within),
+        fresh: freshText(fresh, pairs.length),
+        transfers:
+          transferLinks.length === 0
+            ? "No token moved between them."
+            : `${capitalized(word(transferLinks.length))} direct token transfer${transferLinks.length === 1 ? " joins two" : "s join"} of them.`,
       }),
       /* What the text states: the fundings, the buys (one piece of evidence per run) and the transfers between members. */
       keys: [
@@ -69,6 +90,7 @@ export function run(ctx: Context): void {
       "coordinationWindowMinutes",
       "freshWalletHours",
       "evidenceGroupWindowMinutes",
+      "minFundingLamports",
     ]);
   }
 }
