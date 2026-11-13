@@ -40,4 +40,5 @@ done
 echo "API ready on http://127.0.0.1:${API_PORT} (${DATA_MODE:-demo} mode). Web: http://127.0.0.1:5180"
 
 cd "$ROOT/web"
-VITE_API_URL=/api THREADLINE_API_TARGET="http://127.0.0.1:${API_PORT}" pnpm dev
+# MSYS2_ENV_CONV_EXCL: Git Bash on Windows would rewrite /api into C:/Program Files/Git/api; elsewhere it is ignored.
+MSYS2_ENV_CONV_EXCL=VITE_API_URL VITE_API_URL=/api THREADLINE_API_TARGET="http://127.0.0.1:${API_PORT}" pnpm dev
