@@ -211,6 +211,7 @@ de links y grupos. Tres cosas son propias de este modo:
   módulo queda `partial`.
 - **Análisis acotado (`scopeToLive`).** Se descartan hallazgos y gaps de módulos que todavía no son
   live, y el trace de fondos. Sus hechos no se leyeron, y el motor trata sus hechos como completos.
+  En la fase 2 el alcance es por módulo (ver abajo).
 
 Lo que midió `research/phase1-report.md` sobre 20 tokens reales, sin cambiar reglas:
 
@@ -225,6 +226,32 @@ Lo que midió `research/phase1-report.md` sobre 20 tokens reales, sin cambiar re
 Corregido por la revisión de casos reales: los links de fondeo dan día y hora cuando alguno de los dos
 movimientos no es del día del lanzamiento, y los links mixtos ya no dicen "before launch" ni "later" si
 no corresponde.
+
+## Modo live (fase 2)
+
+La fase 2 (ADR 0018) suma deployer, funding trace y summary en vivo. Cambia cómo el motor lee sus
+hechos y cuatro cosas de las reglas:
+
+- **Historial leído (`history_reads`).** Los hechos live dicen qué tramo del historial de cada wallet se
+  leyó completo. El trace concluye solo sobre eso: "sin entradas de SOL" exige el historial leído hasta
+  su primera transacción; si no, el corte es `not_read` y el motor anota el tramo que le falta
+  (`needs`). Live lee esos tramos por rondas y vuelve a correr el motor. Los hechos de GRAIN, B y C no
+  traen la lista: son un mundo cerrado y salen iguales (un test lo compara: GRAIN con todo leído da los
+  mismos gaps, saltos y estados que sin la lista).
+- **Cortes nuevos.** `not_read` (deja funding `partial`), `program` (cuenta que controla un programa:
+  no se sigue) y `service_activity` (wallet con ritmo de servicio y sin etiqueta de terceros). Hacia
+  adelante, el último salto que permite la profundidad se muestra y su destino es un corte `depth`; las
+  transferencias que no entran en las 5 más grandes de cada wallet son un corte `coverage`. Varias
+  transferencias al mismo servicio son un solo corte, y más de tres cortes `not_read` son un solo gap
+  que nombra los tres primeros.
+- **Polvo.** Menos de 0,01 SOL no es el fondeo del deployer ni hace a nadie su funder.
+- **Dev buy.** Es la transferencia más grande del deployer a la curva en el create: el create también
+  paga alquiler a la curva.
+
+Lo que muestra cada módulo en live sale de sus lecturas (`SCOPE` en `live/live-source.ts`): deployer,
+solo hallazgos del deployer; funding, los de holders y funding; summary, todos, y queda `partial` si
+alguno de los módulos de los que sale lo está. Las lecturas que no se hicieron (presupuesto, límites de
+páginas, scans que pararon antes) son gaps `source_unavailable` del módulo, con el motivo.
 
 ## Modo explain
 

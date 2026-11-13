@@ -193,7 +193,7 @@ export class LiveModuleSource implements ModuleSource {
       const holders = await this.scan(r, token, build);
       const sourceReads: SourceRead[] = holders.complete
         ? []
-        : [{ module, what: "the holder list", outcome: "truncated", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt }];
+        : [{ module, what: "the rest of the holder list", outcome: "truncated", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt }];
       return { ...EMPTY, holdings: holders.holdings, market: [{ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt }], sourceReads };
     } catch (error) {
       return { ...EMPTY, sourceReads: [failedRead(r, module, "the holder list", error)] };

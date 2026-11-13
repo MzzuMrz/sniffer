@@ -181,6 +181,20 @@ describe("trace over history that was read (live facts)", () => {
     expectCutsVisible(analysis, facts);
   });
 
+  it("many wallets whose outflows were not read are one gap that names the first three, and each is asked for", () => {
+    const starts = [W.deployer, W.subject, W.w2, W.w3, W.w4];
+    const facts = open((f, reads) => {
+      drop(f, SIG.E15);
+      for (const w of starts) reads.set(w, [read(w, null, "2026-03-20T00:00:00Z")]);
+    });
+    const analysis = analyzeCase(facts);
+    const cuts = traceGaps(analysis).filter(g => g.reason === "not_read");
+    expect(cuts).toHaveLength(1);
+    expect(cuts[0]?.text).toMatch(/^Where 5 wallets sent their SOL after the part of their history that was read is not read: .+ \(after 03-20\), .+ \(after 03-20\), .+ \(after 03-20\) and 2 more\.$/);
+    expect(analysis.needs.filter(n => n.direction === "out").map(n => n.wallet).sort()).toEqual([...starts].sort());
+    expectCutsVisible(analysis, facts);
+  });
+
   it("an account a program controls ends the trace with its own gap, without reading it", () => {
     const facts = open(f => {
       const hop = f.wallets.find(w => w.address === W.hop);

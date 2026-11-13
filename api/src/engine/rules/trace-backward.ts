@@ -87,6 +87,17 @@ const notReadEnd = template(
   ],
 );
 
+const notReadMany = template(
+  `${id}.end.not_read.many`,
+  (p: { count: number; first: string; rest: number }) =>
+    `Funding of ${p.count} wallets before the part of their history that was read is not read: ${p.first} and ${p.rest} more.`,
+  [{ count: 5, first: "8eZ1…44dQ (before 03-10), Ua4r…Tx61 (before 03-09), 5Lf1…a9F3 (before 03-11)", rest: 2 }],
+);
+/** Up to this many not_read cuts are listed one by one; more are one gap that names the first ones. */
+const LISTED = 3;
+/** Cuts by history not read, collected while the trace runs and written when it ends. */
+const unread = new WeakMap<Context, { wallet: string; until: string; partly: boolean }[]>();
+
 /** `40 SOL`: whole amounts without decimals, as the gap texts of data.js write them. */
 const roundSol = (lamports: string): string => sol(lamports).replace(/\.00 SOL$/, " SOL");
 
@@ -116,6 +127,17 @@ export function run(ctx: Context): void {
     const sent = out.reduce((sum, m) => sum + BigInt(m.raw), 0n);
     const before = out[0]?.tx.at ?? ctx.createdAt;
     inflowsOf(ctx, hub, sent, before, 1, visited, hub);
+  }
+
+  /* Funding not read: one gap per wallet, or one for all when there are many. */
+  const cuts = unread.get(ctx) ?? [];
+  if (cuts.length <= LISTED) {
+    for (const u of cuts) {
+      makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadEnd({ wallet: short(u.wallet), until: shortDate(u.until), short: u.partly }), keys: [] });
+    }
+  } else {
+    const first = cuts.slice(0, LISTED).map(u => `${short(u.wallet)} (before ${shortDate(u.until)})`).join(", ");
+    makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadMany({ count: cuts.length, first, rest: cuts.length - LISTED }), keys: [] });
   }
 }
 
@@ -183,15 +205,7 @@ function inflowsOf(ctx: Context, wallet: string, sent: bigint, before: string, d
   const back = ctx.readBack(wallet, before);
   const notRead = (partly: boolean) => {
     const until = back ?? before;
-    makeGap(ctx, {
-      rule: id,
-      module: "funding",
-      kind: "trace_end",
-      reason: "not_read",
-      tag: "trace",
-      text: notReadEnd({ wallet: short(wallet), until: shortDate(until), short: partly }),
-      keys: [],
-    });
+    unread.set(ctx, [...(unread.get(ctx) ?? []), { wallet, until, partly }]);
     ctx.need(wallet, "in", until);
     ctx.note(`trace ${short(wallet)} not read`, id, [`history of ${wallet} read back to ${until}`], ["traceDepthBackward"]);
   };

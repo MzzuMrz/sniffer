@@ -29,8 +29,8 @@ const budget = template(
 );
 const truncated = template(
   `${id}.truncated`,
-  (p: { what: string; detail: string }) => `${p.what.charAt(0).toUpperCase()}${p.what.slice(1)} is not read: ${p.detail}.`,
-  [{ what: "the deployer's launches before 2025-03-31", detail: "the scan of its history stopped (budget) after 10,000 transactions" }],
+  (p: { what: string; detail: string }) => `Not read: ${p.what}, because ${p.detail}.`,
+  [{ what: "the deployer's launches before 2025-03-31", detail: "the scan of its history reached its limit of 10,000 transactions" }],
 );
 const OUTCOMES = { timeout: "timeout", rate_limited: "rate limited", error: "error" } as const;
 

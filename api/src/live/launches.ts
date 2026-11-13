@@ -32,6 +32,15 @@ const iso = (seconds: number): string => new Date(seconds * 1000).toISOString().
 const readAtOf = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
 const day = (seconds: number | null | undefined): string => (seconds === null || seconds === undefined ? "the start" : iso(seconds).slice(0, 10));
 
+/** Why a Parsed Events scan ended before the start of the history, as the gap says it. */
+function stopped(on: string, scanned: number): string {
+  const count = scanned.toLocaleString("en-US");
+  if (on === "budget") return `the scan of its history reached its limit of ${count} transactions`;
+  if (on === "limit") return `the scan returned the most transactions one answer holds, after ${count} scanned`;
+  if (on === "deadline") return `Helius ended the scan at its time limit, after ${count} transactions`;
+  return `the scan stopped (${on}) after ${count} transactions`;
+}
+
 type Create = { mint: string; symbol: string; curve: string | undefined; at: string; signature: string; bought: bigint; fact: TransactionFact | null };
 
 /** The pump.fun create of this transaction, if the deployer signed it as its `user`. */
@@ -84,7 +93,7 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
       module: "deployer",
       what: `the deployer's launches before ${day(scan.data.scan.scannedThrough?.blockTime)}`,
       outcome: "truncated",
-      detail: `the scan of its history stopped (${scan.data.scan.stoppedOn}) after ${scan.data.scan.scannedTransactions.toLocaleString("en-US")} transactions`,
+      detail: stopped(scan.data.scan.stoppedOn, scan.data.scan.scannedTransactions),
       source: PARSED_SOURCE,
       read_at: readAt,
     });
@@ -96,7 +105,7 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
       module: "deployer",
       what: `${all.length - creates.length} launches older than ${oldestKept.at.slice(0, 10)}`,
       outcome: "truncated",
-      detail: `the ${options.maxLaunches} most recent earlier launches are read`,
+      detail: `only the ${options.maxLaunches} most recent earlier launches are read`,
       source: PARSED_SOURCE,
       read_at: readAt,
     });

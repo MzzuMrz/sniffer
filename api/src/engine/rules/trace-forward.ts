@@ -87,6 +87,14 @@ const notReadEnd = template(
   (p: { wallet: string; after: string }) => `Where ${p.wallet}'s SOL went after ${p.after} is not read.`,
   [{ wallet: "9cTe…4b7W", after: "03-14" }],
 );
+const notReadMany = template(
+  `${id}.end.not_read.many`,
+  (p: { count: number; first: string; rest: number }) =>
+    `Where ${p.count} wallets sent their SOL after the part of their history that was read is not read: ${p.first} and ${p.rest} more.`,
+  [{ count: 12, first: "54vn…DExw (after 10-25), FQpu…HxRz (after 10-28), Egde…cZLu (after 10-27)", rest: 9 }],
+);
+/** Up to this many not_read cuts are listed one by one; more are one gap that names the first ones. */
+const LISTED = 3;
 
 const roundSol = (lamports: string): string => sol(lamports).replace(/\.00 SOL$/, " SOL");
 
@@ -97,6 +105,7 @@ export function run(ctx: Context): void {
   const seen = new Set(starts);
   const dust = BigInt(ctx.threshold("minFundingLamports"));
   let frontier: Node[] = starts.map(wallet => ({ wallet, depth: 0, since: ctx.createdAt }));
+  const unread: { wallet: string; after: string }[] = [];
   while (frontier.length > 0) {
     const next: Node[] = [];
     for (const node of frontier) {
@@ -140,12 +149,19 @@ export function run(ctx: Context): void {
       const read = ctx.readForward(node.wallet, node.since);
       if (read !== null) {
         const after = read ?? node.since;
-        makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadEnd({ wallet: short(node.wallet), after: shortDate(after) }), keys: [] });
+        unread.push({ wallet: node.wallet, after });
         ctx.need(node.wallet, "out", after);
         ctx.note(`trace ${short(node.wallet)} outflows not read`, id, [`history of ${node.wallet} read from ${node.since} to ${after}`], ["traceDepthForward"]);
       }
     }
     frontier = next;
+  }
+  /* Outflows not read: one gap per wallet, or one for all when there are many. */
+  if (unread.length <= LISTED) {
+    for (const u of unread) makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadEnd({ wallet: short(u.wallet), after: shortDate(u.after) }), keys: [] });
+  } else {
+    const first = unread.slice(0, LISTED).map(u => `${short(u.wallet)} (after ${shortDate(u.after)})`).join(", ");
+    makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadMany({ count: unread.length, first, rest: unread.length - LISTED }), keys: [] });
   }
 }
 
