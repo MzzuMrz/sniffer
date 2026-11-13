@@ -297,10 +297,11 @@ alcanzó. Caso completo: p50 13,5 s, p95 38,2 s, máximo 45,6 s. Ningún 500. La
 respuestas, logs ni filas guardadas.
 
 **Recomendación**: dejar el presupuesto en 2.000 créditos por armado y, antes de gastar más en el trace,
-decidir por ADR el mínimo para transferencias del token. Los clusters de polvo son el origen de casi
-todos los cortes `not_read`: el trace hacia adelante sale de cada miembro de grupo. Después, subir las
-lecturas del trace de 40 a 80 páginas por caso (unos 400 créditos más en el peor caso medido) y medir
-la profundidad 4 hacia atrás (el caso 1001 muestra dos ramas que se juntan un salto después del corte).
+decidir por ADR el mínimo para transferencias del token. El trace hacia adelante sale de cada miembro
+de grupo: 200 de las 211 wallets sin leer son salidas de miembros, y 110 son de un solo token (ANSEM),
+cuyo mapa tiene 228 links de repartos de polvo. Después, subir las lecturas del trace de 40 a 80
+páginas por caso (unos 400 créditos más en el peor caso medido) y medir la profundidad 4 hacia atrás
+(el caso 1001 muestra dos ramas que se juntan un salto después del corte).
 
 Corridas de `pnpm verify` en esta etapa: **4, todas en verde**. `pnpm test:e2e` en verde.
 

@@ -21,9 +21,11 @@ Lo más importante:
   trazas terminan completas, en servicios (actividad de servicio). Las otras se cortan por profundidad
   (11 casos) o por historial no leído (14), y el límite que corta es el de lecturas: 40 páginas por
   caso y 3 por wallet. Detrás de los 23 gaps `not_read` hay 211 wallets cuyo historial hacía falta.
-- **Los clusters por polvo inflan el trace.** El trace hacia adelante sale de cada miembro de grupo, y
-  los grupos de los tokens grandes son los clusters de 27 a 81 wallets que arman las transferencias
-  ínfimas del token (fase 1). Ese es el mayor gasto de lecturas.
+- **Los grupos grandes inflan el trace hacia adelante.** 200 de las 211 wallets sin leer son salidas
+  de miembros de grupo, porque el trace hacia adelante sale de cada uno. 110 son de un solo token
+  (ANSEM, caso 1003), donde 228 de los 231 links del mapa son transferencias directas del token, los
+  repartos de 0,0 % del supply que señaló la fase 1. Le siguen 1007 (30) y 1002 (16: el deployer
+  repartió 0,5 % a cada una de unas 20 wallets).
 - **Los deployers seriales son la norma en esta muestra.** 10 de 20 deployers tienen 3 lanzamientos
   previos o más, y 8 de ellos tienen 29 o más. En 8 de esos 10 el motor describe el patrón de salida
   completa en 24 h (`indication`), de 8 de 20 a 20 de 20.
@@ -306,8 +308,8 @@ informe muestra por dónde mejora. En orden:
 1. **Presupuesto de 2.000 créditos por armado.** Es el doble del caso más caro medido (946). Deja
    margen para lo que sigue y corta un caso patológico antes de que cueste más de 0,01 USD.
 2. **Primero, el mínimo para transferencias del token** (abierto desde la fase 1, va por ADR). Los
-   clusters de polvo son los grupos más grandes, el trace hacia adelante sale de cada miembro y ese es
-   el mayor gasto de lecturas. Es la causa de casi todos los cortes `not_read`.
+   repartos de polvo arman los grupos más grandes y el trace hacia adelante sale de cada miembro: en
+   un solo token dejaron 110 de las 211 wallets sin leer.
 3. **Después, más lecturas de trace dentro del presupuesto**: de 40 a 80 páginas por caso, unos 400
    créditos más en el peor caso medido. Con el reloj de 40 s del trace, el caso sigue bajo 60 s.
 4. **Profundidad 4 hacia atrás, a medir.** El caso 1001 muestra dos ramas que se juntan un salto
