@@ -471,7 +471,9 @@ estricto (la Route contra el esquema de OpenShift, que solo pide `status`, que p
 | Pods pedidos (manifests) | 1,05 CPU y 1,5 GiB entre API ×2, workers ×2 y watcher |
 | Imagen | 387 MB (138 MB de la app y sus dependencias de producción) |
 
-Corridas de `pnpm verify` en esta etapa: **5, de las que fallaron 2**. `pnpm test:e2e` en verde.
+Corridas de `pnpm verify` en esta etapa: **6, de las que fallaron 2** (más una falla en CI, abajo).
+`pnpm test:e2e` en verde. CI de `api/production` en verde: verify, e2e e imagen (corrió como uid 2037152
+y respondió `GET /cases/0142`).
 
 | # | Resultado | Por qué |
 | --- | --- | --- |
@@ -479,7 +481,15 @@ Corridas de `pnpm verify` en esta etapa: **5, de las que fallaron 2**. `pnpm tes
 | 2 | falló | el test de la cola se colgó al cerrar: un build que empezó a leer después de soltar la fuente controlada quedó bloqueado. La fuente ahora suelta también las lecturas futuras. En la misma corrida, el test de paridad esperó al mock más de 10 s (la máquina cargada) y un test live dio 500 por el cuelgue anterior; los dos pasan |
 | 3 | verde | 457 tests |
 | 4 | verde | 464 tests, con el arreglo del pool y su test |
-| 5 | verde | final (abajo) |
+| 5 | verde | 464 tests, con los docs |
+| CI | falló | la rama de prueba del cambio rompiente cayó antes del chequeo de contrato: un 500 en `POST /cases` de dos tests live. Era una carrera real: la posición en la cola se leía en dos consultas y, si el despachador arrancaba el build entre las dos, salía 0 y la respuesta violaba el contrato. Ahora es una sola consulta; un test la fuerza 40 veces y el código anterior falla siempre. Es el 500 que en la corrida 2 se atribuyó al cuelgue de otro test |
+| 6 | verde | 465 tests, final |
+
+**El cambio rompiente forzado frena CI.** Rama `api/test-breaking-change` (no se mergea): quita
+`concurrency` de `GET /queue` y sube solo la menor (1.1.0). En CI pasan los 465 tests y `pnpm verify`
+falla en el chequeo de contrato: `breaking: GET /queue 200.data.concurrency: removed` y "1 breaking
+change(s) without a new major: 1.0.0 -> 1.1.0" (run 43383703599 del workflow `api`). La rama queda en
+el remoto como evidencia; se puede borrar.
 
 No se hizo o quedó afuera:
 

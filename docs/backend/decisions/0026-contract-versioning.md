@@ -28,5 +28,6 @@ El contrato vive en `api/src/contract` (Zod) y el front lo consume a través del
 ## Consecuencias
 
 - Un cambio aditivo pide subir la menor y publicar; uno rompiente, la mayor y avisar.
-- Probado: una rama con un campo quitado de una respuesta y el documento regenerado frena CI
-  (`progress.md`, sesión de producción).
+- Probado en CI: la rama `api/test-breaking-change` quita un campo de una respuesta, regenera el
+  documento y sube solo la menor; los tests pasan y `openapi:check` frena el pipeline (`progress.md`,
+  sesión de producción).
