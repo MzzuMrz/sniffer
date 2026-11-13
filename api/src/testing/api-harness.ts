@@ -134,7 +134,11 @@ export class HttpSession {
   /** Send the token on writes, as the web does (false: a forged request, for the CSRF tests). */
   sendCsrf = true;
 
-  constructor(private readonly baseUrl: string) {}
+  /** `headers`: sent on every call (an X-Forwarded-For, to play a client behind the proxy). */
+  constructor(
+    private readonly baseUrl: string,
+    private readonly headers: Record<string, string> = {},
+  ) {}
 
   async call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<HttpAnswer> {
     const writes = method === "POST" || method === "DELETE";
@@ -146,6 +150,7 @@ export class HttpSession {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         ...(this.cookie === undefined ? {} : { cookie: this.cookie }),
         ...(writes && this.sendCsrf && this.csrf !== undefined ? { "x-csrf-token": this.csrf } : {}),
+        ...this.headers,
         ...headers,
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
