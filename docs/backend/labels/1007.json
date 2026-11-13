@@ -10,7 +10,7 @@
   "decimals": 6,
   "deployer": "7YeCaAqhzhtRio1mddqaQzhvWRWXEsm4GSyfm4VwDsvL",
   "created_at": "2026-04-01T17:30:59Z",
-  "picked_because": "Tres clusters en la fase 3. El A se apoya en transferencias reales de SOL y token; el B (Hd6p, E87s, 8psN, 27sq) en polvo. Dos exchanges (5tzF y F7p3) fondean top holders y hay bridges (Mayan, deBridge) en el trace.",
+  "picked_because": "Tres clusters en la fase 3. El A se apoya en transferencias reales de SOL y token; el B (Hd6p, E87s, 8psN, 27sq) mezcla SOL real entre Hd6p y 27sq con polvo hacia 8psN. Dos exchanges (5tzF y F7p3) fondean top holders y hay bridges (Mayan, deBridge) en el trace.",
   "notes": [],
   "left_out": [
     "D8cJ…qptA fondea al deployer y a 58gq y A1w4 entre 75 y 90 minutos antes del create (2,4 a 3,9 SOL), y también a un holder de 1004 (4CYZ). No hay datos de su actividad y aparece en otro token: no se puede decidir si es una persona o un servicio.",
