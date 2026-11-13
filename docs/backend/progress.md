@@ -18,6 +18,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Fase 3: watch service aparte con webhooks de Helius y jobs, reglas por `rule_id` y alertas con evidencia y deduplicadas (9-04, 9-05; ADR 0021). Falta auth (9-01), token de share (9-06) y rate limit (9-07). Producción: acceso con wallet (9-01, con firma de mensaje en vez de email: ADR 0022), notas privadas por usuario (9-02) y rate limit por usuario y por IP (9-07). Falta el token revocable del share (9-06). |
 | 10 | Producción: cola gratis, imagen, deploy, observabilidad | hecha | 2026-11-13 | Rama `api/production`: semana gratis (100, FIFO, uno por wallet, 5 a la vez), imagen con UID arbitrario, manifests de OpenShift, logs JSON y métricas, OpenAPI versionado con chequeo en CI, prueba de carga (ADR 0022 a 0026). |
 | 11 | Hardening contra el informe de auditoría | hecha | 2026-11-13 | Rama `api/hardening`: P1 a P9 del Anexo A como tests permanentes, motor (polvo, coordinación, texto de terceros, golden rule en la base, `read_at`), seguridad y costo (SSRF, `x-demo-fault`, tope diario, CSRF, sesiones, mint en cadena, topes, diagnóstico, `.env`, fuentes sin permiso apagadas, retención). OpenAPI 1.1.0. |
+| 12 | Hardening-2: watches, carrera del rebuild, DNS rebinding | hecha | 2026-11-13 | Rama `api/hardening-2`: el watch de clusters solo sobre mints con caso (`case_required`, OpenAPI 1.2.0) y sus lecturas dentro del tope diario; los chequeos del rebuild bajo el lock de admisión; la metadata se conecta a la IP ya validada. |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
 
@@ -490,7 +491,7 @@ y respondió `GET /cases/0142`).
 `concurrency` de `GET /queue` y sube solo la menor (1.1.0). En CI pasan los 465 tests y `pnpm verify`
 falla en el chequeo de contrato: `breaking: GET /queue 200.data.concurrency: removed` y "1 breaking
 change(s) without a new major: 1.0.0 -> 1.1.0" (run 43383703599 del workflow `api`). La rama queda en
-el remoto como evidencia; se puede borrar.
+el remoto como evidencia hasta el 2026-11-13, cuando se borró (la evidencia es el run de arriba).
 
 No se hizo o quedó afuera:
 
@@ -569,8 +570,7 @@ ni se salteó.
 - **El harness contra la realidad** (stretch: 10 tokens reales con etiquetas propuestas y un script de
   precisión y recall) no se hizo. Se priorizaron los criterios de aceptación.
 - **DNS rebinding.** Se resuelve y se chequea la dirección, pero `fetch` vuelve a resolver: una
-  respuesta que cambia entre las dos no se detecta. Fijar la dirección pide un dispatcher propio de
-  undici; queda anotado en `providers/safe-fetch.ts`.
+  respuesta que cambia entre las dos no se detecta. Cerrado en hardening-2 (abajo).
 - **`x-demo-fault` en live** ya se ignoraba en `api/production`: el test de B9 confirma el
   comportamiento (también pasaría en producción) y fija que siga así. Lo que cambió es CORS.
 - **El tope diario y los límites por IP no hacen justicia entre usuarios.** Si alguien con muchas
@@ -590,3 +590,22 @@ de esas corridas fueron tests que dependían del comportamiento viejo (arriba) y
 abuso (el tope de largo del objetivo era más corto que una dirección de Solana). `pnpm test:e2e` en
 verde (3 tests). CI de `api/hardening` en verde: `api` (verify y e2e, run 43392678508), `api-image`
 (43392678510) y `no-env` (43392678733).
+
+## Sesión 2026-11-13 · hardening-2 (rama `api/hardening-2`)
+
+Tres revisiones del modelo pago (producto, diseño técnico y riesgo) encontraron dos caminos para
+analizar sin pagar que existían antes de cobrar nada. Esta rama los cierra, más el DNS rebinding que
+quedó abierto en el hardening. Nada más.
+
+| Punto | Qué cambió | Test |
+| --- | --- | --- |
+| Watch de clusters | Leer los grupos de un token es un análisis. En live, la regla `token.cluster_change_over` solo se acepta sobre un mint con caso: si no, 409 `case_required` (OpenAPI 1.2.0, C23) y no se gasta nada. El job, además, solo lee mints con caso (cubre los watches que ya existían). Sus lecturas cuentan contra `DAILY_CREDIT_CAP`: con el tope gastado no se manda nada | `watch-clusters.test.ts`, `watch.test.ts` |
+| Carrera del rebuild | Los chequeos de build pendiente y de los 15 minutos pasaron adentro del lock de admisión: diez pedidos a la vez encolan uno | `rebuild-race.test.ts` |
+| DNS rebinding | El guard resuelve una vez por salto y la conexión va a esa dirección (`pinnedFetch`: `https` con `lookup` fijo, SNI y certificado del host). Sin dependencias nuevas | `rebinding.test.ts`: TLS real contra un servidor local con un nombre que no resuelve, y un resolver que cambia de respuesta |
+
+`pnpm verify` al cierre: 1 corrida, verde (541 tests, OpenAPI 1.2.0 publicada). `pnpm test:e2e` verde.
+Se borró la rama remota `api/test-breaking-change`.
+
+**Fuera de esta rama.** El ADR 0027 (análisis pagos, en propuesta, como documento de opciones) y el
+contrato C24 (sin aprobar) están en `api/payments`, encima de esta; no hay código de pagos. El arnés de
+etiquetas (10 tokens reales y precisión y recall) va en `api/labels`.
