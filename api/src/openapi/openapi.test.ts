@@ -85,18 +85,21 @@ describe("breaking changes", () => {
   });
 
   it("CI fails a breaking change that keeps the major, and any change that keeps the version", () => {
-    const published = { version: "1.0.0", doc: base };
-    const broken = clone(base);
+    /* Versions fixed here, whatever CONTRACT_VERSION is today. */
+    const released = clone(base);
+    released.info.version = "1.0.0";
+    const published = { version: "1.0.0", doc: released };
+    const broken = clone(released);
     delete at(broken, "paths")["/queue"];
     broken.info.version = "1.1.0";
     expect(checkAgainst(broken, published).ok).toBe(false);
     broken.info.version = "2.0.0";
     expect(checkAgainst(broken, published).ok).toBe(true);
-    const additive = clone(base);
+    const additive = clone(released);
     at(success(additive, "/queue", "get"), "properties", "data", "properties")["eta_s"] = { type: "number" };
     expect(checkAgainst(additive, published).ok).toBe(false);
     additive.info.version = "1.1.0";
     expect(checkAgainst(additive, published).ok).toBe(true);
-    expect(checkAgainst(base, published).ok).toBe(true);
+    expect(checkAgainst(released, published).ok).toBe(true);
   });
 });
