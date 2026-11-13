@@ -9,6 +9,13 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.2.0 · 2026-11-13 · hardening-2 (aditiva)
+
+`POST /watches` suma **`case_required`** (409): en modo live, un watch de token con la regla de cluster
+(`token.cluster_change_over`) solo se acepta sobre un mint que ya tiene caso. Leer los grupos de un token
+es un análisis; antes se podía tener gratis a través de un watch. Qué hacer en la UI: mostrar el mensaje
+("Open this token's case first…") y ofrecer abrir el caso. En demo no cambia nada.
+
 ## 1.1.0 · 2026-11-13 · hardening (aditiva)
 
 Lo que pidió el informe de auditoría (C23). Nada se rompe; dos cosas piden atención del front.

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Threadline API",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md."
   },
   "servers": [
@@ -8093,7 +8093,7 @@
             }
           },
           "409": {
-            "description": "Error envelope: duplicate, limit_reached",
+            "description": "Error envelope: duplicate, limit_reached, case_required",
             "content": {
               "application/json": {
                 "schema": {
@@ -8112,7 +8112,8 @@
                           "type": "string",
                           "enum": [
                             "duplicate",
-                            "limit_reached"
+                            "limit_reached",
+                            "case_required"
                           ],
                           "x-extensible-enum": true
                         },

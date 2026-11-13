@@ -40,6 +40,7 @@ export const serverErrorCodeSchema = z.enum([
   "limit_reached",
   "target_too_long",
   "csrf_invalid",
+  "case_required",
 ]);
 export type ServerErrorCode = z.infer<typeof serverErrorCodeSchema>;
 

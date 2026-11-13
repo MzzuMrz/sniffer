@@ -44,7 +44,7 @@ export const routes = {
   takeSnapshot: defineRoute(/^POST \/cases\/[^/]+\/snapshots$/, snapshotSchema, ["not_found", "limit_reached"]),
   getShare: defineRoute(/^GET \/cases\/[^/]+\/share$/, shareDataSchema, []),
   listWatches: defineRoute(/^GET \/watches$/, watchesDataSchema, []),
-  createWatch: defineRoute(/^POST \/watches$/, watchSchema, ["bad_kind", "empty_target", "bad_rule", "duplicate", "target_too_long", "limit_reached"]),
+  createWatch: defineRoute(/^POST \/watches$/, watchSchema, ["bad_kind", "empty_target", "bad_rule", "duplicate", "target_too_long", "limit_reached", "case_required"]),
   deleteWatch: defineRoute(/^DELETE \/watches\/[^/]+$/, deletedWatchDataSchema, ["not_found"]),
   listAlerts: defineRoute(/^GET \/alerts$/, alertsDataSchema, []),
   markAlertsSeen: defineRoute(/^POST \/alerts\/seen$/, alertsSeenDataSchema, []),

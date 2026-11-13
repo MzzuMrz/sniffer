@@ -33,6 +33,7 @@ export const messages = {
   nonceInvalid: "This sign-in message is not valid anymore. Ask for a new one and sign it.",
   badSignature: "The signature does not match this wallet and message.",
   originRefused: "This origin may not call the API.",
+  caseRequired: "Open this token's case first: its clusters are watched only once it has been analyzed.",
   csrfInvalid: "This request is missing its session token. Reload the page and try again.",
   /* Hardening B12. */
   notAMint: "There is no token mint at that address on Solana.",
@@ -67,6 +68,7 @@ const ERROR_STATUS: Record<AnyErrorCode, number> = {
   limit_reached: 409,
   target_too_long: 400,
   csrf_invalid: 403,
+  case_required: 409,
 };
 
 /** HTTP status of an error code (the OpenAPI document groups error answers by it). */

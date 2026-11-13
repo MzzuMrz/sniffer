@@ -558,6 +558,10 @@ para cualquier texto base58, notas y snapshots sobre casos inexistentes y filas 
 **Estado: implementado.** **No rompe la UI**: el front muestra `error.message` para cualquier código
 que no sea `module_building`, y el header lo maneja el cliente.
 
+**Agregado en hardening-2 (OpenAPI 1.2.0).** `POST /watches` responde `case_required` (409) en live
+cuando la regla de cluster apunta a un mint sin caso: leer sus grupos es un análisis y no puede salir
+gratis por un watch.
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`

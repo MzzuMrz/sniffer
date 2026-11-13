@@ -19,6 +19,9 @@ import type { BuildRow } from "../store/build-store.js";
 import { isoInstant } from "../store/time.js";
 import { fail, messages, ok, type RouteResult } from "./envelope.js";
 
+/** The watch rule that reads a token's groups of related wallets (ADR 0021). */
+const CLUSTER_RULE = "token.cluster_change_over";
+
 const SERVED = new Set(["ready", "partial"]);
 
 /** `String(value || "")`: how the mock reads every input, falsy values included. */
@@ -307,6 +310,14 @@ export class ApiService {
       return fail("createWatch", route, "duplicate", messages.duplicate(target));
     }
     const targetRef = await this.rt.users.resolveTarget(kind.data, target);
+    /*
+     * Live: the cluster rule reads the token's groups, the core of an analysis, so it is only for a
+     * mint that already has a case (built with the free quota or, later, a payment; hardening-2).
+     */
+    if (this.rt.config.dataMode === "live" && resolved.rule_id === CLUSTER_RULE) {
+      const mint = targetRef?.mint;
+      if (mint === undefined || (await this.rt.builds.findCaseByMint(mint)) === undefined) return fail("createWatch", route, "case_required", messages.caseRequired);
+    }
     const watch = await this.rt.users.createWatch(sessionId, { kind: kind.data, target, rule, rules: [resolved], targetRef });
     return ok("createWatch", route, watch, { status: 201 });
   }
