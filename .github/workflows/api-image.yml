@@ -94,7 +94,10 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker tag threadline-api:ci "$IMAGE:${{ github.sha }}"
           docker push "$IMAGE:${{ github.sha }}"
-          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:${{ github.sha }}")" >> "$GITHUB_OUTPUT"
+          # The digest under ghcr.io (RepoDigests also lists the local name, without the registry).
+          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:${{ github.sha }}" | grep "^$IMAGE@" | head -1)
+          test -n "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
   # Waits for a reviewer of the `production` environment, then applies api/deploy with the image
   # just published. Needs OPENSHIFT_SERVER and OPENSHIFT_TOKEN in that environment.
@@ -116,6 +119,11 @@ jobs:
           OPENSHIFT_TOKEN: ${{ secrets.OPENSHIFT_TOKEN }}
           DIGEST: ${{ needs.image.outputs.digest }}
         run: |
+          # No cluster configured yet (the `production` environment's secrets): say so and stop, green.
+          if [ -z "$OPENSHIFT_SERVER" ] || [ -z "$OPENSHIFT_TOKEN" ]; then
+            echo "::notice::OPENSHIFT_SERVER/OPENSHIFT_TOKEN are not set in the production environment: image published, nothing deployed."
+            exit 0
+          fi
           oc login --server "$OPENSHIFT_SERVER" --token "$OPENSHIFT_TOKEN"
           cd api/deploy
           kubectl kustomize . | sed "s#image: image-registry.openshift-image-registry.svc:5000/threadline/threadline-api:latest#image: $DIGEST#" > rendered.yaml
