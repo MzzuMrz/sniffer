@@ -12,10 +12,10 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 3 | Dominio y persistencia | pendiente | | Postgres + Drizzle, entidades e invariantes de las reglas de evidencia. Historias 3-01 a 3-10. La API demo ya usa Postgres y Drizzle, pero guarda payloads en la forma del contrato, no el dominio. |
 | 4 | API HTTP y presenters | en curso | 2026-11-12 | Las 15 rutas del mock en NestJS, sobre y mensajes idénticos, validación de salida (4-01, 4-05, 4-07). Desde la rama `api/engine`, GRAIN vive como hechos crudos y la API lo sirve por motor y presenters (4-02, 4-03, 4-04), con 14 diferencias cerradas con `data.js` (`engine.md`). Falta 4-06 (bodies con campos de más). |
 | 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Limitador por proveedor en proceso (fase 1); presupuesto por armado en Redis (fase 2). Falta el summary como padre del flujo (5-05) y llevar el limitador a Redis (5-06). |
-| 6 | Fuentes onchain: overview y security | en curso | 2026-11-12 | Fase 1 live (rama `api/phase-1`): token, metadata, create, migración, LP, mercado y chequeos desde la cadena, con medidor, caché y evidence store (6-01, 6-03, 6-05, 6-06). 20 tokens reales: overview p95 2,1 s, 423 créditos por caso. Falta 6-02 (discriminador desconocido como gap) y 6-04 (puntaje de terceros: no hay proveedor con permiso). |
+| 6 | Fuentes onchain: overview y security | en curso | 2026-11-12 | Fase 1 live (rama `api/phase-1`): token, metadata, create, migración, LP, mercado y chequeos desde la cadena, con medidor, caché y evidence store (6-01, 6-03, 6-05, 6-06). 20 tokens reales: overview p95 2,1 s, 423 créditos por caso. Fase 3: el chequeo de GoPlus como contraste, citado y nunca combinado, con un hallazgo de discrepancia si contradice la cadena (ADR 0020). Falta 6-02 (discriminador desconocido como gap); 6-04 queda en el chequeo de GoPlus, sin puntaje: ningún proveedor autoriza mostrar el suyo. |
 | 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor sobre hechos de prueba (7-02, 7-03, 7-04, 7-06) y, desde la fase 1, sobre la lista real de holders con layout para casos sin vista (7-01, 7-05). Medido en vivo: faltan un mínimo para transferencias del token y el fondeador común fuera del caso (`research/phase1-report.md`). |
-| 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Falta social (etapa 7 del PRD: archivos y X) y el pico de market cap. |
-| 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Falta auth (9-01), reglas por `rule_id` (9-04), alertas reales (9-05), token de share (9-06) y rate limit (9-07). |
+| 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Fase 3 (rama `api/phase-3`): social con la metadata del token y Wayback, cobertura por fuente y X apagado hasta la aprobación escrita (8-04, 8-05; ADR 0019). Falta el pico de market cap. |
+| 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Fase 3: watch service aparte con webhooks de Helius y jobs, reglas por `rule_id` y alertas con evidencia y deduplicadas (9-04, 9-05; ADR 0021). Falta auth (9-01), token de share (9-06) y rate limit (9-07). |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
 
@@ -326,3 +326,85 @@ Abierto:
 - **Exploradores**: la revisión manual volvió a hacerse en el RPC público (Solscan 403,
   explorer.solana.com y Orb 429, SolanaFM sin contenido). Las firmas están en el informe.
 
+
+## Sesión 2026-11-13 · fase 3 con datos reales (rama `api/phase-3`)
+
+Social, el chequeo de terceros y la vigilancia con datos reales. Los nueve módulos tienen datos reales
+en `DATA_MODE=live` (watchlists, con las alertas del watch service). El modo demo no cambió: paridad,
+reconstrucción de GRAIN y e2e siguen en verde.
+
+Decisiones tomadas con el usuario: X queda apagado hasta la aprobación escrita y la key (dos variables);
+GoPlus se integra citado; Wayback se usa guardando lo mínimo. Las tres están en los ADR 0019 y 0020.
+
+Hecho:
+
+- **Social (ADR 0019).** La cuenta se vincula solo con evidencia: el link de X en la metadata del token
+  (un perfil vincula una cuenta; un post no vincula ninguna) y, con X encendido, un post fijado que
+  nombra el mint. Capturas de Wayback del perfil y de sus posts, guardando solo lo que el módulo
+  muestra. Id estable cuando X o una captura lo dan; dos ids bajo un username son un hallazgo. Un post
+  visto en una captura es `captured`; si una captura posterior de la misma URL ya no lo muestra,
+  `missing_later` con las dos fechas. Nunca "deleted" sin un evento de borrado. Cobertura por fuente
+  en cada respuesta (C19). Una fuente que no responde deja el módulo `partial` con su gap. archive.today
+  no se integró (sin API ni términos legibles).
+- **X.** El cliente pasa por la capa de proveedores con el precio de cada pedido en dólares, y solo lee
+  con `X_BEARER_TOKEN` y `X_API_APPROVED=true`. Encendido, lee la cuenta de hoy (id, nombre, bio, post
+  fijado) y el conteo de posts que nombran el mint. Probado con respuestas sintéticas.
+- **Terceros (ADR 0020).** GoPlus como contraste: proveedor, qué mide, página y fecha en la fila (C12),
+  nunca combinado. Si contradice la cadena, la cadena es el hecho y el motor emite
+  `finding.third_party_discrepancy`. Los demás proveedores revisados y por qué no se integraron, en la
+  tabla del ADR.
+- **Watch service (ADR 0021).** Proceso aparte (`pnpm watcher`) que solo escribe alertas: webhooks de
+  Helius para wallets y tokens vigilados, jobs para cuentas (Wayback) y concentración (holders y
+  motor), reglas por `rule_id` con parámetros (C06) con `WATCH_RULES` como catálogo, alertas con
+  evidencia (C10). Un evento nunca dispara dos alertas (firma única de evento y clave única por alerta).
+  `GET /internal/alerts/latency` da el tiempo del evento y de la llegada a la alerta.
+- **Medición.** Test de integración: de un webhook simulado a la alerta en `GET /alerts`, 21 a 27 ms.
+  El mismo webhook dos veces da una alerta. Smoke test del proceso `watcher` real: `/health`, 401 sin el
+  secreto, un evento aceptado y su reentrega reconocida.
+- `docs/backend/research/phase3-report.md`: 20 tokens reales. `engine.md` (modo live, fase 3),
+  `contract-changes.md` (C06, C10, C12 y C19 implementados como campos opcionales), `api/CLAUDE.md`.
+
+**Costo de social por caso** (20 tokens, base nueva, caché vacía): **0 créditos y 0 USD**. Son 1 a 9
+pedidos por caso (p50 3, p95 9) a la metadata del token (IPFS) y a Wayback, que no cobran; GoPlus suma
+1 pedido gratis. El costo total por caso queda como en la fase 2: p50 609 créditos, p95 880. Tiempo:
+social termina en p50 12,0 s y p95 31,5 s (sus lecturas se cortan a los 30 s) y agrega p50 0,1 s y p95
+14,6 s al caso completo, que queda en p50 14,8 s y p95 37,0 s. Con X encendido serían unos 0,025 USD por
+caso con cuenta linkeada (estimación con precios publicados, no medida).
+
+**Recomendación: social entra en la v1, acotado.** Cuesta cero, su tiempo está acotado y no afirma lo
+que no leyó, pero con las fuentes usables hoy rinde poco como historial: la metadata linkea una cuenta
+en 7 de 20 tokens, Wayback tiene capturas del perfil de 4, el id numérico salió en 1 y no apareció
+ningún post que nombre el token. En la v1 conviene presentarlo como "cuenta vinculada y archivos". Lo
+que lo vuelve útil es X: pedir ya la aprobación escrita (XIV.B) y aclarar el límite de usuarios del
+pay-per-use (III.L). Mientras tanto, sacar el listado de posts de Wayback del armado: no terminó en
+ninguna de las 7 cuentas y es lo que lleva social a 30 s. Detalle en el informe.
+
+Corridas de `pnpm verify` en esta etapa: **3, de las que falló 1**. `pnpm test:e2e` en verde.
+
+| # | Resultado | Por qué |
+| --- | --- | --- |
+| 1 | falló | el test del cliente HTTP (`clients/http-api.test.ts`) comparaba `createWatch` con el mock y la API ya devolvía `rules` y `target_ref` (C06). Ahora el test verifica esos campos y los saca antes de comparar, como la paridad |
+| 2 | verde | 422 tests, con el watch service |
+| 3 | verde | 431 tests, final: con los arreglos de la corrida real (límite de social, gateway de IPFS, metadata no leída, límite de GoPlus dentro de un 200, secreto del webhook) |
+
+Lo que encontraron las corridas reales y se corrigió está en el informe ("Lo que la corrida encontró y
+se corrigió").
+
+No se hizo (el "si sobra margen"): **snapshots propios de las cuentas vigiladas**. Sin la aprobación de
+X, leer el perfil desde x.com sería scraping, que sus términos prohíben. Con Wayback, una captura propia
+necesita claves de Save Page Now, que no hay. El job de cuentas del watch service detecta renombres y
+cambios de bio entre capturas de Wayback, pero depende de que alguien archive el perfil.
+
+Abierto:
+
+- **Aprobación escrita de X** y borrado de copias (batch compliance) antes de encenderlo.
+- **Listado de posts de Wayback**: sacarlo del armado o pasarlo a segundo plano.
+- **Key de GoPlus**: sin key limitó 6 de 20 casos (security `partial`). Leer los términos del registro.
+- **Términos del Internet Archive** para un producto comercial: consultarlo antes de abrir al público.
+- **Watch service en producción**: URL pública con TLS para el webhook de Helius; un lock por job si
+  corre más de una réplica; costo de las lecturas de concentración por token vigilado (un armado de
+  holders por hora).
+- **Contrato**: C06, C10, C12 y C19 están implementados como campos opcionales sin la aprobación de
+  Thiago (los pidió la tarea). Si no los quiere, se sacan sin tocar el front.
+- De la fase 2 siguen abiertos el mínimo para transferencias del token, el fondeador común fuera del
+  caso, el pico de market cap y el almacenamiento (1 GB de JSON crudo para 20 casos).

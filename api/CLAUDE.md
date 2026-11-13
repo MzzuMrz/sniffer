@@ -63,6 +63,12 @@ por qué falta. La capa de persistencia lo rechaza.
   Commits y scope `api` (ejemplo: `feat(api): add case repository`).
 - Las decisiones de arquitectura se registran en `docs/backend/decisions/` (formato en el ADR 0001).
 - `DATA_MODE=demo|live` (ADR 0017 y 0018, con presupuesto por armado en `CASE_BUDGET_CREDITS`). La key vive solo en `api/.env`: nunca en código, logs ni commits.
+- Fuentes de social y de terceros (ADR 0019 y 0020): Wayback y la metadata del token sin key, GoPlus
+  sin key. X queda apagado salvo con `X_BEARER_TOKEN` y `X_API_APPROVED=true`, y esa variable se pone
+  solo con la aprobación escrita de X. No se integra un proveedor sin revisar sus términos y anotarlo
+  en el ADR 0020.
+- El watch service (ADR 0021) es otro proceso: `pnpm watcher`, con `WATCH_WEBHOOK_AUTH` y, para
+  registrar el webhook de Helius, `WATCH_PUBLIC_URL`. Solo escribe alertas.
 
 ## Terminado
 

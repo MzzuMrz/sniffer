@@ -52,7 +52,7 @@ del summary.
 | `check.third_party_score` | Puntaje de un tercero, con proveedor, qué mide y qué ignora | (chequeo) | | Nunca un puntaje propio (regla 6); el de terceros, con su fuente (regla 7) o un gap si no respondió. |
 | `check.third_party_check` | El chequeo de un tercero sin puntaje (GoPlus), citado con proveedor, qué mide y qué no, página y fecha de lectura | (check) | — | Contraste, nunca combinado con lo propio ni con otro proveedor (regla 7). Si no respondió, gap `partial`; si no tiene nada del token, gap abierto (ADR 0020). |
 | `check.offchain` | Asignaciones fuera de la chain | (chequeo) | | No se pueden verificar desde la chain: siempre `unverified` con gap. |
-| `social.history` | Cuenta vinculada por id: usernames, bios, posts, capturas, huecos y timeline | (gaps) | `captureGapDays`, `timelineAfterLastPostHours`, `promotionWindowDays` | `deleted` solo con evento de borrado; si no, `inaccessible` con gap y ningún texto dice borrado (caso C). |
+| `social.history` | Cuenta vinculada por id: usernames, bios, posts, capturas, huecos y timeline; en live, la cobertura de cada fuente y una cuenta cuyo username muestran dos ids | `fact` (dos ids) y gaps | `captureGapDays`, `timelineAfterLastPostHours`, `promotionWindowDays` | `deleted` solo con evento de borrado; si no, `inaccessible` con gap, y en live `captured` o `missing_later` con sus fechas. Ningún texto dice borrado (caso C, ADR 0019). |
 | `sources.conflict` | Dos fuentes que no coinciden en un dato o una etiqueta | (gap) | | Quedan las dos, cada una con su fuente; nada se elige en silencio (regla 7, caso C). |
 | `sources.unavailable` | Una lectura que no volvió: timeout, rate limit o error de un proveedor; o una fuente que respondió "no hay nada" | (gap) | | Regla 4: el módulo que la necesitaba queda `partial` con su gap; si la fuente respondió vacío, el gap es abierto y el módulo sigue completo. El puntaje de terceros y el módulo social redactan sus propias fallas. |
 | `finding.common_funder_launch` | Una wallet fondeó al deployer antes del lanzamiento y a los miembros de un grupo | `fact` | | Cada transferencia es una transacción. No dice quién controla las wallets (regla 2). |
@@ -254,6 +254,28 @@ Lo que muestra cada módulo en live sale de sus lecturas (`SCOPE` en `live/live-
 solo hallazgos del deployer; funding, los de holders y funding; summary, todos, y queda `partial` si
 alguno de los módulos de los que sale lo está. Las lecturas que no se hicieron (presupuesto, límites de
 páginas, scans que pararon antes) son gaps `source_unavailable` del módulo, con el motivo.
+
+## Modo live (fase 3)
+
+La fase 3 (ADR 0019 y 0020) suma social y el chequeo de GoPlus en vivo. El motor recibe tres hechos
+nuevos, todos opcionales, así que GRAIN, B y C salen iguales:
+
+- **`social_link`**: qué linkea la metadata del token en X (cuenta, post u otra cosa). Solo una cuenta
+  arma `social`; un post linkeado no vincula ninguna cuenta.
+- **`coverage`**: qué hizo cada fuente para social (`answered` con ventana, `nothing`, `failed`,
+  `not_queried` con motivo). Lo no consultado es un gap `unverifiable`; lo vacío, un gap
+  `capture_missing`; lo que falló ya es un gap `source_unavailable` por su lectura y deja el módulo
+  `partial`.
+- **`third_party_checks`**: lo que dice un tercero de authorities, metadata, fee de transferencia y
+  supply, con proveedor, página y hora. `check.third_party_check` lo muestra citado y
+  `finding.third_party_discrepancy` emite un hallazgo `fact` por cada diferencia con la cuenta del mint
+  leída; la cadena queda como hecho.
+
+En social, los posts vistos en capturas tienen dos estados nuevos: `captured` (una captura lo muestra;
+dónde está hoy no se leyó) y `missing_later` (una captura posterior de la misma URL ya no lo muestra:
+las dos fechas). Con X encendido, el estado de hoy de la cuenta entra como un perfil más, sin captura, y
+su id manda. Social reúne además holders y deployer para la línea de tiempo onchain, y el summary suma
+social.
 
 ## Modo explain
 

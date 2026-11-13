@@ -1,10 +1,17 @@
 # Cambios aditivos al contrato
 
-Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo lo que C16 y C17 marcan como
-"Estado en la API demo" (errores del servidor y de la red, y el stream de estado, que no agregan campos
-a ningún payload): `api/src/contract/` describe el contrato actual tal cual y sus schemas son estrictos,
-así que hoy rechazan cualquiera de estos campos.
-Cuando Thiago apruebe un cambio, se extiende el schema y se agrega al fixture en el mismo PR.
+Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo:
+
+- lo que C16 y C17 marcan como "Estado en la API demo" (errores del servidor y de la red, y el stream de
+  estado, que no agregan campos a ningún payload);
+- C06, C10, C12 y C19, implementados en la fase 3 porque la tarea los pidió (reglas por id, alertas con
+  evidencia, puntaje de terceros con proveedor, cobertura de social). Son campos **opcionales**: el
+  front no los lee, la paridad y el cliente HTTP comprueban que existan y después los sacan para
+  comparar el resto con el mock, campo por campo. Cada sección dice qué quedó implementado.
+
+Para el resto, `api/src/contract/` describe el contrato actual tal cual y sus schemas son estrictos, así
+que rechazan cualquiera de estos campos. Cuando Thiago apruebe un cambio, se extiende el schema y se
+agrega al fixture en el mismo PR.
 
 Cada cambio dice qué problema del dominio resuelve (`domain-model.md`), cómo queda antes y después, y
 por qué no rompe la UI actual.
@@ -188,6 +195,13 @@ catálogo como hoy. El catálogo completo está en `domain-model.md` (Watch).
 **No rompe la UI.** `rule` sigue siendo el texto unido por ` · `. `Watchlists.jsx:49` recorre
 `WATCH_RULES`, que no cambia.
 
+**Estado: implementado (fase 3, ADR 0021).** `target_ref` y `rules` en cada watch, opcionales. El
+catálogo vive en la API (`api/src/watch/catalog.ts`), no en `data.js`: cada label de `WATCH_RULES` es
+una regla. `POST /watches` acepta `rule` (texto, como antes) o `rule_id` + `params`. Los textos del seed
+que no están en `WATCH_RULES` se resuelven con alias explícitos; un texto que no nombra ninguna regla
+no se adivina. "Duplicado" sigue decidiéndose como antes, para que la respuesta sea igual a la del
+mock.
+
 ## C07 · `kind` semántico en `holders.supply`
 
 **Problema.** `supply[].cls` son clases CSS (`"oth faded"`). El backend no debería elegir estilos, y
@@ -259,6 +273,18 @@ no lleva alias: lleva `signatures` (C02) directo.
 
 **No rompe la UI.** `ev` ya es opcional en el contrato; el resto son campos nuevos.
 
+**Estado: implementado (fase 3, ADR 0021), con otra forma para la evidencia.** Las alertas que escribe
+el watch service traen `watch_id`, `rule_id`, `at_iso` y `evidence`, todos opcionales. La evidencia no
+son alias de un caso: una alerta puede no tener caso. Es una lista de `{ kind: "tx", signature }`,
+`{ kind: "capture", url, captured_at }` o `{ kind: "read", source, read_at }`, y `gap` (texto) cuando no
+hay evidencia. Las alertas del seed siguen como en el fixture.
+
+```jsonc
+{ "id": "a1763000000000-3f9a1c", "at": "11-13 01:31", "text": "D3a9…7e2c sent 6.00 SOL to Rt5k…2mNa.", "seen": false,
+  "watch_id": "w2", "rule_id": "wallet.sends_sol_over", "at_iso": "2026-11-13T01:31:07Z",
+  "evidence": [ { "kind": "tx", "signature": "<completa>" } ] }
+```
+
 ## C11 · Fuente de cada etiqueta
 
 **Problema.** Regla 7: una etiqueta se devuelve con su fuente. Hoy las etiquetas de servicios viajan
@@ -285,6 +311,21 @@ de varias fuentes que no coinciden (caso C).
 ```
 
 **No rompe la UI.** Campo nuevo en el check.
+
+**Estado: implementado (fase 3, ADR 0020)** para el chequeo de GoPlus, que no es un puntaje:
+`provider: { id, name, url, measures, fetched_at }`, con `value` y `scale` opcionales para un proveedor
+que sí dé un número. La fila sigue diciendo de quién es en `name` y `source`, como en `data.js`.
+
+```jsonc
+// caso 1001 de research/phase3-report.md
+{ "state": "context", "name": "GoPlus check",
+  "result": "per the provider: no mint authority · no freeze authority · metadata immutable · no transfer fee",
+  "text": "GoPlus reports which token functions an authority can still use (…). It gives no score, … never combined with them.",
+  "source": "GoPlus · fetched 2026-11-13 04:55 · shown with its source",
+  "provider": { "id": "goplus", "name": "GoPlus", "url": "https://gopluslabs.io/token-security/solana/3tM2…pump",
+                "measures": ["which token functions an authority can still use (…)", "the top holders", "the supply"],
+                "fetched_at": "2026-11-13T04:55:47Z" } }
+```
 
 ## C13 · Findings con id, alternativas y lo que falta
 
@@ -394,6 +435,37 @@ chequeo). Tiene su propio schema (`api/src/presenters/explain.ts`) y se valida a
 **No rompe la UI.** Sin `explain=1` la respuesta es la de siempre (lo prueba `explain.test.ts`, y la
 paridad sigue comparando todo). El front no lo usa; es para quien revisa un caso.
 
+## C19 · Cobertura del historial social
+
+**Problema.** Un historial social es una búsqueda, y puede ser incompleta: una fuente no respondió, no
+se consultó (X sin aprobación) o cubrió solo una ventana. El payload de social no tiene dónde decirlo, y
+"no se encontró nada" se confunde con "no se buscó".
+
+**Antes / después.**
+
+```jsonc
+{ "account_id": "…", "account": [ … ], "handles": [ … ], "posts": [ … ], "gaps": [ … ], "note": "…" }
+{ …lo mismo…,
+  // caso 1007 ($BURNIE) de research/phase3-report.md
+  "coverage": [
+    { "source": "x-api", "what": "Mentions of the mint, the pinned post and renames by account ID are not in this module.",
+      "outcome": "not_queried", "from": null, "to": null, "detail": "no X API key in this deployment" },
+    { "source": "archive-today", "what": "Its captures are not in this module.", "outcome": "not_queried", "from": null, "to": null,
+      "detail": "not integrated: it offers no API and its terms could not be read, see ADR 0019" },
+    { "source": "token-metadata", "what": "links to X", "outcome": "answered", "from": null, "to": null, "detail": "links the account @BurnieSendersX" },
+    { "source": "wayback", "what": "captures of @BurnieSendersX's profile and of its posts since 2026-03-25", "outcome": "answered",
+      "from": "2024-04-15T10:32:13Z", "to": "2026-10-16T18:02:35Z", "count": 9,
+      "detail": "9 profile captures, 4 read; captured posts not listed (the archive did not answer within the module's time limit); reading stopped at the module's time limit" } ] }
+```
+
+`outcome`: `answered` (con la ventana y la cantidad), `nothing` (respondió vacío), `failed` (no respondió:
+además es un gap y el módulo queda `partial`) o `not_queried` (con el motivo). El módulo también lo
+muestra como una fila "Sources read" en `account`, así que la UI actual ya lo ve sin leer el campo.
+
+**Estado: implementado (fase 3, ADR 0019).** Opcional; solo en modo live.
+
+**No rompe la UI.** Campo nuevo; la fila de `account` es un kv como los demás.
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`
@@ -427,5 +499,7 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
 10. **C16 y C17**: errores que el mock no produce (`not_found` en share, `internal`, `network`) y el
     stream de estado con sus status HTTP. Ya funcionan en la API demo (`docs/backend/for-thiago.md`).
 11. **C18**: modo explain, fuera del contrato. Solo para avisarte que existe; no necesita nada del front.
+12. **C06, C10, C12 y C19**: ya implementados como campos opcionales en la fase 3 (lo pidió la tarea).
+    Si no los querés en el contrato, se sacan sin tocar el front.
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.
