@@ -1,0 +1,26 @@
+name: no-env
+
+# Fails if any .env file is tracked, anywhere in the repo (hardening B14). Runs on every push, not
+# only the backend's: a secret committed under web/ or at the root is as public as one under api/.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  no-env:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: No .env file is tracked
+        run: |
+          tracked=$(git ls-files | grep -E '(^|/)\.env(\.[^/]*)?$' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$tracked" ]; then
+            echo "tracked .env files (remove them from git and rotate what they hold):"
+            echo "$tracked"
+            exit 1
+          fi
+          echo "no .env file is tracked"

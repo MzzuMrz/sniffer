@@ -10,3 +10,9 @@ Thumbs.db
 
 # QA renders de las cards
 cards/out/test/
+
+# Secrets: never in git (hardening B14). The root .env belongs to another project; Threadline's API
+# reads only api/.env (api/src/config.ts). CI fails if one is tracked (.github/workflows/no-env.yml).
+.env
+.env.*
+!.env.example
