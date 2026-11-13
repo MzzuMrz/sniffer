@@ -8,8 +8,10 @@ mock API (the fictional case 0142) or on the real API (`api/`), chosen when the 
 From the repository root, one command (needs Docker for Postgres and Redis):
 
 ```bash
-scripts/dev.sh                    # demo mode: case 0142, no keys
-DATA_MODE=live scripts/dev.sh     # real tokens: HELIUS_API_KEY in api/.env
+pnpm dev            # demo mode: case 0142, no keys (npm start does the same)
+pnpm dev:live       # real tokens: HELIUS_API_KEY in api/.env
+pnpm dev:cases      # live, on the database with the ten labeled cases already built (no credits)
+pnpm stop           # Postgres and Redis down
 ```
 
 Open http://127.0.0.1:5180. The web proxies `/api` to the API on :8787, so the session cookie and the CSRF

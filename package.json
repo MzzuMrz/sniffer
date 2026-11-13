@@ -1,0 +1,15 @@
+{
+  "name": "threadline",
+  "private": true,
+  "description": "Entry points for the whole project. api/ and web/ keep their own dependencies; nothing is installed here.",
+  "scripts": {
+    "dev": "scripts/dev.sh",
+    "start": "scripts/dev.sh",
+    "dev:cases": "DATA_MODE=live DATABASE_URL=postgres://threadline:threadline@127.0.0.1:54329/threadline_labels scripts/dev.sh",
+    "dev:live": "DATA_MODE=live scripts/dev.sh",
+    "install:all": "pnpm --dir api install && pnpm --dir web install",
+    "test": "pnpm --dir api test && pnpm --dir web test",
+    "verify": "pnpm --dir api verify && pnpm --dir web verify",
+    "stop": "pnpm --dir api services:down"
+  }
+}
