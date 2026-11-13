@@ -61,7 +61,7 @@ del summary.
 | `finding.upstream_wallet` | La wallet que le dio al fondeador el token que vendió | `hypothesis` | | La cadena no muestra que fondeó ni que controla al deployer: hipótesis con gap y con qué la confirmaría. |
 | `finding.group_coordination` | Grupo fondeado por una wallet que compró dentro de la ventana | `indication` | `coordinationWindowMinutes`, `freshWalletHours`, `evidenceGroupWindowMinutes` | Siempre con la alternativa de un servicio de pagos u OTC (ADR 0008). |
 | `finding.deployer_pattern` | Cómo manejó el deployer su asignación en lanzamientos previos | `indication` | `patternMinLaunches`, `patternExitHours` | Con menos de tres lanzamientos no hay patrón (caso B). Lo pasado no dice nada de la intención. |
-| `finding.same_operator` | Valor en los dos sentidos entre deployer y fondeador | `hypothesis` | | La regla 2 prohíbe derivar dueño común del fondeo; esto es más que fondeo y sigue siendo hipótesis. |
+| `finding.common_source` | Valor en los dos sentidos entre deployer y fondeador | `hypothesis` | | Si los fondos de los dos pueden venir de un origen común, con lo que lo confirmaría. Nunca quién está detrás: la regla 2 prohíbe derivar o sugerir dueño común, también en una hipótesis. |
 | `finding.sibling_launcher` | Otra wallet fondeada por el servicio donde empieza la cadena, que también lanzó tokens | `hypothesis` | | Compartir exchange no prueba nada (regla 3): hipótesis con gap. |
 | `finding.earlier_launches` | Los lanzamientos previos del deployer; con uno solo, cuánto conserva | `fact` | | Caso B. |
 | `finding.dev_buy` | Quién creó el token y cuánto compró en el create | `fact` | | La transacción de creación lo prueba. |
@@ -171,6 +171,7 @@ la misma lista aplicada y comparan todo lo demás exacto.
 | D-12 | "31 items" en vez de "18 items" | valor | No derivable: es la evidencia que tiene el caso, que suma la de D-04 y D-07 a D-10 (sin las lecturas de cuenta, hasta C15). |
 | D-13 | La referencia de E-12 termina en d4c9 | valor | No derivable: `data.js` la acorta a 7be2…d4c0, y 0 no es un carácter base58. |
 | D-14 | Evidencia nueva: E-17 a E-27, S-03 y S-04 | extra | Consecuencia de D-04 y D-07 a D-10, y de los tres lanzamientos previos (E-18, E-21, E-25). |
+| D-15 | Las dos hipótesis del summary hablan del origen de los fondos ("may come from a common source upstream of 8eZ1…44dQ", "may come from the same chain of wallets as the deployer's"), no de quién está detrás | texto | Regla 2, como la fija la fase 2: ningún texto de links, hallazgos ni summary afirma o sugiere que dos wallets tienen el mismo dueño, tampoco una hipótesis. Misma evidencia y mismo "Would be supported by". |
 
 ## Casos B y C
 

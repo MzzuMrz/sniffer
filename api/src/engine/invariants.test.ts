@@ -66,14 +66,16 @@ describe("rule 2: shared funding never claims a shared owner, and the caveat say
     expect(() => makeLink(ctx, link({ reason: "Both wallets have the same owner." }))).toThrow(/R6/);
   });
 
-  it("refuses a fact or an indication that names a common operator; a hypothesis may", () => {
+  it("refuses a finding that names or suggests a common owner, at every level, hypotheses included", () => {
     const { ctx, tx } = setup();
     const keys = [citeTx(ctx, tx(SIG.E03)), citeTx(ctx, tx(SIG.E13))];
     const base = { rule: "test.finding", module: "deployer" as const, keys, gaps: [], in_summary: false };
     const text = "The funder and the deployer are operated by the same person or team.";
     expect(() => makeFinding(ctx, { ...base, level: "fact", text, alternatives: [] })).toThrow(/R6/);
     expect(() => makeFinding(ctx, { ...base, level: "indication", text, alternatives: ["a service."] })).toThrow(/R6/);
-    expect(() => makeFinding(ctx, { ...base, level: "hypothesis", text, alternatives: [], confirm_with: "a shared funding source." })).not.toThrow();
+    expect(() => makeFinding(ctx, { ...base, level: "hypothesis", text, alternatives: [], confirm_with: "a shared funding source." })).toThrow(/R6/);
+    const funds = "The funder's and the deployer's funds may come from a common source.";
+    expect(() => makeFinding(ctx, { ...base, level: "hypothesis", text: funds, alternatives: [], confirm_with: "a shared funding source." })).not.toThrow();
   });
 });
 

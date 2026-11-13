@@ -141,7 +141,7 @@ export function makeFinding(ctx: Context, draft: FindingDraft): FindingDraft {
     (t): t is string => t !== undefined,
   );
   for (const text of texts) {
-    const broken = violations(text, { allowOwnership: draft.level === "hypothesis" });
+    const broken = violations(text);
     if (broken.length > 0) fail("R6", `${label}: "${broken[0]?.match}" in "${text}"`);
   }
   ctx.out.findings.push(draft);

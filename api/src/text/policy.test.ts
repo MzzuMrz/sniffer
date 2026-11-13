@@ -55,32 +55,26 @@ describe("language policy", () => {
     expect(templates.length).toBeGreaterThan(100);
     for (const t of templates) {
       expect(t.marked.length, `${t.id} has no examples`).toBeGreaterThan(0);
-      for (const marked of t.marked) expect(violations(marked, { allowOwnership: t.allowOwnership }), `${t.id}: ${plain(marked)}`).toEqual([]);
+      for (const marked of t.marked) expect(violations(marked), `${t.id}: ${plain(marked)}`).toEqual([]);
     }
   });
 
   it("every text rendered for GRAIN, B and C passes, quotes aside", () => {
     for (const { renders } of runs) {
       expect(renders.length).toBeGreaterThan(0);
-      for (const r of renders) expect(violations(r.marked, { allowOwnership: r.allowOwnership }), `${r.id}: ${plain(r.marked)}`).toEqual([]);
+      for (const r of renders) expect(violations(r.marked), `${r.id}: ${plain(r.marked)}`).toEqual([]);
     }
   });
 
   it("every string that reaches a payload passes, with only the quotes the templates marked set aside", () => {
     for (const { renders, strings } of runs) {
       const quoted = [...new Set(renders.flatMap(r => quotedSpans(r.marked)))].filter(q => q !== "");
-      const hypotheses = new Set(renders.filter(r => r.allowOwnership).map(r => plain(r.marked)));
       for (const text of strings) {
         let checked = text;
         for (const q of quoted) checked = checked.replaceAll(q, " ");
-        expect(violations(checked, { allowOwnership: hypotheses.has(text) }), text).toEqual([]);
+        expect(violations(checked), text).toEqual([]);
       }
     }
-  });
-
-  it("only hypotheses may name a common operator", () => {
-    const owners = registeredTemplates().filter(t => t.allowOwnership).map(t => t.id);
-    expect(owners.every(id => /hypothesis|same_operator|sibling|upstream/.test(id)), owners.join(", ")).toBe(true);
   });
 
   describe("rejects", () => {
@@ -111,10 +105,9 @@ describe("language policy", () => {
     );
 
     it.each(["Both wallets have the same owner.", "One person runs both wallets.", "The funder controls the deployer.", "They are a single entity."])(
-      "ownership claims outside a hypothesis: %s",
+      "ownership claims, at every evidence level: %s",
       text => {
         expect(violations(text)).not.toEqual([]);
-        expect(violations(text, { allowOwnership: true })).toEqual([]);
       },
     );
 

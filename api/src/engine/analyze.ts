@@ -21,7 +21,7 @@ import * as findingDevBuy from "./rules/finding-dev-buy.js";
 import * as findingEarlierLaunches from "./rules/finding-earlier-launches.js";
 import * as findingGroupCoordination from "./rules/finding-group-coordination.js";
 import * as findingPostVsChain from "./rules/finding-post-vs-chain.js";
-import * as findingSameOperator from "./rules/finding-same-operator.js";
+import * as findingCommonSource from "./rules/finding-common-source.js";
 import * as findingSharedService from "./rules/finding-shared-service.js";
 import * as findingSiblingLauncher from "./rules/finding-sibling-launcher.js";
 import * as findingTwoWayFlow from "./rules/finding-two-way-flow.js";
@@ -73,7 +73,7 @@ export const RULES: readonly Rule[] = [
   findingUpstreamWallet,
   findingGroupCoordination,
   findingDeployerPattern,
-  findingSameOperator,
+  findingCommonSource,
   findingSiblingLauncher,
   findingEarlierLaunches,
   findingDevBuy,

@@ -17,7 +17,6 @@ const text = template(
   `${id}.text`,
   (p: { wallet: string }) => `${p.wallet} is connected to the deployer beyond this transfer chain.`,
   [{ wallet: "F2nW…Qx8z" }],
-  { allowOwnership: true },
 );
 const confirm = template(
   `${id}.confirm`,

@@ -11,9 +11,12 @@ export const id = "finding.sibling_launcher";
  * launched pump.fun tokens, is worth naming, and only as a hypothesis with a gap: a shared
  * exchange proves nothing (rule 3). What would support it is funding from a wallet of the chain.
  */
-const text = template(`${id}.text`, (p: { wallet: string }) => `${p.wallet} belongs to the same operator.`, [{ wallet: "Kp2v…9sTx" }], {
-  allowOwnership: true,
-});
+/* About where the funds come from, never about who is behind the wallets (rule 2). */
+const text = template(
+  `${id}.text`,
+  (p: { wallet: string }) => `${p.wallet}'s funds may come from the same chain of wallets as the deployer's.`,
+  [{ wallet: "Kp2v…9sTx" }],
+);
 const moduleText = template(
   `${id}.module`,
   (p: { wallet: string; count: string; month: string }) =>

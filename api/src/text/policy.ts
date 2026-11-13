@@ -38,14 +38,35 @@ export const ADVICE_PATTERNS: readonly PolicyRule[] = [
   { id: "ape", pattern: /\bape\s+in\b/i, why: "advice" },
 ];
 
-/** Claims of a common owner, forbidden outside a hypothesis (rule 2). */
+/**
+ * Claims or suggestions that two wallets have the same owner. Forbidden in every generated text,
+ * hypotheses included (rule 2; phase 2: "no text of links, findings or summary states or suggests
+ * that two wallets have the same owner"). A hypothesis may say where funds may come from, never who
+ * is behind them.
+ */
 export const OWNERSHIP_CLAIMS: readonly PolicyRule[] = [
   {
     id: "same-owner",
-    pattern: /\b(same|one|single|common) (owner|person|operator|entity|team)\b/i,
-    why: "rule 2: funding never states a common owner",
+    pattern: /\b(same|one|single|common|shared) (owners?|ownership|person|people|operators?|entity|entities|team|individual|actor|controllers?|hands)\b/i,
+    why: "rule 2: funding never states or suggests a common owner",
   },
-  { id: "controls", pattern: /\b(controls|owns|runs) (both|the deployer|the funder)\b/i, why: "rule 2" },
+  {
+    id: "controlled-by",
+    pattern: /\b(operated|controlled|owned|run|managed|held) by (the same|one|a single|a common)\b/i,
+    why: "rule 2",
+  },
+  {
+    id: "controls",
+    pattern: /\b(controls?|owns?|runs?|operates?) (both|the deployer|the funder|the other|these wallets|all of them|each other)\b/i,
+    why: "rule 2",
+  },
+  {
+    id: "belongs-to",
+    pattern: /\bbelongs? to (the same|one|a single|a common) (person|owner|operator|team|entity|individual|actor|group)\b/i,
+    why: "rule 2",
+  },
+  { id: "alt-wallets", pattern: /\b(alts?|sybil|sock[- ]?puppets?|burner|insider) wallets?\b/i, why: "rule 2" },
+  { id: "one-and-the-same", pattern: /\bone and the same\b/i, why: "rule 2" },
 ];
 
 /** The rule-2 caveat says what funding does not show; it is the one sentence that names an owner. */
@@ -85,10 +106,10 @@ export const quotedSpans = (marked: string): string[] =>
 
 export type Violation = { rule: string; match: string };
 
-/** What a text (with quote marks) breaks. `allowOwnership` is for hypotheses, which may name one. */
-export function violations(marked: string, options: { allowOwnership?: boolean } = {}): Violation[] {
+/** What a text (with quote marks) breaks. No level is exempt from any rule. */
+export function violations(marked: string): Violation[] {
   const checked = withoutQuotes(marked).replace(FUNDING_CAVEAT, " ");
-  const rules = [...VERDICT_TERMS, ...ADVICE_PATTERNS, ...(options.allowOwnership === true ? [] : OWNERSHIP_CLAIMS)];
+  const rules = [...VERDICT_TERMS, ...ADVICE_PATTERNS, ...OWNERSHIP_CLAIMS];
   const found: Violation[] = [];
   for (const rule of rules) {
     const match = rule.pattern.exec(checked);

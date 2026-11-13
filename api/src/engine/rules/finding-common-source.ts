@@ -3,18 +3,19 @@ import { template } from "../../text/templates.js";
 import type { Context } from "../context.js";
 import { makeFinding } from "../invariants.js";
 
-export const id = "finding.same_operator";
+export const id = "finding.common_source";
 
 /**
- * Rule 2 forbids deriving a common owner from funding. Value that moved both ways between the
- * deployer and its funder is more than funding, and still only a hypothesis: it says what would
- * support it, taken from where the funding trace stopped.
+ * Value that moved both ways between the deployer and its funder raises a question the chain can
+ * answer: whether their funds come from a common source. That is the hypothesis, with what would
+ * support it taken from where the funding trace stopped. It never says who is behind the wallets:
+ * rule 2 forbids deriving, or suggesting, a common owner (phase 2).
  */
 const text = template(
   `${id}.text`,
-  () => "The funder and the deployer are operated by the same person or team.",
-  [{}],
-  { allowOwnership: true },
+  (p: { upstream?: string }) =>
+    `The funder's and the deployer's funds may come from a common source${p.upstream === undefined ? "" : ` upstream of ${p.upstream}`}.`,
+  [{ upstream: "8eZ1…44dQ" }, {}],
 );
 const confirm = template(
   `${id}.confirm`,
@@ -29,11 +30,12 @@ export function run(ctx: Context): void {
   const coverage = ctx.out.gaps.find(g => g.kind === "trace_end" && g.reason === "coverage");
   const deepest = ctx.trace.filter(n => n.direction === "backward" && !ctx.isService(n.wallet) && n.gap === undefined).sort((a, b) => b.depth - a.depth)[0];
   const inflow = coverage === undefined ? undefined : /^(\d+(?:\.\d+)? SOL)/.exec(coverage.text)?.[1];
+  const upstream = deepest === undefined || deepest.depth === 0 ? undefined : short(deepest.wallet);
   makeFinding(ctx, {
     rule: id,
     module: "deployer",
     level: "hypothesis",
-    text: text({}),
+    text: text(upstream === undefined ? {} : { upstream }),
     keys: [...link.keys],
     gaps: coverage === undefined ? [] : [coverage.id],
     alternatives: [],
@@ -43,5 +45,5 @@ export function run(ctx: Context): void {
     }),
     in_summary: true,
   });
-  ctx.note("same operator", id, link.keys);
+  ctx.note("common source", id, link.keys);
 }

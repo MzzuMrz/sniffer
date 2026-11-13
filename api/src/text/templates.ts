@@ -9,34 +9,32 @@ import { plain, violations } from "./policy.js";
 
 export class PolicyError extends Error {}
 
-type Registered = { id: string; examples: () => string[]; allowOwnership: boolean };
+type Registered = { id: string; examples: () => string[] };
 const REGISTRY = new Map<string, Registered>();
 
 /** A text as a template rendered it, quote marks included. */
-export type Render = { id: string; allowOwnership: boolean; marked: string };
+export type Render = { id: string; marked: string };
 let recording: Render[] | null = null;
 
 /**
  * Defines a template. `render` may wrap quotes of evidence with `quote()`; `examples` returns
- * sample parameters. Set `allowOwnership` only for hypotheses (rule 2 allows them to name one).
+ * sample parameters. Every template is held to the whole policy: no exemption by evidence level.
  */
 export function template<P>(
   id: string,
   render: (params: P) => string,
   examples: readonly NoInfer<P>[],
-  options: { allowOwnership?: boolean } = {},
 ): (params: P) => string {
   if (REGISTRY.has(id)) throw new Error(`template ${id} is defined twice`);
-  const allowOwnership = options.allowOwnership === true;
   const finish = (marked: string): string => {
-    recording?.push({ id, allowOwnership, marked });
-    const broken = violations(marked, { allowOwnership });
+    recording?.push({ id, marked });
+    const broken = violations(marked);
     if (broken.length > 0) {
       throw new PolicyError(`template ${id} produced a forbidden text (${broken.map(b => `${b.rule}: "${b.match}"`).join(", ")}): ${plain(marked)}`);
     }
     return plain(marked);
   };
-  REGISTRY.set(id, { id, allowOwnership, examples: () => examples.map(params => render(params)) });
+  REGISTRY.set(id, { id, examples: () => examples.map(params => render(params)) });
   return params => finish(render(params));
 }
 
@@ -44,8 +42,8 @@ export function template<P>(
 export const fixed = (id: string, text: string): string => template<Record<string, never>>(id, () => text, [{}])({});
 
 /** Every registered template, with its examples rendered and marked (for the language test). */
-export function registeredTemplates(): { id: string; allowOwnership: boolean; marked: string[] }[] {
-  return [...REGISTRY.values()].map(t => ({ id: t.id, allowOwnership: t.allowOwnership, marked: t.examples() }));
+export function registeredTemplates(): { id: string; marked: string[] }[] {
+  return [...REGISTRY.values()].map(t => ({ id: t.id, marked: t.examples() }));
 }
 
 /** Runs `fn` and returns every text rendered meanwhile, with its quote marks (for the language test). */

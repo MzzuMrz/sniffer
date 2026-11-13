@@ -204,6 +204,17 @@ export const GRAIN_DIFFERENCES: readonly Difference[] = [
       { path: "EVIDENCE.S-04", value: { kind: "social", at: "2026-02-01 10:00", text: "profile of account 1749203381 as @tallow_sol", ref: "archive capture" } },
     ],
   },
+  {
+    id: "D-15",
+    title: "Hypotheses about funds, not about who is behind the wallets",
+    kind: "text",
+    because:
+      "Rule 2, as phase 2 sets it: no text of links, findings or summary states or suggests that two wallets have the same owner, hypotheses included. data.js words the two hypotheses as \"operated by the same person or team\" and \"belongs to the same operator\"; the engine words them as where the funds may come from, with the same evidence and the same \"Would be supported by\".",
+    changes: [
+      { path: "FIXTURE.summary.blocks.2.items.0.text", value: "The funder's and the deployer's funds may come from a common source upstream of 8eZ1…44dQ." },
+      { path: "FIXTURE.summary.blocks.2.items.1.text", value: "Kp2v…9sTx's funds may come from the same chain of wallets as the deployer's." },
+    ],
+  },
 ];
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
