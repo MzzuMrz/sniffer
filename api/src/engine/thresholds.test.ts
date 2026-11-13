@@ -87,17 +87,22 @@ describe("thresholds at their edge", () => {
         if (wallet !== undefined) wallet.first_seen_at = second(funding, -seconds);
       });
     const text = (a: CaseAnalysis) => a.findings.find(f => f.rule === "finding.group_coordination")?.text ?? "";
-    expect(text(at(24 * 3600))).toMatch(/two of them with no earlier history/);
-    expect(text(at(24 * 3600 + 1))).toMatch(/one of them with no earlier history/);
+    /* Wording of the hardening stage (the finding describes what it saw); the 24 h boundary is the same. */
+    expect(text(at(24 * 3600))).toMatch(/Two of them had no earlier activity/);
+    expect(text(at(24 * 3600 + 1))).toMatch(/One of them had no earlier activity/);
     expect(explained(at(0), "finding.group_coordination", "freshWalletHours")).toBe(true);
   });
 
-  it("coordinationWindowMinutes (10): funding to last buy in 10 min is an indication, 11 min is not", () => {
-    const firstFunding = "2026-03-12T17:06:10Z";
-    const at = (seconds: number) => variant(grainFacts(), f => moveTx(f, SIG.buyW3, second(firstFunding, seconds)));
+  it("coordinationWindowMinutes (10): a wallet that bought 10 min after its own funding counts, 11 min does not", () => {
+    /*
+     * Hardening (audit P3): the window runs from each wallet's funding to its own first buy, not from
+     * the first funding of the group to the last buy. w3 was funded at 17:09:15.
+     */
+    const fundingW3 = "2026-03-12T17:09:15Z";
+    const at = (seconds: number) => variant(grainFacts(), f => moveTx(f, SIG.buyW3, second(fundingW3, seconds)));
     const coordination = (a: CaseAnalysis) => a.findings.filter(f => f.rule === "finding.group_coordination");
-    expect(coordination(at(600)).map(f => f.level)).toEqual(["indication"]);
-    expect(coordination(at(660))).toEqual([]);
+    expect(coordination(at(600)).map(f => [f.level, /three wallets received SOL/.test(f.text)])).toEqual([["indication", true]]);
+    expect(coordination(at(660)).map(f => [f.level, /two wallets received SOL/.test(f.text)])).toEqual([["indication", true]]);
     expect(explained(at(600), "finding.group_coordination", "coordinationWindowMinutes")).toBe(true);
   });
 
@@ -120,8 +125,9 @@ describe("thresholds at their edge", () => {
         if (sell !== undefined) sell.at = second(created, seconds);
       });
     const text = (a: CaseAnalysis) => a.findings.find(f => f.rule === "finding.deployer_pattern")?.text ?? "";
-    expect(text(at(24 * 3600))).toMatch(/\(2 of 3\)/);
-    expect(text(at(24 * 3600 + 1))).toMatch(/\(1 of 3\)/);
+    /* The finding says its numbers (D-18); the 24 h boundary is the same. */
+    expect(text(at(24 * 3600))).toMatch(/In 2 of its 3 earlier launches/);
+    expect(text(at(24 * 3600 + 1))).toMatch(/In 1 of its 3 earlier launches/);
     expect(explained(at(0), "finding.deployer_pattern", "patternExitHours")).toBe(true);
   });
 

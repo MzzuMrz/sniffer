@@ -58,14 +58,9 @@ export const GRAIN_DIFFERENCES: readonly Difference[] = [
     title: "Only one of the three funded wallets is new",
     kind: "text",
     because:
-      "Not derivable: data.js contradicts itself. The holder links say \"no activity before that day\" of E41x only, the social timeline calls the three wallets fresh and the summary says they have no earlier history. The facts follow the links (9cTe and 3a7F were first seen in February and January), so the engine says \"three wallets\" and \"one of them with no earlier history\".",
+      "Not derivable: data.js contradicts itself. The holder links say \"no activity before that day\" of E41x only, the social timeline calls the three wallets fresh and the summary says they have no earlier history. The facts follow the links (9cTe and 3a7F were first seen in February and January), so the engine says \"three wallets\" and, in the summary (D-17), \"One of them had no earlier activity\".",
     changes: [
       { path: "FIXTURE.social.timeline.1.onchain", value: "5Lf1…a9F3 funds three wallets; they buy 18.4% by 17:10" },
-      {
-        path: "FIXTURE.summary.blocks.1.items.0.text",
-        value:
-          "Cluster A acted in coordination: same funder, buys within four minutes, one of them with no earlier history, and one direct transfer between members.",
-      },
     ],
   },
   {
@@ -214,6 +209,69 @@ export const GRAIN_DIFFERENCES: readonly Difference[] = [
       { path: "FIXTURE.summary.blocks.2.items.0.text", value: "The funder's and the deployer's funds may come from a common source upstream of 8eZ1…44dQ." },
       { path: "FIXTURE.summary.blocks.2.items.1.text", value: "Kp2v…9sTx's funds may come from the same chain of wallets as the deployer's." },
     ],
+  },
+  {
+    id: "D-16",
+    title: "A token transfer is an indication, never a fact",
+    kind: "value",
+    because:
+      "Rule 1 as the hardening stage reads it (audit, Anexo A 1; ADR 0008 amended): that a transfer happened is a fact, that the two wallets are related is an inference, and the receiver cannot refuse a transfer. Both token-transfer links of GRAIN are indications; w2 -> w4 (1.2% to a new wallet) still joins Cluster A, and its caveat says why without calling the transfer strong evidence.",
+    changes: [
+      { path: "FIXTURE.holders.links.3.level", value: "indication" },
+      {
+        path: "FIXTURE.holders.links.3.caveat",
+        value: "The receiving wallet was new and the transfer moved real supply, so the group counts four wallets. It still totals 18.4%. A transfer shows that supply moved, not why.",
+      },
+      { path: "FIXTURE.holders.links.4.level", value: "indication" },
+    ],
+  },
+  {
+    id: "D-17",
+    title: "The coordination finding says what was observed",
+    kind: "text",
+    because:
+      "Rule 6 (no verdicts), hardening (audit P3): \"acted in coordination\" works as a verdict. The finding says how many wallets got SOL from the funder and when, and how soon each bought after its own funding; each funding must come before the buy. Same level, same evidence.",
+    changes: [
+      {
+        path: "FIXTURE.summary.blocks.1.items.0.text",
+        value:
+          "In Cluster A, three wallets received SOL from 5Lf1…a9F3 between 17:06 and 17:09, and each bought within one minute of its funding. One of them had no earlier activity. One direct token transfer joins two of them.",
+      },
+    ],
+  },
+  {
+    id: "D-18",
+    title: "The deployer's earlier launches, in numbers",
+    kind: "text",
+    because: "Rule 6, hardening (audit, Anexo A 8): \"a pattern of fast, full exits\" reads as a verdict. The finding says the numbers the module already shows.",
+    changes: [{ path: "FIXTURE.summary.blocks.1.items.1.text", value: "In 2 of its 3 earlier launches, the deployer sold its entire allocation within 24 hours." }],
+  },
+  {
+    id: "D-19",
+    title: "The block of facts is titled with the level's name",
+    kind: "text",
+    because: "Rule 6, hardening (audit, Anexo A 8): \"Verified\" reads as a judgment about the token; the block holds findings at the level fact.",
+    changes: [{ path: "FIXTURE.summary.blocks.0.title", value: "Facts" }],
+  },
+  {
+    id: "D-20",
+    title: "Concentration says what joins the group",
+    kind: "text",
+    because: "Rule 6, hardening (audit, Anexo A 8): \"four related wallets\" asserts a relationship; the check says what the links are (a common funder, a direct token transfer).",
+    changes: [
+      {
+        path: "FIXTURE.security.checks.4.text",
+        value: "Excluding the pool and labeled accounts, the ten largest holders own 34.6%. Cluster A alone, four wallets joined by one common funder and one direct token transfer between them, holds 18.4%.",
+      },
+    ],
+  },
+  {
+    id: "D-21",
+    title: "An account linked by the metadata says who listed it",
+    kind: "extra",
+    because:
+      "Not derivable from rule text, required by the hardening stage (audit III): the token's creator writes the metadata and can list any account, a celebrity's included. The row says the listing does not show that the account took part.",
+    changes: [{ path: "FIXTURE.social.account.2.note", value: "listed by the token's creator; it does not show that the account took part", before: "ev" }],
   },
 ];
 

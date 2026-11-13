@@ -39,12 +39,13 @@ describe("GRAIN rebuilt from facts", () => {
   });
 
   it("the engine's links behind them: three funding links, two token transfers, the mixed deployer link and one weak link", () => {
+    /* Token transfers are indications since the hardening stage (D-16, ADR 0008): the transfer is a fact, the relationship is not. */
     expect(analysis.links.map(l => [l.type, l.level, l.evidence])).toEqual([
       ["funding", "fact", ["E-05", "E-12"]],
       ["funding", "fact", ["E-06"]],
       ["funding", "fact", ["E-07"]],
-      ["token_transfer", "fact", ["E-16"]],
-      ["token_transfer", "fact", ["E-11"]],
+      ["token_transfer", "indication", ["E-16"]],
+      ["token_transfer", "indication", ["E-11"]],
       ["mixed", "fact", ["E-03", "E-13"]],
       ["shared_service", "weak", ["E-27"]],
     ]);
