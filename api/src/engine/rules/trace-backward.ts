@@ -133,11 +133,13 @@ export function run(ctx: Context): void {
   const cuts = unread.get(ctx) ?? [];
   if (cuts.length <= LISTED) {
     for (const u of cuts) {
-      makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadEnd({ wallet: short(u.wallet), until: shortDate(u.until), short: u.partly }), keys: [] });
+      const gap = makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadEnd({ wallet: short(u.wallet), until: shortDate(u.until), short: u.partly }), keys: [] });
+      ctx.note(gap.id, id, [`inflows of ${u.wallet} before ${u.until} not read`], ["traceDepthBackward"]);
     }
   } else {
     const first = cuts.slice(0, LISTED).map(u => `${short(u.wallet)} (before ${shortDate(u.until)})`).join(", ");
-    makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadMany({ count: cuts.length, first, rest: cuts.length - LISTED }), keys: [] });
+    const gap = makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadMany({ count: cuts.length, first, rest: cuts.length - LISTED }), keys: [] });
+    ctx.note(gap.id, id, cuts.map(u => `inflows of ${u.wallet} before ${u.until} not read`), ["traceDepthBackward"]);
   }
 }
 
@@ -177,7 +179,7 @@ function follow(ctx: Context, move: Move, depth: number, visited: Set<string>, r
   if (visited.has(source)) return;
   visited.add(source);
   if (depth >= ctx.threshold("traceDepthBackward")) {
-    makeGap(ctx, {
+    const gap = makeGap(ctx, {
       rule: id,
       module: "funding",
       kind: "trace_end",
@@ -186,6 +188,7 @@ function follow(ctx: Context, move: Move, depth: number, visited: Set<string>, r
       text: depthEnd({ wallet: short(source), hops: depth }),
       keys: [citeTx(ctx, move.tx)],
     });
+    ctx.note(gap.id, id, [move.tx.signature], ["traceDepthBackward"]);
     return;
   }
   inflowsOf(ctx, source, BigInt(move.raw), move.tx.at, depth, visited, root);
@@ -207,7 +210,6 @@ function inflowsOf(ctx: Context, wallet: string, sent: bigint, before: string, d
     const until = back ?? before;
     unread.set(ctx, [...(unread.get(ctx) ?? []), { wallet, until, partly }]);
     ctx.need(wallet, "in", until);
-    ctx.note(`trace ${short(wallet)} not read`, id, [`history of ${wallet} read back to ${until}`], ["traceDepthBackward"]);
   };
 
   if (inflows.length === 0) {

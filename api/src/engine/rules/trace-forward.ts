@@ -158,10 +158,14 @@ export function run(ctx: Context): void {
   }
   /* Outflows not read: one gap per wallet, or one for all when there are many. */
   if (unread.length <= LISTED) {
-    for (const u of unread) makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadEnd({ wallet: short(u.wallet), after: shortDate(u.after) }), keys: [] });
+    for (const u of unread) {
+      const gap = makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadEnd({ wallet: short(u.wallet), after: shortDate(u.after) }), keys: [] });
+      ctx.note(gap.id, id, [`outflows of ${u.wallet} after ${u.after} not read`], ["traceDepthForward"]);
+    }
   } else {
     const first = unread.slice(0, LISTED).map(u => `${short(u.wallet)} (after ${shortDate(u.after)})`).join(", ");
-    makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadMany({ count: unread.length, first, rest: unread.length - LISTED }), keys: [] });
+    const gap = makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason: "not_read", tag: "trace", text: notReadMany({ count: unread.length, first, rest: unread.length - LISTED }), keys: [] });
+    ctx.note(gap.id, id, unread.map(u => `outflows of ${u.wallet} after ${u.after} not read`), ["traceDepthForward"]);
   }
 }
 

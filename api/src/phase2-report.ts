@@ -67,6 +67,9 @@ for (const token of tokens) {
     payloads[module] = get(answer.body, ["data"]);
   }
   const diagnostics = await session.call("GET", `/internal/cases/${caseId}/diagnostics`);
+  /* Explain mode names the rule and the reason of every cut the funding module shows. */
+  const explained = await session.call("GET", `/cases/${caseId}/modules/funding?explain=1`);
+  const deployerExplained = await session.call("GET", `/cases/${caseId}/modules/deployer?explain=1`);
   results.push({
     token,
     case_id: caseId,
@@ -78,6 +81,8 @@ for (const token of tokens) {
     funding: payloads["funding"],
     summary: payloads["summary"],
     overview_gaps: get(payloads["overview"], ["gaps"]),
+    funding_explain: get(explained.body, ["explain", "items"]),
+    deployer_explain: get(deployerExplained.body, ["explain", "items"]),
     diagnostics: diagnostics.body,
   });
   console.log(
