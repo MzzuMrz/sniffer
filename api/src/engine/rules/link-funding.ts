@@ -35,10 +35,11 @@ const reasonOnce = template(
 );
 const reasonDeployer = template(
   `${id}.reason.deployer`,
-  (p: { from: string; amount: string; before: string }) => `${p.from} sent the deployer ${p.amount} ${p.before} before the create.`,
+  (p: { from: string; amount: string; span: string; after: boolean }) => `${p.from} sent the deployer ${p.amount} ${p.span} ${p.after ? "after" : "before"} the create.`,
   [
-    { from: "8Pnb…DRmC", amount: "9.00 SOL", before: "34 minutes" },
-    { from: "QpRC…yCMT", amount: "3.10 SOL", before: "3 years" },
+    { from: "8Pnb…DRmC", amount: "9.00 SOL", span: "34 minutes", after: false },
+    { from: "QpRC…yCMT", amount: "3.10 SOL", span: "3 years", after: false },
+    { from: "48aa…e1Hf", amount: "0.01 SOL", span: "3 days", after: true },
   ],
 );
 const caveat = template(
@@ -92,7 +93,8 @@ export function run(ctx: Context): void {
 
     let reason: string;
     if (funded === ctx.deployer) {
-      reason = reasonDeployer({ from: short(funder), amount: sol(first.raw), before: spanInWords(first.tx.at, ctx.createdAt) });
+      /* spanInWords has no sign: whether it was before or after the create is said apart (audit P9). */
+      reason = reasonDeployer({ from: short(funder), amount: sol(first.raw), span: spanInWords(first.tx.at, ctx.createdAt), after: first.tx.at > ctx.createdAt });
     } else if (second !== undefined && firstBuy !== undefined) {
       reason = reasonRepeated({
         amount: sol(first.raw),

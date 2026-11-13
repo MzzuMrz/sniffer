@@ -1,4 +1,4 @@
-import { list, share, short, sol, tokens } from "../../format/index.js";
+import { count, list, share, short, sol, tokens } from "../../format/index.js";
 import { template } from "../../text/templates.js";
 import type { Context, Move } from "../context.js";
 import { makeFinding } from "../invariants.js";
@@ -27,7 +27,7 @@ const viaSwap = template(
   `${id}.swap`,
   (p: { amount: string; wallet: string; sold: string; from: string }) =>
     `The ${p.amount} ${p.wallet} sent to the deployer came from selling ${p.sold} of another token that ${p.wallet} had received from ${p.from}.`,
-  [{ amount: "9.00 SOL", wallet: "8Pnb…DRmC", sold: "48,000,000", from: "F2nW…Qx8z" }],
+  [{ amount: "9.00 SOL", wallet: "8Pnb…DRmC", sold: "48,000,000,000,000 base units", from: "F2nW…Qx8z" }],
 );
 
 export function run(ctx: Context): void {
@@ -58,7 +58,13 @@ export function run(ctx: Context): void {
       rule: id,
       module: "funding",
       level: "fact",
-      text: viaSwap({ amount: sol(funding.raw), wallet: short(funder), sold: tokens(swap.sold.raw, ctx.facts.token.decimals), from: short(swap.received.from) }),
+      /* The token sold is another token: its decimals are not the case token's, so its amount is in base units (audit). */
+      text: viaSwap({
+        amount: sol(funding.raw),
+        wallet: short(funder),
+        sold: swap.sold.asset === ctx.mint ? tokens(swap.sold.raw, ctx.facts.token.decimals) : `${count(swap.sold.raw)} base units`,
+        from: short(swap.received.from),
+      }),
       keys: [swap.received, swap.sale, funding].map(m => citeTx(ctx, m.tx)),
       gaps: [],
       alternatives: [],

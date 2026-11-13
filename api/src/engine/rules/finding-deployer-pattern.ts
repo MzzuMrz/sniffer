@@ -11,8 +11,9 @@ export const id = "finding.deployer_pattern";
  */
 const text = template(
   `${id}.text`,
-  (p: { exits: string; launches: string }) => `The deployer's earlier launches follow a pattern of fast, full exits (${p.exits} of ${p.launches}).`,
-  [{ exits: "2", launches: "3" }],
+  (p: { exits: string; launches: string; hours: number }) =>
+    `In ${p.exits} of its ${p.launches} earlier launches, the deployer sold its entire allocation within ${p.hours} hours.`,
+  [{ exits: "2", launches: "3", hours: 24 }],
 );
 const moduleText = template(
   `${id}.module_text`,
@@ -51,7 +52,7 @@ export function run(ctx: Context): void {
     rule: id,
     module: "deployer",
     level: "indication",
-    text: text({ exits: String(exits.length), launches: String(earlier.length) }),
+    text: text({ exits: String(exits.length), launches: String(earlier.length), hours: ctx.threshold("patternExitHours") }),
     module_text: moduleText({ exits: String(exits.length), launches: String(earlier.length), hours: ctx.threshold("patternExitHours") }),
     keys,
     gaps: [],

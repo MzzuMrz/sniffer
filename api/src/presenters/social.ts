@@ -61,6 +61,11 @@ const T = {
     [{ symbol: "ANSEM" }],
   ),
   postCaptures: template("present.social.post_captures", (p: { n: string }) => `${p.n} archive captures`, [{ n: "2" }]),
+  linkedByCreator: template(
+    "present.social.linked_by_creator",
+    () => "listed by the token's creator; it does not show that the account took part",
+    [{}],
+  ),
   noLink: template("present.social.no_link", (p: { symbol: string }) => `none: ${p.symbol}'s metadata links no X account`, [{ symbol: "Max" }]),
   linkNotRead: template(
     "present.social.link_not_read",
@@ -160,6 +165,8 @@ export function presentSocial(p: Presenting): { payload: Record<string, unknown>
     {
       k: "Linked by",
       v: T.linkedBy({ symbol: facts.token.symbol, metadata: social.linked_by.includes("metadata_link"), pinned: social.linked_by.includes("pinned_post") }),
+      /* The creator writes the metadata: anyone can list any account, a celebrity's included. */
+      ...(social.linked_by.includes("metadata_link") ? { note: T.linkedByCreator({}) } : {}),
       ...p.evField(social.linked_evidence),
     },
     ...(social.mentions === null ? [] : [{ k: "Mentions of the mint", v: T.mentions({ n: count(social.mentions) }) }]),

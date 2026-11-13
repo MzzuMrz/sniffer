@@ -14,7 +14,8 @@ const T = {
   ),
 };
 const BLOCKS = [
-  ["fact", "Verified"],
+  /* The level's own name: "Verified" read as a verdict about the token (audit, Anexo A 8). */
+  ["fact", "Facts"],
   ["indication", "Indications"],
   ["hypothesis", "Hypotheses"],
 ] as const;

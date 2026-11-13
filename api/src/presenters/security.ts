@@ -26,11 +26,11 @@ const T = {
   fees: template("present.security.fees", (p: { extensions: string }) => `The mint carries Token-2022 extensions that act on transfers: ${p.extensions}.`, [{ extensions: "transferFeeConfig" }]),
   concentration: template(
     "present.security.concentration",
-    (p: { pct: string; group?: string; members?: string; groupPct?: string }) =>
+    (p: { pct: string; group?: string; members?: string; ties?: string; groupPct?: string }) =>
       `Excluding the pool and labeled accounts, the ten largest holders own ${p.pct}.${
-        p.group === undefined ? "" : ` ${p.group} alone, ${p.members} related wallets, holds ${p.groupPct}.`
+        p.group === undefined ? "" : ` ${p.group} alone, ${p.members} wallets ${p.ties ?? "joined by the links on the map"}, holds ${p.groupPct}.`
       }`,
-    [{ pct: "34.6%", group: "Cluster A", members: "four", groupPct: "18.4%" }, { pct: "9.8%" }],
+    [{ pct: "34.6%", group: "Cluster A", members: "four", ties: "joined by one common funder and one direct token transfer between them", groupPct: "18.4%" }, { pct: "9.8%" }],
   ),
   liquidity: template(
     "present.security.liquidity",
@@ -115,14 +115,21 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
       };
     case "holder_concentration": {
       const pct = Number(o["top10_pct_excluding_known"]);
-      const group = (o["groups"] as { label: string; members: number; pct: number }[] | undefined)?.[0];
+      const group = (o["groups"] as { label: string; members: number; pct: number; funders?: number; transfers?: number; mixed?: number }[] | undefined)?.[0];
       return {
         state: check.state,
         name: "Holder concentration",
         result: `${pct.toFixed(1)}% in the top 10`,
         text: T.concentration({
           pct: `${pct.toFixed(1)}%`,
-          ...(group === undefined ? {} : { group: group.label, members: ["zero", "one", "two", "three", "four", "five", "six"][group.members] ?? String(group.members), groupPct: `${group.pct.toFixed(1)}%` }),
+          ...(group === undefined
+            ? {}
+            : {
+                group: group.label,
+                members: ["zero", "one", "two", "three", "four", "five", "six"][group.members] ?? String(group.members),
+                ties: tiesOf(group),
+                groupPct: `${group.pct.toFixed(1)}%`,
+              }),
         }),
         source: `holder snapshot ${screenDate(check.read_at)} · see Holder connections`,
       };
@@ -198,4 +205,15 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
         source: "no source available",
       };
   }
+}
+
+/** What joins a group, in words: its common funders, direct token transfers and two-way flows. */
+function tiesOf(group: { funders?: number; transfers?: number; mixed?: number }): string {
+  const n = (k: number) => ["no", "one", "two", "three", "four", "five", "six"][k] ?? String(k);
+  const parts = [
+    ...((group.funders ?? 0) > 0 ? [`${n(group.funders ?? 0)} common funder${group.funders === 1 ? "" : "s"}`] : []),
+    ...((group.transfers ?? 0) > 0 ? [`${n(group.transfers ?? 0)} direct token transfer${group.transfers === 1 ? "" : "s"} between them`] : []),
+    ...((group.mixed ?? 0) > 0 ? [`${n(group.mixed ?? 0)} two-way flow${group.mixed === 1 ? "" : "s"} between them`] : []),
+  ];
+  return parts.length === 0 ? "joined by the links on the map" : `joined by ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`}`;
 }

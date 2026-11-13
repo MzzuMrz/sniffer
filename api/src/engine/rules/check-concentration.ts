@@ -19,7 +19,15 @@ export function run(ctx: Context): void {
     top.reduce((sum, h) => sum + h.raw, 0n),
     ctx.supply,
   );
-  const groupPct = ctx.out.groups.map(g => ({ label: g.label, members: g.members.length, pct: shareValue(g.raw, ctx.supply) }));
+  /* What joins each group, said with its numbers instead of "related wallets" (audit, Anexo A 8). */
+  const groupPct = ctx.out.groups.map(g => {
+    const links = ctx.groupLinks.get(g.id) ?? [];
+    const between = links.filter(l => g.members.includes(l.from) && g.members.includes(l.to));
+    const funders = g.hubs.length;
+    const transfers = between.filter(l => l.type === "token_transfer").length;
+    const mixed = between.filter(l => l.type === "mixed").length;
+    return { label: g.label, members: g.members.length, pct: shareValue(g.raw, ctx.supply), funders, transfers, mixed };
+  });
   const read = ctx.facts.holdings[0];
   makeCheck(ctx, {
     check: "holder_concentration",
