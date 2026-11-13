@@ -358,6 +358,11 @@ export class WatchService {
       if (mint !== undefined && (watch.rules as WatchRule[]).some(r => r.rule_id === "token.cluster_change_over")) byMint.set(mint, [...(byMint.get(mint) ?? []), watch]);
     }
     for (const [mint, watched] of byMint) {
+      /*
+       * Reading a mint's groups is the core of an analysis: only for mints with a case, which went
+       * through the free quota or a verified payment (ADR 0027). A watch on any other mint never reads.
+       */
+      if (!(await this.deps.store.hasCase(mint))) continue;
       const read = await groupsOf(mint);
       if (read === null) continue;
       const key = `cluster:${mint}`;

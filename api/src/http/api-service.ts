@@ -91,12 +91,9 @@ export class ApiService {
         if (latest !== null) return answer(existing.id, latest);
       }
       if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.refreshUnauthenticated);
-      /* Not rebuilt again within the minimum interval, whatever the header says (hardening B10). */
-      if (latest !== null) {
-        const last = await builds.findBuild(latest);
-        if (last !== undefined && Date.now() - last.createdAt.getTime() < this.rt.config.live.rebuildMinIntervalMs) return answer(existing.id, latest);
-      }
-      const rebuilt = await queue.admitRefresh({ kase: existing, userId: principal.user.id }, new Date());
+      /* Not rebuilt again within the minimum interval, whatever the header says (hardening B10); checked under the admission lock (ADR 0027). */
+      const rebuilt = await queue.admitRefresh({ kase: existing, userId: principal.user.id, minIntervalMs: this.rt.config.live.rebuildMinIntervalMs }, new Date());
+      if (rebuilt.skipped) return answer(existing.id, rebuilt.buildId);
       await bus.publish(rebuilt.change);
       this.kick();
       log.info("rebuild queued", { case_id: existing.id, build_id: rebuilt.build.id, user_id: principal.user.id });

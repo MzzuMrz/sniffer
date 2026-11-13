@@ -231,6 +231,25 @@ describe("watch service: jobs", () => {
     expect(JSON.stringify(meter.calls)).not.toContain("helius-key");
   });
 
+  it("watched token without a case: its groups are never read (no free analysis through a watch, ADR 0027)", async () => {
+    const store = new WatchStore(api.runtime.database.db);
+    const unknown = "9XUCwCAVQVrZvSH2pRZQBBBBU9kKJSgNv4XHBePEpump";
+    expect(await store.hasCase(unknown)).toBe(false);
+    expect((await session.call("POST", "/watches", { kind: "token", target: unknown, rule_id: "token.cluster_change_over", params: { min_pct: 0.5 } })).status).toBe(201);
+    const asked: string[] = [];
+    const jobs = new WatchService({
+      store,
+      config: { webhookAuth: AUTH, publicUrl: undefined, socialIntervalMs: 1, clusterIntervalMs: 1, syncIntervalMs: 1, minFundingLamports: 10_000_000, postReads: 3 },
+      groups: async mint => {
+        asked.push(mint);
+        return null;
+      },
+      log: { info: () => undefined, error: () => undefined },
+    });
+    await jobs.pollClusters();
+    expect(asked).not.toContain(unknown);
+  });
+
   it("watched token: a group whose share moved more than 0.5% fires once, with the two holder reads as evidence", async () => {
     const reads: GroupsRead[] = [
       { groups: [{ members: [W.subject, W.w2, W.w3], pct: 18.4 }], readAt: "2026-10-18T22:00:00Z" },

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { alerts, watchState, watches, webhookEvents } from "../db/schema.js";
+import { alerts, cases, watchState, watches, webhookEvents } from "../db/schema.js";
 import { GoldenRuleError } from "../store/build-store.js";
 import type { AlertDraft } from "./webhook.js";
 
@@ -37,6 +37,12 @@ export class WatchStore {
       .select()
       .from(watches)
       .where(sql`(${watches.targetRef}->>'address') in ${addresses} or (${watches.targetRef}->>'mint') in ${addresses}`);
+  }
+
+  /** Whether the mint has a case (built free or paid): the only mints the cluster job may read (ADR 0027). */
+  async hasCase(mint: string): Promise<boolean> {
+    const [row] = await this.db.select({ id: cases.id }).from(cases).where(eq(cases.mint, mint)).limit(1);
+    return row !== undefined;
   }
 
   watchesOfKind(kind: "token" | "wallet" | "account"): Promise<WatchRow[]> {

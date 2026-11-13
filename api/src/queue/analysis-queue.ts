@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { analysisQueue, cases } from "../db/schema.js";
+import { analysisQueue, builds, cases } from "../db/schema.js";
 import { BuildStore, type BuildRow, type CaseRow, type StatusChange } from "../store/build-store.js";
 
 /*
@@ -62,13 +62,29 @@ export class AnalysisQueue {
     });
   }
 
-  /** A rebuild of an existing case on demand: it waits for a slot like any build, and spends no quota. */
-  async admitRefresh(input: { kase: CaseRow; userId: string | null }, now: Date): Promise<{ build: BuildRow; change: StatusChange; queue: QueueState }> {
+  /**
+   * A rebuild of an existing case on demand: it waits for a slot like any build, and spends no quota.
+   * Under the admission lock, so two requests at once never queue two rebuilds: a build still in the
+   * queue, or one created less than `minIntervalMs` ago, is answered instead (`skipped`).
+   */
+  async admitRefresh(
+    input: { kase: CaseRow; userId: string | null; minIntervalMs: number },
+    now: Date,
+  ): Promise<{ skipped: false; build: BuildRow; change: StatusChange; queue: QueueState } | { skipped: true; buildId: string }> {
     return this.db.transaction(async tx => {
       await tx.execute(sql`select pg_advisory_xact_lock(${ADMIT_LOCK})`);
+      const [pending] = await tx
+        .select({ buildId: analysisQueue.buildId })
+        .from(analysisQueue)
+        .where(and(eq(analysisQueue.caseId, input.kase.id), inArray(analysisQueue.state, ["waiting", "building"])))
+        .orderBy(desc(analysisQueue.id))
+        .limit(1);
+      if (pending !== undefined) return { skipped: true, buildId: pending.buildId };
+      const [last] = await tx.select({ id: builds.id, createdAt: builds.createdAt }).from(builds).where(eq(builds.caseId, input.kase.id)).orderBy(desc(builds.createdAt)).limit(1);
+      if (last !== undefined && now.getTime() - last.createdAt.getTime() < input.minIntervalMs) return { skipped: true, buildId: last.id };
       const { build, change } = await BuildStore.createBuildIn(tx, { caseId: input.kase.id, sessionId: null, mint: input.kase.mint, faults: {}, refresh: true });
       await tx.insert(analysisQueue).values({ caseId: input.kase.id, buildId: build.id, userId: input.userId, free: false, enqueuedAt: now });
-      return { build, change, queue: (await AnalysisQueue.stateIn(tx, build.id)) ?? { state: "waiting", position: null, free: false } };
+      return { skipped: false, build, change, queue: (await AnalysisQueue.stateIn(tx, build.id)) ?? { state: "waiting", position: null, free: false } };
     });
   }
 
