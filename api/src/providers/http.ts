@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { BudgetLedger } from "./budget.js";
 import { ProviderError, redact, type ProviderFailure } from "./errors.js";
 import type { RateGate } from "./rate-gate.js";
-import { guardedFetch, resolveAll, type Resolve } from "./safe-fetch.js";
+import { guardedFetch, pinnedFetch, resolveAll, type Connect, type Resolve } from "./safe-fetch.js";
 import type { CallContext, Meter } from "./meter.js";
 import { queryHashOf, type RawRef, type RawStore } from "./raw-store.js";
 
@@ -74,6 +74,8 @@ export type HttpOptions = {
   gate?: RateGate;
   /** How the SSRF guard resolves host names (tests inject one; DNS by default). */
   resolve?: Resolve;
+  /** How the SSRF guard connects to the address it checked (pinned https by default; tests simulate a network). */
+  connect?: Connect;
   onGateError?: (error: unknown) => void;
   /**
    * Credits one case build may spend, and every paid request together per UTC day (hardening B10:
@@ -272,7 +274,7 @@ export class ProviderHttp {
       response = await Promise.race([
         /* A URL someone else chose (a token's metadata URI) goes through the guard (hardening B8). */
         spec.untrustedUrl === true
-          ? guardedFetch(spec.url, init, { fetch: this.options.fetch, resolve: this.options.resolve ?? resolveAll })
+          ? guardedFetch(spec.url, init, { connect: this.options.connect ?? pinnedFetch, resolve: this.options.resolve ?? resolveAll })
           : this.options.fetch(spec.url, init),
         aborted(combined),
       ]);

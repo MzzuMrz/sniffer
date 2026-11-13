@@ -27,7 +27,7 @@ const network: typeof fetch = async input => {
   if (url.pathname === "/html") return new Response("<html></html>", { status: 200, headers: { "content-type": "text/html" } });
   return json({ name: "Token", twitter: "https://x.com/someone" });
 };
-const guarded = (url: string, table: Record<string, string[]> = {}) => guardedFetch(url, {}, { fetch: network, resolve: resolver(table) });
+const guarded = (url: string, table: Record<string, string[]> = {}) => guardedFetch(url, {}, { connect: () => network, resolve: resolver(table) });
 const refusal = (promise: Promise<unknown>) => promise.then(() => "answered", (e: unknown) => (e instanceof FetchRefused ? "refused" : `other: ${String(e)}`));
 
 describe("SSRF guard for metadata URIs", () => {
@@ -75,7 +75,7 @@ describe("SSRF guard for metadata URIs", () => {
         if (behaviour === "timeout") return new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted"))));
         return new Response("nope", { status: 404 });
       };
-      const http = new ProviderHttp({ fetch: fetchImpl, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: [], timeoutMs: 200, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {}, resolve: resolver({ "creator.example": behaviour === "private" ? ["10.0.0.1"] : [PUBLIC] }) });
+      const http = new ProviderHttp({ fetch: fetchImpl, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: [], timeoutMs: 200, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {}, resolve: resolver({ "creator.example": behaviour === "private" ? ["10.0.0.1"] : [PUBLIC] }), connect: () => fetchImpl });
       const r = { metadata: new TokenMetadataClient(http, "https://gateway.example/ipfs/", 0), ctx: {}, now: () => new Date("2026-11-13T00:00:00Z"), raws: new Map() } as unknown as ReadContext;
       const read = await readLinks(r, "https://creator.example/meta.json");
       texts.push(JSON.stringify(read.sourceReads.map(s => [s.outcome, s.detail])));

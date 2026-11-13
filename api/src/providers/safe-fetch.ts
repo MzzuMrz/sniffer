@@ -1,5 +1,7 @@
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { request as httpsRequest } from "node:https";
+import { isIP, type LookupFunction } from "node:net";
+import { Readable } from "node:stream";
 
 /*
  * Fetching a URL someone else chose (a token's metadata URI: its creator writes it), hardening B8.
@@ -8,8 +10,9 @@ import { isIP } from "node:net";
  * the body is read up to 1 MB and must not declare a non-JSON type. Every refusal is the same error
  * to the caller, so a gap or an explain line never tells a timeout from a refusal (no port scan).
  *
- * Known limit: the address is resolved here and again by fetch, so a DNS answer that changes in
- * between (rebinding) is not caught. Pinning the address needs a custom dispatcher; out of scope.
+ * DNS rebinding (hardening-2): the connection goes to the address that was checked, never to a
+ * second resolution. `connect(address)` gives a fetch pinned to it; the default, `pinnedFetch`,
+ * opens the TLS connection to that address and keeps the host name for SNI and the certificate.
  */
 
 export type Resolve = (host: string) => Promise<string[]>;
@@ -65,7 +68,67 @@ export function isBlockedAddress(ip: string): boolean {
 
 const BLOCKED_HOSTS = /(^|\.)(localhost|local|internal|localdomain)$|^metadata\.google\.internal$/i;
 
-async function checkHost(url: URL, resolve: Resolve): Promise<void> {
+/** A fetch whose connections go to one address, whatever DNS says now. */
+export type Connect = (address: string) => typeof fetch;
+
+/** The lookup a pinned connection uses: every host name answers `address`, nothing is resolved. */
+export function pinnedLookup(address: string): LookupFunction {
+  const family = isIP(address) === 6 ? 6 : 4;
+  return (_hostname, options, callback) => {
+    if (options.all === true) callback(null, [{ address, family }]);
+    else callback(null, address, family);
+  };
+}
+
+/**
+ * Fetch over https to `address`, with the URL's host name kept for TLS (SNI and certificate check),
+ * so the certificate must still be the host's. No redirects are followed (the guard follows them,
+ * checking each). `tls.ca`: an extra trusted certificate, for tests only.
+ */
+export function pinnedFetch(address: string, tls: { ca?: string } = {}): typeof fetch {
+  return (input, init) =>
+    new Promise<Response>((resolve, reject) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.protocol !== "https:") {
+        reject(new FetchRefused("only https"));
+        return;
+      }
+      const headers: Record<string, string> = {};
+      new Headers(init?.headers).forEach((value, key) => {
+        headers[key] = value;
+      });
+      const request = httpsRequest(
+        {
+          hostname: url.hostname,
+          port: url.port === "" ? 443 : Number(url.port),
+          path: `${url.pathname}${url.search}`,
+          method: init?.method ?? "GET",
+          headers,
+          lookup: pinnedLookup(address),
+          ...(isIP(url.hostname) === 0 ? { servername: url.hostname } : {}),
+          ...(init?.signal ? { signal: init.signal } : {}),
+          ...(tls.ca === undefined ? {} : { ca: tls.ca }),
+        },
+        res => {
+          const answer = new Headers();
+          for (const [key, value] of Object.entries(res.headers)) {
+            if (Array.isArray(value)) for (const v of value) answer.append(key, v);
+            else if (value !== undefined) answer.set(key, value);
+          }
+          const status = res.statusCode ?? 502;
+          const empty = status === 204 || status === 304 || init?.method === "HEAD";
+          if (empty) res.resume();
+          const body = empty ? null : (Readable.toWeb(res) as ReadableStream<Uint8Array>);
+          resolve(new Response(body, { status, statusText: res.statusMessage ?? "", headers: answer }));
+        },
+      );
+      request.on("error", reject);
+      if (typeof init?.body === "string") request.write(init.body);
+      request.end();
+    });
+}
+
+async function checkHost(url: URL, resolve: Resolve): Promise<string> {
   if (url.protocol !== "https:") throw new FetchRefused("only https");
   if (url.username !== "" || url.password !== "") throw new FetchRefused("credentials in the URL");
   const host = url.hostname.replace(/^\[|\]$/g, "");
@@ -73,9 +136,13 @@ async function checkHost(url: URL, resolve: Resolve): Promise<void> {
   const addresses = isIP(host) === 0 ? await resolve(host).catch(() => [] as string[]) : [host];
   if (addresses.length === 0) throw new FetchRefused("the host does not resolve");
   if (addresses.some(isBlockedAddress)) throw new FetchRefused("a private or reserved address");
+  const [first] = addresses;
+  if (first === undefined) throw new FetchRefused("the host does not resolve");
+  return first;
 }
 
-export type GuardOptions = { fetch: typeof fetch; resolve: Resolve; maxRedirects?: number; maxBytes?: number };
+/** `connect`: a fetch pinned to the checked address (`pinnedFetch` in production; a simulated network in tests). */
+export type GuardOptions = { connect: Connect; resolve: Resolve; maxRedirects?: number; maxBytes?: number };
 
 const JSONISH = /json|text\/plain|application\/octet-stream/i;
 
@@ -85,8 +152,9 @@ export async function guardedFetch(input: string, init: RequestInit, options: Gu
   const maxBytes = options.maxBytes ?? 1_048_576;
   let url = new URL(input);
   for (let hop = 0; ; hop++) {
-    await checkHost(url, options.resolve);
-    const response = await options.fetch(url.toString(), { ...init, redirect: "manual" });
+    /* Resolved once per hop; the connection goes to that address, so a second DNS answer cannot change it. */
+    const address = await checkHost(url, options.resolve);
+    const response = await options.connect(address)(url.toString(), { ...init, redirect: "manual" });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       await response.body?.cancel().catch(() => undefined);

@@ -97,12 +97,13 @@ export async function startTestApi(options: TestApiOptions): Promise<TestApi> {
   });
   let runtime: Runtime;
   try {
+    const injected = options.fetch;
     runtime = await createRuntime(config, {
       log,
       walletHistory: options.walletHistory ?? new FixedWalletHistory(new Map(), true),
       ...(options.source === undefined ? {} : { source: options.source }),
       /* A simulated network has no DNS: every host resolves to a public documentation-free address. */
-      ...(options.fetch === undefined ? {} : { fetch: options.fetch, resolve: async () => ["93.184.216.34"] }),
+      ...(injected === undefined ? {} : { fetch: injected, resolve: async () => ["93.184.216.34"], connect: () => injected }),
     });
   } catch (error) {
     throw new Error(`Cannot start the API runtime. ${servicesHint}`, { cause: error });

@@ -72,7 +72,7 @@ function archive(metadata: Record<string, string>): typeof fetch {
 }
 
 const httpOf = (fetchImpl: typeof fetch, meter = new MemoryMeter(), store = new MemoryRawStore(), secrets: string[] = []) =>
-  new ProviderHttp({ fetch: fetchImpl, store, meter, secrets, timeoutMs: 1000, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {}, resolve: async () => ["93.184.216.34"] });
+  new ProviderHttp({ fetch: fetchImpl, store, meter, secrets, timeoutMs: 1000, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {}, resolve: async () => ["93.184.216.34"], connect: () => fetchImpl });
 
 function reader(fetchImpl: typeof fetch, x: XClient | undefined = undefined, http = httpOf(fetchImpl)): ReadContext {
   return {
@@ -161,7 +161,7 @@ describe("social reader (live)", () => {
       return new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true }));
     };
     /* Timeouts far beyond the limit, so only the module's deadline can end the reads. */
-    const http = new ProviderHttp({ fetch: hangs, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: [], timeoutMs: 60_000, retries: 2, backoffMs: 1, maxBackoffMs: 1, rateLimits: {}, resolve: async () => ["93.184.216.34"] });
+    const http = new ProviderHttp({ fetch: hangs, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: [], timeoutMs: 60_000, retries: 2, backoffMs: 1, maxBackoffMs: 1, rateLimits: {}, resolve: async () => ["93.184.216.34"], connect: () => hangs });
     const r: ReadContext = { ...reader(hangs, undefined, http), wayback: new WaybackClient(http, "https://web.archive.org/", 0, 60_000), now: () => new Date() };
     const links = await readLinks(r, URI);
     const started = performance.now();
