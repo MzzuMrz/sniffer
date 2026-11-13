@@ -1,6 +1,7 @@
 import type { Check, Gap, Group, LinkType } from "../domain/analysis.js";
 import type { EvidenceLevel, ModuleId } from "../contract/index.js";
 import { FUNDING_CAVEAT, violations } from "../text/policy.js";
+import { markedOf } from "../text/templates.js";
 import type { Context } from "./context.js";
 
 /**
@@ -30,6 +31,11 @@ export type LinkDraft = {
   keys: string[];
   gaps: string[];
   at: string;
+  /**
+   * False: the link is shown but never joins a group (a token transfer the receiver may not have
+   * asked for: it had its own history and never used the tokens; ADR 0008, hardening).
+   */
+  joinsGroups?: boolean;
 };
 
 /** True when one of the transactions behind `keys` moves value directly between `a` and `b`. */
@@ -52,11 +58,13 @@ export function checkLink(ctx: Context, link: LinkDraft): void {
   if ((link.type === "shared_service" || link.type === "timing") && link.level !== "weak") {
     fail("R3", `${label} is a ${link.type} link and can only be weak`);
   }
+  /* A transfer shows that supply moved, not that the two wallets are related: never a fact (ADR 0008, hardening). */
+  if (link.type === "token_transfer" && link.level === "fact") fail("R1", `${label} is a token transfer at fact; it can be an indication at most`);
   if (link.type === "funding" && link.caveat !== "" && !link.caveat.includes(FUNDING_CAVEAT)) {
     fail("R2", `${label} is a funding link without the caveat that funding does not show a common owner`);
   }
   for (const text of [link.reason, link.caveat]) {
-    const broken = violations(text);
+    const broken = violations(markedOf(text));
     if (broken.length > 0) fail("R6", `${label}: "${broken[0]?.match}" in "${text}"`);
   }
 }
@@ -76,6 +84,7 @@ export function makeGroup(
   if (group.members.length < 2) fail("group", `${group.label} needs at least two members`);
   for (const link of group.links) {
     if (link.level === "weak") fail("R3", `${group.label} uses a weak link (${link.from}->${link.to})`);
+    if (link.joinsGroups === false) fail("R3", `${group.label} uses a link that may not join groups (${link.from}->${link.to})`);
     if (link.type === "shared_service" || link.type === "timing") fail("R3", `${group.label} uses a ${link.type} link`);
   }
   for (const member of [...group.members, ...group.hubs]) {
@@ -141,7 +150,7 @@ export function makeFinding(ctx: Context, draft: FindingDraft): FindingDraft {
     (t): t is string => t !== undefined,
   );
   for (const text of texts) {
-    const broken = violations(text);
+    const broken = violations(markedOf(text));
     if (broken.length > 0) fail("R6", `${label}: "${broken[0]?.match}" in "${text}"`);
   }
   ctx.out.findings.push(draft);
@@ -156,7 +165,7 @@ export function makeGap(ctx: Context, draft: Omit<GapDraft, "id">): GapDraft {
   if (draft.text.trim() === "") fail("R4", `${draft.rule} gap has no text`);
   if (draft.kind === "trace_end" && draft.reason === undefined) fail("R4", `${draft.rule}: a trace end says why it ends`);
   for (const text of [draft.text, draft.overview_text, draft.module_text].filter((t): t is string => t !== undefined)) {
-    const broken = violations(text);
+    const broken = violations(markedOf(text));
     if (broken.length > 0) fail("R6", `${draft.rule} gap: "${broken[0]?.match}" in "${text}"`);
   }
   const gap: GapDraft = { ...draft, id: ctx.nextGapId() };

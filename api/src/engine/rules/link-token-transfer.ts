@@ -9,9 +9,17 @@ import { caseWallets, signaturesOf } from "./scope.js";
 export const id = "link.token_transfer";
 
 /**
- * A direct transfer of the case token between two case wallets, without a swap, is a link at the
- * level `fact`. A wallet that received supply and no longer holds it stays on the map: it explains
- * where supply went. Pairs that also moved SOL go to link.mixed.
+ * A direct transfer of the case token between two case wallets, without a swap. That the transfer
+ * happened is a fact (its transaction); that the two wallets are related is an inference, and the
+ * receiver cannot refuse a transfer. So the link is an `indication` at most (ADR 0008, hardening):
+ *
+ * - under `minTokenTransferBps` of supply it is `weak` and joins no group (dust costs nothing);
+ * - if the receiver had its own history and never used the tokens (did not move them, sent no value
+ *   back), it is shown but joins no group: a transfer it may not have asked for;
+ * - otherwise (GRAIN's w2 -> w4: 1.2% to a new wallet) it joins its group.
+ *
+ * A wallet that received supply and no longer holds it stays on the map: it explains where supply
+ * went. Pairs that also moved SOL go to link.mixed.
  */
 
 const reasonSent = template(
@@ -32,8 +40,20 @@ const reasonEmptied = template(
 const caveatGrouped = template(
   `${id}.caveat.grouped`,
   (p: { members: string; total: string }) =>
-    `A direct token transfer is strong evidence of a relationship, so the group now counts ${p.members} wallets. It still totals ${p.total}.`,
+    `The receiving wallet was new and the transfer moved real supply, so the group counts ${p.members} wallets. It still totals ${p.total}. A transfer shows that supply moved, not why.`,
   [{ members: "four", total: "18.4%" }],
+);
+const caveatDust = template(
+  `${id}.caveat.dust`,
+  (p: { min: string }) =>
+    `Under ${p.min} of supply: a transfer this small costs the sender almost nothing and the receiver cannot refuse it. Shown as a weak link and not counted in any group.`,
+  [{ min: "0.1%" }],
+);
+const caveatUnused = template(
+  `${id}.caveat.unused`,
+  () =>
+    "The receiving wallet had its own history and has not moved these tokens or sent anything back: it may not have asked for them. Not counted in any group.",
+  [{}],
 );
 const caveatEmptied = template(
   `${id}.caveat.emptied`,
@@ -43,7 +63,7 @@ const caveatEmptied = template(
 );
 const caveatPlain = template(
   `${id}.caveat.plain`,
-  () => "A direct token transfer is strong evidence of a relationship between the two wallets. It does not say why the supply moved.",
+  () => "A direct token transfer shows that supply moved between the two wallets. It does not say why, or that the receiver asked for it.",
   [{}],
 );
 
@@ -65,6 +85,15 @@ export function run(ctx: Context): void {
     const { from, to } = first;
     const total = moves.reduce((sum, m) => sum + BigInt(m.raw), 0n);
     const emptied = ctx.holding(to) === 0n;
+    /* Under the minimum share of supply: dust (weak, no group). */
+    const minRaw = (ctx.supply * BigInt(ctx.threshold("minTokenTransferBps"))) / 10_000n;
+    const dust = total < minRaw;
+    /* Used: the receiver moved the token afterwards, or sent value back to the sender. */
+    const used =
+      ctx.moves(m => m.from === to && m.asset === ctx.mint && m.tx.at > first.tx.at && !moves.some(x => x.tx === m.tx)).length > 0 ||
+      ctx.moves(m => m.from === to && m.to === from && m.tx.at > first.tx.at).length > 0;
+    const fresh = ctx.isFreshAt(to, first.tx.at);
+    const joinsGroups = !dust && (fresh || used);
     let reason: string;
     if (emptied) {
       const sale = ctx.sells(m => m.from === to && m.tx.at >= first.tx.at)[0];
@@ -76,19 +105,22 @@ export function run(ctx: Context): void {
         how: sale === undefined ? "moved" : "sold",
       });
     } else {
-      reason = reasonSent({ share: share(total, ctx.supply), day: screenDate(first.tx.at), fresh: ctx.isFreshAt(to, first.tx.at) });
+      reason = reasonSent({ share: share(total, ctx.supply), day: screenDate(first.tx.at), fresh });
     }
     makeLink(ctx, {
       rule: id,
       from,
       to,
       type: "token_transfer",
-      level: "fact",
+      level: dust ? "weak" : "indication",
       reason,
       caveat: "",
+      joinsGroups,
       caveatWithGroups: (groups: readonly Group[]) => {
+        if (dust) return caveatDust({ min: `${ctx.threshold("minTokenTransferBps") / 100}%` });
         /* "the cluster's supply" only when the sender is in a group (GRAIN's Hq7m); otherwise just "supply". */
         if (emptied) return caveatEmptied({ fromGroup: groups.some(g => g.members.includes(from)) });
+        if (!joinsGroups) return caveatUnused({});
         const group = groups.find(g => g.members.includes(from) && g.members.includes(to));
         if (group === undefined) return caveatPlain({});
         return caveatGrouped({ members: word(group.members.length), total: share(group.raw, ctx.supply) });
@@ -98,6 +130,6 @@ export function run(ctx: Context): void {
       gaps: [],
       at: first.tx.at,
     });
-    ctx.note(`link ${short(from)}->${short(to)}`, id, signaturesOf(moves), ["freshWalletHours"]);
+    ctx.note(`link ${short(from)}->${short(to)}`, id, signaturesOf(moves), ["freshWalletHours", "minTokenTransferBps"]);
   }
 }

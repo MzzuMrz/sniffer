@@ -36,6 +36,12 @@ export const ENGINE_CONFIG = {
     source: "ADR 0008",
     why: "Transfers under 0.01 SOL are dust and memo spam; they never create a funding link.",
   },
+  minTokenTransferBps: {
+    value: 10,
+    unit: "basis points of supply",
+    source: "ADR 0008 (amended, hardening): audit, Anexo A, P1 and P2",
+    why: "A transfer of the case token under 0.1% of supply is weak and never joins a group: receiving is unilateral, and in phase 1 676 of 1,208 token links were under 0.05% (shown as 0.0%), each one a free way to put any holder in a cluster.",
+  },
   freshWalletHours: {
     value: 24,
     unit: "h",
