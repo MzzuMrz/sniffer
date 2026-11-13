@@ -165,7 +165,8 @@ export class ApiService {
       "getModule",
       route,
       { module: moduleId.data, status, ...result.payload },
-      { sources: result.sources, readAt: found.build.readAt },
+      /* When the module's sources were read (hardening A7), not when the build started. */
+      { sources: result.sources, readAt: result.readAt },
     );
     if (options.explain !== true) return answer;
     /* Explain mode: outside the contract, next to the envelope, never inside `data` (C18). */

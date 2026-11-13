@@ -530,7 +530,8 @@ export class LiveModuleSource implements ModuleSource {
     return {
       payload: presented.payload,
       sources: presented.sources,
-      readAt: this.now(),
+      /* When its data was read (the oldest read behind it, from the cache or not), not when the case was built (hardening A7). */
+      readAt: oldestRead(withAliases) ?? this.now(),
       partial: presented.partial || missing.length > 0,
       gaps: [...presented.gaps, ...missing.map(g => ({ tag: "partial", text: g.module_text ?? g.text }))],
       cites: presented.cites,
@@ -601,4 +602,23 @@ export function scopeToLive(analysis: CaseAnalysis, scope: readonly ModuleId[] =
     hops: live.has("funding") ? analysis.hops.map(h => (h.ends === undefined || kept.has(h.ends) ? h : (({ ends: _ends, ...rest }) => rest)(h))) : [],
     social: live.has("social") ? analysis.social : null,
   };
+}
+
+/** The oldest `read_at` in a module's facts: its data is as old as its oldest read. */
+export function oldestRead(facts: unknown): Date | undefined {
+  let oldest: string | undefined;
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    if (typeof node !== "object" || node === null) return;
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "read_at" && typeof value === "string" && !Number.isNaN(Date.parse(value))) {
+        if (oldest === undefined || value < oldest) oldest = value;
+      } else walk(value);
+    }
+  };
+  walk(facts);
+  return oldest === undefined ? undefined : new Date(oldest);
 }

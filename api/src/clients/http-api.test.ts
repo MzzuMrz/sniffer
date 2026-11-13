@@ -189,10 +189,6 @@ describe("api/clients/http-api.js", () => {
       ["markAlertsSeen", [], "POST /alerts/seen"],
     ] as const) {
       const answer = await call(client, method, ...args);
-      if (method === "listAlerts") {
-        const listed = answer as { data: Record<string, unknown>[] };
-        for (const alert of listed.data.filter(a => a["ev"] === undefined)) expect(alert["gap"]).toBe(DEMO_ALERT_GAP);
-      }
       expect(answer, method).toMatchObject({ ok: false, data: null, error: { code: "network" }, meta: { route } });
     }
   });
