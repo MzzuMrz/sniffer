@@ -3,6 +3,7 @@ import { moduleIdSchema, type ModuleStatus } from "../contract/index.js";
 import { caseAnalysisSchema, type CaseAnalysis, type Finding, type Gap, type Link } from "../domain/analysis.js";
 import type { CaseFacts } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
+import type { EngineConfig } from "./config.js";
 import { Context } from "./context.js";
 import { checkLink } from "./invariants.js";
 import * as checkAuthorities from "./rules/check-authorities.js";
@@ -83,18 +84,19 @@ export const RULES: readonly Rule[] = [
 ];
 
 /** Gaps that leave a module incomplete: a source that did not answer, a check that did not run,
- * a trace cut by our own limits. A cut by visibility (an exchange, a bridge) or by coverage is the
- * normal end of a trace and leaves the module ready. */
+ * a trace cut by our own limits (the depth, another asset, history not read). A cut by visibility
+ * (an exchange, a bridge, a service-like wallet, a program account) or by coverage is the normal end
+ * of a trace and leaves the module ready. */
 export const leavesIncomplete = (gap: Gap): boolean =>
   gap.kind === "source_unavailable" ||
   gap.kind === "check_failed" ||
-  (gap.kind === "trace_end" && (gap.reason === "depth" || gap.reason === "non_sol_asset"));
+  (gap.kind === "trace_end" && (gap.reason === "depth" || gap.reason === "non_sol_asset" || gap.reason === "not_read"));
 
 const TYPE_ORDER = { funding: 0, token_transfer: 1, mixed: 2, shared_service: 3, timing: 4 } as const;
 
-/** Runs the engine on the facts of one case. Pure: same facts, same analysis. */
-export function analyzeCase(facts: CaseFacts): CaseAnalysis {
-  const ctx = new Context(facts);
+/** Runs the engine on the facts of one case. Pure: same facts (and thresholds), same analysis. */
+export function analyzeCase(facts: CaseFacts, config?: EngineConfig): CaseAnalysis {
+  const ctx = new Context(facts, config);
   for (const rule of RULES) {
     rule.run(ctx);
     if (rule === groupComponents) {
@@ -192,6 +194,7 @@ export function analyzeCase(facts: CaseFacts): CaseAnalysis {
     social,
     modules,
     explain: ctx.explain,
+    needs: ctx.needs,
   };
   validate(analysis, facts.token.mint);
   return analysis;

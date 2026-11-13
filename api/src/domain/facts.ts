@@ -130,12 +130,28 @@ export const accountReadSchema = z.strictObject({
 });
 export type AccountRead = z.infer<typeof accountReadSchema>;
 
+/**
+ * A stretch of a wallet's history that was read in full: every transaction of the wallet from
+ * `from` to `to`. `from: null` reaches back to its first transaction, `to: null` up to the read.
+ * Live facts carry these, and the trace only concludes over what they cover ("no inflow" needs the
+ * history read back to the start). Fixture facts (GRAIN, B, C) carry none: their transactions are
+ * all there is (a closed world).
+ */
+export const historyReadSchema = z.strictObject({
+  wallet: addressSchema,
+  from: instantSchema.nullable(),
+  to: instantSchema.nullable(),
+  ...read,
+});
+export type HistoryRead = z.infer<typeof historyReadSchema>;
+
 /** A read of a source that is not an account or a transaction, and how it ended. */
 export const sourceReadSchema = z.strictObject({
   module: moduleSchema,
   /** What was read: "profile history and mentions", "third-party score", "archive captures". */
   what: z.string().min(1),
-  outcome: z.enum(["ok", "not_found", "timeout", "rate_limited", "error"]),
+  /** `budget`: not asked, because the case's credit budget was spent (never an error). */
+  outcome: z.enum(["ok", "not_found", "timeout", "rate_limited", "error", "budget"]),
   detail: z.string().min(1),
   ...read,
 });
@@ -185,7 +201,8 @@ export const launchFactSchema = z.strictObject({
   dev_holds_raw: rawSchema,
   dev_sells: z.array(z.strictObject({ signature: signatureSchema, at: instantSchema, raw: rawSchema })),
   peak_market_cap_usd: z.strictObject({ value: usdValueSchema, at: instantSchema, ...read }).nullable(),
-  market_cap_usd: z.strictObject({ value: usdValueSchema, ...read }),
+  /** Null when no market source lists the token. */
+  market_cap_usd: z.strictObject({ value: usdValueSchema, ...read }).nullable(),
   ...read,
 });
 export type LaunchFact = z.infer<typeof launchFactSchema>;
@@ -253,6 +270,8 @@ export const caseFactsSchema = z.strictObject({
   token: tokenFactSchema,
   wallets: z.array(walletFactSchema),
   transactions: z.array(transactionFactSchema),
+  /** Absent: a closed world (fixtures). Present: the trace concludes only over what was read. */
+  history_reads: z.array(historyReadSchema).optional(),
   inflow_summaries: z.array(inflowSummarySchema),
   holdings: z.array(holdingFactSchema),
   account_reads: z.array(accountReadSchema),

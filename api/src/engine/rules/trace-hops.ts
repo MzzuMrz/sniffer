@@ -35,7 +35,7 @@ export function run(ctx: Context): void {
     return true;
   };
 
-  /* Transfers the backward trace followed, and the service withdrawals where it stopped. */
+  /* Transfers the backward trace followed, and where it stopped (a service withdrawal, inflows left out). */
   for (const node of ctx.trace.filter(n => n.direction === "backward" && n.via !== undefined)) {
     const move = node.via;
     if (move === undefined || !once(move.tx, "trace")) continue;
@@ -74,10 +74,12 @@ export function run(ctx: Context): void {
       ...(solMove === undefined ? [] : [{ asset: "SOL" as const, raw: solMove.raw }]),
     ]);
   }
-  for (const node of ctx.trace.filter(n => n.direction === "forward" && n.gap !== undefined && n.via !== undefined)) {
+  /* Where the forward trace went: each transfer it followed, and the one where it stops (a bridge is its own kind). */
+  for (const node of ctx.trace.filter(n => n.direction === "forward" && n.via !== undefined)) {
     const move = node.via;
-    if (move === undefined || !once(move.tx, "exit")) continue;
-    add(move, "bridge", [{ asset: "SOL", raw: move.raw }], node.gap);
+    if (move === undefined || !once(move.tx, `forward ${move.to}`)) continue;
+    const bridge = node.gap !== undefined && ctx.out.gaps.find(g => g.id === node.gap)?.reason === "service_bridge";
+    add(move, bridge ? "bridge" : "transfer", [{ asset: "SOL", raw: move.raw }], node.gap);
   }
 
   /* Untraced inflows were added by trace.backward; keep everything in time order within each phase. */

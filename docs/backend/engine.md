@@ -41,8 +41,8 @@ del summary.
 | `link.shared_service` | Dos wallets fondeadas por el mismo servicio etiquetado dentro de la ventana | `weak` | `sharedServiceWindowMinutes`, `evidenceGroupWindowMinutes`, `timingWindowSeconds` | Miles de personas retiran del mismo exchange (regla 3). Si además compraron juntas, se citan las compras. |
 | `link.timing` | Dos holders que compraron dentro de la ventana o en el mismo slot, sin otro vínculo | `weak` | `timingWindowSeconds` | Una coincidencia no agrega nada a una transacción: no se crea si ya hay otro link entre ellas. |
 | `group.components` | Componente conexa de links no `weak` con al menos dos holders actuales | (grupo) | | Un link `weak` nunca entra (regla 3). La wallet que fondea a dos o más miembros es el vínculo, no un miembro. |
-| `trace.backward` | De dónde vino la plata del deployer y de cada funder de grupo | (gaps) | `traceDepthBackward`, `traceCoverage`, `traceMaxInflows` | Cada corte es un gap con su razón (regla 4): servicio, cobertura, profundidad, otro activo, sin entradas. |
-| `trace.forward` | Adónde fue la plata de miembros y deployer después del lanzamiento | (gaps) | `traceDepthForward` | Un bridge o un exchange cortan la visibilidad: gap. |
+| `trace.backward` | De dónde vino la plata del deployer y de cada funder de grupo | (gaps) | `traceDepthBackward`, `traceCoverage`, `traceMaxInflows` | Cada corte es un gap con su razón (regla 4): servicio (exchange, bridge, actividad de servicio), cuenta de programa, cobertura, profundidad, otro activo, sin entradas, historial no leído. "Sin entradas" solo con el historial leído hasta su primera transacción. |
+| `trace.forward` | Adónde fue la plata de miembros y deployer después del lanzamiento, y lo que hicieron con ella las wallets a las que llegó | (gaps) | `traceDepthForward`, `traceMaxOutflows` | Un bridge o un exchange cortan la visibilidad: gap. También la profundidad, una cuenta de programa, las transferencias que no se siguen y las salidas no leídas. |
 | `trace.hops` | La lista de saltos del módulo funding, en tres fases | | | Lo que siguió el trace, lo que hizo el deployer con el token y lo que los miembros sacaron por un servicio. |
 | `check.authorities` | Autoridades de mint y freeze, leídas de la cuenta | (chequeo) | | `unverified` con gap si la lectura falló: un chequeo que no corrió nunca es `clear`. |
 | `check.metadata` | Si la metadata todavía puede cambiar | (chequeo) | | Igual: una lectura fallida es un gap y deja el módulo `partial` (caso C). |
@@ -83,10 +83,11 @@ es el final normal de un trace y deja el módulo `ready` (ADR 0012).
 | `coordinationWindowMinutes` | 10 | min | ADR 0008 | Fondeo común y compras dentro de diez minutos son indicio de coordinación, siempre con su alternativa. |
 | `minFundingLamports` | 10000000 | lamports | ADR 0008 | Menos de 0,01 SOL es polvo o spam de memo: nunca crea fondeo. |
 | `freshWalletHours` | 24 | h | ADR 0008 | Una wallet cuya primera transacción es de menos de un día antes del movimiento es nueva. Es un dato del link, nunca un link. |
-| `traceDepthBackward` | 3 | saltos | ADR 0012 | Desde el deployer y cada funder, tres saltos llegan al origen en GRAIN (exchange, salto, funder) y acotan el costo. |
-| `traceDepthForward` | 2 | saltos | ADR 0012 | Desde los miembros, dos saltos muestran por dónde salió la plata (un bridge en GRAIN). |
+| `traceDepthBackward` | 3 | saltos | prd-answers.md (9), ADR 0012; `TRACE_DEPTH_BACKWARD` en live | Desde el deployer y cada funder, tres saltos llegan al origen en GRAIN (exchange, salto, funder) y acotan el costo. |
+| `traceDepthForward` | 3 | saltos | prd-answers.md (9), ADR 0018; `TRACE_DEPTH_FORWARD` en live | Desde el deployer y los miembros, tantos saltos como hacia atrás (prd-answers.md); el ADR 0012 tenía dos. GRAIN, B y C salen iguales con los dos valores. |
 | `traceCoverage` | 0.9 | fracción | ADR 0012 | Por wallet se siguen las entradas que suman el 90 % de lo que movió hacia el caso; el resto es un gap con monto y origen. |
 | `traceMaxInflows` | 5 | entradas | ADR 0012 | Como mucho cinco entradas por wallet, para acotar el costo por caso. |
+| `traceMaxOutflows` | 5 | salidas | ADR 0018 | Hacia adelante, las cinco transferencias de SOL más grandes de cada wallet; las demás son un solo gap por wallet, con cantidad y total. |
 | `patternMinLaunches` | 3 | lanzamientos | `contract-changes.md`, caso B | Con menos de tres lanzamientos previos no hay patrón que describir; `deployer.pattern` lo dice. |
 | `patternExitHours` | 24 | h | criterio de `deployer.pattern` en `data.js` | El patrón cuenta lanzamientos en los que el deployer vendió toda su asignación dentro de las 24 h. |
 | `holderMapMinPct` | 2 | % del supply | legibilidad del mapa | Los holders de 2 % o más se dibujan aunque no tengan links; los más chicos, solo si un link o un rol los pone en el mapa. |

@@ -1,4 +1,4 @@
-import type { Explain, Group, Hop, SocialAnalysis } from "../domain/analysis.js";
+import type { Explain, Group, HistoryNeed, Hop, SocialAnalysis } from "../domain/analysis.js";
 import type { CaseFacts, LabelFact, TransactionFact } from "../domain/facts.js";
 import { ENGINE_CONFIG, type EngineConfig, type ThresholdName } from "./config.js";
 import { EvidenceRegistry } from "./evidence.js";
@@ -32,7 +32,6 @@ export type Move = TransactionFact["moves"][number] & { tx: TransactionFact };
  * into `out`. Built once per analysis; pure (no I/O, no clock).
  */
 export class Context {
-  readonly config: EngineConfig = ENGINE_CONFIG;
   readonly evidence = new EvidenceRegistry();
   readonly explain: Explain[] = [];
   readonly supply: bigint;
@@ -53,11 +52,19 @@ export class Context {
   readonly groupLinks = new Map<string, LinkDraft[]>();
   /** The backward and forward trace, for the rules that read it after the trace rules ran. */
   readonly trace: TraceNode[] = [];
+  /** History the trace needed and the facts did not cover (live mode reads it and runs again). */
+  readonly needs: HistoryNeed[] = [];
+  /** Fixture facts record no history reads: their transactions are all there is. */
+  readonly closedWorld: boolean;
+  private readonly reads = new Map<string, { from: number; to: number }[]>();
   private readonly labels = new Map<string, LabelFact[]>();
   private readonly holdings = new Map<string, bigint>();
   private gapSeq = 0;
 
-  constructor(readonly facts: CaseFacts) {
+  constructor(
+    readonly facts: CaseFacts,
+    readonly config: EngineConfig = ENGINE_CONFIG,
+  ) {
     this.supply = BigInt(facts.token.supply_raw);
     this.mint = facts.token.mint;
     this.deployer = facts.token.creator;
@@ -68,10 +75,54 @@ export class Context {
       this.holdings.set(holding.owner, (this.holdings.get(holding.owner) ?? 0n) + BigInt(holding.raw));
     }
     this.out = { links: [], groups: [], findings: [], gaps: [], checks: [], hops: [], social: null };
+    this.closedWorld = facts.history_reads === undefined;
+    for (const read of facts.history_reads ?? []) {
+      const spans = this.reads.get(read.wallet) ?? [];
+      spans.push({ from: read.from === null ? -Infinity : Date.parse(read.from), to: read.to === null ? Infinity : Date.parse(read.to) });
+      this.reads.set(read.wallet, spans);
+    }
   }
 
   threshold(name: ThresholdName): number {
     return this.config[name].value;
+  }
+
+  /**
+   * How far back the wallet's history is read without a hole, from `until`: `null` when it reaches
+   * the wallet's first transaction (or the facts are a closed world), the instant where the read
+   * stops otherwise, `undefined` when nothing at `until` was read.
+   */
+  readBack(wallet: string, until: string): string | null | undefined {
+    if (this.closedWorld) return null;
+    const span = this.span(wallet, Date.parse(until));
+    if (span === undefined) return undefined;
+    return span.from === -Infinity ? null : new Date(span.from).toISOString().replace(".000Z", "Z");
+  }
+
+  /** How far forward the wallet's history is read from `since`: `null` up to the read, an instant, or `undefined`. */
+  readForward(wallet: string, since: string): string | null | undefined {
+    if (this.closedWorld) return null;
+    const span = this.span(wallet, Date.parse(since));
+    if (span === undefined) return undefined;
+    return span.to === Infinity ? null : new Date(span.to).toISOString().replace(".000Z", "Z");
+  }
+
+  /** The stretch of read history around `at`, merging reads that touch or overlap. */
+  private span(wallet: string, at: number): { from: number; to: number } | undefined {
+    const spans = [...(this.reads.get(wallet) ?? [])].sort((a, b) => a.from - b.from);
+    const merged: { from: number; to: number }[] = [];
+    for (const span of spans) {
+      const last = merged.at(-1);
+      if (last !== undefined && span.from <= last.to) last.to = Math.max(last.to, span.to);
+      else merged.push({ ...span });
+    }
+    return merged.find(s => s.from <= at && at <= s.to);
+  }
+
+  /** Records a stretch of history the trace needed and did not have (once per wallet, direction and instant). */
+  need(wallet: string, direction: HistoryNeed["direction"], at: string): void {
+    if (this.needs.some(n => n.wallet === wallet && n.direction === direction && n.at === at)) return;
+    this.needs.push({ wallet, direction, at });
   }
 
   /** Every label of an address, from every source (rule 7: none is chosen in silence). */

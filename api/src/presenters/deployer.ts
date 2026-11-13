@@ -119,7 +119,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       token: l.symbol,
       created: screenDate(l.created_at),
       peak: l.peak_market_cap_usd === null ? "not read" : usd(l.peak_market_cap_usd.value),
-      now: usd(l.market_cap_usd.value),
+      now: l.market_cap_usd === null ? "not read" : usd(l.market_cap_usd.value),
       dev: last === undefined ? T.devHeld({}) : T.devSold({ pct: wholePercent(pctSold), how: `${l.dev_sells.length > 1 ? "over" : "in"} ${sellDuration(l.created_at, last.at)}` }),
       by: promoted.has(l.symbol) ? `@${promoted.get(l.symbol) ?? ""}` : "",
     };

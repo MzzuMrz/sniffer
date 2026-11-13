@@ -9,6 +9,12 @@ const T = {
   untraced: template("present.funding.untraced", () => "second inflow, not traced yet", [{}]),
   devBuy: template("present.funding.dev_buy", (p: { share: string }) => `dev buy, ${p.share} of supply`, [{ share: "3.1%" }]),
   bridge: template("present.funding.bridge", () => "destination chain and address not resolved", [{}]),
+  bridgeIn: template("present.funding.bridge_in", () => "came in through a bridge; the other chain is not visible from Solana", [{}]),
+  deposit: template("present.funding.deposit", () => "deposit to an exchange; what happened after is not visible onchain", [{}]),
+  activity: template("present.funding.activity", () => "service-like transaction rate, no third-party label; not followed", [{}]),
+  program: template("present.funding.program", () => "account controlled by a program; not followed", [{}]),
+  depth: template("present.funding.depth", () => "not traced further: the trace reached its depth limit", [{}]),
+  coverage: template("present.funding.coverage", () => "not followed: the trace follows the largest transfers of each wallet", [{}]),
 };
 const PHASES: [Hop["phase"], string][] = [
   ["origin", "Origin"],
@@ -24,6 +30,26 @@ const TAGS: Record<Hop["kind"], string[]> = {
   bridge: ["transfer", "end"],
   untraced: ["end"],
 };
+
+/** The note of a hop where the trace stops, by why it stops. */
+function endNote(reason: string | undefined): string | undefined {
+  switch (reason) {
+    case "service_bridge":
+      return T.bridgeIn({});
+    case "service_exchange":
+      return T.deposit({});
+    case "service_activity":
+      return T.activity({});
+    case "program":
+      return T.program({});
+    case "depth":
+      return T.depth({});
+    case "coverage":
+      return T.coverage({});
+    default:
+      return undefined;
+  }
+}
 
 export function presentFunding(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
   const { facts, analysis } = p;
@@ -50,6 +76,7 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
       .map(hop => {
         const fromService = p.isService(hop.from);
         const toService = p.isService(hop.to);
+        const end = hop.ends === undefined ? undefined : analysis.gaps.find(g => g.id === hop.ends);
         const note =
           hop.kind === "untraced"
             ? T.untraced({})
@@ -59,7 +86,9 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
                 ? T.bridge({})
                 : fromService && p.categoryOf(hop.from) === "exchange"
                   ? T.withdrawal({})
-                  : undefined;
+                  : endNote(end?.reason);
+        /* Where the trace stops is tagged `end`; a withdrawal from a service says it in its note (data.js). */
+        const tags = end !== undefined && !TAGS[hop.kind].includes("end") && !fromService ? [...TAGS[hop.kind], "end"] : TAGS[hop.kind];
         return {
           when: hop.at === undefined ? `${shortDay(hop.day)} ??:??` : shortDateTime(hop.at),
           from: name(hop.from, hop),
@@ -67,7 +96,7 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
           to: name(hop.to, hop),
           ...(toService ? { toNote: "known service" } : hop.to === facts.token.creator ? { toNote: "deployer" } : {}),
           amount: amount(hop),
-          tags: TAGS[hop.kind],
+          tags,
           ...p.evField(hop.evidence),
           ...(note === undefined ? {} : { note }),
         };

@@ -64,14 +64,24 @@ export const gapKindSchema = z.enum([
 ]);
 export type GapKind = z.infer<typeof gapKindSchema>;
 
-/** Why a trace stopped. A cut by visibility is complete; a cut by our own limits is not. */
+/**
+ * Why a trace stopped. A cut by visibility (a service, a program account) or by coverage is the
+ * normal end of a trace; a cut by our own limits (depth, history not read, another asset) leaves
+ * the funding module partial.
+ */
 export const traceEndReasonSchema = z.enum([
   "service_exchange",
   "service_bridge",
+  /** A wallet with a service's transaction rate and no third-party label (ADR 0017). */
+  "service_activity",
+  /** An account a program controls: it pools funds of many users, it is not a wallet to follow. */
+  "program",
   "coverage",
   "depth",
   "non_sol_asset",
   "no_inflow",
+  /** The part of the wallet's history the trace needed was not read (a read limit, the budget). */
+  "not_read",
 ]);
 export type TraceEndReason = z.infer<typeof traceEndReasonSchema>;
 
@@ -253,6 +263,18 @@ export const explainSchema = z.strictObject({
 });
 export type Explain = z.infer<typeof explainSchema>;
 
+/**
+ * A stretch of history the trace needed and the facts did not cover: inflows of `wallet` up to
+ * `at`, or its outflows from `at`. Live mode reads these and runs the engine again; whatever is
+ * still missing stays a `not_read` gap.
+ */
+export const historyNeedSchema = z.strictObject({
+  wallet: addressSchema,
+  direction: z.enum(["in", "out"]),
+  at: instantSchema,
+});
+export type HistoryNeed = z.infer<typeof historyNeedSchema>;
+
 /* ---- the whole analysis ------------------------------------------------------------------------ */
 
 export const caseAnalysisSchema = z.strictObject({
@@ -268,5 +290,6 @@ export const caseAnalysisSchema = z.strictObject({
   social: socialAnalysisSchema.nullable(),
   modules: z.record(moduleSchema, moduleStatusSchema),
   explain: z.array(explainSchema),
+  needs: z.array(historyNeedSchema),
 });
 export type CaseAnalysis = z.infer<typeof caseAnalysisSchema>;

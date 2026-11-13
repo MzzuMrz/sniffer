@@ -19,7 +19,7 @@ const BLOCKS = [
   ["hypothesis", "Hypotheses"],
 ] as const;
 const TAG_ORDER = ["trace", "link", "social", "off-chain", "open"];
-const TRACE_ORDER = ["coverage", "non_sol_asset", "depth", "no_inflow", "service_bridge", "service_exchange"];
+const TRACE_ORDER = ["coverage", "non_sol_asset", "depth", "not_read", "no_inflow", "program", "service_activity", "service_bridge", "service_exchange"];
 
 /** Open gaps of the case, in the order the summary lists them; transient source failures are not. */
 export function summaryGaps(p: Presenting): Gap[] {

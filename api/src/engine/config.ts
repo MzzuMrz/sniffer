@@ -45,14 +45,14 @@ export const ENGINE_CONFIG = {
   traceDepthBackward: {
     value: 3,
     unit: "hops",
-    source: "ADR 0012",
-    why: "Backward from the deployer and from each group funder, three hops reach the origin in GRAIN (exchange, hop, funder) and keep the cost bounded.",
+    source: "research/prd-answers.md (9), ADR 0012; TRACE_DEPTH_BACKWARD in live mode",
+    why: "Backward from the deployer and from each group funder, three hops reach the origin in GRAIN (exchange, hop, funder) and keep the cost bounded. Live mode reads it from the environment.",
   },
   traceDepthForward: {
-    value: 2,
+    value: 3,
     unit: "hops",
-    source: "ADR 0012",
-    why: "Forward from group members, two hops show where funds left (a bridge in GRAIN).",
+    source: "research/prd-answers.md (9), ADR 0018; TRACE_DEPTH_FORWARD in live mode",
+    why: "Forward from the deployer and group members, as many hops as backward (prd-answers.md); ADR 0012 had two. GRAIN, B and C come out the same with either. Live mode reads it from the environment.",
   },
   traceCoverage: {
     value: 0.9,
@@ -65,6 +65,12 @@ export const ENGINE_CONFIG = {
     unit: "inflows",
     source: "ADR 0012",
     why: "At most five inflows per wallet are followed, to bound the cost per case.",
+  },
+  traceMaxOutflows: {
+    value: 5,
+    unit: "outflows",
+    source: "ADR 0018",
+    why: "Forward, the five largest SOL transfers out of each wallet after the launch (or after it received the funds) are followed; the others are one gap per wallet with their count and total. Same bound as backward.",
   },
   patternMinLaunches: {
     value: 3,
@@ -128,5 +134,14 @@ export const ENGINE_CONFIG = {
   },
 } as const satisfies Record<string, Threshold>;
 
-export type EngineConfig = typeof ENGINE_CONFIG;
-export type ThresholdName = keyof EngineConfig;
+export type ThresholdName = keyof typeof ENGINE_CONFIG;
+export type EngineConfig = Record<ThresholdName, Threshold>;
+
+/** The engine's thresholds with some values set from the environment (live mode: the trace depth). */
+export function withThresholds(values: Partial<Record<ThresholdName, { value: number; source: string }>>): EngineConfig {
+  const config: EngineConfig = { ...ENGINE_CONFIG };
+  for (const [name, set] of Object.entries(values) as [ThresholdName, { value: number; source: string } | undefined][]) {
+    if (set !== undefined) config[name] = { ...ENGINE_CONFIG[name], value: set.value, source: set.source };
+  }
+  return config;
+}

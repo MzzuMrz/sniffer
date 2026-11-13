@@ -30,7 +30,7 @@ const linksNote = template("present.overview.links", () => "from the token metad
 const poolNote = template("present.overview.pool", (p: { pair: string }) => `PumpSwap ${p.pair} pool`, [{ pair: "GRAIN/SOL" }]);
 
 /** Gaps the overview shows first: money that is not traced, money that left visibility, missing captures. */
-const PRIORITY: Record<string, number> = { coverage: 0, non_sol_asset: 1, depth: 2, no_inflow: 3, service_bridge: 4 };
+const PRIORITY: Record<string, number> = { coverage: 0, non_sol_asset: 1, depth: 2, not_read: 3, no_inflow: 4, service_bridge: 5 };
 
 /** The three headline findings, in their order. */
 export function overviewFindings(p: Presenting): Finding[] {

@@ -6,7 +6,8 @@ export const id = "sources.unavailable";
 
 /**
  * A read that did not come back is a gap of the module that needed it (rule 4): a timeout, a rate
- * limit or an error leaves the module partial and says what is missing; a source that answered
+ * limit, an error or the case's spent budget leaves the module partial and says what is missing (a
+ * budget stop is never an error); a source that answered
  * "nothing here" is an open gap of a complete module. The third-party score and the social module
  * word their own failures (check.third_party_score, social.history), so they are left to them.
  */
@@ -21,6 +22,11 @@ const missing = template(
   (p: { what: string; detail: string }) => `${p.what.charAt(0).toUpperCase()}${p.what.slice(1)}: ${p.detail}.`,
   [{ what: "price, volume and liquidity", detail: "DexScreener lists no pool for this mint" }],
 );
+const budget = template(
+  `${id}.budget`,
+  (p: { what: string; detail: string }) => `${p.what.charAt(0).toUpperCase()}${p.what.slice(1)} was not read: ${p.detail}. A refresh starts with a new budget.`,
+  [{ what: "funding of 4 wallets", detail: "the case's budget of 2,000 credits was spent" }],
+);
 const OUTCOMES = { timeout: "timeout", rate_limited: "rate limited", error: "error" } as const;
 
 const handledElsewhere = (read: { module: string; what: string }): boolean =>
@@ -32,7 +38,9 @@ export function run(ctx: Context): void {
     const gap =
       read.outcome === "not_found"
         ? makeGap(ctx, { rule: id, module: read.module, kind: "unverifiable", tag: "open", text: missing({ what: read.what, detail: read.detail }), keys: [] })
-        : makeGap(ctx, {
+        : read.outcome === "budget"
+          ? makeGap(ctx, { rule: id, module: read.module, kind: "source_unavailable", tag: "partial", text: budget({ what: read.what, detail: read.detail }), keys: [] })
+          : makeGap(ctx, {
             rule: id,
             module: read.module,
             kind: "source_unavailable",
