@@ -192,8 +192,25 @@ describe("every rule runs on at least one of GRAIN, B and C and explains what it
     for (const entry of failedRead.explain) produced.add(entry.rule);
     expect(failedRead.gaps.find(g => g.rule === "sources.unavailable")).toMatchObject({ module: "overview", kind: "source_unavailable", tag: "partial" });
     expect(failedRead.modules.overview).toBe("partial");
+    /* B with a third party's check (phase 3) that contradicts the chain read: both third-party rules run. */
+    const contrast = variant(B, f => {
+      f.third_party_checks = [
+        {
+          provider: "GoPlus",
+          provider_id: "goplus",
+          url: "https://gopluslabs.io/token-security/solana/x",
+          measures: ["token functions an authority can still use"],
+          ignores: ["wallet relationships"],
+          says: { mint_authority: "present" },
+          source: "goplus",
+          read_at: f.cutoff,
+        },
+      ];
+    });
+    for (const entry of contrast.explain) produced.add(entry.rule);
+    for (const finding of contrast.findings) produced.add(finding.rule);
     const ruleIds = RULES.map(rule => rule.id);
-    expect(ruleIds).toHaveLength(33);
+    expect(ruleIds).toHaveLength(35);
     for (const rule of ruleIds) expect(produced.has(rule), rule).toBe(true);
   });
 

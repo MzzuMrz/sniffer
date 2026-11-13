@@ -35,7 +35,7 @@ const truncated = template(
 const OUTCOMES = { timeout: "timeout", rate_limited: "rate limited", error: "error" } as const;
 
 const handledElsewhere = (read: { module: string; what: string }): boolean =>
-  read.module === "social" || (read.module === "security" && read.what === "third-party score");
+  read.module === "social" || (read.module === "security" && (read.what === "third-party score" || read.what.startsWith("third-party check")));
 
 export function run(ctx: Context): void {
   for (const read of ctx.facts.source_reads) {

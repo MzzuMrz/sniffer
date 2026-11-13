@@ -50,6 +50,7 @@ del summary.
 | `check.concentration` | Top 10 sin pools, curvas ni cuentas etiquetadas | (chequeo) | `concentrationDetectedPct` | `detected` arriba del umbral, `context` abajo. Ninguno es un veredicto. |
 | `check.liquidity` | LP quemado, liquidez e impacto de vender una parte del supply | (chequeo) | `priceImpactSellPct` | Impacto medio en un pool de producto constante: vendido / (pool + vendido). |
 | `check.third_party_score` | Puntaje de un tercero, con proveedor, qué mide y qué ignora | (chequeo) | | Nunca un puntaje propio (regla 6); el de terceros, con su fuente (regla 7) o un gap si no respondió. |
+| `check.third_party_check` | El chequeo de un tercero sin puntaje (GoPlus), citado con proveedor, qué mide y qué no, página y fecha de lectura | (check) | — | Contraste, nunca combinado con lo propio ni con otro proveedor (regla 7). Si no respondió, gap `partial`; si no tiene nada del token, gap abierto (ADR 0020). |
 | `check.offchain` | Asignaciones fuera de la chain | (chequeo) | | No se pueden verificar desde la chain: siempre `unverified` con gap. |
 | `social.history` | Cuenta vinculada por id: usernames, bios, posts, capturas, huecos y timeline | (gaps) | `captureGapDays`, `timelineAfterLastPostHours`, `promotionWindowDays` | `deleted` solo con evento de borrado; si no, `inaccessible` con gap y ningún texto dice borrado (caso C). |
 | `sources.conflict` | Dos fuentes que no coinciden en un dato o una etiqueta | (gap) | | Quedan las dos, cada una con su fuente; nada se elige en silencio (regla 7, caso C). |
@@ -66,6 +67,7 @@ del summary.
 | `finding.earlier_launches` | Los lanzamientos previos del deployer; con uno solo, cuánto conserva | `fact` | | Caso B. |
 | `finding.dev_buy` | Quién creó el token y cuánto compró en el create | `fact` | | La transacción de creación lo prueba. |
 | `finding.authorities` | Qué pueden cambiar todavía las autoridades | `fact` | | Solo si se leyeron las dos cuentas; si una falló, no hay hallazgo y el chequeo dice qué no se sabe. |
+| `finding.third_party_discrepancy` | Lo que un tercero dice de las autoridades, la metadata, el fee de transferencia o el supply y la lectura de la cadena contradice | `fact` | — | La lectura de la cadena queda como hecho; el hallazgo dice las dos cosas, con la cuenta y el slot. No concluye por qué difieren (ADR 0020). |
 | `finding.account_promotions` | La cuenta vinculada promocionó lanzamientos previos con otros usernames | `indication` | `promotionWindowDays` | Una cuenta de promoción paga puede promocionar a cualquiera. Cita las capturas del perfil. |
 | `finding.shared_service` | Los links `weak` de un servicio, como un hallazgo del mapa | `weak` | | Nunca más que `weak` y nunca un grupo (regla 3). |
 

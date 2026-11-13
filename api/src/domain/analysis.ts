@@ -172,6 +172,7 @@ export const checkSchema = z.strictObject({
     "holder_concentration",
     "liquidity",
     "third_party_score",
+    "third_party_check",
     "offchain_allocations",
   ]),
   state: z.enum(["clear", "detected", "context", "unverified"]),
@@ -204,7 +205,8 @@ export type Hop = z.infer<typeof hopSchema>;
 /* ---- social ------------------------------------------------------------------------------------ */
 
 export const socialAnalysisSchema = z.strictObject({
-  account_id: z.string().min(1),
+  /** Null when the numeric id was not read (live without the X API). */
+  account_id: z.string().min(1).nullable(),
   /** Null when no profile state could be read (the platform did not answer, case C). */
   current_username: z.string().min(1).nullable(),
   linked_by: z.array(z.enum(["metadata_link", "pinned_post"])),
@@ -243,8 +245,11 @@ export const socialAnalysisSchema = z.strictObject({
       post_id: z.string(),
       at: instantSchema,
       text: z.string(),
-      state: z.enum(["online", "deleted", "inaccessible"]),
+      state: z.enum(["online", "deleted", "inaccessible", "captured", "missing_later"]),
       deleted_by: instantSchema.optional(),
+      /** For `missing_later`: when it was captured, and the later capture that no longer shows it. */
+      captured_at: instantSchema.optional(),
+      missing_at: instantSchema.optional(),
       evidence: z.array(aliasSchema),
     }),
   ),

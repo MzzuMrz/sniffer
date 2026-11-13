@@ -50,6 +50,17 @@ const envSchema = z.object({
   /** A live module whose sources have not answered this long after it started ends `failed`. */
   LIVE_MODULE_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
   LIVE_TOP_HOLDERS: z.coerce.number().int().min(1).max(100).default(20),
+  /** GoPlus Security without a key: third-party contrast in security (ADR 0020). */
+  GOPLUS_URL: z.url().default("https://api.gopluslabs.io/"),
+  /** Wayback Machine: CDX index and captures (ADR 0019); prefix queries can take tens of seconds. */
+  WAYBACK_URL: z.url().default("https://web.archive.org/"),
+  WAYBACK_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
+  /** IPFS gateway for the token's metadata JSON: ipfs.io and dweb.link refuse automated clients. */
+  IPFS_GATEWAY: z.url().default("https://pump.mypinata.cloud/ipfs/"),
+  /** X API (ADR 0019): read only with a key and X's written approval for this use. */
+  X_API_URL: z.url().default("https://api.x.com/"),
+  X_BEARER_TOKEN: z.string().min(1).optional(),
+  X_API_APPROVED: booleanFlag.default(false),
   /** Credits one case build may spend with Helius; past it, modules end partial with the reason (ADR 0018). */
   CASE_BUDGET_CREDITS: z.coerce.number().int().positive().default(2_000),
   /** Hops the funding trace follows backward and forward (research/prd-answers.md, 9). */
@@ -86,6 +97,13 @@ export type AppConfig = {
     moduleTimeoutMs: number;
     topHolders: number;
     budgetCredits: number;
+    goplusUrl: string;
+    waybackUrl: string;
+    waybackTimeoutMs: number;
+    ipfsGateway: string;
+    xApiUrl: string;
+    xBearerToken: string | undefined;
+    xApiApproved: boolean;
     traceDepthBackward: number;
     traceDepthForward: number;
   };
@@ -131,6 +149,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       moduleTimeoutMs: e.LIVE_MODULE_TIMEOUT_MS,
       topHolders: e.LIVE_TOP_HOLDERS,
       budgetCredits: e.CASE_BUDGET_CREDITS,
+      goplusUrl: e.GOPLUS_URL,
+      waybackUrl: e.WAYBACK_URL,
+      waybackTimeoutMs: e.WAYBACK_TIMEOUT_MS,
+      ipfsGateway: e.IPFS_GATEWAY,
+      xApiUrl: e.X_API_URL,
+      xBearerToken: e.X_BEARER_TOKEN,
+      xApiApproved: e.X_API_APPROVED,
       traceDepthBackward: e.TRACE_DEPTH_BACKWARD,
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },

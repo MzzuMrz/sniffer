@@ -8,12 +8,18 @@ import { ENGINE_CONFIG, type EngineConfig } from "../engine/config.js";
 import { presentModule } from "../presenters/index.js";
 import { LIVE_MODULES, presentNotLive, presentUnavailable, type LivePresented } from "../presenters/live.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
+import type { GoPlusClient } from "../providers/goplus.js";
 import type { HeliusClient } from "../providers/helius.js";
 import type { JupiterClient } from "../providers/jupiter.js";
+import type { TokenMetadataClient } from "../providers/token-metadata.js";
+import type { WaybackClient } from "../providers/wayback.js";
+import type { XClient } from "../providers/x.js";
 import type { EvidenceStore } from "../store/live-store.js";
 import { template } from "../text/templates.js";
 import { readHistory } from "./history.js";
 import { readLaunches } from "./launches.js";
+import { readLinks, readSocial, type LinksRead, type SocialRead } from "./social.js";
+import { readThirdParty } from "./third-party.js";
 import {
   failedRead,
   readHolderCount,
@@ -50,6 +56,12 @@ export type LiveConfig = {
   traceMaxReadsPerWallet: number;
   /** After this long from the start of the module, the trace starts no new round. */
   traceTimeMs: number;
+  /** After this long from the start of the module, social reads no more captures. */
+  socialTimeMs: number;
+  /** Profile captures and captured posts read per case, and captures listed per query. */
+  socialProfileReads: number;
+  socialPostReads: number;
+  socialCdxLimit: number;
   /** Earlier launches of the deployer read (the most recent ones). */
   maxLaunches: number;
   /** Transactions one Parsed Events scan reads at most. */
@@ -62,6 +74,11 @@ export type LiveDeps = {
   helius: HeliusClient;
   dex: DexScreenerClient;
   jupiter: JupiterClient;
+  /** Phase 3 sources (ADR 0019, 0020). Without one, the module says it was not read. */
+  goplus?: GoPlusClient;
+  wayback?: WaybackClient;
+  metadata?: TokenMetadataClient;
+  x?: XClient;
   evidence: EvidenceStore;
   config: LiveConfig;
   /** The engine's thresholds, with the trace depth set from the environment. */
@@ -86,11 +103,6 @@ const T = {
     (p: { pages: number }) => `the holder list stops after ${p.pages} pages of 10,000 token accounts`,
     [{ pages: 20 }],
   ),
-  socialNotLive: template(
-    "live.summary.social_not_live",
-    () => "not live yet, so no social finding is part of this summary",
-    [{}],
-  ),
 };
 
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -102,11 +114,15 @@ const SCOPE: Partial<Record<ModuleId, readonly ModuleId[]>> = {
   holders: ["overview", "security", "holders"],
   deployer: ["deployer"],
   funding: ["overview", "security", "holders", "funding"],
-  summary: ["overview", "security", "holders", "deployer", "funding", "summary"],
+  social: ["social"],
+  summary: ["overview", "security", "holders", "deployer", "funding", "social", "summary"],
 };
 
 /** Facts read once per build and shared by the modules that need them. */
 type Part = {
+  social?: SocialRead;
+  links?: LinksRead;
+  thirdParty?: CaseFacts["third_party_checks"];
   transactions: TransactionFact[];
   wallets: WalletFact[];
   history_reads: HistoryRead[];
@@ -139,10 +155,16 @@ export class LiveModuleSource implements ModuleSource {
     const build = request.build;
     if (build === undefined) throw new Error(`live source: no build for ${module}`);
     if (!LIVE_MODULES.includes(module)) return this.reading(presentNotLive(module));
+    /* Watchlists: watches and alerts travel through their routes, written by the watch service (ADR 0021). */
+    if (module === "watchlists") return { payload: {}, sources: ["watch-service"], readAt: this.now(), partial: false, gaps: [], cites: [], explain: [] };
 
     const started = this.now().getTime();
     const r: ReadContext = {
       helius: this.deps.helius,
+      ...(this.deps.goplus === undefined ? {} : { goplus: this.deps.goplus }),
+      ...(this.deps.wayback === undefined ? {} : { wayback: this.deps.wayback }),
+      ...(this.deps.metadata === undefined ? {} : { metadata: this.deps.metadata }),
+      ...(this.deps.x === undefined ? {} : { x: this.deps.x }),
       dex: this.deps.dex,
       jupiter: this.deps.jupiter,
       ctx: { caseId: build.caseId, buildId: build.id, module, ...(build.refresh === true ? { fresh: true } : {}) },
@@ -326,46 +348,74 @@ export class LiveModuleSource implements ModuleSource {
     build: { id: string },
     started: number,
   ): Promise<CaseFacts> {
-    const parts: Part[] = [];
-    if (module !== "holders" && module !== "funding") {
-      const market = await readMarket(r, token.token.mint, module);
-      parts.push({ ...EMPTY, market: market.readings, sourceReads: market.sourceReads });
+    /* Every read the module needs starts at once; shared ones (once per build) are joined, not repeated. */
+    const reads: Promise<Part>[] = [];
+    if (module !== "holders" && module !== "funding" && module !== "social") {
+      reads.push(readMarket(r, token.token.mint, module).then(market => ({ ...EMPTY, market: market.readings, sourceReads: market.sourceReads })));
     }
     if (module === "overview") {
       /* The overview cannot wait for a full holder scan: its count is Jupiter's, cited as such. */
-      const count = await readHolderCount(r, token.token.mint, module);
-      parts.push({ ...EMPTY, market: count.readings, sourceReads: count.sourceReads });
+      reads.push(readHolderCount(r, token.token.mint, module).then(count => ({ ...EMPTY, market: count.readings, sourceReads: count.sourceReads })));
     }
-    if (module === "security") parts.push(await this.holderList(r, token.token, build, module));
-    if (module === "holders" || module === "funding" || module === "summary") parts.push(await this.holdersPart(r, token, build));
-    if (module === "deployer" || module === "summary") parts.push(await this.deployerPart(r, token, build));
-    if (module === "funding" || module === "summary") parts.push(await this.tracePart(r, token, build, caseId, started));
-    if (module === "summary") {
-      parts.push({
-        ...EMPTY,
-        sourceReads: [{ module: "summary", what: "social history (module 06)", outcome: "not_found", detail: T.socialNotLive({}), source: "threadline", read_at: iso(this.now()) }],
-      });
-    }
+    if (module === "social" || module === "summary") reads.push(this.socialPart(r, token, build, started));
+    if (module === "security") reads.push(this.holderList(r, token.token, build, module));
+    if (module === "holders" || module === "funding" || module === "summary" || module === "social") reads.push(this.holdersPart(r, token, build));
+    if (module === "deployer" || module === "summary" || module === "social") reads.push(this.deployerPart(r, token, build));
+    if (module === "funding" || module === "summary") reads.push(this.tracePart(r, token, build, caseId, started));
+    if (module === "security" || module === "summary") reads.push(this.thirdPartyPart(r, token, build));
+    if (module === "overview" || module === "social" || module === "summary") reads.push(this.linksPart(r, token, build));
+    const parts = await Promise.all(reads);
     return this.facts(token, caseId, joinParts(parts), await this.deps.evidence.aliases(caseId));
+  }
+
+  /** GoPlus's check of the token, once per build (security and summary). */
+  private thirdPartyPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }): Promise<Part> {
+    return this.once(build, "third-party", async () => {
+      const read = await readThirdParty(r, token.token.mint);
+      return { ...EMPTY, thirdParty: read.checks, sourceReads: read.sourceReads };
+    });
+  }
+
+  /** The creator's links from the metadata JSON, once per build (overview, social, summary). */
+  private linksPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }): Promise<Part> {
+    return this.once(build, "links", async () => ({ ...EMPTY, links: await readLinks(r, token.metadataUri) }));
+  }
+
+  /** The linked account in the archives, once per build (social, summary). */
+  private socialPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }, started: number): Promise<Part> {
+    return this.once(build, "social", async () => {
+      const links = (await this.linksPart(r, token, build)).links ?? { links: {}, readAt: iso(this.now()), coverage: [], sourceReads: [] };
+      const social = await readSocial(r, token.token, links, {
+        profileReads: this.deps.config.socialProfileReads,
+        postReads: this.deps.config.socialPostReads,
+        cdxLimit: this.deps.config.socialCdxLimit,
+        deadline: started + this.deps.config.socialTimeMs,
+      });
+      return { ...EMPTY, social, sourceReads: social.sourceReads };
+    });
   }
 
   /** The facts of a module: the token's reads and the parts it gathered. Holdings come from one part only. */
   private facts(token: Extract<TokenRead, { ok: true }>, caseId: string, part: Part, aliases: CaseFacts["aliases"]): CaseFacts {
+    const links = part.links?.links ?? part.social?.links;
     const base: CaseFacts = {
       case_id: caseId,
       cutoff: iso(this.now()),
-      token: token.token,
+      token: links === undefined ? token.token : { ...token.token, links },
       wallets: token.wallets,
       transactions: token.transactions,
       history_reads: [],
       inflow_summaries: [],
       holdings: part.holdings,
       account_reads: token.accountReads,
-      source_reads: [...token.sourceReads, ...part.sourceReads],
+      /* A failed metadata read is said once: by social when it ran, by the links part otherwise. */
+      source_reads: [...token.sourceReads, ...part.sourceReads, ...(part.social === undefined ? (part.links?.sourceReads ?? []) : [])],
       market: part.market,
       scores: [],
       launches: part.launches,
-      social: null,
+      ...(part.thirdParty === undefined ? {} : { third_party_checks: part.thirdParty }),
+      social: part.social?.social ?? null,
+      ...(part.social === undefined ? {} : { social_link: part.social.link, coverage: part.social.coverage }),
       snapshots: [],
       offchain_claims: [],
       aliases,
@@ -487,7 +537,13 @@ function joinParts(parts: readonly Part[]): Part {
   for (const p of parts) wallets.push(...p.wallets);
   const launches = new Map<string, LaunchFact>();
   for (const p of parts) for (const l of p.launches) launches.set(l.mint, l);
+  const social = parts.find(p => p.social !== undefined)?.social;
+  const links = parts.find(p => p.links !== undefined)?.links;
+  const thirdParty = parts.find(p => p.thirdParty !== undefined)?.thirdParty;
   return {
+    ...(social === undefined ? {} : { social }),
+    ...(links === undefined ? {} : { links }),
+    ...(thirdParty === undefined ? {} : { thirdParty }),
     transactions: [...transactions.values()],
     wallets,
     history_reads: parts.flatMap(p => p.history_reads),
@@ -514,6 +570,6 @@ export function scopeToLive(analysis: CaseAnalysis, scope: readonly ModuleId[] =
     findings: analysis.findings.filter(f => live.has(f.module)).map(f => ({ ...f, gaps: f.gaps.filter(id => kept.has(id)) })),
     gaps,
     hops: live.has("funding") ? analysis.hops.map(h => (h.ends === undefined || kept.has(h.ends) ? h : (({ ends: _ends, ...rest }) => rest)(h))) : [],
-    social: null,
+    social: live.has("social") ? analysis.social : null,
   };
 }

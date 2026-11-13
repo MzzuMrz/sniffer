@@ -24,6 +24,13 @@ import type { LiveConfig } from "./live-source.js";
  * - maxLaunches 20: the scan of what the deployer did with its launches takes up to 20 mints.
  * - scanMaxTransactions 10,000: the most one Parsed Events scan reads (20 credits at most).
  * - launchActivityPages 2: up to 200 transactions that moved the earlier launches' tokens.
+ *
+ * Phase 3 (ADR 0019):
+ * - socialTimeMs 30,000: social reads no more captures after 30 s, so the module ends within 60 s
+ *   (an archive query can take 25 s, seen live).
+ * - socialProfileReads 4, socialPostReads 4: Wayback captures read per case (one to five seconds
+ *   each, free); the rest are listed and counted in the coverage, not read.
+ * - socialCdxLimit 200: captures listed per query.
  */
 export const LIVE_DEFAULTS: LiveConfig = {
   topHolders: 20,
@@ -39,4 +46,8 @@ export const LIVE_DEFAULTS: LiveConfig = {
   maxLaunches: 20,
   scanMaxTransactions: 10_000,
   launchActivityPages: 2,
+  socialTimeMs: 30_000,
+  socialProfileReads: 4,
+  socialPostReads: 4,
+  socialCdxLimit: 200,
 };

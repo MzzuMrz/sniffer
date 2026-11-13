@@ -78,6 +78,17 @@ const T = {
     (p: { text: string }) => `post captured by archive, not reachable now: ${quote(p.text)}`,
     [{ text: "dev bought nothing. fair launch." }],
   ),
+  capturedPost: template(
+    "present.evidence.captured_post",
+    (p: { who: string; day: string; text: string }) => `post by ${p.who} in an archive capture of ${p.day}: ${quote(p.text)}`,
+    [{ who: "@graincoinsol", day: "2026-03-13", text: "fair launch. no team wallets." }],
+  ),
+  missingLaterPost: template(
+    "present.evidence.missing_later_post",
+    (p: { who: string; day: string; later: string; text: string }) =>
+      `post by ${p.who} in an archive capture of ${p.day}; a capture of the same URL on ${p.later} no longer shows it: ${quote(p.text)}`,
+    [{ who: "@graincoinsol", day: "2026-03-13", later: "2026-03-20", text: "dev wallet locked" }],
+  ),
   profile: template(
     "present.evidence.profile",
     (p: { account: string; username: string }) => `profile of account ${p.account} as @${p.username}`,
@@ -224,7 +235,11 @@ function socialEvidence(p: Presenting, e: Extract<Evidence, { kind: "social" }>)
   else {
     const body = String(subject["text"] ?? "");
     const deletedAt = subject["deleted_at"];
+    const who = account === "" || account === "null" ? `@${String(subject["username"] ?? "unknown")}` : `account ${account}`;
+    const capturedAt = String(subject["captured_at"] ?? "").slice(0, 10);
     if (subject["state"] === "deleted" && typeof deletedAt === "string") text = T.deletedPost({ day: deletedAt.slice(5, 10), text: body });
+    else if (subject["state"] === "captured") text = T.capturedPost({ who, day: capturedAt, text: body });
+    else if (subject["state"] === "missing_later") text = T.missingLaterPost({ who, day: capturedAt, later: String(subject["missing_at"] ?? "").slice(0, 10), text: body });
     else if (subject["state"] === "online") text = T.post({ account, text: body });
     else text = T.unreachablePost({ text: body });
   }

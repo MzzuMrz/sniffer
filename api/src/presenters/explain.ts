@@ -36,6 +36,7 @@ const CHECK_RULES: Record<Check["check"], string> = {
   holder_concentration: "check.concentration",
   liquidity: "check.liquidity",
   third_party_score: "check.third_party_score",
+  third_party_check: "check.third_party_check",
   offchain_allocations: "check.offchain",
 };
 

@@ -45,6 +45,19 @@ const T = {
     [{ measures: "authorities, LP status and top-holder share", ignores: "wallet relationships, deployer history or social accounts" }],
   ),
   scoreMissing: template("present.security.score_missing", () => "The provider did not answer on this read; no score is shown.", [{}]),
+  thirdParty: template(
+    "present.security.third_party",
+    (p: { provider: string; measures: string; ignores: string }) =>
+      `${p.provider} reports ${p.measures}. It gives no score, and it does not look at ${p.ignores}. Shown as a contrast to the chain reads above, never combined with them.`,
+    [{ provider: "GoPlus", measures: "which token functions an authority can still use, the top holders and the supply", ignores: "wallet relationships, deployer history or social accounts" }],
+  ),
+  thirdPartyMissing: template("present.security.third_party_missing", (p: { provider: string }) => `${p.provider} did not answer on this read; its check is not shown.`, [{ provider: "GoPlus" }]),
+  thirdPartySays: template(
+    "present.security.third_party_says",
+    (p: { items: string }) => `per the provider: ${p.items}`,
+    [{ items: "no mint or freeze authority · metadata immutable" }],
+  ),
+  thirdPartyDiffers: template("present.security.third_party_differs", (p: { count: number }) => `differs from the chain read on ${p.count} point${p.count === 1 ? "" : "s"}`, [{ count: 1 }]),
   offchain: template(
     "present.security.offchain",
     (p: { claim: boolean }) =>
@@ -144,6 +157,31 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
         result: `${String(o["value"])} / ${String(o["scale"])} from ${String(o["provider"])}`,
         text: T.score({ measures: join(measures, "and"), ignores: join(ignores, "or") }),
         source: `${SCORE_SOURCE[check.source] ?? check.source} · fetched ${screenDate(check.read_at)} · shown with its source`,
+      };
+    }
+    case "third_party_check": {
+      const provider = String(o["provider"]);
+      if (check.state === "unverified") {
+        return { state: check.state, name: `${provider} check`, result: "Not available", text: T.thirdPartyMissing({ provider }), source: `${provider} · did not answer` };
+      }
+      const says = o["says"] as { mint_authority?: string; freeze_authority?: string; metadata_mutable?: boolean; transfer_fee?: boolean };
+      const items = [
+        says.mint_authority === undefined ? "" : says.mint_authority === "absent" ? "no mint authority" : "mint authority set",
+        says.freeze_authority === undefined ? "" : says.freeze_authority === "absent" ? "no freeze authority" : "freeze authority set",
+        says.metadata_mutable === undefined ? "" : says.metadata_mutable ? "metadata mutable" : "metadata immutable",
+        says.transfer_fee === undefined ? "" : says.transfer_fee ? "transfer fee" : "no transfer fee",
+      ].filter(t => t !== "");
+      /* Where it disagrees with the chain, the discrepancy findings say each point; the chain read stands. */
+      const differences = p.analysis.findings.filter(f => f.rule === "finding.third_party_discrepancy" && f.text.startsWith(`${provider} `));
+      const measures = o["measures"] as string[];
+      return {
+        state: check.state,
+        name: `${provider} check`,
+        result: differences.length > 0 ? T.thirdPartyDiffers({ count: differences.length }) : T.thirdPartySays({ items: items.join(" · ") }),
+        text: [T.thirdParty({ provider, measures: join(measures, "and"), ignores: join(o["ignores"] as string[], "or") }), ...differences.map(f => f.text)].join(" "),
+        source: `${provider} · fetched ${screenDateTime(check.read_at)} · shown with its source`,
+        ...p.evField(differences.flatMap(f => f.evidence)),
+        provider: { id: String(o["provider_id"]), name: provider, url: String(o["url"]), measures, fetched_at: check.read_at },
       };
     }
     case "offchain_allocations":

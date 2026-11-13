@@ -31,6 +31,21 @@ export const timelineEntrySchema = z.strictObject({
 export type TimelineEntry = z.infer<typeof timelineEntrySchema>;
 
 /**
+ * What one source covered on this read (contract-changes.md C19, additive): answered with the
+ * window it covered, had nothing, failed, or was not queried and why.
+ */
+export const coverageEntrySchema = z.strictObject({
+  source: z.string().min(1),
+  what: displayTextSchema,
+  outcome: z.enum(["answered", "nothing", "failed", "not_queried"]),
+  from: z.iso.datetime().nullable(),
+  to: z.iso.datetime().nullable(),
+  count: z.number().int().nonnegative().optional(),
+  detail: displayTextSchema,
+});
+export type CoverageEntry = z.infer<typeof coverageEntrySchema>;
+
+/**
  * 06 Social history: which public accounts are linked and what they said.
  *
  * `partial` duplicates `status`: the fixture sets it to `true` on the module that comes back
@@ -44,5 +59,6 @@ export const socialModule = defineModule("social", {
   timeline: z.array(timelineEntrySchema),
   gaps: z.array(gapSchema),
   note: displayTextSchema,
+  coverage: z.array(coverageEntrySchema).optional(),
 });
 export type SocialPayload = z.infer<typeof socialModule.payload>;

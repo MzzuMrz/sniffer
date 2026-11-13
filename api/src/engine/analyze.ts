@@ -11,6 +11,7 @@ import * as checkConcentration from "./rules/check-concentration.js";
 import * as checkLiquidity from "./rules/check-liquidity.js";
 import * as checkMetadata from "./rules/check-metadata.js";
 import * as checkOffchain from "./rules/check-offchain.js";
+import * as checkThirdParty from "./rules/check-third-party.js";
 import * as checkThirdPartyScore from "./rules/check-third-party-score.js";
 import * as checkTransferFees from "./rules/check-transfer-fees.js";
 import * as findingAccountPromotions from "./rules/finding-account-promotions.js";
@@ -25,6 +26,7 @@ import * as findingPostVsChain from "./rules/finding-post-vs-chain.js";
 import * as findingCommonSource from "./rules/finding-common-source.js";
 import * as findingSharedService from "./rules/finding-shared-service.js";
 import * as findingSiblingLauncher from "./rules/finding-sibling-launcher.js";
+import * as findingThirdPartyDiscrepancy from "./rules/finding-third-party-discrepancy.js";
 import * as findingTwoWayFlow from "./rules/finding-two-way-flow.js";
 import * as findingUpstreamWallet from "./rules/finding-upstream-wallet.js";
 import * as groupComponents from "./rules/group-components.js";
@@ -63,6 +65,7 @@ export const RULES: readonly Rule[] = [
   checkConcentration,
   checkLiquidity,
   checkThirdPartyScore,
+  checkThirdParty,
   checkOffchain,
   socialHistory,
   sourcesConflict,
@@ -79,6 +82,7 @@ export const RULES: readonly Rule[] = [
   findingEarlierLaunches,
   findingDevBuy,
   findingAuthorities,
+  findingThirdPartyDiscrepancy,
   findingAccountPromotions,
   findingSharedService,
 ];

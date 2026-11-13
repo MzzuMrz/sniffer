@@ -18,8 +18,10 @@ import { OWNERSHIP_CLAIMS, violations } from "../text/policy.js";
 const MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const KEY = "fake-helius-key-0123456789abcdef";
 const recording = JSON.parse(readFileSync(new URL("../live/fixtures/9XUC-spl-curve.json", import.meta.url), "utf8")) as Recording;
-const LIVE = ["overview", "security", "holders", "deployer", "funding", "summary"];
+const LIVE = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists"];
 const PHASE_1 = ["overview", "security", "holders"];
+/** Live modules that read the token (watchlists does not: watches and alerts have their own routes). */
+const READS_TOKEN = LIVE.filter(m => m !== "watchlists");
 
 const envelope = z.object({ ok: z.boolean(), data: z.unknown(), meta: z.unknown() }).loose();
 const data = (body: unknown) => parseOrFail(envelope, body, "envelope").data as Record<string, unknown>;
@@ -81,15 +83,33 @@ describe("live mode, sources answering", () => {
     expect(JSON.stringify(holders["links"])).not.toContain("5tzF");
   });
 
-  it("answers the three modules that are not live yet as partial, with that gap, and never GRAIN's data", async () => {
+  it("answers saved cases, the one module not live yet, as partial with that gap, and never GRAIN's data", async () => {
     for (const module of moduleIdSchema.options.filter(m => !LIVE.includes(m))) expect(built.modules[module], module).toBe("partial");
     const text = JSON.stringify(built.bodies);
     for (const grain of ["GRAIN", "5Lf1", "D3a9", "graincoinsol", "Cluster A"]) expect(text).not.toContain(grain);
+    const cases = data((await built.session.call("GET", `/cases/${built.caseId}/modules/cases`)).body);
+    expect(cases["cases"]).toEqual([]);
+    expect(built.modules["watchlists"]).toBe("ready");
+  });
+
+  it("social: the account the metadata links, with what each source covered; a source that did not answer leaves it partial", async () => {
     const social = data((await built.session.call("GET", `/cases/${built.caseId}/modules/social`)).body);
-    expect(JSON.stringify(social["gaps"])).toContain("module not live yet");
-    /* The summary is live, and says that social history is not part of it yet. */
-    const summary = data((await built.session.call("GET", `/cases/${built.caseId}/modules/summary`)).body);
-    expect(JSON.stringify(summary["gaps"])).toContain("Social history (module 06): not live yet, so no social finding is part of this summary.");
+    expect(social["account_id"]).toBe("X account @BarboneCo (no numeric id read)");
+    const coverage = parseOrFail(z.array(z.object({ source: z.string(), outcome: z.string(), detail: z.string() }).loose()), social["coverage"], "coverage");
+    expect(Object.fromEntries(coverage.map(c => [c.source, c.outcome]))).toMatchObject({ "x-api": "not_queried", "archive-today": "not_queried", "token-metadata": "answered", wayback: "answered" });
+    expect(coverage.find(c => c.source === "x-api")?.detail).toBe("no X API key in this deployment");
+    /* The archive answered the profile, not the list of captured posts (as it did live): partial, with that gap. */
+    expect(built.modules["social"]).toBe("partial");
+    expect(JSON.stringify(social["gaps"])).toContain("Wayback Machine answered with an error on this read: captured posts are missing. The next refresh retries it.");
+    expect(JSON.stringify(social)).not.toMatch(/\bdeleted\b(?! posts without a capture)/i);
+  });
+
+  it("security: GoPlus as a contrast, with its provider, what it measures, its page and when it was read", async () => {
+    const security = data((await built.session.call("GET", `/cases/${built.caseId}/modules/security`)).body);
+    const checks = parseOrFail(z.array(z.object({ name: z.string(), source: z.string(), provider: z.object({ id: z.string(), url: z.string(), fetched_at: z.string() }).loose().optional() }).loose()), security["checks"], "checks");
+    const goplus = checks.find(c => c.name === "GoPlus check");
+    expect(goplus?.provider).toMatchObject({ id: "goplus", url: "https://gopluslabs.io/token-security/solana/9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump" });
+    expect(goplus?.source).toMatch(/^GoPlus · fetched \d{4}-\d{2}-\d{2} \d{2}:\d{2} · shown with its source$/);
   });
 
   it("deployer: the first SOL it received, as its immediate sender only, and the launches it signed", async () => {
@@ -194,7 +214,8 @@ describe("live mode, a provider down", () => {
     const s = await start(replayFetch(recording, helius));
     try {
       const built = await build(s.api);
-      for (const module of LIVE) expect(built.modules[module], module).toBe("partial");
+      for (const module of READS_TOKEN) expect(built.modules[module], module).toBe("partial");
+      expect(built.modules["watchlists"]).toBe("ready");
       for (const module of moduleIdSchema.options.filter(m => !LIVE.includes(m))) expect(built.modules[module], module).toBe("partial");
       const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
       expect(JSON.stringify(overview["gaps"])).toMatch(/The token could not be read \(helius getMultipleAccounts: http \(HTTP 503\)/);
@@ -223,7 +244,8 @@ describe("live mode, a provider down", () => {
     try {
       const started = performance.now();
       const built = await build(s.api);
-      for (const module of LIVE) expect(built.modules[module], module).toBe("partial");
+      for (const module of READS_TOKEN) expect(built.modules[module], module).toBe("partial");
+      expect(built.modules["watchlists"]).toBe("ready");
       expect(performance.now() - started).toBeLessThan(10_000);
       const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
       expect(JSON.stringify(overview["gaps"])).toContain("timeout");
@@ -288,3 +310,36 @@ describe("live mode, a budget that runs out", () => {
     }
   }, 60_000);
 });
+
+describe("live mode, a third party that contradicts the chain", () => {
+  it("GoPlus says the token can still be minted, the mint account says no: the chain read stands and a discrepancy finding says both", async () => {
+    const goplusKey = recording.requests.find(r => r.key.startsWith("api.gopluslabs.io"));
+    if (goplusKey === undefined) throw new Error("the fixture has no GoPlus answer");
+    const forged = JSON.parse(JSON.stringify(goplusKey.body)) as { result: Record<string, { mintable: { status: string } }> };
+    for (const token of Object.values(forged.result)) token.mintable = { ...token.mintable, status: "1" };
+    const goplus = (key: string) => (key.startsWith("api.gopluslabs.io") ? new Response(JSON.stringify(forged), { status: 200 }) : undefined);
+    const s = await start(replayFetch(recording, goplus));
+    try {
+      const built = await build(s.api);
+      const security = data((await built.session.call("GET", `/cases/${built.caseId}/modules/security`)).body);
+      const checks = parseOrFail(z.array(z.object({ name: z.string(), result: z.string(), text: z.string() }).loose()), security["checks"], "checks");
+      /* The chain read is the fact; GoPlus is shown as what it says, and where it differs. */
+      expect(checks.find(c => c.name === "Mint authority")?.result).toBe("Revoked");
+      const row = checks.find(c => c.name === "GoPlus check");
+      expect(row?.result).toBe("differs from the chain read on 1 point");
+      expect(row?.text).toMatch(/GoPlus reports that an account can still mint new supply; the mint account read at slot [\d,]+ shows no mint authority\. This case uses the chain read\./);
+      const summary = data((await built.session.call("GET", `/cases/${built.caseId}/modules/summary`)).body);
+      const facts = parseOrFail(z.array(z.object({ level: z.string(), items: z.array(z.object({ text: z.string(), why: z.string().optional() }).loose()) }).loose()), summary["blocks"], "blocks").find(b => b.level === "fact");
+      const finding = facts?.items.find(i => i.text.startsWith("GoPlus reports that an account can still mint new supply"));
+      expect(finding?.why).toBe("A third party can read an earlier state, cache its answer or read another account; the chain read is what this case relies on.");
+      /* Its evidence is the mint account read (kind account, shown once C15 is approved); explain names it. */
+      const explained = await built.session.call("GET", `/cases/${built.caseId}/modules/summary?explain=1`);
+      const items = parseOrFail(z.object({ explain: z.object({ items: z.array(z.object({ rule: z.string(), facts: z.array(z.string()) }).loose()) }).loose() }).loose(), explained.body, "explain").explain.items;
+      const why = items.find(i => i.rule === "finding.third_party_discrepancy");
+      expect(why?.facts).toContainEqual(expect.stringMatching(new RegExp(`^${MINT} at slot \\d+$`)));
+    } finally {
+      await stop(s);
+    }
+  }, 60_000);
+});
+

@@ -5,11 +5,11 @@ import { template } from "../text/templates.js";
 
 /*
  * What live mode shows where the engine has nothing to work on: modules that do not read live data
- * yet (social history, watchlists and saved cases), and the live modules when the token itself
+ * yet (saved cases), and the live modules when the token itself
  * could not be read (a provider down, a mint that is not a pump.fun coin). Never GRAIN's data.
  */
 
-export const LIVE_MODULES: readonly ModuleId[] = ["overview", "security", "holders", "deployer", "funding", "summary"];
+export const LIVE_MODULES: readonly ModuleId[] = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists"];
 
 const T = {
   notLive: template(
@@ -128,6 +128,7 @@ export function presentUnavailable(module: ModuleId, input: { mint: string; reas
       connections: [],
     },
     funding: { groups: [] },
+    social: { partial: true, account_id: T.notRead({}), account: [], handles: [], timeline: [], gaps: [gap], note: T.notLiveNote({}) },
     summary: { blocks: [], gaps: [gap], note: T.note({}) },
   };
   const sources = input.market.length > 0 ? ["dexscreener"] : [];

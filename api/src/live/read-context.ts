@@ -2,8 +2,12 @@ import type { ModuleId } from "../contract/index.js";
 import type { SourceRead } from "../domain/facts.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
 import { ProviderError } from "../providers/errors.js";
+import type { GoPlusClient } from "../providers/goplus.js";
 import type { HeliusClient } from "../providers/helius.js";
 import type { JupiterClient } from "../providers/jupiter.js";
+import type { TokenMetadataClient } from "../providers/token-metadata.js";
+import type { WaybackClient } from "../providers/wayback.js";
+import type { XClient } from "../providers/x.js";
 import type { CallContext } from "../providers/meter.js";
 import type { RawRef } from "../providers/raw-store.js";
 
@@ -12,6 +16,11 @@ export type ReadContext = {
   helius: HeliusClient;
   dex: DexScreenerClient;
   jupiter: JupiterClient;
+  /** Phase 3 sources; a reader that needs one and does not have it says so as coverage. */
+  goplus?: GoPlusClient;
+  wayback?: WaybackClient;
+  metadata?: TokenMetadataClient;
+  x?: XClient;
   ctx: CallContext;
   signal?: AbortSignal;
   now: () => Date;
@@ -19,7 +28,16 @@ export type ReadContext = {
   raws: Map<string, RawRef>;
 };
 
-export const SOURCE = { rpc: "helius-rpc", history: "helius-history", market: "dexscreener", jupiter: "jupiter" } as const;
+export const SOURCE = {
+  rpc: "helius-rpc",
+  history: "helius-history",
+  market: "dexscreener",
+  jupiter: "jupiter",
+  goplus: "goplus",
+  wayback: "wayback",
+  metadata: "token-metadata",
+  x: "x-api",
+} as const;
 
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
 const at = (r: ReadContext): string => iso(r.now());
@@ -40,6 +58,8 @@ export function failedRead(r: ReadContext, module: ModuleId, what: string, error
   const detail =
     error instanceof ProviderError ? (error.failure === "budget" ? error.detail : error.message) : error instanceof Error ? error.message : String(error);
   const source =
-    error instanceof ProviderError ? (error.provider === "dexscreener" ? SOURCE.market : error.provider === "jupiter" ? SOURCE.jupiter : SOURCE.rpc) : SOURCE.rpc;
+    error instanceof ProviderError
+      ? (({ dexscreener: SOURCE.market, jupiter: SOURCE.jupiter, goplus: SOURCE.goplus, wayback: SOURCE.wayback, "token-metadata": SOURCE.metadata, "x-api": SOURCE.x }) as Record<string, string>)[error.provider] ?? SOURCE.rpc
+      : SOURCE.rpc;
   return { module, what, outcome, detail, source, read_at: at(r) };
 }

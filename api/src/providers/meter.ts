@@ -15,6 +15,8 @@ export type CallRecord = CallContext & {
   endpoint: string;
   /** Provider credits charged (Helius) or 0 for free providers and for answers served from cache. */
   credits: number;
+  /** US dollars charged, for providers that bill per item (X); absent for the others. */
+  costUsd?: number;
   ms: number;
   outcome: "ok" | "timeout" | "rate_limited" | "http" | "network" | "rpc" | "invalid" | "budget";
   cached: boolean;

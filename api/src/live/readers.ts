@@ -57,6 +57,8 @@ export type TokenRead =
   | {
       ok: true;
       token: TokenFact;
+      /** The URI the onchain metadata points to (off-chain JSON with the creator's links), if any. */
+      metadataUri: string | null;
       pump: PumpAddresses;
       accountReads: AccountRead[];
       transactions: TransactionFact[];
@@ -104,12 +106,14 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   let name = "";
   let symbol = "";
   let isMutable: boolean | undefined;
+  let metadataUri: string | null = null;
   let metadataAccount = mint;
   if (program === TOKEN_2022_PROGRAM) {
     const metadata = tokenMetadataState.safeParse(extensions.find(e => e.extension === "tokenMetadata")?.state);
     const pointer = metadataPointerState.safeParse(extensions.find(e => e.extension === "metadataPointer")?.state);
     if (metadata.success) {
       name = metadata.data.name;
+      metadataUri = metadata.data.uri === undefined || metadata.data.uri.trim() === "" ? null : metadata.data.uri.trim();
       symbol = metadata.data.symbol;
       const pointerLocked = !pointer.success || ((pointer.data.authority ?? null) === null && (pointer.data.metadataAddress ?? mint) === mint);
       isMutable = !((metadata.data.updateAuthority ?? null) === null && pointerLocked);
@@ -120,6 +124,7 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     metadataAccount = pump.metadata;
     if (metadata !== null) {
       name = metadata.name;
+      metadataUri = metadata.uri.trim() === "" ? null : metadata.uri.replace(/\0+$/, "").trim();
       symbol = metadata.symbol;
       isMutable = metadata.isMutable;
       r.raws.set(`account:${pump.metadata}:${slot}`, accounts.raw);
@@ -248,7 +253,7 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     { address: pump.bondingCurve, labels: [label(`pump.fun bonding curve (${token.symbol})`, "launchpad", "pump-program-pda")] },
     ...(migrated ? [{ address: pool.pool, labels: [label(`PumpSwap ${token.symbol}/${quoteSymbol} pool`, "pool", "pump-amm-pool-account")] }] : []),
   ];
-  return { ok: true, token, pump: pool, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete };
+  return { ok: true, token, metadataUri, pump: pool, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete };
 }
 
 /* ---- market --------------------------------------------------------------------------------- */

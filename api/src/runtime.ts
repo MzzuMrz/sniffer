@@ -9,6 +9,10 @@ import { ModuleQueues } from "./jobs/module-queues.js";
 import { withThresholds } from "./engine/config.js";
 import { LIVE_DEFAULTS } from "./live/config.js";
 import { RedisBudget } from "./providers/budget.js";
+import { GoPlusClient } from "./providers/goplus.js";
+import { TokenMetadataClient } from "./providers/token-metadata.js";
+import { WaybackClient } from "./providers/wayback.js";
+import { XClient } from "./providers/x.js";
 import { LiveModuleSource } from "./live/live-source.js";
 import { DexScreenerClient } from "./providers/dexscreener.js";
 import { HeliusClient } from "./providers/helius.js";
@@ -77,12 +81,12 @@ export async function createRuntime(
       fetch: options.fetch ?? fetch,
       store: new DbRawStore(database.db),
       meter: new TeeMeter([meter, memory]),
-      secrets: [apiKey],
+      secrets: [apiKey, ...(config.live.xBearerToken === undefined ? [] : [config.live.xBearerToken])],
       timeoutMs: config.live.providerTimeoutMs,
       retries: config.live.providerRetries,
       backoffMs: 300,
       maxBackoffMs: 3_000,
-      rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5 },
+      rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5, goplus: 1, wayback: 2, "token-metadata": 4, "x-api": 1 },
       /* One counter per build in Redis: every process that runs the build's modules shares it. */
       budget: { ledger: new RedisBudget(redis, config.queuePrefix), credits: config.live.budgetCredits },
     });
@@ -93,6 +97,15 @@ export async function createRuntime(
         helius: new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl),
         dex: new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs),
         jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs),
+        goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs),
+        wayback: new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs),
+        metadata: new TokenMetadataClient(http, config.live.ipfsGateway, config.live.cacheChainTtlMs),
+        x: new XClient(
+          http,
+          config.live.xApiUrl,
+          config.live.xBearerToken === undefined ? null : { token: config.live.xBearerToken, approved: config.live.xApiApproved },
+          config.live.cacheChainTtlMs,
+        ),
         evidence,
         config: { ...LIVE_DEFAULTS, topHolders: config.live.topHolders },
         engine: withThresholds({

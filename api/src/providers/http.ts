@@ -23,8 +23,21 @@ export type RequestSpec<T> = {
   credits: (data: T) => number;
   /** Credits expected before asking, reserved against the case's budget (0: a free provider). */
   estimate?: number;
+  /** US dollars the provider charges for this answer (providers that bill per item, like X). */
+  costUsd?: (data: T) => number;
+  /** `text`: the answer is HTML or plain text, not JSON. */
+  responseType?: "json" | "text";
+  /**
+   * What is kept of the answer: validated, stored and cached instead of the whole body (an archived
+   * page keeps only the fields the module shows). Applied after the JSON-RPC envelope.
+   */
+  keep?: (payload: unknown) => unknown;
+  /** A longer or shorter timeout than the provider layer's, for this request. */
+  timeoutMs?: number;
   /** JSON-RPC: unwrap `result`, turn `error` into a ProviderError. */
   jsonRpc?: boolean;
+  /** Extra request headers. May carry a credential (X's bearer token): never logged, never stored. */
+  headers?: Record<string, string>;
 };
 
 export type Fetched<T> = { data: T; raw: RawRef; cached: boolean };
@@ -145,7 +158,8 @@ export class ProviderHttp {
           this.now(),
         );
         const credits = spec.credits(data);
-        this.record(spec, ctx, { credits, ms: Date.now() - started, outcome: "ok", cached: false, attempts: attempt, rawId: raw.id });
+        const costUsd = spec.costUsd?.(data);
+        this.record(spec, ctx, { credits, ms: Date.now() - started, outcome: "ok", cached: false, attempts: attempt, rawId: raw.id, ...(costUsd === undefined ? {} : { costUsd }) });
         return { data, raw, cached: false, credits };
       } catch (error) {
         const failure = this.asProviderError(spec, error);
@@ -164,7 +178,8 @@ export class ProviderHttp {
   /** One HTTP exchange: rate limit, timeout, status, JSON, JSON-RPC envelope and schema. */
   private async once<T>(spec: RequestSpec<T>, signal?: AbortSignal): Promise<{ data: T; body: unknown }> {
     await this.slot(spec.provider, signal);
-    const timeout = AbortSignal.timeout(this.options.timeoutMs);
+    const timeoutMs = spec.timeoutMs ?? this.options.timeoutMs;
+    const timeout = AbortSignal.timeout(timeoutMs);
     const combined = signal === undefined ? timeout : AbortSignal.any([timeout, signal]);
     let response: Response;
     try {
@@ -172,14 +187,18 @@ export class ProviderHttp {
       response = await Promise.race([
         this.options.fetch(spec.url, {
           method: spec.method,
-          headers: { accept: "application/json", ...(spec.body === undefined ? {} : { "content-type": "application/json" }) },
+          headers: {
+            accept: spec.responseType === "text" ? "text/html,text/plain;q=0.9,*/*;q=0.5" : "application/json",
+            ...(spec.body === undefined ? {} : { "content-type": "application/json" }),
+            ...spec.headers,
+          },
           ...(spec.body === undefined ? {} : { body: JSON.stringify(spec.body) }),
           signal: combined,
         }),
         aborted(combined),
       ]);
     } catch (error) {
-      if (timeout.aborted) throw new ProviderError(spec.provider, spec.endpoint, "timeout", `no answer within ${this.options.timeoutMs} ms`);
+      if (timeout.aborted) throw new ProviderError(spec.provider, spec.endpoint, "timeout", `no answer within ${timeoutMs} ms`);
       if (signal?.aborted === true) throw new ProviderError(spec.provider, spec.endpoint, "timeout", "the module deadline passed");
       throw new ProviderError(spec.provider, spec.endpoint, "network", this.clean(error instanceof Error ? error.message : String(error)));
     }
@@ -191,10 +210,10 @@ export class ProviderHttp {
     }
     let body: unknown;
     try {
-      body = await response.json();
+      body = spec.responseType === "text" ? await response.text() : await response.json();
     } catch {
-      if (timeout.aborted) throw new ProviderError(spec.provider, spec.endpoint, "timeout", `no answer within ${this.options.timeoutMs} ms`);
-      throw new ProviderError(spec.provider, spec.endpoint, "invalid", "the answer is not JSON");
+      if (timeout.aborted) throw new ProviderError(spec.provider, spec.endpoint, "timeout", `no answer within ${timeoutMs} ms`);
+      throw new ProviderError(spec.provider, spec.endpoint, "invalid", spec.responseType === "text" ? "the answer could not be read" : "the answer is not JSON");
     }
     let payload: unknown = body;
     if (spec.jsonRpc === true) {
@@ -207,6 +226,7 @@ export class ProviderHttp {
       }
       payload = envelope.data.result;
     }
+    if (spec.keep !== undefined) payload = spec.keep(payload);
     const parsed = spec.schema.safeParse(payload);
     if (!parsed.success) {
       throw new ProviderError(spec.provider, spec.endpoint, "invalid", `the answer does not have the expected shape: ${z.prettifyError(parsed.error).slice(0, 300)}`);
@@ -233,7 +253,7 @@ export class ProviderHttp {
   private record(
     spec: { provider: string; endpoint: string },
     ctx: CallContext,
-    call: { credits: number; ms: number; outcome: ProviderFailure | "ok"; cached: boolean; attempts: number; rawId?: string },
+    call: { credits: number; ms: number; outcome: ProviderFailure | "ok"; cached: boolean; attempts: number; rawId?: string; costUsd?: number },
   ): void {
     const { fresh: _fresh, ...who } = ctx;
     this.options.meter.record({ ...who, provider: spec.provider, endpoint: spec.endpoint, ...call, at: this.now() });

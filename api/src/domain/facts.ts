@@ -214,8 +214,12 @@ export type LaunchFact = z.infer<typeof launchFactSchema>;
 export const profileStateSchema = z.strictObject({
   observed_at: instantSchema,
   username: z.string().min(1),
+  /** The name shown next to the username, when the capture or the platform gives it. */
+  display_name: z.string().optional(),
   bio: z.string().optional(),
   link: z.string().optional(),
+  /** The numeric account id this state shows, when the page carries it (live: some captures do). */
+  account_id: z.string().optional(),
   /** The capture that shows this state; absent when read from the platform itself. */
   capture_url: z.url().optional(),
   ...read,
@@ -231,9 +235,15 @@ export const postFactSchema = z.strictObject({
   /** What the post claims, as the source that read it classifies it. Never a verdict. */
   claims: z.array(z.enum(["no_team_allocation", "no_dev_buy", "dev_wallet_locked"])),
   pinned: z.boolean(),
-  /** `deleted` only with a delete event; a URL that does not answer is `inaccessible`. */
-  state: z.enum(["online", "deleted", "inaccessible"]),
+  /**
+   * `deleted` only with a delete event; a URL that does not answer is `inaccessible`. Live, from
+   * archives: `captured` (a capture shows it; where it stands now is not read) and `missing_later`
+   * (a capture shows it, and a later capture of the same URL no longer does: both dates).
+   */
+  state: z.enum(["online", "deleted", "inaccessible", "captured", "missing_later"]),
   delete_event_at: instantSchema.nullable(),
+  /** For `missing_later`: the later capture that no longer shows it. */
+  later_capture: z.strictObject({ archive: z.string().min(1), capture_url: z.url(), captured_at: instantSchema, result: z.string().min(1) }).optional(),
   capture: z
     .strictObject({ archive: z.string().min(1), capture_url: z.url(), captured_at: instantSchema, post_url: z.url() })
     .nullable(),
@@ -244,7 +254,8 @@ export type PostFact = z.infer<typeof postFactSchema>;
 
 export const socialFactsSchema = z.strictObject({
   platform: z.literal("x"),
-  account_id: z.string().min(1),
+  /** Null when no source gave the numeric id (live without the X API, and no capture shows it). */
+  account_id: z.string().min(1).nullable(),
   /** How the account is tied to the token: its link in the metadata at creation, a pinned post. */
   linked_by: z.array(z.enum(["metadata_link", "pinned_post"])).min(1),
   profiles: z.array(profileStateSchema),
@@ -255,6 +266,61 @@ export const socialFactsSchema = z.strictObject({
   mentions: z.strictObject({ count: z.number().int().nonnegative(), ...read }).nullable(),
 });
 export type SocialFacts = z.infer<typeof socialFactsSchema>;
+
+/**
+ * What the token's metadata links to on X, as the creator published it: an account (a profile
+ * URL), a post (a status URL, often someone else's), or something else. Only an account link
+ * makes `social` (rule: an account is tied to the token only by evidence).
+ */
+export const socialLinkSchema = z.strictObject({
+  kind: z.enum(["account", "post", "other"]),
+  url: z.string().min(1),
+  handle: z.string().min(1).optional(),
+  post_id: z.string().min(1).optional(),
+  /** Captures of a linked post: what the archive kept of it. */
+  captures: z.array(z.strictObject({ archive: z.string().min(1), captured_at: instantSchema, capture_url: z.url(), status: z.string(), text: z.string().optional() })),
+  ...read,
+});
+export type SocialLink = z.infer<typeof socialLinkSchema>;
+
+/**
+ * What a source covered for a module: answered (with the window it covered), had nothing, failed,
+ * or was not queried and why. Every social answer declares it.
+ */
+export const coverageSchema = z.strictObject({
+  module: moduleSchema,
+  source: sourceIdSchema,
+  what: z.string().min(1),
+  outcome: z.enum(["answered", "nothing", "failed", "not_queried"]),
+  from: instantSchema.nullable(),
+  to: instantSchema.nullable(),
+  count: z.number().int().nonnegative().optional(),
+  detail: z.string().min(1),
+  read_at: instantSchema,
+});
+export type Coverage = z.infer<typeof coverageSchema>;
+
+/**
+ * A third party's check of the token (rule 7: cited, never ours, never combined): who, what it
+ * reports and ignores, and what it says about facts the chain read also shows.
+ */
+export const thirdPartyCheckSchema = z.strictObject({
+  provider: z.string().min(1),
+  provider_id: z.string().min(1),
+  url: z.url(),
+  measures: z.array(z.string().min(1)).min(1),
+  ignores: z.array(z.string().min(1)),
+  says: z.strictObject({
+    mint_authority: z.enum(["present", "absent"]).optional(),
+    freeze_authority: z.enum(["present", "absent"]).optional(),
+    metadata_mutable: z.boolean().optional(),
+    transfer_fee: z.boolean().optional(),
+    /** Total supply in whole tokens, as a decimal string. */
+    supply: z.string().optional(),
+  }),
+  ...read,
+});
+export type ThirdPartyCheck = z.infer<typeof thirdPartyCheckSchema>;
 
 /** A snapshot taken earlier (the one taken when the case was opened). Never rewritten. */
 export const snapshotFactSchema = z.strictObject({
@@ -281,8 +347,14 @@ export const caseFactsSchema = z.strictObject({
   source_reads: z.array(sourceReadSchema),
   market: z.array(marketReadingSchema),
   scores: z.array(scoreFactSchema),
+  /** Third-party checks without a score (GoPlus): shown with their source, compared with the chain. */
+  third_party_checks: z.array(thirdPartyCheckSchema).optional(),
   launches: z.array(launchFactSchema),
   social: socialFactsSchema.nullable(),
+  /** Live: what the metadata links to on X (absent in fixtures). */
+  social_link: socialLinkSchema.nullable().optional(),
+  /** Live: what each source covered (absent in fixtures). */
+  coverage: z.array(coverageSchema).optional(),
   snapshots: z.array(snapshotFactSchema),
   /** Off-chain claims of the project that the case cannot check ("no team allocation"). */
   offchain_claims: z.array(z.strictObject({ claim: z.string().min(1), said_in: z.string().min(1) })),
