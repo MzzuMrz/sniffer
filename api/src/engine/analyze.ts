@@ -5,7 +5,8 @@ import type { CaseFacts } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
 import type { EngineConfig } from "./config.js";
 import { Context } from "./context.js";
-import { checkLink } from "./invariants.js";
+import { checkLink, InvariantError, makeGap } from "./invariants.js";
+import { PolicyError, template } from "../text/templates.js";
 import * as checkAuthorities from "./rules/check-authorities.js";
 import * as checkConcentration from "./rules/check-concentration.js";
 import * as checkLiquidity from "./rules/check-liquidity.js";
@@ -99,15 +100,41 @@ export const leavesIncomplete = (gap: Gap): boolean =>
 const TYPE_ORDER = { funding: 0, token_transfer: 1, mixed: 2, shared_service: 3, timing: 4 } as const;
 
 /** Runs the engine on the facts of one case. Pure: same facts (and thresholds), same analysis. */
+/** Said when a rule's own text breaks the language policy: what it would have shown is left out. */
+const policyGap = template(
+  "engine.policy_gap",
+  (p: { rule: string }) => `What rule ${p.rule} would have shown is left out: its text did not pass the language policy. The rest of the case is unaffected.`,
+  [{ rule: "finding.dev_buy" }],
+);
+
+/** A text of our own that breaks the policy at runtime: the rule's output is dropped with a gap, never the case. */
+const isPolicyBreak = (error: unknown): boolean =>
+  error instanceof PolicyError || (error instanceof InvariantError && error.message.startsWith("R6:"));
+
 export function analyzeCase(facts: CaseFacts, config?: EngineConfig): CaseAnalysis {
   const ctx = new Context(facts, config);
+  const guarded = (rule: string, run: () => void): void => {
+    try {
+      run();
+    } catch (error) {
+      if (!isPolicyBreak(error)) throw error;
+      makeGap(ctx, { rule, module: "summary", kind: "unverifiable", tag: "open", text: policyGap({ rule }), keys: [] });
+    }
+  };
   for (const rule of RULES) {
-    rule.run(ctx);
+    guarded(rule.id, () => rule.run(ctx));
     if (rule === groupComponents) {
-      for (const link of ctx.out.links) {
+      /* A copy: a link whose caveat breaks the policy is removed from the list while it is walked. */
+      const snapshot = ctx.out.links.slice();
+      for (const link of snapshot) {
         if (link.caveatWithGroups !== undefined) {
-          link.caveat = link.caveatWithGroups(ctx.out.groups);
-          checkLink(ctx, link);
+          const render = link.caveatWithGroups;
+          guarded(link.rule, () => {
+            link.caveat = render(ctx.out.groups);
+            checkLink(ctx, link);
+          });
+          /* A link whose caveat could not be written is not shown without one. */
+          if (link.caveat === "") ctx.out.links.splice(ctx.out.links.indexOf(link), 1);
         }
       }
     }
