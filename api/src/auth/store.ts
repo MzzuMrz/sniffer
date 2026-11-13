@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { alerts, authNonces, builds, notes, sessions, snapshots, users, watches } from "../db/schema.js";
 import { newNonce, signInMessage } from "./siws.js";
@@ -14,7 +14,15 @@ export type Principal = {
   /** Where notes, snapshots, watches and alerts live: the session itself, or the user's data session. */
   ownerId: string;
   user: { id: string; wallet: string } | null;
+  /** The session's CSRF token; null for a request without a session (a read that stores nothing). */
+  csrf: string | null;
 };
+
+/** A request without a cookie that only reads: no row, no cookie (hardening B11). Matches no row. */
+export const NO_SESSION: Principal = { sessionId: "00000000-0000-0000-0000-000000000000", ownerId: "00000000-0000-0000-0000-000000000000", user: null, csrf: null };
+
+/** An anonymous session lives this long after its last use (hardening B11). */
+export const ANONYMOUS_TTL_MS = 30 * 24 * 3600 * 1000;
 
 export type NonceProblem = "unknown" | "used" | "expired" | "other_session" | "other_wallet" | "other_message";
 
@@ -26,16 +34,23 @@ export type NonceProblem = "unknown" | "used" | "expired" | "other_session" | "o
 export class AuthStore {
   constructor(private readonly db: Db) {}
 
-  async principal(sessionId: string): Promise<Principal | undefined> {
+  /** The session a cookie names, unless it expired. An anonymous one in use is kept alive (its expiry slides, at most once a day). */
+  async principal(sessionId: string, now = new Date()): Promise<Principal | undefined> {
     if (!UUID.test(sessionId)) return undefined;
     const [row] = await this.db
-      .select({ id: sessions.id, userId: users.id, wallet: users.wallet, data: users.dataSessionId })
+      .select({ id: sessions.id, csrf: sessions.csrfToken, expiresAt: sessions.expiresAt, userId: users.id, wallet: users.wallet, data: users.dataSessionId })
       .from(sessions)
       .leftJoin(users, eq(users.id, sessions.userId))
-      .where(eq(sessions.id, sessionId));
+      .where(and(eq(sessions.id, sessionId), or(isNull(sessions.expiresAt), gt(sessions.expiresAt, now))));
     if (row === undefined) return undefined;
-    if (row.userId === null || row.wallet === null || row.data === null) return { sessionId: row.id, ownerId: row.id, user: null };
-    return { sessionId: row.id, ownerId: row.data, user: { id: row.userId, wallet: row.wallet } };
+    if (row.userId === null || row.wallet === null || row.data === null) {
+      const renewed = new Date(now.getTime() + ANONYMOUS_TTL_MS);
+      if (row.expiresAt !== null && renewed.getTime() - row.expiresAt.getTime() > 24 * 3600 * 1000) {
+        await this.db.update(sessions).set({ expiresAt: renewed }).where(eq(sessions.id, row.id));
+      }
+      return { sessionId: row.id, ownerId: row.id, user: null, csrf: row.csrf };
+    }
+    return { sessionId: row.id, ownerId: row.data, user: { id: row.userId, wallet: row.wallet }, csrf: row.csrf };
   }
 
   /** A challenge for `wallet`, bound to the asking session, valid for `ttlMs`. */
@@ -73,11 +88,12 @@ export class AuthStore {
    * the copies it already has), deletes the anonymous session and returns a new session for the
    * cookie (a new id: the one used before signing in is never promoted).
    */
-  async signIn(anonId: string, wallet: string, now: Date): Promise<{ sessionId: string; user: UserRow; moved: { notes: number; watches: number } }> {
+  async signIn(anonId: string, wallet: string, now: Date, maxAgeS = 30 * 24 * 3600): Promise<{ sessionId: string; user: UserRow; moved: { notes: number; watches: number } }> {
     return this.db.transaction(async tx => {
       let [user] = await tx.select().from(users).where(eq(users.wallet, wallet)).for("update");
       if (user === undefined) {
-        const [data] = await tx.insert(sessions).values({}).returning({ id: sessions.id });
+        /* The user's data session: no cookie names it, it never expires. */
+        const [data] = await tx.insert(sessions).values({ expiresAt: null }).returning({ id: sessions.id });
         if (data === undefined) throw new Error("could not create the user's data session");
         [user] = await tx.insert(users).values({ wallet, dataSessionId: data.id, lastSignInAt: now }).returning();
         if (user === undefined) throw new Error("could not create the user");
@@ -135,7 +151,7 @@ export class AuthStore {
         moved = { notes: movedNotes.length, watches: movedWatches.length };
       }
       await tx.delete(sessions).where(eq(sessions.id, anonId));
-      const [fresh] = await tx.insert(sessions).values({ userId: user.id }).returning({ id: sessions.id });
+      const [fresh] = await tx.insert(sessions).values({ userId: user.id, expiresAt: new Date(now.getTime() + maxAgeS * 1000) }).returning({ id: sessions.id });
       if (fresh === undefined) throw new Error("could not create the signed-in session");
       return { sessionId: fresh.id, user, moved };
     });

@@ -6,7 +6,7 @@ import { analysisQueue } from "../db/schema.js";
 import { verifySignature } from "../auth/siws.js";
 import type { Runtime } from "../runtime.js";
 import { checkAnswer, fail, messages, ok, type RouteResult } from "./envelope.js";
-import { principalOf, SESSION_COOKIE, setSessionCookie } from "./session.js";
+import { CSRF_HEADER, principalOf, SESSION_COOKIE, setSessionCookie } from "./session.js";
 import { RUNTIME } from "./tokens.js";
 
 async function send(reply: FastifyReply, runtime: Runtime, result: Promise<RouteResult> | RouteResult): Promise<void> {
@@ -51,8 +51,11 @@ export class AuthController {
     if (!verifySignature(wallet, message, signature)) return send(reply, this.runtime, fail("authVerify", route, "bad_signature", messages.badSignature));
     const spent = nonce === undefined ? { ok: false as const } : await this.runtime.auth.consumeNonce({ nonce, sessionId: principal.sessionId, wallet, message }, now);
     if (!spent.ok) return send(reply, this.runtime, fail("authVerify", route, "nonce_invalid", messages.nonceInvalid));
-    const signedIn = await this.runtime.auth.signIn(principal.sessionId, wallet, now);
+    const signedIn = await this.runtime.auth.signIn(principal.sessionId, wallet, now, this.runtime.config.auth.sessionMaxAgeS);
     setSessionCookie(reply, signedIn.sessionId, { secure: this.runtime.config.cookieSecure }, this.runtime.config.auth.sessionMaxAgeS);
+    /* A new session, a new CSRF token: the answer hands it over. */
+    const fresh = await this.runtime.auth.principal(signedIn.sessionId, now);
+    if (fresh !== undefined && fresh.csrf !== null) void reply.header(CSRF_HEADER, fresh.csrf);
     this.runtime.log.info("signed in", { user_id: signedIn.user.id, moved_notes: signedIn.moved.notes, moved_watches: signedIn.moved.watches });
     return send(reply, this.runtime, ok("authVerify", route, { wallet, free_analysis_used: await this.freeUsed(signedIn.user.id) }));
   }
@@ -61,6 +64,7 @@ export class AuthController {
   async logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     await this.runtime.auth.signOut(principalOf(req).sessionId);
     void reply.clearCookie(SESSION_COOKIE, { path: "/" });
+    void reply.removeHeader(CSRF_HEADER);
     return send(reply, this.runtime, ok("authLogout", "POST /auth/logout", { signed_out: true }));
   }
 

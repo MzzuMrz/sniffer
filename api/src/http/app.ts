@@ -19,7 +19,7 @@ import { CasesController, HealthController, WatchesController } from "./controll
 import { ipLimitHook, originGuardHook, RateLimiter, userLimitHook } from "./limits.js";
 import { DiagnosticsController } from "./diagnostics.js";
 import { internalError } from "./envelope.js";
-import { sessionHook } from "./session.js";
+import { csrfHook, sessionHook } from "./session.js";
 import { RUNTIME } from "./tokens.js";
 
 @Module({})
@@ -74,7 +74,8 @@ const nestLogger = (runtime: Runtime): LoggerService => ({
 export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     ApiModule.forRuntime(runtime),
-    new FastifyAdapter({ trustProxy: true }),
+    /* Only as many proxies as stand in front (TRUST_PROXY_HOPS, hardening B11): a client cannot pick its IP with X-Forwarded-For. */
+    new FastifyAdapter({ trustProxy: (_address: string, hop: number) => hop < runtime.config.trustProxyHops }),
     { logger: nestLogger(runtime), abortOnError: false },
   );
   /* Only the web's origins, with cookies (CORS_ORIGINS; a wildcard is refused at startup). */
@@ -91,11 +92,12 @@ export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplic
   const fastify = app.getHttpAdapter().getInstance();
   const { config, metrics, log } = runtime;
   const limiter = new RateLimiter(runtime.fastRedis, config.queuePrefix, log);
-  /* In order: limits per IP (before a session is created for a cookieless request), the session, limits per user, the origin of a write. */
+  /* In order: limits per IP (before a session is created for a cookieless request), the session, limits per user, the origin of a write, its CSRF token. */
   if (config.rateLimits.enabled) fastify.addHook("onRequest", ipLimitHook(limiter, config.rateLimits, metrics));
   fastify.addHook("onRequest", sessionHook(runtime.users, runtime.auth, { secure: config.cookieSecure }));
   if (config.rateLimits.enabled) fastify.addHook("onRequest", userLimitHook(limiter, config.rateLimits, metrics));
   fastify.addHook("onRequest", originGuardHook(config.corsOrigins));
+  fastify.addHook("onRequest", csrfHook());
   /* One structured line per request, with the case id when the route names one, and the HTTP metrics. */
   fastify.addHook("onResponse", async (request, reply) => {
     const path = request.url.split("?")[0] ?? request.url;

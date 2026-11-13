@@ -76,8 +76,20 @@ const api = (() => {
     }
   }
 
-  /** One call: the envelope the API answered, or a network error. Never throws. */
+  /**
+   * One call: the envelope the API answered, or a network error. Never throws. A write refused for
+   * its token (a new session after a logout or an expiry) is retried once with a fresh one.
+   */
   async function request(method, path, routePath, body, headers) {
+    const answer = await requestOnce(method, path, routePath, body, headers);
+    if (answer && answer.ok === false && answer.error && answer.error.code === "csrf_invalid") {
+      csrf = null;
+      return requestOnce(method, path, routePath, body, headers);
+    }
+    return answer;
+  }
+
+  async function requestOnce(method, path, routePath, body, headers) {
     const route = `${method} ${routePath}`;
     try {
       const writes = method === "POST" || method === "DELETE";

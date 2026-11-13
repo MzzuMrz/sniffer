@@ -36,8 +36,9 @@ const refusal = z.object({ ok: z.literal(false), data: z.null(), error: z.object
 describe("API rate limits", () => {
   it("per user: past the limit, 429 with the envelope and Retry-After; another user is not affected", async () => {
     const session = new HttpSession(api.url);
-    const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) statuses.push((await session.call("GET", "/cases/0142")).status);
+    /* A user is a session: since hardening B11 a cookieless read opens none, so the session starts with a read of its own rows (1 of 5). */
+    const statuses: number[] = [(await session.call("GET", "/watches")).status];
+    for (let i = 0; i < 5; i++) statuses.push((await session.call("GET", "/cases/0142")).status);
     expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
     const refused = await session.call("GET", "/cases/0142");
     expect(refusal.parse(refused.body).error.message).toMatch(/^Too many requests\. Try again in \d+ s\.$/);

@@ -129,15 +129,23 @@ export type HttpAnswer = { status: number; body: unknown; headers: Headers };
 /** A browser stand-in: keeps the session cookie between calls, like `credentials: "include"`. */
 export class HttpSession {
   cookie: string | undefined;
+  /** The session's CSRF token, as the API last sent it (hardening B11). */
+  csrf: string | undefined;
+  /** Send the token on writes, as the web does (false: a forged request, for the CSRF tests). */
+  sendCsrf = true;
 
   constructor(private readonly baseUrl: string) {}
 
   async call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<HttpAnswer> {
+    const writes = method === "POST" || method === "DELETE";
+    /* Like the web client: before the first write, GET /auth/me opens the session and hands over its token. */
+    if (writes && this.sendCsrf && this.csrf === undefined) await this.call("GET", "/auth/me");
     const response = await fetch(`${this.baseUrl}${path}`, {
       method,
       headers: {
         ...(body === undefined ? {} : { "content-type": "application/json" }),
         ...(this.cookie === undefined ? {} : { cookie: this.cookie }),
+        ...(writes && this.sendCsrf && this.csrf !== undefined ? { "x-csrf-token": this.csrf } : {}),
         ...headers,
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -165,9 +173,15 @@ export class HttpSession {
   }
 
   private remember(headers: Headers): void {
+    const csrf = headers.get("x-csrf-token");
     for (const cookie of headers.getSetCookie()) {
-      if (cookie.startsWith(`${SESSION_COOKIE}=`)) this.cookie = cookie.split(";")[0];
+      /* A new (or cleared) session: the old token is no longer its token. */
+      if (cookie.startsWith(`${SESSION_COOKIE}=`)) {
+        this.cookie = cookie.split(";")[0];
+        this.csrf = undefined;
+      }
     }
+    if (csrf !== null) this.csrf = csrf;
   }
 }
 

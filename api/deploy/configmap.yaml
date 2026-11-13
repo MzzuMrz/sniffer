@@ -9,6 +9,9 @@ data:
   # The web's origin, and only it: CORS with cookies. Change to the real domain. A wildcard is refused at startup.
   CORS_ORIGINS: "https://threadline.example"
   COOKIE_SECURE: "true"
+  # The session cookie is SameSite=Lax: the web and the API must share a site (threadline.example and
+  # api.threadline.example). One proxy (the OpenShift router) sets X-Forwarded-For.
+  TRUST_PROXY_HOPS: "1"
   # What the wallet sees in the sign-in message (ADR 0022).
   AUTH_DOMAIN: "threadline.example"
   AUTH_URI: "https://threadline.example"
@@ -23,6 +26,13 @@ data:
   RATE_LIMIT_AUTH_PER_MIN: "20"
   HELIUS_RPS: "8"
   CASE_BUDGET_CREDITS: "2000"
+  # Hardening B10, B12: every paid call together per UTC day; no rebuild of a case within 15 min; caps per session.
+  DAILY_CREDIT_CAP: "150000"
+  REBUILD_MIN_INTERVAL_MS: "900000"
+  NOTES_PER_SESSION: "500"
+  SNAPSHOTS_PER_CASE: "50"
+  WATCHES_PER_SESSION: "100"
+  WATCH_TARGET_MAX: "120"
   QUEUE_PREFIX: "threadline"
   RUN_WORKERS: "false"
   LOG_FORMAT: "json"

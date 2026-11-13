@@ -221,7 +221,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -239,7 +239,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -475,7 +476,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -493,7 +494,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -729,7 +731,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -747,7 +749,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -994,7 +997,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -1012,7 +1015,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -1335,7 +1339,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -1353,7 +1357,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -1745,7 +1750,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -1763,7 +1768,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -2215,7 +2221,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: wallet_not_eligible, free_analysis_used, quota_exhausted, bad_request",
+            "description": "Error envelope: wallet_not_eligible, free_analysis_used, quota_exhausted, bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2236,7 +2242,8 @@
                             "wallet_not_eligible",
                             "free_analysis_used",
                             "quota_exhausted",
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -2628,7 +2635,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -2646,7 +2653,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -3071,7 +3079,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -3089,7 +3097,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -3450,7 +3459,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -3468,7 +3477,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -5026,7 +5036,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -5044,7 +5054,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -5422,7 +5433,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -5440,7 +5451,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -5777,7 +5789,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -5795,7 +5807,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -6260,7 +6273,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -6278,7 +6291,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -6550,7 +6564,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -6568,7 +6582,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -6835,7 +6850,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -6853,7 +6868,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -7250,7 +7266,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -7268,7 +7284,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -7582,7 +7599,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -7600,7 +7617,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -8017,7 +8035,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -8035,7 +8053,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },
@@ -8340,7 +8359,7 @@
             }
           },
           "403": {
-            "description": "Error envelope: bad_request",
+            "description": "Error envelope: bad_request, csrf_invalid",
             "content": {
               "application/json": {
                 "schema": {
@@ -8358,7 +8377,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "bad_request"
+                            "bad_request",
+                            "csrf_invalid"
                           ],
                           "x-extensible-enum": true
                         },

@@ -29,6 +29,11 @@ const envSchema = z.object({
   MIGRATE_ON_START: booleanFlag.default(true),
   /** Mark the session cookie `Secure` (needed behind HTTPS and for `SameSite=None`). */
   COOKIE_SECURE: booleanFlag.default(false),
+  /**
+   * Proxies in front of the API that set X-Forwarded-For (hardening B11): the client IP is the one
+   * that many hops back. 0 (local): the socket's address. OpenShift's router is one hop.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   /** Folder holding web/js/data.js and web/js/mock-api.js. Defaults to the repository's web/js. */
   WEB_JS_DIR: z.string().min(1).optional(),
   /** `demo` serves case 0142 from GRAIN's facts; `live` reads real sources for overview, security and holders. */
@@ -127,6 +132,7 @@ export type AppConfig = {
   runWorkers: boolean;
   migrateOnStart: boolean;
   cookieSecure: boolean;
+  trustProxyHops: number;
   webJsDir: URL;
   dataMode: "demo" | "live";
   live: {
@@ -200,6 +206,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     runWorkers: e.RUN_WORKERS,
     migrateOnStart: e.MIGRATE_ON_START,
     cookieSecure: e.COOKIE_SECURE,
+    trustProxyHops: e.TRUST_PROXY_HOPS,
     webJsDir: e.WEB_JS_DIR === undefined ? DEFAULT_WEB_JS : pathToFileURL(e.WEB_JS_DIR.replace(/\/?$/, "/")),
     dataMode: e.DATA_MODE,
     live: {

@@ -43,6 +43,14 @@ export const sessions = pgTable("sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
   createdAt: instant("created_at").notNull().defaultNow(),
   userId: uuid("user_id").references((): AnyPgColumn => users.id, { onDelete: "cascade" }),
+  /** The token every POST and DELETE of this session sends in x-csrf-token (hardening B11, ADR 0011). */
+  csrfToken: text("csrf_token").notNull().default(sql`replace(gen_random_uuid()::text, '-', '')`),
+  /**
+   * When the cookie stops naming this session (hardening B11). Anonymous sessions: 30 days after
+   * their last use; signed-in ones: SESSION_MAX_AGE_S after sign-in. Null: a user's data session,
+   * which no cookie names and never expires.
+   */
+  expiresAt: instant("expires_at").default(sql`now() + interval '30 days'`),
 });
 
 /**

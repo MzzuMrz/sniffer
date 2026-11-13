@@ -75,6 +75,8 @@ export function userLimitHook(limiter: RateLimiter, config: LimitConfig, metrics
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     if (request.method === "OPTIONS" || SESSIONLESS.has(request.url.split("?")[0] ?? "")) return;
     const principal = principalOf(request);
+    /* A read without a session (hardening B11) is nobody's: the per-IP limit is the one that counts it. */
+    if (principal.csrf === null) return;
     const who = principal.user?.id ?? principal.sessionId;
     const wait = await limiter.hit("user", who, config.userPerMin);
     if (wait > 0) return refuse(reply, request, wait, "user", metrics);
@@ -88,8 +90,9 @@ export function userLimitHook(limiter: RateLimiter, config: LimitConfig, metrics
 }
 
 /**
- * A state-changing request that names an origin must come from the web's (cookies are sent cross
- * site with SameSite=None): a form posted from another site is refused before it reaches a route.
+ * A state-changing request that names an origin must come from the web's: a form posted from
+ * another site is refused before it reaches a route (with SameSite=Lax and the CSRF token, a third
+ * line of defense).
  */
 export function originGuardHook(allowed: readonly string[]) {
   const set = new Set(allowed);

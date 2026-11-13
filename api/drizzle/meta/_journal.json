@@ -64,6 +64,13 @@
       "when": 1794555367733,
       "tag": "0008_golden_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794556770802,
+      "tag": "0009_session_csrf_and_expiry",
+      "breakpoints": true
     }
   ]
 }

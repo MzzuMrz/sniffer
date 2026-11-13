@@ -83,10 +83,10 @@ function errorEnvelope(codes: readonly string[]): Record<string, unknown> {
   };
 }
 
-/** Errors any route can answer before it runs (rate limits, a refused origin) or when the server fails. */
+/** Errors any route can answer before it runs (rate limits, a refused origin, a write without its CSRF token) or when the server fails. */
 const EARLY: [number, string[]][] = [
   [429, ["rate_limited"]],
-  [403, ["bad_request"]],
+  [403, ["bad_request", "csrf_invalid"]],
   [500, ["internal"]],
 ];
 
