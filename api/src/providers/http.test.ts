@@ -68,6 +68,28 @@ describe("provider http", () => {
     expect(calls()).toBe(2);
   });
 
+  it("treats an error a provider reports inside a 200 as a failure: retried, never stored or cached", async () => {
+    const limited = () => new Response(JSON.stringify({ code: 4029, message: "too many requests" }), { status: 200 });
+    const answer = () => new Response(JSON.stringify({ code: 1, value: 9 }), { status: 200 });
+    const goplus = spec({
+      provider: "goplus",
+      jsonRpc: false,
+      method: "GET",
+      body: undefined,
+      schema: z.object({ value: z.number() }).loose(),
+      bodyError: p => ((p as { code?: number }).code === 4029 ? { failure: "rate_limited", detail: "code 4029: too many requests" } : null),
+    });
+    const retried = setup([limited, answer]);
+    expect((await retried.http.request(goplus, {})).data.value).toBe(9);
+    expect(retried.calls()).toBe(2);
+    expect(retried.store.size).toBe(1);
+    const spent = setup([limited]);
+    await expect(spent.http.request(goplus, {})).rejects.toMatchObject({ failure: "rate_limited" });
+    expect(spent.calls()).toBe(3);
+    expect(spent.store.size).toBe(0);
+    expect(spent.meter.calls).toMatchObject([{ outcome: "rate_limited", attempts: 3 }]);
+  });
+
   it("gives up after the bounded retries of a timeout, as a timeout, with 0 credits", async () => {
     const { http, meter, calls } = setup([() => new Promise<Response>(() => undefined)], { timeoutMs: 20 });
     const error = await http.request(spec(), {}).catch((e: unknown) => e);

@@ -36,6 +36,11 @@ export type RequestSpec<T> = {
   timeoutMs?: number;
   /** JSON-RPC: unwrap `result`, turn `error` into a ProviderError. */
   jsonRpc?: boolean;
+  /**
+   * An error the provider reports inside a 200 answer (GoPlus: `{"code":4029,"message":"too many
+   * requests"}`): a ProviderError like an HTTP one, retried when it can be, never stored or cached.
+   */
+  bodyError?: (payload: unknown) => { failure: "rate_limited" | "http"; detail: string; status?: number } | null;
   /** Extra request headers. May carry a credential (X's bearer token): never logged, never stored. */
   headers?: Record<string, string>;
 };
@@ -226,6 +231,8 @@ export class ProviderHttp {
       }
       payload = envelope.data.result;
     }
+    const reported = spec.bodyError?.(payload) ?? null;
+    if (reported !== null) throw new ProviderError(spec.provider, spec.endpoint, reported.failure, this.clean(reported.detail).slice(0, 200), reported.status);
     if (spec.keep !== undefined) payload = spec.keep(payload);
     const parsed = spec.schema.safeParse(payload);
     if (!parsed.success) {

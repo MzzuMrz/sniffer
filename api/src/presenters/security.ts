@@ -52,6 +52,7 @@ const T = {
     [{ provider: "GoPlus", measures: "which token functions an authority can still use, the top holders and the supply", ignores: "wallet relationships, deployer history or social accounts" }],
   ),
   thirdPartyMissing: template("present.security.third_party_missing", (p: { provider: string }) => `${p.provider} did not answer on this read; its check is not shown.`, [{ provider: "GoPlus" }]),
+  thirdPartyNone: template("present.security.third_party_none", (p: { provider: string }) => `${p.provider} answered with no check of this token; nothing of it is shown.`, [{ provider: "GoPlus" }]),
   thirdPartySays: template(
     "present.security.third_party_says",
     (p: { items: string }) => `per the provider: ${p.items}`,
@@ -162,7 +163,11 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
     case "third_party_check": {
       const provider = String(o["provider"]);
       if (check.state === "unverified") {
-        return { state: check.state, name: `${provider} check`, result: "Not available", text: T.thirdPartyMissing({ provider }), source: `${provider} · did not answer` };
+        /* An answer without this token is not a provider that did not answer: the gap's kind says which. */
+        const none = p.analysis.gaps.find(g => g.id === check.gap)?.kind === "unverifiable";
+        return none
+          ? { state: check.state, name: `${provider} check`, result: "No check of this token", text: T.thirdPartyNone({ provider }), source: `${provider} · fetched ${screenDateTime(check.read_at)} · no check of this token` }
+          : { state: check.state, name: `${provider} check`, result: "Not available", text: T.thirdPartyMissing({ provider }), source: `${provider} · did not answer` };
       }
       const says = o["says"] as { mint_authority?: string; freeze_authority?: string; metadata_mutable?: boolean; transfer_fee?: boolean };
       const items = [

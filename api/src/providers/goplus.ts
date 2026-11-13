@@ -58,6 +58,18 @@ export class GoPlusClient {
         query: { path },
         ttlMs: this.ttlMs,
         schema: answerSchema,
+        /*
+         * GoPlus answers its own errors with HTTP 200 (seen live: 4029 "too many requests" on 3 of
+         * 20 tokens). A limit or a server error is a failed read, retried; "no data for this
+         * token" (2021 and the like) is an answer.
+         */
+        bodyError: payload => {
+          const answer = z.object({ code: z.number(), message: z.string() }).loose().safeParse(payload);
+          if (!answer.success) return null;
+          if (answer.data.code === 4029) return { failure: "rate_limited", detail: `code 4029: ${answer.data.message}` };
+          if (answer.data.code === 5000) return { failure: "http", detail: `code 5000: ${answer.data.message}`, status: 503 };
+          return null;
+        },
         credits: () => 0,
       },
       ctx,
