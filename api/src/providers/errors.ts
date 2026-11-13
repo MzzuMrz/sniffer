@@ -1,5 +1,6 @@
 /** How a provider call ended when it did not return data. */
-export type ProviderFailure = "timeout" | "rate_limited" | "http" | "network" | "rpc" | "invalid";
+/** `budget`: not sent, because the case build spent its credit budget (ADR 0018). */
+export type ProviderFailure = "timeout" | "rate_limited" | "http" | "network" | "rpc" | "invalid" | "budget";
 
 /**
  * A provider call that failed after its retries. The message names the provider and the endpoint,

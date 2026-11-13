@@ -16,7 +16,7 @@ export type CallRecord = CallContext & {
   /** Provider credits charged (Helius) or 0 for free providers and for answers served from cache. */
   credits: number;
   ms: number;
-  outcome: "ok" | "timeout" | "rate_limited" | "http" | "network" | "rpc" | "invalid";
+  outcome: "ok" | "timeout" | "rate_limited" | "http" | "network" | "rpc" | "invalid" | "budget";
   cached: boolean;
   attempts: number;
   rawId?: string;

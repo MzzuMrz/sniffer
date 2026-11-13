@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BudgetLedger } from "./budget.js";
 import { ProviderError, redact, type ProviderFailure } from "./errors.js";
 import type { CallContext, Meter } from "./meter.js";
 import { queryHashOf, type RawRef, type RawStore } from "./raw-store.js";
@@ -20,11 +21,14 @@ export type RequestSpec<T> = {
   schema: z.ZodType<T>;
   /** Credits the provider charges for this answer. */
   credits: (data: T) => number;
+  /** Credits expected before asking, reserved against the case's budget (0: a free provider). */
+  estimate?: number;
   /** JSON-RPC: unwrap `result`, turn `error` into a ProviderError. */
   jsonRpc?: boolean;
 };
 
 export type Fetched<T> = { data: T; raw: RawRef; cached: boolean };
+type Paid<T> = Fetched<T> & { credits: number };
 
 export type HttpOptions = {
   fetch: typeof fetch;
@@ -41,6 +45,8 @@ export type HttpOptions = {
   maxBackoffMs: number;
   /** Requests per second per provider (a token bucket in this process). */
   rateLimits: Record<string, number>;
+  /** Credits one case build may spend; requests of a build past it are not sent (ADR 0018). */
+  budget?: { ledger: BudgetLedger; credits: number };
   now?: () => Date;
 };
 
@@ -83,16 +89,51 @@ export class ProviderHttp {
       this.record(spec, ctx, { credits: 0, ms: 0, outcome: "ok", cached: true, attempts: 0, rawId: shared.raw.id });
       return { ...shared, cached: true };
     }
-    const promise = this.fetchWithRetries(spec, queryHash, ctx, signal);
+    const promise = this.withinBudget(spec, ctx, () => this.fetchWithRetries(spec, queryHash, ctx, signal));
     this.inflight.set(key, promise as Promise<Fetched<unknown>>);
     try {
-      return await promise;
+      const { credits: _credits, ...fetched } = await promise;
+      return fetched;
     } finally {
       this.inflight.delete(key);
     }
   }
 
-  private async fetchWithRetries<T>(spec: RequestSpec<T>, queryHash: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<T>> {
+  /** What the build has spent with paid providers so far. */
+  async spent(buildId: string): Promise<number> {
+    return this.options.budget === undefined ? 0 : this.options.budget.ledger.used(buildId);
+  }
+
+  /**
+   * Reserves the request's expected cost against the build's budget, sends it, then settles the
+   * reservation with what it cost. Past the budget the request is not sent: a `budget` failure,
+   * recorded with 0 credits, that the module turns into a gap (never an error).
+   */
+  private async withinBudget<T>(spec: RequestSpec<T>, ctx: CallContext, send: () => Promise<Paid<T>>): Promise<Paid<T>> {
+    const budget = this.options.budget;
+    const estimate = spec.estimate ?? 0;
+    if (budget === undefined || ctx.buildId === undefined || estimate <= 0) return send();
+    const reserved = await budget.ledger.reserve(ctx.buildId, estimate, budget.credits);
+    if (!reserved.ok) {
+      this.record(spec, ctx, { credits: 0, ms: 0, outcome: "budget", cached: false, attempts: 0 });
+      throw new ProviderError(
+        spec.provider,
+        spec.endpoint,
+        "budget",
+        `the case's budget of ${budget.credits.toLocaleString("en-US")} credits was spent (${reserved.used.toLocaleString("en-US")} used, this request needs ${estimate})`,
+      );
+    }
+    let actual = 0;
+    try {
+      const paid = await send();
+      actual = paid.credits;
+      return paid;
+    } finally {
+      await budget.ledger.settle(ctx.buildId, estimate, actual);
+    }
+  }
+
+  private async fetchWithRetries<T>(spec: RequestSpec<T>, queryHash: string, ctx: CallContext, signal?: AbortSignal): Promise<Paid<T>> {
     const started = Date.now();
     let attempt = 0;
     for (;;) {
@@ -103,8 +144,9 @@ export class ProviderHttp {
           { provider: spec.provider, endpoint: spec.endpoint, query: spec.query, queryHash, body },
           this.now(),
         );
-        this.record(spec, ctx, { credits: spec.credits(data), ms: Date.now() - started, outcome: "ok", cached: false, attempts: attempt, rawId: raw.id });
-        return { data, raw, cached: false };
+        const credits = spec.credits(data);
+        this.record(spec, ctx, { credits, ms: Date.now() - started, outcome: "ok", cached: false, attempts: attempt, rawId: raw.id });
+        return { data, raw, cached: false, credits };
       } catch (error) {
         const failure = this.asProviderError(spec, error);
         const aborted = signal?.aborted === true;

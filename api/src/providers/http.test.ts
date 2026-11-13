@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { MemoryBudget } from "./budget.js";
 import { ProviderError } from "./errors.js";
 import { ProviderHttp, type HttpOptions, type RequestSpec } from "./http.js";
 import { MemoryMeter } from "./meter.js";
@@ -116,6 +117,49 @@ describe("provider http", () => {
     const fresh = await http.request(spec(), { fresh: true });
     expect(fresh.data.value).toBe(2);
     expect(calls()).toBe(2);
+  });
+
+  it("does not send a request past the build's budget: a budget failure with 0 credits, never a call", async () => {
+    const ledger = new MemoryBudget();
+    const { http, meter, calls } = setup([ok(1), ok(2), ok(3)], { budget: { ledger, credits: 25 } });
+    const paid = (n: number) => spec({ query: { method: "getThing", params: [n] }, estimate: 10, credits: () => 10 });
+    await http.request(paid(1), { buildId: "b1", module: "funding" });
+    await http.request(paid(2), { buildId: "b1", module: "funding" });
+    const error = await http.request(paid(3), { buildId: "b1", module: "funding" }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProviderError);
+    expect((error as ProviderError).failure).toBe("budget");
+    expect((error as ProviderError).retryable).toBe(false);
+    expect((error as Error).message).toContain("the case's budget of 25 credits was spent (20 used, this request needs 10)");
+    expect(calls()).toBe(2);
+    expect(meter.calls.at(-1)).toMatchObject({ outcome: "budget", credits: 0, attempts: 0, buildId: "b1" });
+    /* Another build has its own budget; an answer already stored costs nothing and is served. */
+    await expect(http.request(paid(3), { buildId: "b2" })).resolves.toMatchObject({ data: { value: 3 } });
+    await expect(http.request(paid(1), { buildId: "b1" })).resolves.toMatchObject({ cached: true });
+    expect(await http.spent("b1")).toBe(20);
+  });
+
+  it("settles each reservation with what the answer cost, and frees it when the call fails", async () => {
+    const ledger = new MemoryBudget();
+    const { http } = setup([() => new Response("", { status: 403 }), ok(4)], { budget: { ledger, credits: 100 } });
+    await http.request(spec({ query: { n: 1 }, estimate: 30, credits: () => 30 }), { buildId: "b" }).catch(() => undefined);
+    expect(await ledger.used("b")).toBe(0);
+    await http.request(spec({ query: { n: 2 }, estimate: 30, credits: () => 12 }), { buildId: "b" });
+    expect(await ledger.used("b")).toBe(12);
+  });
+
+  it("never lets two requests in flight pass the budget together", async () => {
+    const ledger = new MemoryBudget();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    const { http, calls } = setup([async () => (await gate, ok(1)())], { budget: { ledger, credits: 15 } });
+    const both = Promise.allSettled([
+      http.request(spec({ query: { n: 1 }, estimate: 10, credits: () => 10 }), { buildId: "b" }),
+      http.request(spec({ query: { n: 2 }, estimate: 10, credits: () => 10 }), { buildId: "b" }),
+    ]);
+    release();
+    const [first, second] = await both;
+    expect([first.status, second.status]).toEqual(["fulfilled", "rejected"]);
+    expect(calls()).toBe(1);
   });
 
   it("shares one request between identical calls already in flight", async () => {

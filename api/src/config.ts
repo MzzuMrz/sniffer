@@ -50,6 +50,11 @@ const envSchema = z.object({
   /** A live module whose sources have not answered this long after it started ends `failed`. */
   LIVE_MODULE_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
   LIVE_TOP_HOLDERS: z.coerce.number().int().min(1).max(100).default(20),
+  /** Credits one case build may spend with Helius; past it, modules end partial with the reason (ADR 0018). */
+  CASE_BUDGET_CREDITS: z.coerce.number().int().positive().default(2_000),
+  /** Hops the funding trace follows backward and forward (research/prd-answers.md, 9). */
+  TRACE_DEPTH_BACKWARD: z.coerce.number().int().min(1).max(6).default(3),
+  TRACE_DEPTH_FORWARD: z.coerce.number().int().min(1).max(6).default(3),
   /** Serve GET /internal/cases/{id}/diagnostics (calls, cache hits, timings and cost per module). */
   INTERNAL_DIAGNOSTICS: booleanFlag.default(false),
 });
@@ -80,6 +85,9 @@ export type AppConfig = {
     cacheChainTtlMs: number;
     moduleTimeoutMs: number;
     topHolders: number;
+    budgetCredits: number;
+    traceDepthBackward: number;
+    traceDepthForward: number;
   };
   internalDiagnostics: boolean;
 };
@@ -122,6 +130,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       cacheChainTtlMs: e.CACHE_CHAIN_TTL_MS,
       moduleTimeoutMs: e.LIVE_MODULE_TIMEOUT_MS,
       topHolders: e.LIVE_TOP_HOLDERS,
+      budgetCredits: e.CASE_BUDGET_CREDITS,
+      traceDepthBackward: e.TRACE_DEPTH_BACKWARD,
+      traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },
     internalDiagnostics: e.INTERNAL_DIAGNOSTICS,
   };
