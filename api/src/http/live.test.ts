@@ -48,7 +48,8 @@ async function build(api: TestApi): Promise<{ session: HttpSession; caseId: stri
   /* A new mint in live mode is a free analysis: a signed-in wallet asks for it (ADR 0023). */
   expect((await signIn(session, testWallet())).status).toBe(200);
   const created = await session.call("POST", "/cases", { mint: MINT });
-  expect(created.status).toBe(201);
+  /* On a failure, the server's last errors say why. */
+  expect(created.status, api.log.errors.slice(-3).join("\n").slice(0, 3000)).toBe(201);
   const caseId = String(data(created.body)["case_id"]);
   const modules = await waitUntilBuilt(session, caseId, 20_000);
   const bodies: unknown[] = [created.body];

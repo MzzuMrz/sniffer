@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createCaseDataSchema, caseDataSchema, queueSummarySchema } from "../contract/index.js";
+import { eq } from "drizzle-orm";
+import { createCaseDataSchema, caseDataSchema, queueStateSchema, queueSummarySchema } from "../contract/index.js";
+import { analysisQueue } from "../db/schema.js";
 import { FixedWalletHistory } from "../auth/wallet-history.js";
 import { SourceUnavailableError, type ModuleSource, type ReadRequest } from "../demo/demo-source.js";
 import { createTestDatabase, HttpSession, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
@@ -176,6 +178,21 @@ describe("free queue", () => {
     expect(answers.map(x => x.status).sort()).toEqual([201, 403]);
     expect((await queueOf(s)).free_used).toBe(1);
   });
+
+  it("the place in line is read in one snapshot: a build started meanwhile is `building`, never `waiting` at place 0", async () => {
+    /* Seen in CI as a 500: the entry read as waiting, then counted after the dispatcher started it. */
+    const s = await setup({ BUILD_CONCURRENCY: "1" }, undefined);
+    const { queue, database } = s.api.runtime;
+    const shape = queueStateSchema;
+    for (let i = 0; i < 40; i++) {
+      const userId = (await s.api.runtime.auth.signIn((await s.api.runtime.users.createSession()), testWallet().address, new Date())).user.id;
+      const admitted = await queue.admitFree({ mint: mint(), userId }, new Date());
+      if (!admitted.ok || "existing" in admitted) throw new Error("not admitted");
+      const flip = database.db.update(analysisQueue).set({ state: "building" }).where(eq(analysisQueue.buildId, admitted.build.id));
+      const [state] = await Promise.all([queue.state(admitted.build.id), flip]);
+      expect(() => shape.parse(state)).not.toThrow();
+    }
+  }, 60_000);
 
   it("first come, first served: at most BUILD_CONCURRENCY build at once, the rest wait with their place in GET /cases/{id}", async () => {
     const s = await setup({ BUILD_CONCURRENCY: "2" });

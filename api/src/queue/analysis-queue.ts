@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { analysisQueue, cases } from "../db/schema.js";
 import { BuildStore, type BuildRow, type CaseRow, type StatusChange } from "../store/build-store.js";
@@ -77,15 +77,20 @@ export class AnalysisQueue {
     return AnalysisQueue.stateIn(this.db, buildId);
   }
 
-  private static async stateIn(tx: Pick<Db, "select">, buildId: string): Promise<QueueState | null> {
-    const [entry] = await tx.select().from(analysisQueue).where(eq(analysisQueue.buildId, buildId));
+  /**
+   * The entry and its place in one statement, so both come from the same snapshot: read in two, the
+   * dispatcher could start the build in between and the place would come out as 0 (a race seen in CI).
+   */
+  private static async stateIn(tx: Pick<Db, "execute">, buildId: string): Promise<QueueState | null> {
+    const result = await tx.execute<{ state: string; free: boolean; ahead: string | number }>(sql`
+      select e.state, e.free,
+             (select count(*) from ${analysisQueue} w where w.state = 'waiting' and w.id <= e.id) as ahead
+      from ${analysisQueue} e
+      where e.build_id = ${buildId}`);
+    const entry = result.rows[0];
     if (entry === undefined || entry.state === "done") return null;
     if (entry.state === "building") return { state: "building", position: null, free: entry.free };
-    const [ahead] = await tx
-      .select({ n: count() })
-      .from(analysisQueue)
-      .where(and(eq(analysisQueue.state, "waiting"), lte(analysisQueue.id, entry.id)));
-    return { state: "waiting", position: ahead?.n ?? 1, free: entry.free };
+    return { state: "waiting", position: Math.max(1, Number(entry.ahead)), free: entry.free };
   }
 
   /** The latest build of a case that is still in the queue (waiting or building). */
