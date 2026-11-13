@@ -253,6 +253,17 @@ export class LiveModuleSource implements ModuleSource {
       }
       const activity = await readWalletActivity(r, [creator], token.token.mint, isKnown, this.deps.config, { address: creator, createdAt: token.token.created_at }, "deployer");
       parts.push({ ...EMPTY, transactions: activity.transactions, wallets: activity.wallets, history_reads: activity.historyReads, sourceReads: activity.sourceReads });
+      /*
+       * What it did with this token after the create: its history from the create on (the page the trace
+       * reads too). Its latest token activity alone misses the sales of a deployer that kept trading.
+       */
+      let after: Awaited<ReturnType<typeof readHistory>> | undefined;
+      try {
+        after = await readHistory(r, creator, { order: "asc", since: token.token.created_at, limit: this.deps.config.tracePageSize }, { mint: token.token.mint, isKnownAccount: isKnown });
+        parts.push({ ...EMPTY, transactions: after.transactions, wallets: after.wallets, history_reads: [after.read] });
+      } catch (error) {
+        sourceReads.push(failedRead(r, "deployer", "the deployer's moves of the token after the create", error));
+      }
       const launches = await readLaunches(r, token.token, {
         maxLaunches: this.deps.config.maxLaunches,
         maxScanned: this.deps.config.scanMaxTransactions,
@@ -260,8 +271,23 @@ export class LiveModuleSource implements ModuleSource {
       });
       parts.push({ ...EMPTY, transactions: launches.transactions, wallets: launches.wallets, launches: launches.launches, sourceReads: launches.sourceReads });
       const list = await this.holderList(r, token.token, build, "deployer");
-      parts.push({ ...list, holdings: list.holdings.filter(h => h.owner === creator), market: [] });
-      return joinParts([...parts, { ...EMPTY, sourceReads }]);
+      const held = list.holdings.filter(h => h.owner === creator);
+      parts.push({ ...list, holdings: held, market: [] });
+      const joined = joinParts([...parts, { ...EMPTY, sourceReads }]);
+      /* If what was read does not add up to what it holds today, the moves past the page read are a gap. */
+      const flow = tokenFlow(joined.transactions, creator, token.token.mint);
+      const holds = held.reduce((sum, h) => sum + BigInt(h.raw), 0n);
+      if (after !== undefined && after.read.to !== null && flow !== holds && list.holdings.length > 0) {
+        joined.sourceReads.push({
+          module: "deployer",
+          what: `the deployer's moves of ${token.token.symbol} after ${after.read.to.slice(0, 10)}`,
+          outcome: "truncated",
+          detail: `one page of ${this.deps.config.tracePageSize} transactions from the create on is read, and what it shows does not add up to what the deployer holds today`,
+          source: SOURCE.history,
+          read_at: after.read.read_at,
+        });
+      }
+      return joined;
     });
   }
 
@@ -437,6 +463,19 @@ export class LiveModuleSource implements ModuleSource {
   private reading(presented: LivePresented): ModuleReading {
     return { payload: presented.payload, sources: presented.sources, readAt: this.now(), partial: true, gaps: presented.gaps, cites: [], explain: [] };
   }
+}
+
+/** What a wallet should hold of a token by the transactions read: everything it received minus everything it sent. */
+function tokenFlow(transactions: readonly TransactionFact[], wallet: string, mint: string): bigint {
+  let flow = 0n;
+  for (const tx of transactions) {
+    for (const m of tx.moves) {
+      if (m.asset !== mint) continue;
+      if (m.to === wallet) flow += BigInt(m.raw);
+      if (m.from === wallet) flow -= BigInt(m.raw);
+    }
+  }
+  return flow;
 }
 
 /** Parts of facts joined: transactions and labels merged, holdings from the first part that has them. */

@@ -99,6 +99,10 @@ describe("live mode, sources answering", () => {
     expect(funded?.v).toMatch(/^5tzF…uAi9 · 1\.20 SOL on 2025-10-09$/);
     expect(funded?.note).toContain("only its immediate sender");
     expect(String(deployer["attribution"])).toContain("signed as its user");
+    /* What it did with this coin's allocation, read from its history after the create, with the evidence. */
+    const held = parseOrFail(z.array(z.object({ k: z.string(), note: z.string().optional(), noteEv: z.array(z.string()).optional() }).loose()), deployer["profile"], "profile").find(row => row.k === "BARCORE held");
+    expect(held?.note).toBe("dev buy 3.4% · sold 3.4%");
+    expect(held?.noteEv?.length).toBeGreaterThan(0);
     /* No earlier launch: no pattern is described, and the table has only this coin. */
     expect(deployer["pattern"]).toMatchObject({ level: "fact", text: "0 earlier launches; no pattern is described below 3." });
   });

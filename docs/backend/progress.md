@@ -11,10 +11,10 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 2 | Dominio y decisiones | hecha | 2026-11-12 | `domain-model.md`, `contract-changes.md` (sin aprobar), `cases.md` (casos B y C, verificados por test), ADR 0002 a 0014 (propuestos), `backlog.md`. |
 | 3 | Dominio y persistencia | pendiente | | Postgres + Drizzle, entidades e invariantes de las reglas de evidencia. Historias 3-01 a 3-10. La API demo ya usa Postgres y Drizzle, pero guarda payloads en la forma del contrato, no el dominio. |
 | 4 | API HTTP y presenters | en curso | 2026-11-12 | Las 15 rutas del mock en NestJS, sobre y mensajes idénticos, validación de salida (4-01, 4-05, 4-07). Desde la rama `api/engine`, GRAIN vive como hechos crudos y la API lo sirve por motor y presenters (4-02, 4-03, 4-04), con 14 diferencias cerradas con `data.js` (`engine.md`). Falta 4-06 (bodies con campos de más). |
-| 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Falta el summary como padre del flujo (5-05) y el limitador por proveedor (5-06). Limitador por proveedor hecho en proceso (fase 1); falta llevarlo a Redis para varios workers. |
+| 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Limitador por proveedor en proceso (fase 1); presupuesto por armado en Redis (fase 2). Falta el summary como padre del flujo (5-05) y llevar el limitador a Redis (5-06). |
 | 6 | Fuentes onchain: overview y security | en curso | 2026-11-12 | Fase 1 live (rama `api/phase-1`): token, metadata, create, migración, LP, mercado y chequeos desde la cadena, con medidor, caché y evidence store (6-01, 6-03, 6-05, 6-06). 20 tokens reales: overview p95 2,1 s, 423 créditos por caso. Falta 6-02 (discriminador desconocido como gap) y 6-04 (puntaje de terceros: no hay proveedor con permiso). |
 | 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor sobre hechos de prueba (7-02, 7-03, 7-04, 7-06) y, desde la fase 1, sobre la lista real de holders con layout para casos sin vista (7-01, 7-05). Medido en vivo: faltan un mínimo para transferencias del token y el fondeador común fuera del caso (`research/phase1-report.md`). |
-| 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Reglas y presenters sobre hechos de prueba: lanzamientos previos y patrón (8-01), cortes del trace (8-02, 8-03 sin test de borde de profundidad), post inaccesible (8-04), fuente social caída (8-05), summary por nivel (8-06). Faltan las fuentes reales (Helius, archivos, X). |
+| 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Falta social (etapa 7 del PRD: archivos y X) y el pico de market cap. |
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Falta auth (9-01), reglas por `rule_id` (9-04), alertas reales (9-05), token de share (9-06) y rate limit (9-07). |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
@@ -265,3 +265,63 @@ Abierto:
   navegador.
 - **El `.env` de la raíz no está en `.gitignore`**: tiene la key y un `git add .` en la raíz la
   commitearía. No se tocó; conviene ignorarlo.
+
+## Sesión 2026-11-12 · fase 2 con datos reales (rama `api/phase-2`)
+
+Deployer research, funding trace y summary leen la cadena en `DATA_MODE=live`, con un tope de costo por
+caso. Social, watchlists y cases siguen respondiendo `partial` con "module not live yet". El modo demo
+no cambió: paridad, reconstrucción de GRAIN y e2e siguen en verde.
+
+Hecho:
+
+- **Ningún texto sugiere dueño común** (primer commit de la etapa): la excepción de las hipótesis se
+  quitó, `finding.same_operator` pasó a `finding.common_source` ("funds may come from a common
+  source"), la política suma patrones ("share an owner", "under common control") y un test dedicado
+  recorre plantillas, GRAIN, B, C y un caso live (diferencia D-15 de `engine.md`).
+- **Motor**: historial leído (`history_reads`), cortes `not_read`, `program` y `service_activity`, trace
+  hacia adelante con profundidad, cobertura y salidas no leídas, un corte por servicio y uno solo para
+  muchas wallets sin leer, polvo fuera del fondeo del deployer, profundidad 3 y 3 configurable. GRAIN, B
+  y C salen iguales.
+- **Proveedores**: presupuesto por armado (`CASE_BUDGET_CREDITS`, 2.000), reservado antes de cada pedido
+  y compartido en Redis; Parsed Events (scan); DexScreener por lotes.
+- **Live**: launches del deployer con Parsed Events (creates que firmó, qué hizo con cada asignación),
+  "Funded by" como primer SOL recibido (solo el remitente inmediato, y lo dice), trace por rondas que
+  lee lo que pide el motor, bridges por programa con fuente (`live/bridges.ts`), summary sobre todo lo
+  leído, alcance por módulo. Fixture re-grabado.
+- `docs/backend/research/phase2-report.md`: 20 tokens reales y tres casos revisados a mano. ADR 0018.
+  `engine.md` (modo live, fase 2).
+
+Costo por caso (20 tokens, base nueva, caché vacía): **p50 609 créditos, p95 881, máximo 946**, unos
+0,003 USD el p50 en el plan Developer (0,015 % de un fee de 20 USD). El presupuesto de 2.000 no se
+alcanzó. Caso completo: p50 13,5 s, p95 38,2 s, máximo 45,6 s. Ningún 500. La key no aparece en
+respuestas, logs ni filas guardadas.
+
+**Recomendación**: dejar el presupuesto en 2.000 créditos por armado y, antes de gastar más en el trace,
+decidir por ADR el mínimo para transferencias del token. Los clusters de polvo son el origen de casi
+todos los cortes `not_read`: el trace hacia adelante sale de cada miembro de grupo. Después, subir las
+lecturas del trace de 40 a 80 páginas por caso (unos 400 créditos más en el peor caso medido) y medir
+la profundidad 4 hacia atrás (el caso 1001 muestra dos ramas que se juntan un salto después del corte).
+
+Corridas de `pnpm verify` en esta etapa: **4, todas en verde**. `pnpm test:e2e` en verde.
+
+| # | Resultado | Por qué |
+| --- | --- | --- |
+| 1 | verde | 394 tests |
+| 2 | verde | 395 tests, con los cortes agrupados y la redacción de lecturas cortadas |
+| 3 | verde | 395 tests, con el arreglo del deployer que encontró la revisión manual (caso 1019) |
+| 4 | verde | 395 tests, final |
+
+Abierto:
+
+- **Mínimo para transferencias del token** y fondeador común fuera del caso (de la fase 1): ahora
+  también son el mayor costo del trace.
+- **InsightX Atlas** como segunda fuente de vínculos: no se hizo, no hay key.
+- **Pico de market cap** de cada launch y **cuentas sociales** de cada launch: gaps hasta tener fuente
+  (las cuentas, etapa 7).
+- **Deployers de más de 100 lanzamientos**: se leen los 20 más recientes; el resto es un gap.
+- **Exchanges**: sin Wallet API se reconocen solo por su ritmo. La cuenta de depósito de un exchange se
+  sigue como una wallet más hasta su hot wallet.
+- **Almacenamiento**: 56 MB de JSON crudo por caso (347 MB en disco para 20).
+- **Exploradores**: la revisión manual volvió a hacerse en el RPC público (Solscan 403,
+  explorer.solana.com y Orb 429, SolanaFM sin contenido). Las firmas están en el informe.
+

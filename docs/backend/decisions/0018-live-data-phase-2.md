@@ -79,7 +79,9 @@ primeras transacciones; si no se leyó hasta la primera, dice "not read". El fon
 create va en su propia fila. Sus otros tokens son los `create` y `create_v2` de pump.fun anteriores a
 este, cuyo `user` (la cuenta que firma, crea y paga) es el deployer, leídos con un scan de Parsed
 Events sobre su historial. Qué hizo con cada asignación sale de un scan de su historial por esos
-mints: lo que vendió (swaps), mandó y recibió. Se leen los 20 más recientes. El criterio del patrón no
+mints: lo que vendió (swaps), mandó y recibió. Se leen los 20 más recientes. Lo que hizo con este
+token sale de su historial desde el create (la misma página que lee el trace): sus últimas
+transacciones de tokens no alcanzan si siguió operando (caso 1019 del informe). El criterio del patrón no
 cambia: 3 lanzamientos como mínimo, venta de toda la asignación en 24 h, nivel `indication` con el
 criterio escrito. El market cap actual es de DexScreener (hasta 30 mints por llamada). El pico y las
 cuentas sociales de cada launch no se leen: son gaps abiertos (las cuentas, hasta la etapa 7).
@@ -107,7 +109,8 @@ aparecía como "Funded by" y como conexión.
 
 ## Consecuencias
 
-- El costo y el tiempo por caso se miden en `research/phase2-report.md`.
+- Medido en `research/phase2-report.md` sobre 20 tokens: caso completo p50 13,5 s y p95 38,2 s;
+  609 créditos por caso (p50), 881 (p95) y 946 de máximo, contra un presupuesto de 2.000.
 - Un trace cortado nunca se muestra completo: el módulo funding queda `partial` con cada corte como
   gap. En vivo, la mayoría de los casos quedan así, casi siempre por historial no leído de wallets
   muy activas. Es el comportamiento buscado; el informe cuenta los cortes por razón.

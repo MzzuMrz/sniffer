@@ -53,10 +53,11 @@ const programEnd = template(
 const manyEnd = template(
   `${id}.end.many`,
   (p: { wallet: string; count: number; total: string; first: string; last: string; to: string; why: string }) =>
-    `${p.wallet} sent ${p.count} transfers (${p.total} in total) from ${p.first} to ${p.last} to ${p.to}: ${p.why}.`,
+    `${p.wallet} sent ${p.count} transfers (${p.total} in total) ${p.first === p.last ? `on ${p.first}` : `from ${p.first} to ${p.last}`} to ${p.to}: ${p.why}.`,
   [
     { wallet: "GWVi…sPfq", count: 32, total: "110 SOL", first: "10-09", last: "11-05", to: "an exchange", why: "what happened after is not visible onchain" },
     { wallet: "GWVi…sPfq", count: 3, total: "40 SOL", first: "10-09", last: "10-12", to: "Wormhole Wrapped Token Transfers bridge program", why: "visibility ends at the bridge" },
+    { wallet: "E2jU…NHNd", count: 5, total: "334.27 SOL", first: "07-26", last: "07-26", to: "deBridge DlnSource bridge program", why: "visibility ends at the bridge" },
   ],
 );
 const manyWhy = {
