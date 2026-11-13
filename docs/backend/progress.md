@@ -20,6 +20,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 11 | Hardening contra el informe de auditoría | hecha | 2026-11-13 | Rama `api/hardening`: P1 a P9 del Anexo A como tests permanentes, motor (polvo, coordinación, texto de terceros, golden rule en la base, `read_at`), seguridad y costo (SSRF, `x-demo-fault`, tope diario, CSRF, sesiones, mint en cadena, topes, diagnóstico, `.env`, fuentes sin permiso apagadas, retención). OpenAPI 1.1.0. |
 | 12 | Hardening-2: watches, carrera del rebuild, DNS rebinding | hecha | 2026-11-13 | Rama `api/hardening-2`: el watch de clusters solo sobre mints con caso (`case_required`, OpenAPI 1.2.0) y sus lecturas dentro del tope diario; los chequeos del rebuild bajo el lock de admisión; la metadata se conecta a la IP ya validada. |
 | 13 | Hardening-3: direcciones imitadoras en el mapa | hecha | 2026-11-13 | Rama `api/hardening-3`: dos wallets con la misma forma corta (4…4) ya no comparten nodo; la forma crece solo donde colisionan. |
+| 14 | Front conectado a la API real | hecha | 2026-11-13 | Rama `ux/end-to-end` (`api/hardening-3` + `web/react`): el front en React usa la API real cuando hay una configurada, con el id de caso que devuelve, evidencia leída por la API, errores visibles, gaps a la vista, niveles en el mapa, wallet y `scripts/dev.sh`. |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
 
@@ -634,3 +635,37 @@ Test: `test/adversarial/poisoning.test.ts`, GRAIN con una imitadora de w2 con el
 código anterior el mapa tenía un nodo de menos. `pnpm verify`: 1 corrida, verde (543 tests). En una
 corrida previa de la suite completa, `parity.test.ts > getCase` falló con la máquina cargada (load 9,7)
 y pasó solo y en `verify`: es la lentitud del mock que ya figura en la etapa de producción.
+
+## Sesión 2026-11-13 · el front conectado a la API real (rama `ux/end-to-end`)
+
+Pedido: "dejar listo para que la UX no tenga fricciones", sobre el front en React y con uso real de punta a
+punta. La rama une `api/hardening-3` y `web/react` (sin conflictos: las ramas de la API no tocan `web/`).
+`web/js/data.js` y `web/js/mock-api.js` no se editaron.
+
+| Fricción | Qué cambió |
+| --- | --- |
+| Para probar había que levantar cuatro cosas | `scripts/dev.sh`: Postgres, Redis, la API y la web con recarga, en http://127.0.0.1:5180. La web hace de proxy de `/api`, así que página y API comparten origen (cookie `SameSite=Lax` y CSRF sin configurar nada). `DATA_MODE=live` para tokens reales |
+| El front solo hablaba con el mock | `src/contract.js` elige al cargar: la API real (`api/clients/http-api.js`) si hay una configurada, el mock si no. El mismo build sirve para las dos |
+| Siempre mostraba el caso 0142 | El id de caso viene de `POST /cases` o de `?case=` en la URL, y queda en la URL. Un caso que no existe dice que no existe y ofrece volver al demo |
+| La evidencia de un vínculo salía del fixture | Se lee por la API (`GET /cases/{id}/evidence/{e}`) |
+| Una respuesta rota dejaba la página en blanco | Error boundary por módulo, y cada llamada que falla es un mensaje (snapshots, share, watches, wallet) |
+| Gaps escondidos | Los módulos que no listan sus gaps muestran "Still to check"; un parcial sin lista manda al resumen; `failed` ya no promete que "se abre solo" |
+| El mapa aplanaba los niveles | Cada vínculo dice su nivel (fact, indication, hypothesis, weak) y la línea cambia de forma |
+| Texto fijo del 0142 | Título, contadores, pie, píldora "Demo/Live data", fecha de lectura y botón de vigilar salen del caso abierto; el texto de mockup queda solo en el demo |
+| Pedir un token nuevo en live | Botón de wallet (Phantom, Solflare, Backpack: firma un mensaje, nunca una transacción); si el pedido responde `unauthenticated`, "Connect wallet and continue" firma y reintenta. La cola muestra el lugar en la fila |
+
+**Tests.** Web: 23 (15 de antes, sin cambios, más 8 nuevos contra una API real simulada: id de caso nuevo,
+`?case=`, caso inexistente, evidencia por la API, niveles, error boundary, gaps abiertos, wallet). Backend:
+`pnpm verify` verde (543) y el e2e en navegador (3) contra el build de React, con markup idéntico entre mock y
+API. Cambió el e2e por el cambio de front, no para pasar: ya no inspecciona la variable global `api` (el
+build de React no la expone) y comprueba en su lugar que los pedidos van a la API; las diferencias de GRAIN
+se aplican con un hook antes de que la página dibuje, en vez de agregarlas a `data.js`. CI nuevo: `web.yml`
+corre los tests de la web, el build y falla si `web/dist` no es lo que el código construye.
+
+**Probado a mano** con `scripts/dev.sh`, en un navegador real: en demo, el caso, un vínculo y su evidencia,
+una nota (escritura con CSRF por el proxy) y un rearmado; en live sobre `threadline_labels`, el caso 1017 en
+los nueve módulos, sin errores en la consola y sin gastar créditos (solo lecturas).
+
+**Lo que sigue abierto.** El pago (ADR 0027, sin aprobar). Los textos que arma el motor siguen con 4…4 (C01).
+Las dos hipótesis de `data.js` con frases prohibidas siguen en el modo mock. El clásico (`web/js/*` salvo el
+contrato) ya no existe en esta rama.

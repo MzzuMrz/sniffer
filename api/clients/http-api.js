@@ -269,6 +269,35 @@ const api = (() => {
       return request("POST", "/alerts/seen", "/alerts/seen", {});
     },
 
+    /* ---- only in the real API: wallet sign-in and the free-week queue (C20, C21) ---------------- */
+
+    /** POST /auth/nonce — the message a wallet signs to sign in (signMessage, never a transaction). */
+    authNonce(wallet) {
+      return request("POST", "/auth/nonce", "/auth/nonce", { wallet });
+    },
+
+    /** POST /auth/verify — { wallet, message, signature (base58) }; the answer opens a new session and carries its CSRF token. */
+    authVerify({ wallet, message, signature }) {
+      return request("POST", "/auth/verify", "/auth/verify", { wallet, message, signature });
+    },
+
+    /** GET /auth/me — { wallet, free_analysis_used }; wallet is null when nobody signed in. */
+    getMe() {
+      return request("GET", "/auth/me", "/auth/me");
+    },
+
+    /** POST /auth/logout */
+    async logout() {
+      const res = await request("POST", "/auth/logout", "/auth/logout", {});
+      csrf = null;
+      return res;
+    },
+
+    /** GET /queue — the free week as numbers. */
+    getQueue() {
+      return request("GET", "/queue", "/queue");
+    },
+
     DEMO_CASE,
   };
 })();

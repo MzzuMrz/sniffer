@@ -1,10 +1,12 @@
 import { serveWeb } from "./tools/serve-web.js";
 
 /**
- * `pnpm web:demo`: web/dist on http://127.0.0.1:5180 with http-api.js in place of mock-api.js.
- * The API has to be running (`pnpm dev`). WEB_PORT and WEB_HOST change where it listens.
+ * `pnpm web:demo`: the built site (web/dist) on http://127.0.0.1:5180, talking to the API on :8787
+ * (`pnpm dev` has to be running). WEB_PORT, WEB_HOST and API_BASE change where things are. For
+ * development with live reload, `scripts/dev.sh` at the repository root runs both and the Vite server.
  */
 const host = process.env["WEB_HOST"] ?? "127.0.0.1";
 const port = Number(process.env["WEB_PORT"] ?? "5180");
-const { url } = await serveWeb({ swap: true, port, host });
-console.log(`web/dist with http-api.js on ${url} (API expected on http://${host}:8787)`);
+const apiBase = process.env["API_BASE"] ?? `http://${host}:8787`;
+const { url } = await serveWeb({ port, host, apiBase });
+console.log(`web/dist on ${url}, talking to the API on ${apiBase}`);

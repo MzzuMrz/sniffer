@@ -2,24 +2,26 @@ import type { Server } from "node:http";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
-import { differencesScript } from "../presenters/grain-differences.js";
+import { differencesHook } from "../presenters/grain-differences.js";
 import { serveWeb } from "../tools/serve-web.js";
 
 /*
- * The site Thiago deploys (web/dist), unchanged, with one file swapped: js/mock-api.js is served as
- * api/clients/http-api.js. web/ is only read. A real browser runs the main flow against the API:
- * create a case, open a link, open a piece of evidence, add a note, take a snapshot.
+ * The site as it is deployed (web/dist, the React build), unchanged. With THREADLINE_API_BASE set before
+ * it loads, it talks to the API through api/clients/http-api.js; without it, it runs on the mock.
+ * web/ is only read. A real browser runs the main flow against the API: create a case, open a link,
+ * open a piece of evidence, add a note, take a snapshot.
  *
- * The markup comparison serves the same site with the mock, whose data.js gets the closed list of
- * differences of presenters/grain-differences.ts appended as served: the engine derives case 0142,
- * so the mock is set to what the engine derives, and the markup must then be identical.
+ * The markup comparison serves the same site on the mock, with the closed list of differences of
+ * presenters/grain-differences.ts applied to its fixture before it renders (a hook the page calls):
+ * the engine derives case 0142, so the mock is set to what the engine derives, and the markup must
+ * then be identical.
  */
 
 const OTHER_MINT = "So11111111111111111111111111111111111111112";
 
-const serveDist = (swap = true) => serveWeb({ swap, port: 0, host: "127.0.0.1" });
-/** The mock site as the engine sees case 0142: data.js with the closed list of differences applied. */
-const serveEngineMock = () => serveWeb({ swap: false, port: 0, host: "127.0.0.1", appendToData: differencesScript() });
+const serveDist = () => serveWeb({ port: 0, host: "127.0.0.1" });
+/** The mock site as the engine sees case 0142: the fixture with the closed list of differences applied. */
+const serveEngineMock = () => serveWeb({ port: 0, host: "127.0.0.1", initScript: differencesHook() });
 
 let db: TestDatabase;
 let api: TestApi;
@@ -100,8 +102,7 @@ describe("web/dist with http-api.js against the API", () => {
     });
     const problems = await openSite(page);
 
-    /* The global api is the HTTP client, not the mock. */
-    expect(await page.evaluate("typeof api.DEMO_CASE + ' ' + String(api.createCase).includes('request(')")).toBe("string true");
+    /* The page talks to the API, not to the mock (the React build has no global api to inspect). */
     await expect.poll(() => apiCalls).toContain("GET /cases/0142");
 
     /* Create a case and watch it build over the stream. */

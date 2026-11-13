@@ -1,0 +1,46 @@
+name: web
+
+# The React front: its tests (against the mock and against a fake real API), the build, and a check that
+# the committed web/dist is what the source builds (api's e2e serves web/dist as it is committed).
+on:
+  push:
+    paths:
+      - "web/**"
+      - "api/clients/http-api.js"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "api/clients/http-api.js"
+      - ".github/workflows/web.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: api/.nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+      - name: web/dist is what the source builds
+        run: |
+          git add -A dist
+          if ! git diff --cached --quiet -- dist; then
+            git diff --cached --stat -- dist
+            echo "web/dist is out of date: run pnpm build in web/ and commit it"; exit 1
+          fi

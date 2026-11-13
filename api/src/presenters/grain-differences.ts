@@ -353,3 +353,11 @@ export function differencesScript(differences: readonly Difference[] = GRAIN_DIF
 })(${JSON.stringify(changes)});
 `;
 }
+
+/**
+ * The same changes for the React build, where FIXTURE and EVIDENCE are module bindings: a hook the page
+ * calls with them before it renders (web/src/contract.js). For the backend's browser test only.
+ */
+export function differencesHook(differences: readonly Difference[] = GRAIN_DIFFERENCES): string {
+  return `globalThis.THREADLINE_PATCH_FIXTURE = function (roots) { var FIXTURE = roots.FIXTURE, EVIDENCE = roots.EVIDENCE;${differencesScript(differences)}};`;
+}

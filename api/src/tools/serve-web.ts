@@ -3,11 +3,12 @@ import { createServer, type Server } from "node:http";
 import { extname } from "node:path";
 
 /**
- * Serves web/dist as a static site. With `swap`, js/mock-api.js is answered with
- * api/clients/http-api.js, so the unchanged site talks to the API. web/ is only read.
+ * Serves web/dist (the React build) as a static site. With `apiBase`, the page talks to that API: an
+ * inline script sets THREADLINE_API_BASE before the bundle loads (web/src/lib/api-base.js), unless the
+ * page already set it. With `initScript`, that script runs first too (the e2e test's fixture hook).
+ * web/ is only read.
  */
 export const WEB_DIST = new URL("../../../web/dist/", import.meta.url);
-export const HTTP_CLIENT = new URL("../../clients/http-api.js", import.meta.url);
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -20,12 +21,17 @@ const TYPES: Record<string, string> = {
 };
 
 export function serveWeb(options: {
-  swap: boolean;
   port: number;
   host: string;
-  /** JavaScript appended to js/data.js as served (the e2e test applies the closed list of differences). */
-  appendToData?: string;
+  /** The API the page calls; omitted, the page runs on the mock. */
+  apiBase?: string;
+  /** JavaScript run before the bundle (the e2e test sets the fixture hook with it). */
+  initScript?: string;
 }): Promise<{ server: Server; url: string }> {
+  const head = [
+    options.apiBase === undefined ? "" : `if (typeof globalThis.THREADLINE_API_BASE !== "string") globalThis.THREADLINE_API_BASE = ${JSON.stringify(options.apiBase)};`,
+    options.initScript ?? "",
+  ].join("\n");
   const server = createServer((req, res) => {
     const path = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
     const file = path === "/" ? "index.html" : path.slice(1);
@@ -33,12 +39,11 @@ export function serveWeb(options: {
       res.writeHead(400).end();
       return;
     }
-    const source = options.swap && file === "js/mock-api.js" ? HTTP_CLIENT : new URL(file, WEB_DIST);
-    readFile(source).then(
-      read =>
-        res
-          .writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" })
-          .end(file === "js/data.js" && options.appendToData !== undefined ? Buffer.concat([read, Buffer.from(options.appendToData)]) : read),
+    readFile(new URL(file, WEB_DIST)).then(
+      read => {
+        const body = file === "index.html" && head.trim() !== "" ? Buffer.from(read.toString("utf8").replace("<head>", `<head>\n<script>${head}</script>`)) : read;
+        res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" }).end(body);
+      },
       () => res.writeHead(404).end(),
     );
   });

@@ -8,6 +8,9 @@ Solo lectura, sin wallet, sin veredictos de compra.
 
 - `api/` es el backend. Todo el trabajo de backend vive acá y en `docs/backend/`.
 - `web/`, `src/`, `films/` y `out/` son de Thiago: no se tocan sin pedido explícito. Se leen, no se editan.
+  Excepción pedida por la autoridad técnica (2026-11-13, rama `ux/end-to-end`): el front en React se
+  conecta a la API real. `web/js/data.js` y `web/js/mock-api.js` siguen sin editarse.
+- `scripts/dev.sh` (raíz) levanta Postgres, Redis, la API y la web con recarga en un solo origen.
 - `docs/prd.md`, `docs/docs-tecnicos.md` y `docs/tokenomics.md` también son de Thiago: solo lectura.
 
 ## Contrato
