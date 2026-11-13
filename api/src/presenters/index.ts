@@ -4,6 +4,7 @@ import { presentCases, presentWatchlists } from "./cases.js";
 import { Presenting, type PresentInput } from "./context.js";
 import { presentDeployer } from "./deployer.js";
 import { presentEvidence, type ContractEvidence } from "./evidence.js";
+import type { Claim } from "../db/schema.js";
 import { presentExplain, type ExplainItem } from "./explain.js";
 import { presentFunding } from "./funding.js";
 import { presentHolders } from "./holders.js";
@@ -28,6 +29,8 @@ export type PresentedModule = {
   cites: string[];
   /** Rule, facts and thresholds behind every link, finding, gap and check the payload shows. */
   explain: ExplainItem[];
+  /** Every link and finding the module shows, with its evidence and gaps: what the golden rule checks on write (R0). */
+  claims: Claim[];
 };
 
 export type PresentedCase = { modules: Record<ModuleId, PresentedModule>; evidence: Record<string, ContractEvidence> };
@@ -74,5 +77,22 @@ function presentWith(p: Presenting, module: ModuleId, evidence: Record<string, C
   const gaps = partial
     ? p.analysis.gaps.filter(g => g.module === module && leavesIncomplete(g)).map(g => ({ tag: "partial", text: g.module_text ?? g.text }))
     : [];
-  return { payload, sources, partial, gaps, cites, explain: presentExplain(p, module) };
+  const explain = presentExplain(p, module);
+  return { payload, sources, partial, gaps, cites, explain, claims: claimsOf(p, explain) };
+}
+
+/** The links and findings a module shows (its explain items), with what backs each one. */
+function claimsOf(p: Presenting, explain: readonly ExplainItem[]): Claim[] {
+  const viewId = (from: string, to: string) => p.input.view?.links.find(v => v.from === from && v.to === to)?.id;
+  return explain.flatMap((item): Claim[] => {
+    if (item.kind === "finding") {
+      const finding = p.analysis.findings.find(f => f.id === item.output);
+      return finding === undefined ? [] : [{ kind: "finding", id: finding.id, evidence: finding.evidence, gaps: finding.gaps }];
+    }
+    if (item.kind === "link") {
+      const link = p.analysis.links.find(l => l.id === item.output || viewId(l.from, l.to) === item.output);
+      return link === undefined ? [] : [{ kind: "link", id: item.output, evidence: link.evidence, gaps: link.gaps }];
+    }
+    return [];
+  });
 }

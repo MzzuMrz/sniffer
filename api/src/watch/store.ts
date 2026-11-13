@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { alerts, watchState, watches, webhookEvents } from "../db/schema.js";
+import { GoldenRuleError } from "../store/build-store.js";
 import type { AlertDraft } from "./webhook.js";
 
 export type WatchRow = typeof watches.$inferSelect;
@@ -53,6 +54,10 @@ export class WatchStore {
    * session and dedup key): the same event never fires two alerts.
    */
   async addAlert(watch: WatchRow, draft: AlertDraft, receivedAt: Date, firedAt: Date): Promise<boolean> {
+    /* The golden rule (R0): an alert carries evidence or says why it has none. Postgres checks it again. */
+    if (draft.evidence.length === 0 && (draft.gap === undefined || draft.gap.trim() === "")) {
+      throw new GoldenRuleError(`alert ${draft.ruleId} for watch ${watch.publicId} has neither evidence nor gap`);
+    }
     const rows = await this.db
       .insert(alerts)
       .values({

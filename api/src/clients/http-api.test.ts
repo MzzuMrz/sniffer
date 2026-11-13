@@ -1,3 +1,4 @@
+import { DEMO_ALERT_GAP } from "../store/user-store.js";
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import vm from "node:vm";
@@ -117,6 +118,12 @@ describe("api/clients/http-api.js", () => {
       const copy = structuredClone(answer) as { meta?: { read_at?: string }; data?: { at?: string; id?: string; rules?: unknown; target_ref?: unknown } };
       delete copy.meta?.read_at;
       if (method === "addNote" && copy.data && typeof copy.data === "object") delete copy.data.at;
+      /* R0 (hardening A6): a seeded alert without evidence carries a gap; checked, then taken out. */
+      if (method === "listAlerts" && Array.isArray(copy.data)) {
+        for (const alert of copy.data as Record<string, unknown>[]) {
+          if (alert["ev"] === undefined) delete alert["gap"];
+        }
+      }
       if (method === "createWatch" && copy.data && typeof copy.data === "object") {
         delete copy.data.id;
         delete copy.data.rules;
@@ -137,6 +144,10 @@ describe("api/clients/http-api.js", () => {
       ["listAlerts", []],
     ] as const) {
       const answer = await call(client, method, ...args);
+      if (method === "listAlerts") {
+        const listed = answer as { data: Record<string, unknown>[] };
+        for (const alert of listed.data.filter(a => a["ev"] === undefined)) expect(alert["gap"]).toBe(DEMO_ALERT_GAP);
+      }
       if (method === "createWatch") {
         const created = answer as { data: { rules: unknown; target_ref: unknown } };
         expect(created.data.rules).toEqual([{ rule_id: "token.new_pool", params: {}, label: "a new pool appears" }]);
@@ -178,6 +189,10 @@ describe("api/clients/http-api.js", () => {
       ["markAlertsSeen", [], "POST /alerts/seen"],
     ] as const) {
       const answer = await call(client, method, ...args);
+      if (method === "listAlerts") {
+        const listed = answer as { data: Record<string, unknown>[] };
+        for (const alert of listed.data.filter(a => a["ev"] === undefined)) expect(alert["gap"]).toBe(DEMO_ALERT_GAP);
+      }
       expect(answer, method).toMatchObject({ ok: false, data: null, error: { code: "network" }, meta: { route } });
     }
   });

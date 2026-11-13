@@ -7,6 +7,9 @@ import { resolveRules, type WatchRule } from "../watch/catalog.js";
 import type { TargetRef, TargetResolver } from "../watch/targets.js";
 import { fromScreenDateTime, fromShortDateTime, screenDateTime, shortDateTime } from "./time.js";
 
+/** Why a demo alert of the fixture has no evidence (R0). */
+export const DEMO_ALERT_GAP = "An alert of the demo fixture: no evidence behind it.";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -18,6 +21,8 @@ export class UserStore {
     private readonly db: Db,
     private readonly web: WebFixture,
     private readonly targets?: TargetResolver,
+    /** Copy SEED (GRAIN's notes, snapshots, watches and alerts) into new sessions: demo mode only. */
+    private readonly seedSessions = true,
   ) {}
 
   /** What a watch's target is, complete; null when it cannot be resolved (or no resolver is set). */
@@ -33,7 +38,9 @@ export class UserStore {
 
   /** Creates a session and copies the seed into it. */
   async createSession(): Promise<string> {
-    const { seed, caseId } = this.web;
+    const { caseId } = this.web;
+    /* Live sessions start empty: GRAIN's notes, watches and alerts are demo content (hardening A6). */
+    const seed = this.seedSessions ? this.web.seed : { notes: [], snapshots: [], watches: [], alerts: [] };
     const alertYear = new Date(this.web.cachedReadAt).getUTCFullYear();
     /*
      * Targets are resolved before the transaction: resolving reads the database, and doing it inside
@@ -78,6 +85,8 @@ export class UserStore {
             firedAt: fromShortDateTime(a.at, alertYear),
             text: a.text,
             ev: a.ev ?? null,
+            /* The golden rule (R0): a seeded alert without evidence says why. */
+            ...(a.ev === undefined || a.ev.length === 0 ? { gap: DEMO_ALERT_GAP } : {}),
             seen: a.seen,
           })),
         );

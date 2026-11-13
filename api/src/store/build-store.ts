@@ -30,6 +30,9 @@ const TERMINAL: readonly ModuleStatus[] = ["ready", "partial", "failed"];
 export const isTerminal = (modules: ModuleStatusMap): boolean =>
   MODULE_ORDER.every(id => TERMINAL.includes(modules[id]));
 
+/** A link, finding or alert about to be stored with neither evidence nor a gap (R0, backlog 3-05). */
+export class GoldenRuleError extends Error {}
+
 /** Arbitrary key for the advisory lock that serialises seeding of the demo case. */
 const SEED_LOCK = 4_201_420;
 
@@ -262,9 +265,12 @@ export class BuildStore {
     module: ModuleId,
     reading: ModuleReading,
   ): Promise<void> {
+    /* The golden rule (R0): nothing the module shows is stored without evidence or a gap. Postgres checks it again. */
+    const bare = (reading.claims ?? []).filter(c => c.evidence.length === 0 && c.gaps.length === 0);
+    if (bare.length > 0) throw new GoldenRuleError(`${module}: ${bare.map(c => `${c.kind} ${c.id}`).join(", ")} has neither evidence nor gap`);
     await tx
       .insert(moduleResults)
-      .values({ buildId, module, payload: reading.payload, sources: reading.sources, readAt: reading.readAt, explain: reading.explain ?? [] });
+      .values({ buildId, module, payload: reading.payload, sources: reading.sources, readAt: reading.readAt, explain: reading.explain ?? [], claims: reading.claims ?? [] });
     if (reading.cites.length > 0) {
       await tx.insert(evidenceCitations).values(reading.cites.map(alias => ({ buildId, module, alias })));
     }

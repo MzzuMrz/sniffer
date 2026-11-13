@@ -112,7 +112,7 @@ export async function createRuntime(
   const web = loadWebFixture(config.webJsDir);
   const database = openDatabase(config.databaseUrl, error => log.error(`postgres: an idle connection failed and was dropped: ${error.message}`));
   const builds = new BuildStore(database.db);
-  const users = new UserStore(database.db, web, new TargetResolver(database.db, config.dataMode === "demo"));
+  const users = new UserStore(database.db, web, new TargetResolver(database.db, config.dataMode === "demo"), config.dataMode === "demo");
 
   /* BullMQ needs `maxRetriesPerRequest: null` on connections that workers block on. */
   const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });

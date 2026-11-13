@@ -57,6 +57,13 @@
       "when": 1794549877614,
       "tag": "0007_production_access",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794555367733,
+      "tag": "0008_golden_rule",
+      "breakpoints": true
     }
   ]
 }

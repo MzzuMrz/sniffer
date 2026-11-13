@@ -535,6 +535,7 @@ export class LiveModuleSource implements ModuleSource {
       gaps: [...presented.gaps, ...missing.map(g => ({ tag: "partial", text: g.module_text ?? g.text }))],
       cites: presented.cites,
       explain: presented.explain,
+      claims: presented.claims,
     };
   }
 

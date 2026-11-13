@@ -1,3 +1,4 @@
+import type { Claim } from "../db/schema.js";
 import { z } from "zod";
 import { moduleIdSchema, type ModuleId } from "../contract/index.js";
 import type { ExplainItem, PresentedCase } from "../presenters/index.js";
@@ -42,6 +43,8 @@ export type ModuleReading = {
   cites: string[];
   /** What explain mode answers for this module (presenters/explain.ts); empty when a source has none. */
   explain?: ExplainItem[];
+  /** The links and findings it shows, with their evidence and gaps: checked on write (R0). */
+  claims?: Claim[];
 };
 
 /** A source that did not answer or answered with an error. Ends the module `failed`. */
@@ -114,6 +117,7 @@ export class DemoModuleSource implements ModuleSource {
       gaps,
       cites: [...presented.cites],
       explain: structuredClone(presented.explain),
+      claims: structuredClone(presented.claims),
     };
   }
 }

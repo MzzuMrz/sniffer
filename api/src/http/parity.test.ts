@@ -1,3 +1,4 @@
+import { DEMO_ALERT_GAP } from "../store/user-store.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { evidenceMapSchema, fixtureSchema, statusEventSchema, watchRulesConfigSchema, type StatusEvent } from "../contract/index.js";
@@ -51,8 +52,25 @@ const ADDITIVE_FIELDS: Record<string, { path: "data" | "data[]"; keys: string[];
   createWatch: { path: "data", keys: ["target_ref", "rules"], why: "C06: rules by id and the complete target" },
 };
 
+/**
+ * The golden rule (R0, hardening A6): a seeded alert without evidence says why, in `gap` (C10).
+ * Checked on every such alert, then taken out; alerts with evidence carry no gap.
+ */
+function withoutAlertGaps(method: string, answer: unknown): void {
+  if (method !== "listAlerts" || typeof answer !== "object" || answer === null || !("data" in answer)) return;
+  const data = (answer as { data: unknown }).data;
+  if (!Array.isArray(data)) return;
+  for (const alert of data as Record<string, unknown>[]) {
+    if (alert["ev"] === undefined) {
+      expect(alert["gap"], `alert ${String(alert["id"])} has no evidence and says why`).toBe(DEMO_ALERT_GAP);
+      delete alert["gap"];
+    } else expect("gap" in alert).toBe(false);
+  }
+}
+
 /** Takes the additive fields out of an HTTP answer, after checking they are there. */
 function withoutAdditive(method: string, answer: unknown): void {
+  withoutAlertGaps(method, answer);
   const additive = ADDITIVE_FIELDS[method];
   if (additive === undefined || typeof answer !== "object" || answer === null || !("data" in answer)) return;
   const data = (answer as { data: unknown }).data;

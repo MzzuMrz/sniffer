@@ -1,0 +1,5 @@
+ALTER TABLE "module_results" ADD COLUMN "claims" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+-- Alerts written before the rule (the demo seed's a1, a2, a4) say why they have no evidence.
+UPDATE "alerts" SET "gap" = 'An alert of the demo fixture: no evidence behind it.' WHERE NOT (("evidence" is not null and jsonb_array_length("evidence") > 0) or ("ev" is not null and jsonb_array_length("ev") > 0) or ("gap" is not null and length("gap") > 0));--> statement-breakpoint
+ALTER TABLE "alerts" ADD CONSTRAINT "alerts_golden_rule" CHECK (("alerts"."evidence" is not null and jsonb_array_length("alerts"."evidence") > 0) or ("alerts"."ev" is not null and jsonb_array_length("alerts"."ev") > 0) or ("alerts"."gap" is not null and length("alerts"."gap") > 0));--> statement-breakpoint
+ALTER TABLE "module_results" ADD CONSTRAINT "module_results_golden_rule" CHECK (not jsonb_path_exists("module_results"."claims", '$[*] ? (@.evidence.size() == 0 && @.gaps.size() == 0)'));

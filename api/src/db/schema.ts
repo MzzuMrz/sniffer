@@ -1,4 +1,7 @@
 import type { ExplainItem } from "../presenters/explain.js";
+
+/** A link or a finding a module shows, with what backs it: evidence aliases and gap ids (R0). */
+export type Claim = { kind: "link" | "finding"; id: string; evidence: string[]; gaps: string[] };
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -148,8 +151,15 @@ export const moduleResults = pgTable(
     readAt: instant("read_at").notNull(),
     /* Explain mode (?explain=1): rule, facts and thresholds behind what the payload shows. */
     explain: jsonb("explain").$type<ExplainItem[]>().notNull().default([]),
+    /**
+     * The golden rule in the database (R0, backlog 3-05): every link and finding the module shows,
+     * with its evidence and its gaps. The repository refuses one with neither, and so does this
+     * CHECK if the repository is skipped.
+     */
+    claims: jsonb("claims").$type<Claim[]>().notNull().default([]),
   },
   table => [
+    check("module_results_golden_rule", sql`not jsonb_path_exists(${table.claims}, '$[*] ? (@.evidence.size() == 0 && @.gaps.size() == 0)')`),
     primaryKey({ columns: [table.buildId, table.module] }),
     foreignKey({ columns: [table.buildId, table.module], foreignColumns: [moduleRuns.buildId, moduleRuns.module] })
       .onDelete("cascade"),
@@ -302,6 +312,11 @@ export const alerts = pgTable(
   table => [
     unique("alerts_public_id_unique").on(table.sessionId, table.publicId),
     unique("alerts_dedup_unique").on(table.sessionId, table.dedupKey),
+    /* The golden rule (R0): an alert carries evidence (its own, or the case's aliases) or says why it has none. */
+    check(
+      "alerts_golden_rule",
+      sql`(${table.evidence} is not null and jsonb_array_length(${table.evidence}) > 0) or (${table.ev} is not null and jsonb_array_length(${table.ev}) > 0) or (${table.gap} is not null and length(${table.gap}) > 0)`,
+    ),
   ],
 );
 
