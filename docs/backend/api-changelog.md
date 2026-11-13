@@ -1,0 +1,55 @@
+# API · changelog para el front
+
+Cada versión publicada del contrato (`api/openapi/published/<versión>.json`, ADR 0026), qué cambia para
+el front y cómo usarlo. El documento vigente es `api/openapi/openapi.json`; se genera del contrato y CI
+falla si hay un cambio que rompe sin subir la versión mayor.
+
+Reglas: una versión **mayor** rompe algo (un campo que desaparece, un valor nuevo en un conjunto
+cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de publicarla. Una **menor** solo
+agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
+uno desconocido, mostrar `error.message`.
+
+## 1.0.0 · 2026-11-13 · primera versión publicada
+
+El contrato del mock (`web/js/data.js` y `web/js/mock-api.js`) sin cambios, más:
+
+**Campos opcionales** (el front no necesita leerlos): `target_ref` y `rules` en los watches (C06),
+`watch_id`, `rule_id`, `at_iso`, `evidence` y `gap` en las alertas (C10), `provider` en el chequeo de
+terceros (C12), `coverage` en social (C19), `queue` en un caso (C21).
+
+**Acceso con la wallet** (C20). Para pedir un análisis nuevo en modo live hay que entrar con la wallet.
+Lo que ya funciona sin entrar sigue igual: abrir casos analizados, notas, snapshots, watches.
+
+```js
+// 1. Pedir el mensaje para la wallet conectada
+const { data } = await post("/auth/nonce", { wallet: publicKey.toBase58() });
+// 2. Firmarlo: signMessage, nunca signTransaction
+const signature = await wallet.signMessage(new TextEncoder().encode(data.message));
+// 3. Mandarlo tal cual; la respuesta deja una cookie de sesión nueva (credentials: "include")
+const me = await post("/auth/verify", { wallet: publicKey.toBase58(), message: data.message, signature: bs58.encode(signature) });
+// me.data = { wallet, free_analysis_used }
+```
+
+`GET /auth/me` dice quién entró; `POST /auth/logout` sale. Al entrar, las notas y watches de la sesión
+anónima pasan a la wallet. El mensaje vence a los 5 minutos y sirve una vez: si falla con
+`nonce_invalid`, pedir otro.
+
+**Cola de la semana gratis** (C21). En modo live, `POST /cases` de un mint nuevo devuelve el caso con
+`queue: { state: "waiting", position: 3, free: true }`; `GET /cases/{id}` lo actualiza (el polling cada
+2 s o el stream de estado ya existentes alcanzan). Mostrar "You're #3 in line" mientras `state` es
+`waiting`; cuando pasa a `building`, los módulos empiezan a cambiar como siempre. `GET /queue` da el
+cupo: `free_left`, `closes_at`, `open`.
+
+**Errores nuevos** (C22), todos con `error.message` listo para mostrar:
+
+| Código | Status | Cuándo | Qué hacer en la UI |
+| --- | --- | --- | --- |
+| `unauthenticated` | 401 | Mint nuevo sin wallet | Pedir conectar la wallet |
+| `wallet_not_eligible` | 403 | La wallet no tiene transacciones previas | Mostrar el mensaje |
+| `history_unavailable` | 503 | No se pudo leer el historial de la wallet | Reintentar en un minuto |
+| `free_analysis_used` | 403 | La wallet ya usó su análisis gratis | Mostrar el mensaje |
+| `quota_exhausted` | 403 | Cupo lleno o semana terminada | Mostrar el mensaje |
+| `rate_limited` | 429 | Demasiados pedidos | Esperar `Retry-After` segundos |
+| `nonce_invalid`, `bad_signature` | 401 | Firma vieja, usada o que no coincide | Volver a firmar |
+
+En modo demo nada de esto cambia: cualquier mint abre el caso 0142 sin entrar.

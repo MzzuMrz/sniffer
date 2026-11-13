@@ -1,0 +1,125 @@
+name: api-image
+
+# The backend's image (ADR 0025): build it, run it as a random UID against Postgres and Redis and
+# check GET /cases/0142 in demo mode, scan it for secrets, and on main publish it and leave the
+# OpenShift deploy waiting for approval (the `production` environment's required reviewers).
+# `pnpm verify` (tests, OpenAPI check) runs in api.yml on the same pushes.
+on:
+  push:
+    paths:
+      - "api/**"
+      - "web/js/data.js"
+      - "web/js/mock-api.js"
+      - ".github/workflows/api-image.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: api-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/threadline-api
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: threadline
+          POSTGRES_PASSWORD: threadline
+          POSTGRES_DB: threadline
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U threadline -d threadline"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 63799:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          load: true
+          tags: threadline-api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run as a random UID and answer GET /cases/0142 (demo mode)
+        run: |
+          uid=$(( (RANDOM << 8) + 100000 ))
+          docker run -d --name api --network host --user "$uid" \
+            -e DATABASE_URL=postgres://threadline:threadline@127.0.0.1:54329/threadline \
+            -e REDIS_URL=redis://127.0.0.1:63799 -e DEMO_TIME_SCALE=10 threadline-api:ci
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8080/health >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8080/ready
+          curl -fs http://127.0.0.1:8080/cases/0142 | grep -q '"id":"0142"'
+          curl -fs http://127.0.0.1:9464/metrics | grep -q threadline_http_requests_total
+          echo "image answered as uid $uid"
+      - name: Logs are JSON and carry no secret
+        if: always()
+        run: |
+          docker logs api > api.log 2>&1 || true
+          head -3 api.log
+          # `! grep` would not fail the step under `set -e`: say it explicitly.
+          if grep -E 'api-key=[^<&" ]|HELIUS_API_KEY=|WATCH_WEBHOOK_AUTH=' api.log; then echo "a secret is in the logs"; exit 1; fi
+      - name: No secret in the image
+        run: |
+          mkdir fs && docker export api | tar -x -C fs
+          test -z "$(find fs/app -name '.env*' -not -path '*/node_modules/*')"
+          if grep -rIlE 'HELIUS_API_KEY=[A-Za-z0-9]|api-key=[0-9a-f]{8}-|X_BEARER_TOKEN=[A-Za-z0-9]|WATCH_WEBHOOK_AUTH=[A-Za-z0-9]' fs/app --exclude-dir=node_modules; then echo "a secret is in the image"; exit 1; fi
+          if docker history --no-trunc threadline-api:ci | grep -iE 'api[_-]?key=|token=|secret='; then echo "a secret is in a layer"; exit 1; fi
+      - name: Publish (main only)
+        id: push
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag threadline-api:ci "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:${{ github.sha }}"
+          echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:${{ github.sha }}")" >> "$GITHUB_OUTPUT"
+
+  # Waits for a reviewer of the `production` environment, then applies api/deploy with the image
+  # just published. Needs OPENSHIFT_SERVER and OPENSHIFT_TOKEN in that environment.
+  deploy:
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install oc
+        run: |
+          curl -fsSL https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux.tar.gz | tar -xz oc kubectl
+          sudo mv oc kubectl /usr/local/bin/
+      - name: Apply
+        env:
+          OPENSHIFT_SERVER: ${{ secrets.OPENSHIFT_SERVER }}
+          OPENSHIFT_TOKEN: ${{ secrets.OPENSHIFT_TOKEN }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          oc login --server "$OPENSHIFT_SERVER" --token "$OPENSHIFT_TOKEN"
+          cd api/deploy
+          kubectl kustomize . | sed "s#image: image-registry.openshift-image-registry.svc:5000/threadline/threadline-api:latest#image: $DIGEST#" > rendered.yaml
+          oc apply -f rendered.yaml
+          oc rollout status deployment/threadline-api --timeout=5m
+          oc rollout status deployment/threadline-worker --timeout=5m
+          oc rollout status deployment/threadline-watcher --timeout=5m

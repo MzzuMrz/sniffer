@@ -8,6 +8,9 @@ Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo:
   evidencia, puntaje de terceros con proveedor, cobertura de social). Son campos **opcionales**: el
   front no los lee, la paridad y el cliente HTTP comprueban que existan y después los sacan para
   comparar el resto con el mock, campo por campo. Cada sección dice qué quedó implementado.
+- C20, C21 y C22, implementados en la etapa de producción (acceso con wallet, cola de la semana gratis
+  y errores nuevos): rutas que el mock no tiene, un campo opcional y códigos de error que solo da el
+  servidor real. El contrato publicado (OpenAPI 1.0.0) los incluye; `api-changelog.md` dice cómo usarlos.
 
 Para el resto, `api/src/contract/` describe el contrato actual tal cual y sus schemas son estrictos, así
 que rechazan cualquiera de estos campos. Cuando Thiago apruebe un cambio, se extiende el schema y se
@@ -466,6 +469,64 @@ muestra como una fila "Sources read" en `account`, así que la UI actual ya lo v
 
 **No rompe la UI.** Campo nuevo; la fila de `account` es un kv como los demás.
 
+## C20 · Acceso con la wallet
+
+**Problema.** La semana gratis reparte un análisis por wallet (`docs/tokenomics.md`, sección 1): el
+backend tiene que saber qué wallet pide, sin pedirle una transacción (ADR 0022).
+
+**Rutas nuevas** (el mock no las tiene):
+
+```jsonc
+// POST /auth/nonce { "wallet": "<base58>" }
+{ "ok": true, "data": { "nonce": "<32 hex>", "message": "threadline.example wants you to sign in…", "expires_at": "2026-11-13T07:05:00Z" }, … }
+// POST /auth/verify { "wallet": "<base58>", "message": "<el texto recibido, sin cambios>", "signature": "<base58, 64 bytes>" }
+{ "ok": true, "data": { "wallet": "<base58>", "free_analysis_used": false }, … }   // y una cookie de sesión nueva
+// GET /auth/me
+{ "ok": true, "data": { "wallet": null, "free_analysis_used": false }, … }
+// POST /auth/logout
+{ "ok": true, "data": { "signed_out": true }, … }
+```
+
+Errores: `bad_request` (400), `nonce_invalid` (401: vencido, usado, de otra sesión o un mensaje que el
+servidor no emitió), `bad_signature` (401).
+
+**Estado: implementado.** **No rompe la UI.** Rutas nuevas; la web sigue funcionando sin entrar.
+
+## C21 · La cola de la semana gratis
+
+**Problema.** Los análisis nuevos esperan en una cola con posición visible ("you're #37 in line").
+
+**Antes / después** (`POST /cases` y `GET /cases/{id}` en modo live, mientras el build espera o se arma):
+
+```jsonc
+{ "id": "1007", "mint": "…", "input": "…", "opened_at": "…", "modules": { … "queued" … } }
+{ "id": "1007", "mint": "…", "input": "…", "opened_at": "…", "modules": { … "queued" … },
+  "queue": { "state": "waiting", "position": 3, "free": true } }
+```
+
+`state`: `waiting` (con `position`, 1 es el próximo) o `building` (`position: null`). Desaparece cuando
+el build termina. Y una ruta nueva:
+
+```jsonc
+// GET /queue
+{ "ok": true, "data": { "free_total": 100, "free_used": 37, "free_left": 63, "closes_at": "2026-12-08T00:00:00Z",
+  "open": true, "waiting": 4, "building": 5, "concurrency": 5 }, … }
+```
+
+**Estado: implementado.** **No rompe la UI.** Campo opcional y ruta nueva.
+
+## C22 · Errores que solo da el servidor real
+
+`POST /cases` (live) suma: `unauthenticated` (401, un mint nuevo sin wallet), `wallet_not_eligible`
+(403, wallet sin transacciones previas), `history_unavailable` (503, no se pudo leer su historial),
+`free_analysis_used` (403), `quota_exhausted` (403: cupo lleno o semana terminada; el mensaje dice
+cuál). Cualquier ruta puede responder `rate_limited` (429, con `Retry-After`) y una escritura desde
+otro origen, 403 `bad_request`.
+
+**Estado: implementado.** **No rompe la UI.** El front solo distingue `module_building`; cualquier otro
+código muestra `error.message`, que está escrito para el usuario. `errorCodeSchema` sigue siendo
+exactamente lo que da el mock; estos códigos van aparte (`serverErrorCodeSchema`).
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`
@@ -501,5 +562,7 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
 11. **C18**: modo explain, fuera del contrato. Solo para avisarte que existe; no necesita nada del front.
 12. **C06, C10, C12 y C19**: ya implementados como campos opcionales en la fase 3 (lo pidió la tarea).
     Si no los querés en el contrato, se sacan sin tocar el front.
+13. **C20, C21 y C22**: acceso con wallet, cola y errores nuevos. Hacen falta en el front: el botón de
+    conectar la wallet, la posición en la cola y mostrar los mensajes nuevos (`api-changelog.md`).
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.

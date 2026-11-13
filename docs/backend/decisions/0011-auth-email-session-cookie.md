@@ -1,6 +1,6 @@
 # 0011 · Auth con email y cookie de sesión
 
-Fecha: 2026-11-12 · Estado: propuesta · Responde la pregunta 7 del PRD ("¿Auth con email, con wallet o
+Fecha: 2026-11-12 · Estado: **reemplazada por el ADR 0022** (wallet primero, sin email en la v1) · Responde la pregunta 7 del PRD ("¿Auth con email, con wallet o
 las dos?").
 
 ## Contexto

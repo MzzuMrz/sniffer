@@ -69,6 +69,13 @@ por qué falta. La capa de persistencia lo rechaza.
   en el ADR 0020.
 - El watch service (ADR 0021) es otro proceso: `pnpm watcher`, con `WATCH_WEBHOOK_AUTH` y, para
   registrar el webhook de Helius, `WATCH_PUBLIC_URL`. Solo escribe alertas.
+- Acceso con wallet (ADR 0022), cola de la semana gratis (ADR 0023) y límites (ADR 0024): en live, un mint
+  nuevo pide una wallet firmada con historial y gasta cupo. Los tests firman con `testing/wallet.ts`.
+- El contrato se publica como OpenAPI (ADR 0026): un cambio en `src/contract` pide `pnpm openapi`, subir
+  `CONTRACT_VERSION` (la mayor si rompe) y una entrada en `docs/backend/api-changelog.md`; `pnpm verify`
+  corre `openapi:check` y falla si falta algo de eso.
+- Imagen y deploy (ADR 0025): `docker build -f api/Dockerfile .` desde la raíz del repo; manifests en
+  `api/deploy/` (sin secretos: el Secret es una plantilla vacía). Logs JSON y métricas en el puerto 9464.
 
 ## Terminado
 

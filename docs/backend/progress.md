@@ -11,11 +11,12 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 2 | Dominio y decisiones | hecha | 2026-11-12 | `domain-model.md`, `contract-changes.md` (sin aprobar), `cases.md` (casos B y C, verificados por test), ADR 0002 a 0014 (propuestos), `backlog.md`. |
 | 3 | Dominio y persistencia | pendiente | | Postgres + Drizzle, entidades e invariantes de las reglas de evidencia. Historias 3-01 a 3-10. La API demo ya usa Postgres y Drizzle, pero guarda payloads en la forma del contrato, no el dominio. |
 | 4 | API HTTP y presenters | en curso | 2026-11-12 | Las 15 rutas del mock en NestJS, sobre y mensajes idénticos, validación de salida (4-01, 4-05, 4-07). Desde la rama `api/engine`, GRAIN vive como hechos crudos y la API lo sirve por motor y presenters (4-02, 4-03, 4-04), con 14 diferencias cerradas con `data.js` (`engine.md`). Falta 4-06 (bodies con campos de más). |
-| 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Limitador por proveedor en proceso (fase 1); presupuesto por armado en Redis (fase 2). Falta el summary como padre del flujo (5-05) y llevar el limitador a Redis (5-06). |
+| 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Limitador por proveedor en proceso (fase 1); presupuesto por armado en Redis (fase 2). Falta el summary como padre del flujo (5-05) y llevar el limitador a Redis (5-06). Producción: límites por proveedor compartidos en Redis para todos los procesos (5-06) y la cola de análisis con despacho de a 5 (ADR 0023). |
 | 6 | Fuentes onchain: overview y security | en curso | 2026-11-12 | Fase 1 live (rama `api/phase-1`): token, metadata, create, migración, LP, mercado y chequeos desde la cadena, con medidor, caché y evidence store (6-01, 6-03, 6-05, 6-06). 20 tokens reales: overview p95 2,1 s, 423 créditos por caso. Fase 3: el chequeo de GoPlus como contraste, citado y nunca combinado, con un hallazgo de discrepancia si contradice la cadena (ADR 0020). Falta 6-02 (discriminador desconocido como gap); 6-04 queda en el chequeo de GoPlus, sin puntaje: ningún proveedor autoriza mostrar el suyo. |
 | 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor sobre hechos de prueba (7-02, 7-03, 7-04, 7-06) y, desde la fase 1, sobre la lista real de holders con layout para casos sin vista (7-01, 7-05). Medido en vivo: faltan un mínimo para transferencias del token y el fondeador común fuera del caso (`research/phase1-report.md`). |
 | 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Fase 3 (rama `api/phase-3`): social con la metadata del token y Wayback, cobertura por fuente y X apagado hasta la aprobación escrita (8-04, 8-05; ADR 0019). Falta el pico de market cap. |
-| 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Fase 3: watch service aparte con webhooks de Helius y jobs, reglas por `rule_id` y alertas con evidencia y deduplicadas (9-04, 9-05; ADR 0021). Falta auth (9-01), token de share (9-06) y rate limit (9-07). |
+| 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Fase 3: watch service aparte con webhooks de Helius y jobs, reglas por `rule_id` y alertas con evidencia y deduplicadas (9-04, 9-05; ADR 0021). Falta auth (9-01), token de share (9-06) y rate limit (9-07). Producción: acceso con wallet (9-01, con firma de mensaje en vez de email: ADR 0022), notas privadas por usuario (9-02) y rate limit por usuario y por IP (9-07). Falta el token revocable del share (9-06). |
+| 10 | Producción: cola gratis, imagen, deploy, observabilidad | hecha | 2026-11-13 | Rama `api/production`: semana gratis (100, FIFO, uno por wallet, 5 a la vez), imagen con UID arbitrario, manifests de OpenShift, logs JSON y métricas, OpenAPI versionado con chequeo en CI, prueba de carga (ADR 0022 a 0026). |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
 
@@ -408,3 +409,90 @@ Abierto:
   Thiago (los pidió la tarea). Si no los quiere, se sacan sin tocar el front.
 - De la fase 2 siguen abiertos el mínimo para transferencias del token, el fondeador común fuera del
   caso, el pico de market cap y el almacenamiento (1 GB de JSON crudo para 20 casos).
+
+## Sesión 2026-11-13 · producción (rama `api/production`)
+
+El backend aguanta usuarios reales: sabe quién es cada uno sin pedirle una transacción, administra la
+semana gratis, limita por usuario, por IP y por proveedor, corre en un cluster con su imagen y sus
+manifests, y deja logs y métricas. El modo demo no cambió: paridad, reconstrucción de GRAIN y e2e siguen
+en verde.
+
+Hecho:
+
+- **Acceso (ADR 0022, reemplaza al 0011).** La wallet firma un mensaje Sign-In With Solana (nunca una
+  transacción) con un nonce de un solo uso, atado a la sesión que lo pidió, que vence a los 5 minutos.
+  La sesión es una cookie httpOnly que cambia de id al entrar. Lo de la sesión anónima (notas,
+  snapshots, watches, alertas) pasa a la wallet, sin duplicar el seed, y la cookie vieja no llega a esos
+  datos. Notas privadas por usuario; la vista compartida no tiene notas ni nada del dueño. Un POST desde
+  otro origen se rechaza.
+- **Cola (ADR 0023).** En live, un mint nuevo pide wallet con al menos una transacción previa, gasta uno
+  de los 100 análisis gratis (uno por wallet) y espera su turno: FIFO, 5 armándose a la vez en todo el
+  cluster, con la posición en `GET /cases/{id}` y el cupo en `GET /queue`. Un mint ya pedido o analizado
+  devuelve el caso existente y no gasta cupo. Cupo lleno o semana terminada: `quota_exhausted`. Reservar,
+  abrir el caso y crear el build son una sola transacción con lock.
+- **Límites (ADR 0024).** Por IP, por usuario, casos nuevos y sign-in, en Redis (todas las réplicas los
+  comparten), con 429, el sobre y `Retry-After`. Hacia afuera, cada pedido toma un turno de su proveedor
+  en Redis: todos los procesos juntos respetan el ritmo de cada uno. El presupuesto por caso sigue.
+- **Imagen y deploy (ADR 0025).** `api/Dockerfile` multi-stage sobre distroless, sin dev dependencies,
+  con cualquier UID y puertos 8080, 8088 y 9464. `api/deploy/`: Deployments de API, workers y watch
+  service, Services, Routes, ConfigMap, PDBs y la plantilla de Secret sin valores. Readiness pregunta a
+  Postgres y Redis; liveness a nadie. CORS solo para el origen de la web.
+- **Observabilidad (ADR 0025).** Logs JSON con `case_id` y sin secretos; métricas Prometheus por fuente
+  (pedidos, latencia, caché, errores, créditos, dólares), por módulo (tiempo hasta terminar), HTTP, cola,
+  límites y alertas, en el puerto de operaciones de cada proceso.
+- **Contrato (ADR 0026).** `api/openapi/openapi.json` se genera del contrato; 1.0.0 publicada en
+  `api/openapi/published/`. `pnpm verify` corre `openapi:check`, que falla ante un cambio rompiente sin
+  subir la mayor. `docs/backend/api-changelog.md` para Thiago; `contract-changes.md` C20 a C22.
+- **Carga (`research/load-report.md`).** p95 por ruta: reabrir 31 a 34 ms, módulos 37 a 38 ms, un mint
+  analizado por `POST /cases` 14 ms, un caso nuevo (el pedido) 104 ms, un visitante nuevo 77 ms; ningún
+  error. Encontró y se corrigió un bloqueo del pool de Postgres con visitantes nuevos a la vez en live.
+- **Pipeline (el extra).** `.github/workflows/api-image.yml`: construye la imagen, la corre con un UID al
+  azar contra Postgres y Redis y pide `GET /cases/0142`, revisa logs, archivos y capas por secretos y, en
+  `main`, publica la imagen en GHCR y deja el deploy a OpenShift esperando la aprobación del environment
+  `production` (necesita `OPENSHIFT_SERVER` y `OPENSHIFT_TOKEN` y los revisores configurados en GitHub).
+
+Verificado a mano: la imagen corre con `docker run --user 100123` y responde `GET /cases/0142` en modo
+demo, `/ready` 200 y logs JSON. Ningún secreto en la imagen (se buscaron los valores reales de
+`api/.env` y del `.env` de la raíz en sus 13.775 archivos: solo coinciden dos valores públicos, un origen
+`localhost` y la URL pública de RPC devnet de Solana), ni en sus capas, ni en los manifests (la
+plantilla de Secret no tiene valores), ni en los logs. Los manifests validan con kubeconform en modo
+estricto (la Route contra el esquema de OpenShift, que solo pide `status`, que pone el servidor).
+
+**Costos medidos.**
+
+| Qué | Costo |
+| --- | --- |
+| Un caso (fase 3, 20 tokens) | p50 609 créditos, p95 880 (unos 0,003 USD el p50 en el plan Developer) |
+| La semana gratis entera (100 casos) | unos 61.000 créditos con el p50, 88.000 con el p95: entre 0,30 y 0,43 USD |
+| Chequeo anti-bot por wallet | 10 créditos, una vez por wallet (un "no" se vuelve a mirar a los 10 min) |
+| Reabrir un caso | 0 créditos: se sirve de Postgres (verificado: ninguna llamada a proveedores en los 61.000 pedidos de la corrida live) |
+| Webhook del watch service | 100 créditos por alta o edición de la lista |
+| Capacidad de un proceso de API | ~1.000 pedidos/s reabriendo (p95 ~30 ms) en un M4 |
+| Pods pedidos (manifests) | 1,05 CPU y 1,5 GiB entre API ×2, workers ×2 y watcher |
+| Imagen | 387 MB (138 MB de la app y sus dependencias de producción) |
+
+Corridas de `pnpm verify` en esta etapa: **5, de las que fallaron 2**. `pnpm test:e2e` en verde.
+
+| # | Resultado | Por qué |
+| --- | --- | --- |
+| 1 | falló | 457 tests en verde, pero un error sin manejar: Postgres cortó una conexión inactiva del pool al borrar la base de un test, y nadie escuchaba el error del pool. En producción pasa lo mismo en un failover y terminaba el proceso. Ahora se loguea |
+| 2 | falló | el test de la cola se colgó al cerrar: un build que empezó a leer después de soltar la fuente controlada quedó bloqueado. La fuente ahora suelta también las lecturas futuras. En la misma corrida, el test de paridad esperó al mock más de 10 s (la máquina cargada) y un test live dio 500 por el cuelgue anterior; los dos pasan |
+| 3 | verde | 457 tests |
+| 4 | verde | 464 tests, con el arreglo del pool y su test |
+| 5 | verde | final (abajo) |
+
+No se hizo o quedó afuera:
+
+- **El pago después de la semana gratis.** Un mint nuevo responde `quota_exhausted` cuando el cupo se llena
+  o la semana termina. Los casos analizados siguen abriendo gratis.
+- **El overview en menos de 5 s en p95** no se cumple con las fuentes reales (fase 3: p95 6,2 s), y la cola
+  suma espera. Propuesta: sacar overview de la cola (cuesta 1 a 3 pedidos) y que la cola limite solo los
+  módulos caros.
+- **Token revocable del share (9-06)** y email como segundo método de acceso.
+- **Varias réplicas de verdad.** El despachador, los límites y los turnos por proveedor están en Postgres y
+  Redis para eso, y los tests los prueban con dos procesos simulados, pero no hubo un cluster. El watch
+  service corre con una réplica (sus jobs no se reparten).
+- **La web** no tiene todavía el botón de la wallet ni la posición en la cola: `api-changelog.md` dice qué
+  hace falta. `api/clients/http-api.js` no cambió.
+- **El dominio real.** Los manifests usan `threadline.example` (web), `api.threadline.example` y
+  `hooks.threadline.example`: hay que cambiarlos antes de aplicar.
