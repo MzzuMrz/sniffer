@@ -218,7 +218,9 @@ export class WatchService {
         body,
         query: { addresses, edit: known?.id ?? null },
         ttlMs: 0,
-        schema: z.object({ webhookID: z.string() }).loose(),
+        /* Helius answers with the whole webhook, its authHeader included: only the id is kept and stored. */
+        keep: payload => ({ webhookID: typeof payload === "object" && payload !== null ? (payload as Record<string, unknown>)["webhookID"] : undefined }),
+        schema: z.object({ webhookID: z.string() }),
         credits: () => 100,
         estimate: 100,
       },

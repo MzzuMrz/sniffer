@@ -1,4 +1,5 @@
 import { loadConfig, loadDotEnv } from "./config.js";
+import { ENGINE_CONFIG } from "./engine/config.js";
 import { createRuntime } from "./runtime.js";
 import { watchServer } from "./watch/server.js";
 import { WatchService } from "./watch/service.js";
@@ -21,7 +22,8 @@ const service = new WatchService({
     socialIntervalMs: config.watch.socialIntervalMs,
     clusterIntervalMs: config.watch.clusterIntervalMs,
     syncIntervalMs: config.watch.syncIntervalMs,
-    minFundingLamports: 10_000_000,
+    /* The engine's minimum for a funding (ADR 0008): below it, a transfer is dust, not a funding. */
+    minFundingLamports: ENGINE_CONFIG.minFundingLamports.value,
     postReads: 3,
   },
   ...(live === undefined

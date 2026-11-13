@@ -191,6 +191,46 @@ describe("watch service: jobs", () => {
     expect(profile[0]?.evidence).toHaveLength(2);
   });
 
+  it("keeps one Helius webhook on the watched addresses: created once, edited when they change, its secret never stored", async () => {
+    const calls: { method: string; path: string; addresses: string[]; auth: string }[] = [];
+    const helius: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      const body = JSON.parse(String(init?.body)) as { accountAddresses: string[]; authHeader: string; webhookURL: string };
+      calls.push({ method: init?.method ?? "GET", path: url.pathname, addresses: body.accountAddresses, auth: body.authHeader });
+      return Response.json({ webhookID: "wh-1", wallet: "owner", ...body });
+    };
+    const meter = new MemoryMeter();
+    const store = new MemoryRawStore();
+    const http = new ProviderHttp({ fetch: helius, store, meter, secrets: ["helius-key", AUTH], timeoutMs: 2000, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {} });
+    const jobs = new WatchService({
+      store: new WatchStore(api.runtime.database.db),
+      config: { webhookAuth: AUTH, publicUrl: "https://watch.example/", socialIntervalMs: 1, clusterIntervalMs: 1, syncIntervalMs: 1, minFundingLamports: 10_000_000, postReads: 3 },
+      webhooks: { http, apiUrl: "https://api.helius.xyz/", apiKey: "helius-key" },
+      log: { info: () => undefined, error: () => undefined },
+    });
+    await jobs.syncWebhook();
+    await jobs.syncWebhook();
+    expect(calls.map(c => [c.method, c.path])).toEqual([["POST", "/v0/webhooks"]]);
+    expect(calls[0]?.addresses).toEqual(expect.arrayContaining([W.deployer, W.funder]));
+    expect(calls[0]?.auth).toBe(AUTH);
+    const added = addr(7);
+    expect((await session.call("POST", "/watches", { kind: "wallet", target: added, rule: "creates a token" })).status).toBe(201);
+    await jobs.syncWebhook();
+    expect(calls.map(c => [c.method, c.path])).toEqual([
+      ["POST", "/v0/webhooks"],
+      ["PUT", "/v0/webhooks/wh-1"],
+    ]);
+    expect(calls[1]?.addresses).toContain(added);
+    /* 100 credits per create or edit; the stored answer is the id alone; the secret is in no record. */
+    expect(meter.calls.map(c => [c.endpoint, c.credits])).toEqual([
+      ["webhooks/create", 100],
+      ["webhooks/edit", 100],
+    ]);
+    expect(JSON.stringify(store)).not.toContain(AUTH);
+    expect(JSON.stringify(meter.calls)).not.toContain(AUTH);
+    expect(JSON.stringify(meter.calls)).not.toContain("helius-key");
+  });
+
   it("watched token: a group whose share moved more than 0.5% fires once, with the two holder reads as evidence", async () => {
     const reads: GroupsRead[] = [
       { groups: [{ members: [W.subject, W.w2, W.w3], pct: 18.4 }], readAt: "2026-10-18T22:00:00Z" },
