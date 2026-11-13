@@ -33,15 +33,24 @@ export default function App() {
     <EvidenceProvider caseId={app.caseId}>
       <SiteHeader />
       <main id="top">
-        <Hero onInvestigate={investigate} />
+        <Hero onInvestigate={investigate} wallet={{ canSignIn: app.canSignIn, signIn: app.signIn }} />
         <Strip />
         <ModulesSection onPick={jumpTo} />
         <SpotSection onSeeMap={() => jumpTo("holders")} />
         <section id="demo" ref={demoRef}>
           <div className="wrap">
             <div className="sec-head">
-              <h2>Case 0142 · $GRAIN</h2>
-              <p>A pump.fun launch from March 2026, investigated end to end. Click through the modules, or play the tour and let the case walk itself. Every address, amount and date below is fictional and consistent across modules.</p>
+              {app.demo ? (
+                <>
+                  <h2>Case 0142 · $GRAIN</h2>
+                  <p>A pump.fun launch from March 2026, investigated end to end. Click through the modules, or play the tour and let the case walk itself. Every address, amount and date below is fictional and consistent across modules.</p>
+                </>
+              ) : (
+                <>
+                  <h2>{`Case ${app.caseId}${app.title ? ` · ${app.title}` : ""}`}</h2>
+                  <p>Read from Solana mainnet. Every figure carries the date it was read; what could not be read or checked is listed, never filled in.</p>
+                </>
+              )}
             </div>
             <CaseApp app={app} tour={tour} appRef={appRef} onPick={pickByHand} />
           </div>

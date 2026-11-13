@@ -1,6 +1,6 @@
 /* The static parts of the landing: nav, hero, strip, module table, principles and footer. */
 import { useRef, useState } from "react";
-import { A, MODULES } from "../contract.js";
+import { A, LIVE, MODULES } from "../contract.js";
 import { FootMark, HeroMark, MarkIcon, Wordmark } from "./Brand.jsx";
 
 const SR_ONLY = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" };
@@ -23,20 +23,34 @@ export function SiteHeader() {
 }
 
 /**
- * @param {{ onInvestigate: (mint: string) => Promise<{ ok: boolean, error: { message: string } | null }> }} props
+ * @param {{ onInvestigate: (mint: string) => Promise<{ ok: boolean, error: { code: string, message: string } | null }>,
+ *           wallet?: { canSignIn: boolean, signIn: () => Promise<{ ok: boolean, message?: string }> } }} props
  */
-export function Hero({ onInvestigate }) {
+export function Hero({ onInvestigate, wallet }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
 
-  async function submit(e) {
-    e.preventDefault();
+  async function run() {
     setBusy(true);
-    const res = await onInvestigate(input.current.value);
-    setBusy(false);
-    setError(res.ok ? "" : res.error.message);
+    try {
+      const res = await onInvestigate(input.current.value);
+      setError(res.ok ? null : res.error);
+    } finally {
+      setBusy(false);
+    }
   }
+  function submit(e) {
+    e.preventDefault();
+    run();
+  }
+  /* A new token needs a signed-in wallet (live API): sign in, then ask again with the same contract. */
+  async function signInAndRetry() {
+    const res = await wallet.signIn();
+    if (res.ok) run();
+    else setError({ code: "wallet", message: res.message });
+  }
+  const needsWallet = error && error.code === "unauthenticated" && wallet && wallet.canSignIn;
 
   return (
     <section className="hero">
@@ -51,8 +65,11 @@ export function Hero({ onInvestigate }) {
             <input id="ca" name="ca" spellCheck={false} defaultValue={A.mint} ref={input} />
             <button className="btn" type="submit" disabled={busy}>{busy ? "Starting…" : "Investigate"}</button>
           </form>
-          <p className="ca-error" id="ca-error" role="alert" hidden={!error}>{error}</p>
-          <p className="fine">No wallet connection. Public data only. This page is a mockup that runs on one fictional token.</p>
+          <p className="ca-error" id="ca-error" role="alert" hidden={!error}>{error ? error.message : ""}</p>
+          {needsWallet ? <button className="btn ghost small" type="button" id="ca-signin" onClick={signInAndRetry}>Connect wallet and continue</button> : null}
+          <p className="fine">{LIVE
+            ? "Public data only. Reopening an analyzed token is free; a new analysis needs a wallet that signs a message, never a transaction."
+            : "No wallet connection. Public data only. This page is a mockup that runs on one fictional token."}</p>
         </div>
         <div className="mark-stage bracketed">
           <HeroMark />
@@ -131,7 +148,9 @@ export function SiteFooter() {
         <FootMark />
         <Wordmark />
         <p className="tag-line">Onchain research, in one place.</p>
-        <p className="legal">Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Threadline does not give financial advice or trading recommendations.</p>
+        <p className="legal">{LIVE
+          ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Threadline does not give financial advice or trading recommendations."
+          : "Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Threadline does not give financial advice or trading recommendations."}</p>
       </div>
     </footer>
   );

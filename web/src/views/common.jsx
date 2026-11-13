@@ -1,8 +1,17 @@
 import { St, GapList, Evs } from "../components/ui.jsx";
 
-/** A module that is still building: its name, its status and a dotted skeleton. */
-export function BuildingView({ mod, status }) {
-  const what = status === "queued" ? "is waiting for a worker" : status === "failed" ? "could not be read on this attempt" : "is reading its sources";
+/** A module that is still building, or failed: its name, its status and, while it builds, a dotted skeleton. */
+export function BuildingView({ mod, status, message }) {
+  if (status === "failed") {
+    return (
+      <>
+        <div className="mod-head"><h3>{mod.name}</h3><St kind="unverified">failed</St></div>
+        <p className="mod-sub">This module could not be read on this attempt. The other modules are not affected; rebuilding the case reads it again.</p>
+        {message ? <p className="mod-sub">{message}</p> : null}
+      </>
+    );
+  }
+  const what = status === "queued" ? "is waiting for a worker" : "is reading its sources";
   return (
     <>
       <div className="mod-head"><h3>{mod.name}</h3><St kind="unverified">{status}</St></div>
@@ -27,14 +36,32 @@ export function ReadAtFooter({ meta, status }) {
   );
 }
 
-/** A partial module says so up front and lists what it could not read. */
-export function PartialBanner({ d }) {
+/** A partial module says so up front and lists what it could not read (or where that list is). */
+export function PartialBanner({ d, moduleId, onPick }) {
   const gaps = (d.gaps || []).filter(g => g.tag === "partial");
+  /* Only overview, social and summary carry their gaps in the contract; the summary lists every module's. */
+  const elsewhere = !Array.isArray(d.gaps) && moduleId !== "summary";
   return (
     <div className="partial">
       <St kind="unverified">partial</St>
-      <span>Part of this module could not be read. What is shown is complete as far as it goes; the missing part is listed.</span>
-      <GapList items={gaps} />
+      <span>Part of this module could not be read. What is shown is complete as far as it goes; the missing part is listed{elsewhere ? " in the summary, under Still to check" : ""}.</span>
+      {elsewhere && onPick ? <button className="btn ghost small" type="button" onClick={() => onPick("summary")}>See what is missing</button> : <GapList items={gaps} />}
+    </div>
+  );
+}
+
+/* Views that already list their gaps. */
+const LISTS_OWN_GAPS = new Set(["overview", "summary"]);
+
+/** What a module could not verify, when its view does not list it already: open gaps never stay hidden. */
+export function OpenGaps({ d, moduleId }) {
+  if (LISTS_OWN_GAPS.has(moduleId)) return null;
+  const open = (d.gaps || []).filter(g => g.tag !== "partial");
+  if (!open.length) return null;
+  return (
+    <div className="panel" style={{ marginTop: "22px" }}>
+      <span className="label">Still to check</span>
+      <GapList items={open} />
     </div>
   );
 }

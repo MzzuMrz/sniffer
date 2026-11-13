@@ -1,0 +1,187 @@
+/* The page against a real API: a case other than 0142, evidence read through the API, a view that
+   breaks, a case that does not exist, and the wallet. The API here is the mock's data behind the real
+   API's shape (case ids from createCase, auth methods), so every call can be checked. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+
+const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false }));
+const NEW_CASE = "abc123def456";
+const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
+const WALLET = "FQbvcke7yA7NKitW4eUHBmNGR2RHiU7jVsEHJakq5Lzo";
+
+vi.mock("../src/contract.js", async importOriginal => {
+  const real = await importOriginal();
+  const mock = real.api;
+  const DEMO = mock.DEMO_CASE;
+  const all = status => Object.fromEntries(real.MODULES.map(m => [m.id, status]));
+  const log = (...call) => state.calls.push(call.join(" "));
+  const api = {
+    DEMO_CASE: DEMO,
+    onStatus: () => () => {},
+    async getCase(id) {
+      log("getCase", id);
+      if (id === "nope") return { ok: false, data: null, error: { code: "not_found", message: "No case nope." }, meta: { route: "GET /cases/nope" } };
+      const res = await mock.getCase(DEMO);
+      return id === DEMO ? res : { ...res, data: { ...res.data, id, mint: REAL_MINT, modules: all("ready") } };
+    },
+    async getModule(id, m) {
+      log("getModule", id, m);
+      const res = await mock.getModule(DEMO, m);
+      if (state.breakModule === m) return { ...res, data: { ...res.data, checks: null, timeline: null, links: null } };
+      return res;
+    },
+    getLink: (id, l) => { log("getLink", id, l); return mock.getLink(DEMO, l); },
+    getEvidence: async (id, ev) => {
+      log("getEvidence", id, ev);
+      return { ok: true, data: { id: ev, kind: "tx", at: "2026-11-13 10:00", text: `read from the API: ${ev}`, ref: "sig", cited_in: [] }, error: null,
+        meta: { read_at: "2026-11-13T10:00:00Z", sources: ["solana-rpc"], route: `GET /cases/${id}/evidence/${ev}` } };
+    },
+    async createCase(mint) {
+      log("createCase", mint);
+      if (state.requireWallet && !state.signedIn) {
+        return { ok: false, data: null, error: { code: "unauthenticated", message: "Connect a wallet to analyze a new token." }, meta: { route: "POST /cases" } };
+      }
+      return { ok: true, data: { case_id: NEW_CASE, mint, demo: false, modules: all("ready") }, error: null, meta: { route: "POST /cases" } };
+    },
+    listNotes: () => mock.listNotes(DEMO),
+    addNote: (id, text) => mock.addNote(DEMO, text),
+    listSnapshots: () => mock.listSnapshots(DEMO),
+    takeSnapshot: () => mock.takeSnapshot(DEMO),
+    getShare: () => mock.getShare(DEMO),
+    listWatches: () => mock.listWatches(),
+    createWatch: w => mock.createWatch(w),
+    deleteWatch: id => mock.deleteWatch(id),
+    listAlerts: () => mock.listAlerts(),
+    markAlertsSeen: () => mock.markAlertsSeen(),
+    authNonce: async wallet => ({ ok: true, data: { message: `localhost wants you to sign in with your Solana account:\n${wallet}\n\nNonce: 00` }, error: null, meta: { route: "POST /auth/nonce" } }),
+    authVerify: async ({ wallet, signature }) => {
+      log("authVerify", wallet, signature.length > 40 ? "signed" : "unsigned");
+      state.signedIn = true;
+      return { ok: true, data: { wallet, free_analysis_used: false }, error: null, meta: { route: "POST /auth/verify" } };
+    },
+    getMe: async () => ({ ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: false }, error: null, meta: { route: "GET /auth/me" } }),
+    logout: async () => { state.signedIn = false; return { ok: true, data: { signed_out: true }, error: null, meta: { route: "POST /auth/logout" } }; },
+  };
+  return { ...real, api, LIVE: true };
+});
+
+const { default: App } = await import("../src/App.jsx");
+
+const main = () => document.getElementById("app-main");
+/** Waits until the module was asked for under this case id and its payload has rendered. */
+const opened = (caseId, module) =>
+  waitFor(() => {
+    expect(state.calls).toContain(`getModule ${caseId} ${module}`);
+    expect(main().querySelector(".read-at code")?.textContent).toBe(`GET /cases/0142/modules/${module}`);
+  }, { timeout: 3000 });
+
+beforeEach(() => {
+  state.calls.length = 0;
+  state.breakModule = null;
+  state.requireWallet = false;
+  state.signedIn = false;
+  localStorage.clear();
+  history.replaceState(null, "", "/");
+  delete globalThis.phantom;
+});
+
+describe("a case the API opened", () => {
+  it("uses the case id POST /cases answered for every later call, and stops describing case 0142", async () => {
+    render(<App />);
+    await opened("0142", "overview");
+    fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("ca-form"));
+    await opened(NEW_CASE, "overview");
+    expect(location.search).toBe(`?case=${NEW_CASE}`);
+    expect(document.getElementById("case-meta").textContent).toContain(`case ${NEW_CASE}`);
+    expect(document.getElementById("case-meta").textContent).not.toContain("18 evidence items");
+    expect(screen.getByText("Live data")).toBeTruthy();
+    expect(document.querySelector("#tab-holders .c").textContent).toBe("ready");
+    expect(document.querySelector("#demo h2").textContent).toBe(`Case ${NEW_CASE} · Grain $GRAIN`);
+    fireEvent.click(document.getElementById("tab-cases"));
+    await opened(NEW_CASE, "cases");
+    expect(main().textContent).toContain(`Case ${NEW_CASE} is open.`);
+  });
+
+  it("opens the case named in the URL", async () => {
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    render(<App />);
+    await opened(NEW_CASE, "overview");
+    expect(state.calls).toContain(`getCase ${NEW_CASE}`);
+  });
+
+  it("says when the case in the URL does not exist, with a way back", async () => {
+    history.replaceState(null, "", "/?case=nope");
+    render(<App />);
+    await waitFor(() => expect(main().textContent).toContain("No case nope."));
+    expect(within(main()).getByText("Open the demo case").getAttribute("href")).toBe("./");
+  });
+});
+
+describe("holder links", () => {
+  it("show the evidence the API returns, with the link's level, not the fixture's", async () => {
+    render(<App />);
+    await opened("0142", "overview");
+    fireEvent.click(document.getElementById("tab-holders"));
+    await opened("0142", "holders");
+    await waitFor(() => expect(document.getElementById("why").textContent).toContain("read from the API: E-"));
+    expect(state.calls.some(c => c.startsWith("getEvidence 0142 E-"))).toBe(true);
+    const levels = [...document.querySelectorAll("#edge-list .st")].map(e => e.textContent);
+    expect(levels).toContain("fact");
+    expect(levels).toContain("weak");
+    expect(levels).not.toContain("documented");
+    expect(document.querySelector(".graph .edge.lvl-fact")).toBeTruthy();
+  });
+});
+
+describe("failures", () => {
+  it("a view that breaks shows a message; the other modules still open", async () => {
+    state.breakModule = "security";
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<App />);
+    await opened("0142", "overview");
+    fireEvent.click(document.getElementById("tab-security"));
+    await waitFor(() => expect(main().textContent).toContain("This part could not be shown."));
+    fireEvent.click(document.getElementById("tab-deployer"));
+    await opened("0142", "deployer");
+    expect(main().textContent).not.toContain("This part could not be shown.");
+  });
+});
+
+describe("open gaps", () => {
+  it("social lists what it could not verify, not only its partial gaps", async () => {
+    render(<App />);
+    await opened("0142", "overview");
+    fireEvent.click(document.getElementById("tab-social"));
+    await opened("0142", "social");
+    const labels = [...main().querySelectorAll(".label")].map(l => l.textContent);
+    expect(labels).toContain("Still to check");
+  });
+});
+
+describe("the wallet", () => {
+  it("a new token asks for the wallet, signs a message and builds the case", async () => {
+    state.requireWallet = true;
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
+    } };
+    render(<App />);
+    await opened("0142", "overview");
+    fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("ca-form"));
+    await waitFor(() => expect(document.getElementById("ca-error").textContent).toBe("Connect a wallet to analyze a new token."));
+    fireEvent.click(document.getElementById("ca-signin"));
+    await opened(NEW_CASE, "overview");
+    expect(state.calls).toContain(`authVerify ${WALLET} signed`);
+    expect(document.getElementById("case-meta").textContent).toContain("wallet FQbv…5Lzo");
+    expect(document.getElementById("wallet-btn").textContent).toBe("[x] FQbv…5Lzo");
+  });
+
+  it("without a wallet in the browser, says how to get one", async () => {
+    render(<App />);
+    await opened("0142", "overview");
+    fireEvent.click(document.getElementById("wallet-btn"));
+    await waitFor(() => expect(document.getElementById("wallet-error").textContent).toContain("No Solana wallet in this browser"));
+  });
+});

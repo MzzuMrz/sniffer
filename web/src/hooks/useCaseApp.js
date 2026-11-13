@@ -1,28 +1,65 @@
-/* The case shell's state. Talks only to `api` (mock-api.js): module status from the status stream,
-   loading the current module with whatever extra endpoints its view needs, and the actions behind
-   notes, snapshots, the shared view, watches and alerts. */
+/* The case shell's state. Talks only to `api` (the mock or the real API, contract.js): which case is
+   open, module status from the status stream, loading the current module with whatever extra
+   endpoints its view needs, the wallet, and the actions behind notes, snapshots, the shared view,
+   watches and alerts. Every call can fail: a failure becomes a message, never a blank page. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, A, MODULES, WATCH_RULES } from "../contract.js";
+import { api, A, LIVE, MODULES, WATCH_RULES } from "../contract.js";
 import { readStored, utcMinute, writeStored } from "../lib/env.js";
+import { signInWithWallet } from "../lib/wallet.js";
 
-const CASE_ID = api.DEMO_CASE;
+const DEMO_CASE = api.DEMO_CASE;
 const STORAGE_KEY = "tl-mod";
 const isModule = id => MODULES.some(m => m.id === id);
 const isOpen = s => s === "ready" || s === "partial";
+const minute = iso => (typeof iso === "string" ? iso.slice(0, 16).replace("T", " ") : "");
+const listOf = res => (res && res.ok && Array.isArray(res.data) ? res.data : []);
+
+/** The case named in the URL (?case=…), or the demo case. */
+const caseFromUrl = () => {
+  try {
+    return new URLSearchParams(location.search).get("case") || DEMO_CASE;
+  } catch {
+    return DEMO_CASE;
+  }
+};
+
+/** Keeps ?case=… in the URL, so a reload or a shared link opens the same case. */
+function rememberCase(id) {
+  try {
+    const url = new URL(location.href);
+    if (id === DEMO_CASE) url.searchParams.delete("case");
+    else url.searchParams.set("case", id);
+    history.replaceState(history.state, "", url);
+  } catch { /* history unavailable: the case stays open for this visit */ }
+}
+
+/** "Case read …" or, while the case waits for a slot, its place in line (C21). */
+function statusLineOf(data, meta) {
+  const queue = data && data.queue;
+  if (queue && queue.state === "waiting") return `Waiting for a slot · #${queue.position ?? "?"} in line · modules open as they finish`;
+  if (queue && queue.state === "building") return "Building the case · modules open as they finish";
+  return meta && meta.read_at ? `Case read ${minute(meta.read_at)} UTC · Solana mainnet` : "Solana mainnet";
+}
 
 /* Extra state a view needs from its own endpoints. */
-async function loadContext(id, d, linkId) {
+async function loadContext(caseId, id, d, linkId) {
   if (id === "holders") {
-    const res = await api.getLink(CASE_ID, linkId);
-    return { link: res.ok ? res.data : d.links[0], linkRoute: res.meta.route };
+    const known = d.links.some(l => l.id === linkId) ? linkId : d.links[0]?.id;
+    if (!known) return { link: null, evidence: {}, linkRoute: null };
+    const res = await api.getLink(caseId, known);
+    const link = res.ok ? res.data : d.links.find(l => l.id === known);
+    /* The evidence behind the link, read through the API: the fixture only knows the demo case. */
+    const read = await Promise.all((link?.ev || []).map(ev => api.getEvidence(caseId, ev)));
+    const evidence = Object.fromEntries(read.filter(r => r.ok).map(r => [r.data.id, r.data]));
+    return { link, evidence, linkRoute: res.meta.route };
   }
   if (id === "watchlists") {
     const [w, a] = await Promise.all([api.listWatches(), api.listAlerts()]);
-    return { watches: w.data, alerts: a.data };
+    return { watches: listOf(w), alerts: listOf(a), error: !w.ok ? w.error.message : !a.ok ? a.error.message : "" };
   }
   if (id === "cases") {
-    const [n, s] = await Promise.all([api.listNotes(CASE_ID), api.listSnapshots(CASE_ID)]);
-    return { notes: n.data, snapshots: s.data };
+    const [n, s] = await Promise.all([api.listNotes(caseId), api.listSnapshots(caseId)]);
+    return { notes: listOf(n), snapshots: listOf(s) };
   }
   return {};
 }
@@ -31,6 +68,9 @@ async function loadContext(id, d, linkId) {
  * @param {{ onDeepLink?: () => void }} options  called once the module named in the URL hash has rendered
  */
 export function useCaseApp({ onDeepLink } = {}) {
+  const [caseId, setCaseId] = useState(caseFromUrl);
+  const [caseInfo, setCaseInfo] = useState(null);
+  const [caseError, setCaseError] = useState("");
   const [statuses, setStatuses] = useState({});
   const [current, setCurrent] = useState(null);
   const [nonce, setNonce] = useState(0);
@@ -40,12 +80,20 @@ export function useCaseApp({ onDeepLink } = {}) {
   const [watch, setWatch] = useState({ kind: "token", rule: WATCH_RULES.token[0], draftTarget: "", error: "" });
   const [watching, setWatching] = useState(false);
   const [mintLabel, setMintLabel] = useState(A.mint);
-  const [statusLine, setStatusLine] = useState("Case read 2026-10-19 14:22 UTC · Solana mainnet · served by the mock API");
+  const [statusLine, setStatusLine] = useState("");
   const [spin, setSpin] = useState(0);
+  const [title, setTitle] = useState("");
+  const [me, setMe] = useState({ wallet: null, freeUsed: false, error: "" });
+
+  const demo = caseId === DEMO_CASE;
+  const canSignIn = typeof api.authNonce === "function";
+  const watchTarget = demo ? "$GRAIN" : caseInfo?.mint ?? "";
 
   const currentRef = useRef(null);
+  const caseRef = useRef(caseId);
   const deepLink = useRef({ pending: false, fn: onDeepLink });
   useEffect(() => { deepLink.current.fn = onDeepLink; }, [onDeepLink]);
+  useEffect(() => { caseRef.current = caseId; }, [caseId]);
 
   /** Opens a module (unknown ids fall back to the overview) and reads it again from the API. */
   const show = useCallback(id => {
@@ -60,10 +108,12 @@ export function useCaseApp({ onDeepLink } = {}) {
     if (currentRef.current === id) setNonce(n => n + 1);
   }, []);
 
-  /* ---- module status ---------------------------------------------------------------------------- */
+  /* ---- module status: only the open case's ------------------------------------------------------ */
   useEffect(() => api.onStatus(e => {
+    if (e.case_id && e.case_id !== caseRef.current) return;
     setStatuses(e.modules);
     if (Object.values(e.modules).every(isOpen)) setStatusLine(`Case built ${utcMinute()} UTC · Solana mainnet`);
+    else if (Object.values(e.modules).includes("building")) setStatusLine("Building the case · modules open as they finish");
   }), []);
 
   const building = Object.values(statuses).includes("building");
@@ -78,7 +128,7 @@ export function useCaseApp({ onDeepLink } = {}) {
   const holdersLink = current === "holders" ? linkId : null;
 
   useEffect(() => {
-    if (!current) return undefined;
+    if (!current || caseError) return undefined;
     let stale = false;                                    // a newer pick wins the race
     const mod = MODULES.find(m => m.id === current);
     if (!isOpen(status)) {
@@ -86,18 +136,20 @@ export function useCaseApp({ onDeepLink } = {}) {
       return undefined;
     }
     (async () => {
-      const res = await api.getModule(CASE_ID, current);
+      const res = await api.getModule(caseId, current);
       if (stale) return;
       if (!res.ok) {
-        setView({ id: current, mod, building: res.error.code === "module_building" ? "building" : "failed" });
+        const building = res.error.code === "module_building" ? "building" : "failed";
+        setView({ id: current, mod, building, message: building === "failed" ? res.error.message : "" });
         return;
       }
-      const ctx = await loadContext(current, res.data, holdersLink);
+      const ctx = await loadContext(caseId, current, res.data, holdersLink);
       if (stale) return;
+      if (current === "overview" && res.data.name) setTitle(`${res.data.name} ${res.data.symbol || ""}`.trim());
       setView({ id: current, mod, status, data: res.data, meta: res.meta, ctx });
     })();
     return () => { stale = true; };
-  }, [current, status, nonce, holdersLink]);
+  }, [caseId, caseError, current, status, nonce, holdersLink]);
 
   useEffect(() => { if (current) writeStored(STORAGE_KEY, current); }, [current]);
 
@@ -109,46 +161,104 @@ export function useCaseApp({ onDeepLink } = {}) {
   }, [view]);
 
   /* ---- watch button in the app bar -------------------------------------------------------------- */
-  const syncWatch = useCallback(async () => {
+  const syncWatch = useCallback(async target => {
     const res = await api.listWatches();
-    setWatching(res.data.some(w => w.kind === "token" && w.target === "$GRAIN"));
+    setWatching(listOf(res).some(w => w.kind === "token" && w.target === target));
   }, []);
 
   const toggleWatch = useCallback(async () => {
+    if (!watchTarget) return;
     const res = await api.listWatches();
-    const mine = res.data.filter(w => w.kind === "token" && w.target === "$GRAIN");
-    if (mine.length) await Promise.all(mine.map(w => api.deleteWatch(w.id)));
-    else await api.createWatch({ kind: "token", target: "$GRAIN", rule: WATCH_RULES.token[0] });
-    await syncWatch();
+    const mine = listOf(res).filter(w => w.kind === "token" && w.target === watchTarget);
+    const done = mine.length
+      ? await Promise.all(mine.map(w => api.deleteWatch(w.id)))
+      : [await api.createWatch({ kind: "token", target: watchTarget, rule: WATCH_RULES.token[0] })];
+    const failed = done.find(r => !r.ok);
+    setWatch(w => ({ ...w, error: failed ? failed.error.message : "" }));
+    await syncWatch(watchTarget);
     refresh("watchlists");
-  }, [syncWatch, refresh]);
+  }, [watchTarget, syncWatch, refresh]);
 
-  /* ---- boot: reopen the cached demo case, then the module from #hash or the last one viewed ------- */
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const res = await api.getCase(CASE_ID);
-      if (!alive) return;
-      setStatuses(res.data.modules);
-      syncWatch();
+  /* ---- open a case: its status, its mint, the module from #hash or the last one viewed ---------- */
+  const openCase = useCallback(async (id, { firstOpen = false } = {}) => {
+    const res = await api.getCase(id);
+    if (caseRef.current !== id) return res;
+    if (!res.ok) {
+      setCaseError(res.error.message);
+      setStatuses({});
+      setView(null);
+      setStatusLine("");
+      return res;
+    }
+    setCaseError("");
+    setCaseInfo({ id: res.data.id, mint: res.data.mint, openedAt: res.data.opened_at });
+    setStatuses(res.data.modules);
+    setStatusLine(statusLineOf(res.data, res.meta));
+    if (id !== DEMO_CASE) {
+      setMintLabel(res.data.mint);
+      /* The token's name for the case title, whichever module opens first. */
+      if (res.data.modules?.overview && isOpen(res.data.modules.overview)) {
+        api.getModule(id, "overview").then(o => {
+          if (o.ok && o.data.name && caseRef.current === id) setTitle(`${o.data.name} ${o.data.symbol || ""}`.trim());
+        });
+      }
+    }
+    syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
+    if (firstOpen) {
       const fromHash = location.hash.slice(1);
       const linked = isModule(fromHash);
       deepLink.current.pending = linked;
       show(linked ? fromHash : readStored(STORAGE_KEY) || "overview");
-    })();
-    return () => { alive = false; };
+    } else {
+      show("overview");
+    }
+    return res;
   }, [show, syncWatch]);
+
+  useEffect(() => {
+    openCase(caseRef.current, { firstOpen: true });
+  }, [openCase]);
+
+  /* ---- the wallet (real API only) --------------------------------------------------------------- */
+  useEffect(() => {
+    if (!canSignIn) return;
+    api.getMe().then(res => {
+      if (res.ok) setMe(m => ({ ...m, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used }));
+    });
+  }, [canSignIn]);
+
+  const signIn = useCallback(async () => {
+    const res = await signInWithWallet(api);
+    setMe(res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, error: "" } : m => ({ ...m, error: res.message }));
+    return res;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await api.logout();
+    setMe({ wallet: null, freeUsed: false, error: "" });
+  }, []);
 
   /* ---- new case from the hero form -------------------------------------------------------------- */
   const investigate = useCallback(async mint => {
     const res = await api.createCase(mint);
-    if (res.ok) {
-      setMintLabel(res.data.demo ? `${res.data.mint}  ·  demo builds case 0142 for any valid mint` : res.data.mint);
-      setStatusLine("Building the case · modules open as they finish");
-      show("overview");
+    if (!res.ok) return res;
+    const id = res.data.case_id;
+    setMintLabel(res.data.demo ? `${res.data.mint}  ·  demo builds case 0142 for any valid mint` : res.data.mint);
+    setStatusLine(res.data.queue?.state === "waiting" ? statusLineOf(res.data, null) : "Building the case · modules open as they finish");
+    setStatuses(res.data.modules);
+    setCaseError("");
+    if (id !== caseRef.current) {
+      caseRef.current = id;
+      setCaseId(id);
+      setTitle("");
+      setView(null);
+      rememberCase(id);
+      setCaseInfo({ id, mint: res.data.mint, openedAt: null });
+      syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
     }
+    show("overview");
     return res;
-  }, [show]);
+  }, [show, syncWatch]);
 
   /* ---- holders ---------------------------------------------------------------------------------- */
   const selectLink = useCallback(id => setLinkId(id), []);
@@ -161,19 +271,20 @@ export function useCaseApp({ onDeepLink } = {}) {
   const addWatch = useCallback(async ({ kind, target, rule }) => {
     const res = await api.createWatch({ kind, target, rule });
     setWatch(w => (res.ok ? { ...w, error: "", draftTarget: "", rule: WATCH_RULES[w.kind][0] } : { ...w, error: res.error.message }));
-    syncWatch();
+    syncWatch(watchTarget);
     refresh("watchlists");
-  }, [syncWatch, refresh]);
+  }, [watchTarget, syncWatch, refresh]);
 
   const removeWatch = useCallback(async id => {
     const res = await api.deleteWatch(id);
     setWatch(w => ({ ...w, error: res.ok ? "" : res.error.message }));
-    syncWatch();
+    syncWatch(watchTarget);
     refresh("watchlists");
-  }, [syncWatch, refresh]);
+  }, [watchTarget, syncWatch, refresh]);
 
   const markAlertsSeen = useCallback(async () => {
-    await api.markAlertsSeen();
+    const res = await api.markAlertsSeen();
+    if (!res.ok) setWatch(w => ({ ...w, error: res.error.message }));
     refresh("watchlists");
   }, [refresh]);
 
@@ -182,28 +293,30 @@ export function useCaseApp({ onDeepLink } = {}) {
   const setDraftNote = useCallback(draftNote => setCases(c => ({ ...c, draftNote })), []);
 
   const addNote = useCallback(async text => {
-    const res = await api.addNote(CASE_ID, text);
+    const res = await api.addNote(caseRef.current, text);
     setCases(c => ({ ...c, error: res.ok ? "" : res.error.message, draftNote: res.ok ? "" : c.draftNote }));
     refresh("cases");
   }, [refresh]);
 
   const takeSnapshot = useCallback(async () => {
-    const res = await api.takeSnapshot(CASE_ID);
-    setCases(c => ({ ...c, compare: res.data.id, error: "" }));
+    const res = await api.takeSnapshot(caseRef.current);
+    setCases(c => (res.ok ? { ...c, compare: res.data.id, error: "" } : { ...c, error: res.error.message }));
     refresh("cases");
+    return res;
   }, [refresh]);
 
   const openShare = useCallback(async () => {
-    const res = await api.getShare(CASE_ID);
-    setCases(c => ({ ...c, share: res.data }));
+    const res = await api.getShare(caseRef.current);
+    setCases(c => (res.ok ? { ...c, share: { ...res.data, readAt: res.meta.read_at }, error: "" } : { ...c, error: res.error.message }));
   }, []);
 
   const closeShare = useCallback(() => setCases(c => ({ ...c, share: null })), []);
 
   return {
-    caseId: CASE_ID, statuses, spin, current, view, show,
+    caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, spin, current, view, show,
     mintLabel, statusLine, investigate,
-    watching, toggleWatch,
+    me, canSignIn, signIn, signOut,
+    watching, watchTarget, toggleWatch,
     selectLink,
     watch, setWatchKind, setWatchRule, setWatchTarget, addWatch, removeWatch, markAlertsSeen,
     cases, setCompare, setDraftNote, addNote, takeSnapshot, openShare, closeShare

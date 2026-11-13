@@ -22,4 +22,4 @@ export const VIEWS = {
   cases: Cases
 };
 
-export { BuildingView, ReadAtFooter, PartialBanner } from "./common.jsx";
+export { BuildingView, OpenGaps, ReadAtFooter, PartialBanner } from "./common.jsx";

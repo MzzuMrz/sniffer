@@ -1,10 +1,26 @@
 # Threadline · web
 
-Landing and clickable product mockup for Threadline, an onchain research tool. React 19, built with Vite.
+Landing and product for Threadline, an onchain research tool. React 19, built with Vite. It runs on the
+mock API (the fictional case 0142) or on the real API (`api/`), chosen when the page loads.
+
+## Run it end to end (web + real API)
+
+From the repository root, one command (needs Docker for Postgres and Redis):
+
+```bash
+scripts/dev.sh                    # demo mode: case 0142, no keys
+DATA_MODE=live scripts/dev.sh     # real tokens: HELIUS_API_KEY in api/.env
+```
+
+Open http://127.0.0.1:5180. The web proxies `/api` to the API on :8787, so the session cookie and the CSRF
+token just work. Open any case with `?case=<id>`; paste a contract to build a new one (in live mode a new
+token asks for a wallet: Phantom, Solflare or Backpack sign a message, never a transaction).
+
+## Run the web alone (mock API)
 
 ```bash
 pnpm install
-pnpm dev        # http://localhost:5173, hot reload
+pnpm dev        # http://127.0.0.1:5180, hot reload, on the mock
 pnpm test       # Vitest + Testing Library, every flow against the mock API
 pnpm build      # writes dist/
 pnpm verify     # tests, then build: the check before committing
@@ -14,9 +30,10 @@ pnpm verify     # tests, then build: the check before committing
 | --- | --- |
 | `js/data.js` | Fixture: case 0142 as the backend would store it, one payload per module. |
 | `js/mock-api.js` | **The contract.** Implements the PRD's API (envelope, routes, module status, errors) in the browser with simulated latency. Replace each method body with a `fetch()` to the real route to go live. |
-| `src/contract.js` | The only place the app imports the contract from. |
+| `src/contract.js` | The only place the app imports the contract from. Picks the client: `api/clients/http-api.js` when an API base is set (`VITE_API_URL`, or `THREADLINE_API_BASE` before the bundle loads), the mock otherwise. |
+| `src/lib/api-base.js`, `src/lib/wallet.js` | Where the API lives; wallet sign-in (signMessage only). |
 | `src/App.jsx` | The page: landing, the cluster game, the case file, principles. |
-| `src/hooks/useCaseApp.js` | Case state: module status stream, loading the current module, notes, snapshots, shared view, watches, alerts. |
+| `src/hooks/useCaseApp.js` | Case state: the open case (its id comes from the API, or `?case=`), module status stream, loading the current module, wallet, notes, snapshots, shared view, watches, alerts. Every failure becomes a message. |
 | `src/hooks/useTour.js` | The guided tour, clocked on the audio loop. |
 | `src/views/` | One component per module, rendered from its payload. |
 | `src/components/` | Brand (ASCII mark, wordmark), landing sections, spot the cluster, case shell, evidence drawer, shared pieces. |

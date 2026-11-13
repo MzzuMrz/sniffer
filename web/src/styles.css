@@ -215,6 +215,10 @@ table.term tr.go:hover td { background: var(--faint); }
 .graph text.hi { fill: var(--fg); }
 .graph .edge { stroke: var(--dim); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 0 7; fill: none; }
 .graph .edge.strong { stroke: var(--gray); }
+/* Evidence level as line shape (never color alone): fact solid, indication dashed, hypothesis dotted, weak faint dots. */
+.graph .edge.lvl-fact { stroke-dasharray: none; }
+.graph .edge.lvl-indication { stroke-dasharray: 9 5; }
+.graph .edge.lvl-hypothesis { stroke-dasharray: 1 6; }
 .graph .edge.on { stroke: var(--fg); stroke-width: 3.2; }
 .graph .hit { stroke: transparent; stroke-width: 16; cursor: pointer; }
 .graph .hit:hover + .edge, .graph .hit:focus + .edge { stroke: var(--fg); }

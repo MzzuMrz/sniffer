@@ -3,15 +3,19 @@ import { Fragment, useRef, useState } from "react";
 import { LEVELS, MODULES } from "../contract.js";
 import { prefersReducedMotion } from "../lib/env.js";
 import { TOUR_CAPS } from "../hooks/useTour.js";
-import { VIEWS, BuildingView, PartialBanner, ReadAtFooter } from "../views/index.js";
+import { VIEWS, BuildingView, OpenGaps, PartialBanner, ReadAtFooter } from "../views/index.js";
 import { Wordmark } from "./Brand.jsx";
+import { ErrorBoundary } from "./ErrorBoundary.jsx";
 import { St } from "./ui.jsx";
 
 const SPIN = ["|", "/", "-", "\\"];
 const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
-function statusText(mod, status, spin, reduce) {
-  if (status === "ready") return mod.count;
+const shortAddress = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
+
+/* The fixture's counters ("1 cluster", "4 alerts") describe case 0142 only; any other case shows its status. */
+function statusText(mod, status, spin, reduce, demo) {
+  if (status === "ready") return demo ? mod.count : "ready";
   if (status === "building") return `${reduce ? "" : SPIN[spin % SPIN.length] + " "}building`;
   return status;
 }
@@ -42,12 +46,16 @@ function ModuleNav({ app, onPick }) {
             onClick={() => onPick(m.id)}>
             <span className="n">{`0${i + 1}`}</span>
             <span>{m.name}</span>
-            <span className="c" data-status={status}>{statusText(m, status, app.spin, reduce)}</span>
+            <span className="c" data-status={status}>{statusText(m, status, app.spin, reduce, app.demo)}</span>
           </button>
         );
       })}
       <hr className="dots sep" />
-      <div className="meta" id="case-meta">case 0142 · opened 2026-03-14<br />18 evidence items<br />no wallet connected</div>
+      <div className="meta" id="case-meta">
+        {`case ${app.caseId}${app.caseInfo?.openedAt ? ` · opened ${app.caseInfo.openedAt.slice(0, 10)}` : ""}`}<br />
+        {app.demo ? <>18 evidence items<br /></> : null}
+        {app.me.wallet ? `wallet ${shortAddress(app.me.wallet)}` : "no wallet connected"}
+      </div>
       <div className="legend-side" aria-label="Evidence levels">
         {LEVELS.map(([k, d]) => <span key={k}><St kind={k} /> {d}</span>)}
       </div>
@@ -78,17 +86,39 @@ function TourBar({ tour }) {
 
 /* Keyed by module and status: switching module or status remounts the view (and replays its entry
    animation); a refresh after an action keeps the DOM, focus included. */
-function ModuleView({ view, app }) {
+function ModuleView({ view, app, onPick }) {
+  if (app.caseError) return <CaseError app={app} />;
   if (!view) return null;
-  if (view.building) return <BuildingView key={`${view.id}:${view.building}`} mod={view.mod} status={view.building} />;
+  if (view.building) return <BuildingView key={`${view.id}:${view.building}`} mod={view.mod} status={view.building} message={view.message} />;
   const View = VIEWS[view.id];
   return (
     <Fragment key={`${view.id}:${view.status}`}>
-      {view.status === "partial" ? <PartialBanner d={view.data} /> : null}
+      {view.status === "partial" ? <PartialBanner d={view.data} moduleId={view.id} onPick={onPick} /> : null}
       <View d={view.data} ctx={view.ctx} app={app} />
+      <OpenGaps d={view.data} moduleId={view.id} />
       <ReadAtFooter meta={view.meta} status={view.status} />
     </Fragment>
   );
+}
+
+/** A case that could not be opened (an unknown id in the URL, the API down): what happened, and a way out. */
+function CaseError({ app }) {
+  return (
+    <div role="alert">
+      <div className="mod-head"><h3>{`Case ${app.caseId}`}</h3><St kind="unverified">not available</St></div>
+      <p className="mod-sub">{app.caseError}</p>
+      <p className="mod-sub">Paste a contract above to open its case, or go back to the demo case.</p>
+      <a className="btn ghost small" href="./">Open the demo case</a>
+    </div>
+  );
+}
+
+/** Connect a browser wallet (real API only): it signs a message, never a transaction. */
+function WalletButton({ app }) {
+  if (!app.canSignIn) return null;
+  return app.me.wallet
+    ? <button className="btn ghost" type="button" id="wallet-btn" title="Sign out" onClick={app.signOut}>{`[x] ${shortAddress(app.me.wallet)}`}</button>
+    : <button className="btn ghost" type="button" id="wallet-btn" onClick={app.signIn}>Connect wallet</button>;
 }
 
 /**
@@ -104,23 +134,27 @@ export function CaseApp({ app, tour, appRef, onPick }) {
       <div className="app-bar">
         <Wordmark />
         <div className="app-search"><span className="dim">mint</span><code id="app-ca">{app.mintLabel}</code></div>
-        <span className="pill solid">Demo data</span>
+        <span className="pill solid">{app.demo ? "Demo data" : "Live data"}</span>
         <span className="pill">Solana</span>
-        <button className="btn ghost" type="button" id="watch-btn" data-on={app.watching ? "1" : "0"} onClick={app.toggleWatch}>
+        <WalletButton app={app} />
+        <button className="btn ghost" type="button" id="watch-btn" data-on={app.watching ? "1" : "0"} disabled={!app.watchTarget} onClick={app.toggleWatch}>
           {app.watching ? "[x] Watching" : "[+] Watch token"}
         </button>
         <button className="btn" type="button" id="tour-btn" onClick={tour.play}>{tour.playLabel}</button>
       </div>
+      {app.me.error ? <p className="ca-error" id="wallet-error" role="alert">{app.me.error}</p> : null}
       <TourBar tour={tour} />
       <div className="app-body">
         <ModuleNav app={app} onPick={onPick} />
         <div className="app-main" id="app-main" role="tabpanel" aria-live="polite" aria-labelledby={app.current ? `tab-${app.current}` : undefined}>
-          <ModuleView view={app.view} app={app} />
+          <ErrorBoundary resetKey={`${app.caseId}:${app.view?.id ?? ""}`}>
+            <ModuleView view={app.view} app={app} onPick={onPick} />
+          </ErrorBoundary>
         </div>
       </div>
       <div className="app-foot">
         <span id="app-status">{app.statusLine}</span>
-        <span>Illustrative interface · fictional data</span>
+        <span>{app.demo ? "Illustrative interface · fictional data" : "Public onchain data · every figure carries the date it was read"}</span>
       </div>
     </div>
   );

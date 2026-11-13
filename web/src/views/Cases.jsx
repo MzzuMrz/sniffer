@@ -13,6 +13,7 @@ function ShareView({ s, onClose }) {
         <button className="btn ghost small" type="button" id="share-close" onClick={onClose}>Back to the case</button>
       </div>
       <div className="mod-head"><h3>Case {s.case_id} · findings</h3><St kind="clear">shared view</St></div>
+      {s.readAt ? <p className="mod-sub">Read {s.readAt.slice(0, 16).replace("T", " ")} UTC.</p> : null}
       <div className="copy-row" style={{ margin: "6px 0 22px" }}>
         <code id="share-link" ref={linkRef}>{s.link}</code>
         <CopyButton target={linkRef} className="btn ghost" id="copy-btn">Copy</CopyButton>
@@ -34,8 +35,11 @@ export function Cases({ d, ctx, app }) {
 
   async function snapshot() {
     setSaving(true);
-    await app.takeSnapshot();
-    setSaving(false);
+    try {
+      await app.takeSnapshot();
+    } finally {
+      setSaving(false);
+    }
   }
   function saveNote(e) {
     e.preventDefault();
@@ -47,7 +51,7 @@ export function Cases({ d, ctx, app }) {
       <div className="mod-head"><h3>Saved investigations</h3></div>
       <p className="mod-sub">Each case keeps its notes, its evidence and the date every figure was read, so historical and current data never mix.</p>
       <div className="toolbar">
-        <span className="grow">Case 0142 is open.</span>
+        <span className="grow">{`Case ${app.caseId} is open.`}</span>
         <button className="btn ghost small" type="button" id="snap-btn" disabled={saving} onClick={snapshot}>{saving ? "Saving…" : "Take snapshot"}</button>
         <button className="btn small" type="button" id="share-btn" onClick={app.openShare}>Preview shared view</button>
       </div>
@@ -70,7 +74,8 @@ export function Cases({ d, ctx, app }) {
       </div>
       <div className="grid2" style={{ marginTop: "22px" }}>
         <div className="panel">
-          <span className="label">Case 0142 · snapshot vs live</span>
+          <span className="label">{`Case ${app.caseId} · snapshot vs live`}</span>
+          {snap ? <>
           <div className="row-form" style={{ marginBottom: "12px" }}>
             <select className="field" id="snap-pick" aria-label="Snapshot to compare" value={snap.id} onChange={e => app.setCompare(e.target.value)}>
               {snapshots.map(s => <option key={s.id} value={s.id}>{`${s.at} · ${s.by}`}</option>)}
@@ -91,6 +96,7 @@ export function Cases({ d, ctx, app }) {
             </table>
           </div>
           <p className="dim" style={{ fontSize: ".75rem", marginTop: "8px" }}>Values that changed since the snapshot are in bold.</p>
+          </> : <p className="dim" id="no-snapshots" style={{ fontSize: ".75rem" }}>No snapshot yet. Take one to freeze today's values and compare them later.</p>}
         </div>
         <div className="panel">
           <span className="label">Notes · private</span>
