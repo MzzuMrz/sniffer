@@ -44,7 +44,7 @@ COPY api/package.json api/package.json
 COPY api/drizzle api/drizzle
 COPY api/openapi/openapi.json api/openapi/openapi.json
 COPY web/js/data.js web/js/mock-api.js web/js/
-RUN rm -rf api/dist/e2e api/dist/phase1-report.js api/dist/phase2-report.js api/dist/phase3-report.js \
+RUN rm -rf api/dist/e2e api/dist/phase1-report.js api/dist/phase2-report.js api/dist/phase3-report.js api/dist/load-test.js \
   && chown -R 0:0 /app && chmod -R a+rX,go-w /app
 
 FROM ${RUNTIME_IMAGE} AS runtime

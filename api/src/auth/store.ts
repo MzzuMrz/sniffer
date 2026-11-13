@@ -5,6 +5,8 @@ import { newNonce, signInMessage } from "./siws.js";
 
 export type UserRow = typeof users.$inferSelect;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Who is calling: the cookie's session and, once signed in, the user and the session that holds their data. */
 export type Principal = {
   /** The cookie's session. */
@@ -25,6 +27,7 @@ export class AuthStore {
   constructor(private readonly db: Db) {}
 
   async principal(sessionId: string): Promise<Principal | undefined> {
+    if (!UUID.test(sessionId)) return undefined;
     const [row] = await this.db
       .select({ id: sessions.id, userId: users.id, wallet: users.wallet, data: users.dataSessionId })
       .from(sessions)

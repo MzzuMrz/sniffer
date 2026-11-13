@@ -32,7 +32,8 @@ export function sessionHook(users: UserStore, auth: AuthStore, options: CookieOp
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     if (request.method === "OPTIONS" || SESSIONLESS.has(request.url.split("?")[0] ?? "")) return;
     const cookie = request.cookies[SESSION_COOKIE];
-    let principal = cookie !== undefined && (await users.sessionExists(cookie)) ? await auth.principal(cookie) : undefined;
+    /* One query: the session and, if signed in, its user (an unknown or malformed cookie is no session). */
+    let principal = cookie === undefined ? undefined : await auth.principal(cookie);
     if (principal === undefined) {
       const sessionId = await users.createSession();
       setSessionCookie(reply, sessionId, options);

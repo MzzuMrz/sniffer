@@ -35,6 +35,14 @@ export class UserStore {
   async createSession(): Promise<string> {
     const { seed, caseId } = this.web;
     const alertYear = new Date(this.web.cachedReadAt).getUTCFullYear();
+    /*
+     * Targets are resolved before the transaction: resolving reads the database, and doing it inside
+     * would hold one connection while waiting for another. Twenty new visitors at once took the
+     * whole pool that way (seen in the load test, live mode).
+     */
+    const seedWatches = await Promise.all(
+      seed.watches.map(async w => ({ ...w, rules: resolveRules(w.kind, w.rule), targetRef: await this.resolveTarget(w.kind, w.target) })),
+    );
     return this.db.transaction(async tx => {
       const [session] = await tx.insert(sessions).values({}).returning({ id: sessions.id });
       if (session === undefined) throw new Error("could not create a session");
@@ -56,20 +64,11 @@ export class UserStore {
           })),
         );
       }
-      if (seed.watches.length > 0) {
+      if (seedWatches.length > 0) {
         /* The seed's free-text rules, resolved against the catalog (C06), and their targets made complete. */
-        const values = await Promise.all(
-          seed.watches.map(async w => ({
-            sessionId,
-            publicId: w.id,
-            kind: w.kind,
-            target: w.target,
-            rule: w.rule,
-            rules: resolveRules(w.kind, w.rule),
-            targetRef: await this.resolveTarget(w.kind, w.target),
-          })),
+        await tx.insert(watches).values(
+          seedWatches.map(w => ({ sessionId, publicId: w.id, kind: w.kind, target: w.target, rule: w.rule, rules: w.rules, targetRef: w.targetRef })),
         );
-        await tx.insert(watches).values(values);
       }
       if (seed.alerts.length > 0) {
         await tx.insert(alerts).values(
