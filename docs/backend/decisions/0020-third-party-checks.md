@@ -57,3 +57,11 @@ dice "No check of this token", nunca "did not answer".
   tercero dice sobre hechos que el caso también lee.
 - Si GoPlus publica términos que no permitan mostrarlo, se apaga quitando el cliente del runtime: el
   motor y el presenter no dependen de él.
+
+## Enmienda de hardening (2026-11-13)
+
+GoPlus y la cuenta de holders de Jupiter quedan **apagados por defecto en live** (`GOPLUS_ENABLED`,
+`JUPITER_HOLDERS_ENABLED`) hasta tener permiso escrito para este uso: que un proveedor no publique
+términos no es un permiso. Apagados, no se les manda nada y el módulo lo dice como gap abierto ("GoPlus
+was not asked: it is off in this deployment until its terms allow this use."; "The holder count was not
+read: …"). La decisión de encenderlos es de los socios (`docs/backend/open-decisions.md`).

@@ -1,6 +1,7 @@
 # 0008 · Heurísticas de vínculo de la v1 y sus umbrales
 
-Fecha: 2026-11-12 · Estado: propuesta · Responde la pregunta 3 del PRD ("¿Qué heurísticas de vínculo
+Fecha: 2026-11-12 · Estado: propuesta, **pendiente de ratificar por Thiago** (enmendada en la etapa de
+hardening, 2026-11-13) · Responde la pregunta 3 del PRD ("¿Qué heurísticas de vínculo
 entran en la v1 y con qué umbrales?").
 
 ## Contexto
@@ -62,3 +63,34 @@ así que se corrige acá:
   compra: en GRAIN el fondeo llega antes que la compra y es lo que el link muestra.
 
 Todos los umbrales viven en `api/src/engine/config.ts` y se testean en su borde.
+
+## Enmienda de hardening (2026-11-13, pendiente de ratificar por Thiago)
+
+El informe de auditoría (Anexo A, P1, P2 y P8) mostró que con un token y unas centésimas de SOL
+cualquiera podía meter wallets ajenas en un cluster o fundir dos clusters. Cambia esto, sin bajar ningún
+umbral existente:
+
+- **Una transferencia del token es como mucho `indication`, nunca `fact`.** La transacción prueba que el
+  token se movió, no por qué ni que las dos wallets sean de la misma persona. La tabla de arriba decía
+  `fact` para `token_transfer` y `mixed`; para `token_transfer` ya no.
+- **Polvo: debajo de `minTokenTransferBps` (10 puntos básicos del supply, 0,1 %) el link es `weak` y no
+  une grupos.** Por qué 0,1 %: es el piso más bajo que separa los casos del informe. Los envíos de
+  polvo de P1 y P2 son de 1 unidad base (un 10⁻¹⁵ del supply). La transferencia más chica que GRAIN
+  espera como vínculo es w2 → w4, del 1,2 % del supply: doce veces el piso. Un piso de 1 % la dejaría a
+  la par del umbral y un cambio de supply chico la tiraría; 0,1 % deja un orden de magnitud de cada lado.
+  Comprar el 0,1 % del supply de un token chico cuesta dinero real, y ese es el punto: que contaminar
+  un cluster cueste algo.
+- **Una transferencia que nadie usó no arma grupo.** Si la wallet que recibe ya tenía historial propio,
+  no movió el token después y no le devolvió nada a quien se lo mandó, el link existe (como
+  `indication` o `weak`) pero no une. Una wallet nueva que recibe una parte real del supply sí cuenta.
+- **Dos clusters nunca se funden por un solo link.** Si sacar un link entre dos miembros parte el
+  componente en dos partes de dos o más miembros cada una, ese link no une (`withoutSingleBridges` en
+  `group.components`). El link sigue a la vista; solo no fusiona.
+- **Coordinación:** el fondeo de cada wallet tiene que ser anterior a su primera compra y estar dentro de
+  la ventana (10 minutos); un intervalo negativo no produce hallazgo. El texto describe lo observado
+  (cuántas wallets, de quién recibieron SOL, entre qué horas, cuánto después compró cada una) y nunca
+  dice "acted in coordination".
+
+GRAIN sigue dando Cluster A con cuatro wallets y 18,4 %; w4 entra por la transferencia de w2, que ahora
+es `indication` (diferencia D-16 de `engine.md`). Los tests de `api/test/adversarial/engine-probes.test.ts`
+fijan cada punto.

@@ -63,10 +63,16 @@ por qué falta. La capa de persistencia lo rechaza.
   Commits y scope `api` (ejemplo: `feat(api): add case repository`).
 - Las decisiones de arquitectura se registran en `docs/backend/decisions/` (formato en el ADR 0001).
 - `DATA_MODE=demo|live` (ADR 0017 y 0018, con presupuesto por armado en `CASE_BUDGET_CREDITS`). La key vive solo en `api/.env`: nunca en código, logs ni commits.
-- Fuentes de social y de terceros (ADR 0019 y 0020): Wayback y la metadata del token sin key, GoPlus
-  sin key. X queda apagado salvo con `X_BEARER_TOKEN` y `X_API_APPROVED=true`, y esa variable se pone
-  solo con la aprobación escrita de X. No se integra un proveedor sin revisar sus términos y anotarlo
-  en el ADR 0020.
+- Fuentes de social y de terceros (ADR 0019 y 0020): la metadata del token sin key. GoPlus, la cuenta
+  de holders de Jupiter y Wayback están apagados por defecto en live (`GOPLUS_ENABLED`,
+  `JUPITER_HOLDERS_ENABLED`, `SOCIAL_ARCHIVE_ENABLED`) hasta tener permiso escrito. X queda apagado
+  salvo con `X_BEARER_TOKEN`, `X_API_APPROVED=true` y `X_API_APPROVAL_REF` (dónde está archivada la
+  aprobación escrita). No se integra un proveedor sin revisar sus términos y anotarlo en el ADR 0020.
+- Hardening (`docs/backend/progress.md`, etapa de hardening): las escrituras llevan `x-csrf-token`
+  (`HttpSession` y `clients/http-api.js` lo hacen solos); la cookie es `SameSite=Lax`;
+  `TRUST_PROXY_HOPS` es la cantidad real de proxies; `/internal/*` pide `ADMIN_TOKEN`; el tope diario de
+  créditos es `DAILY_CREDIT_CAP`. Las pruebas de ataque del informe viven en `test/adversarial/` y no se
+  tocan para que pasen. Solo se lee `api/.env`; el `.env` de la raíz es de otro proyecto.
 - El watch service (ADR 0021) es otro proceso: `pnpm watcher`, con `WATCH_WEBHOOK_AUTH` y, para
   registrar el webhook de Helius, `WATCH_PUBLIC_URL`. Solo escribe alertas.
 - Acceso con wallet (ADR 0022), cola de la semana gratis (ADR 0023) y límites (ADR 0024): en live, un mint

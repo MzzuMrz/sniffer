@@ -94,3 +94,15 @@ fallida lo deja `partial`.
   snapshots periódicos de las cuentas vigiladas) necesitan claves de archive.org; un snapshot propio
   de x.com sin la API sería scraping, que los términos de X prohíben.
 - Costo y tiempo por caso: `research/phase3-report.md`.
+
+## Enmienda de hardening (2026-11-13)
+
+- Las referencias a este ADR y al 0020 desde el código apuntaban a archivos que no existían en la rama
+  que leyó el auditor (`api/phase-3`, d445d97): estos ADR llegaron con la fase 3. En `api/hardening`
+  existen y cada cita resuelve.
+- **X necesita la aprobación registrada.** `X_API_APPROVED=true` sin `X_API_APPROVAL_REF` (dónde está
+  archivada la aprobación escrita de X) no arranca. El booleano solo no alcanzaba: cualquiera podía
+  ponerlo.
+- **El archivo (Wayback Machine) queda apagado por defecto en live** (`SOCIAL_ARCHIVE_ENABLED=false`)
+  hasta tener permiso escrito para este uso: sus términos hablan de "scholarship and research purposes
+  only". Apagado, el módulo social dice en su cobertura que no se consultó.

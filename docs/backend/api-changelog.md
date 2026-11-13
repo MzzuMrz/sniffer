@@ -9,6 +9,44 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.1.0 · 2026-11-13 · hardening (aditiva)
+
+Lo que pidió el informe de auditoría (C23). Nada se rompe; dos cosas piden atención del front.
+
+**Token CSRF en las escrituras.** Cada respuesta de una sesión trae el header `x-csrf-token`; todo
+`POST` y `DELETE` lo tiene que devolver igual. Sin él la API responde 403 `csrf_invalid`. Con
+`api/clients/http-api.js` no hay que hacer nada: lo toma de las respuestas, pide `GET /auth/me` antes de
+la primera escritura y reintenta una vez si la sesión cambió. Si el front llama a `fetch` por su cuenta:
+
+```js
+const me = await fetch(`${API}/auth/me`, { credentials: "include" });
+const csrf = me.headers.get("x-csrf-token");
+await fetch(`${API}/cases/${id}/notes`, {
+  method: "POST", credentials: "include",
+  headers: { "content-type": "application/json", "x-csrf-token": csrf },
+  body: JSON.stringify({ text }),
+});
+```
+
+**La cookie es `SameSite=Lax`.** El sitio y la API tienen que compartir dominio (`threadline.example` y
+`api.threadline.example`); desde otro sitio la cookie no viaja.
+
+**Errores nuevos**, con `error.message` listo para mostrar:
+
+| Código | Status | Cuándo | Qué hacer en la UI |
+| --- | --- | --- | --- |
+| `csrf_invalid` | 403 | Escritura sin el token de su sesión | Lo resuelve el cliente; si persiste, recargar |
+| `invalid_mint` | 400 | También: la dirección no es un mint en la cadena (live) | Mostrar el mensaje |
+| `chain_unavailable` | 503 | No se pudo leer la cadena para comprobar el mint | Reintentar en un minuto |
+| `not_found` | 404 | Nota o snapshot de un caso que no existe | Mostrar el mensaje |
+| `limit_reached` | 409 | Tope de notas, snapshots o watches de la sesión | Mostrar el mensaje |
+| `target_too_long` | 400 | El objetivo del watch pasa el máximo | Mostrar el mensaje |
+
+**Otros cambios visibles.** Los ids de caso nuevos en live son 12 caracteres al azar. Un caso no se
+rearma más de una vez cada 15 minutos aunque se pida con `Cache-Control: no-cache` (responde el armado
+en curso). En live, GoPlus, la cuenta de holders de Jupiter y Wayback están apagados hasta tener
+permiso escrito: el módulo lo dice como un gap más.
+
 ## 1.0.0 · 2026-11-13 · primera versión publicada
 
 El contrato del mock (`web/js/data.js` y `web/js/mock-api.js`) sin cambios, más:

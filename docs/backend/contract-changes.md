@@ -8,6 +8,9 @@ Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo:
   evidencia, puntaje de terceros con proveedor, cobertura de social). Son campos **opcionales**: el
   front no los lee, la paridad y el cliente HTTP comprueban que existan y después los sacan para
   comparar el resto con el mock, campo por campo. Cada sección dice qué quedó implementado.
+- C16, C17 y C18 están implementados pero **pendientes de ratificar por Thiago**: el auditor señaló que
+  funcionaban sin aprobación. Siguen como están hasta que responda; cada sección lo dice.
+- C23, implementado en la etapa de hardening (OpenAPI 1.1.0): códigos de error nuevos y el token CSRF.
 - C20, C21 y C22, implementados en la etapa de producción (acceso con wallet, cola de la semana gratis
   y errores nuevos): rutas que el mock no tiene, un campo opcional y códigos de error que solo da el
   servidor real. El contrato publicado (OpenAPI 1.0.0) los incluye; `api-changelog.md` dice cómo usarlos.
@@ -372,6 +375,8 @@ tanto el presenter manda esos findings sin `ev`, como el fixture.
 
 ## C16 · Errores que el mock no produce
 
+**Estado: implementado, pendiente de ratificar por Thiago.**
+
 **Problema.** Con la API real aparecen tres situaciones que el mock no tiene: un caso inexistente en
 `getShare` (el mock se rompe leyendo `cases[id].read_at`), un error del servidor y un error de red.
 
@@ -395,6 +400,8 @@ Con este cambio aprobado pasa a 404 `not_found`.
 
 ## C17 · Stream de estado y códigos HTTP
 
+**Estado: implementado, pendiente de ratificar por Thiago.**
+
 **Problema.** El mock expone `onStatus(fn)` pero no dice cómo llega el estado en el backend real, ni qué
 status HTTP acompaña a cada error (`inventory.md`, "Transporte").
 
@@ -414,6 +421,8 @@ status. Efecto visible solo en las herramientas del navegador: la consola regist
 "Failed to load resource".
 
 ## C18 · Modo explain, herramienta de depuración
+
+**Estado: implementado, pendiente de ratificar por Thiago.**
 
 **Problema.** Con el motor (`engine.md`), cada link, hallazgo, gap y chequeo sale de una regla, de unos
 hechos y de unos umbrales. Para revisar un caso hace falta ver eso sin leer el código, y el contrato no
@@ -527,6 +536,28 @@ otro origen, 403 `bad_request`.
 código muestra `error.message`, que está escrito para el usuario. `errorCodeSchema` sigue siendo
 exactamente lo que da el mock; estos códigos van aparte (`serverErrorCodeSchema`).
 
+## C23 · Hardening: errores nuevos y token CSRF
+
+**Problema.** El informe de auditoría (Anexo B) mostró escrituras sin protección CSRF, casos abiertos
+para cualquier texto base58, notas y snapshots sobre casos inexistentes y filas sin tope.
+
+**Cambio** (OpenAPI 1.1.0, aditivo):
+
+- Header `x-csrf-token`: la API lo manda en cada respuesta de una sesión; todo `POST` y `DELETE` lo
+  devuelve igual. Sin él, 403 `csrf_invalid`. El cliente (`api/clients/http-api.js`) lo hace solo: antes
+  de la primera escritura pide `GET /auth/me`, y si una escritura vuelve con `csrf_invalid` reintenta
+  una vez con el token nuevo.
+- `POST /cases` (live): `invalid_mint` también cuando la dirección no es una cuenta mint en la cadena, y
+  `chain_unavailable` (503) si no se pudo leer.
+- `POST /cases/{id}/notes` y `POST /cases/{id}/snapshots`: `not_found` (404) si el caso no existe, y
+  `limit_reached` (409) pasado el tope por sesión.
+- `POST /watches`: `target_too_long` (400) y `limit_reached` (409).
+- Los ids de caso nuevos en live son 12 caracteres `[a-z0-9]` al azar (antes, un contador). El front ya
+  los trata como texto.
+
+**Estado: implementado.** **No rompe la UI**: el front muestra `error.message` para cualquier código
+que no sea `module_building`, y el header lo maneja el cliente.
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`
@@ -564,5 +595,8 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
     Si no los querés en el contrato, se sacan sin tocar el front.
 13. **C20, C21 y C22**: acceso con wallet, cola y errores nuevos. Hacen falta en el front: el botón de
     conectar la wallet, la posición en la cola y mostrar los mensajes nuevos (`api-changelog.md`).
+14. **C16, C17, C18 y la enmienda del ADR 0008**: ya implementados; el auditor marcó que nadie los
+    ratificó. Necesito un sí o un no.
+15. **C23**: token CSRF y errores nuevos del hardening; el cliente ya lo maneja.
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.

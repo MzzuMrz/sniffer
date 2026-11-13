@@ -24,7 +24,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 pump.fun, clientes TypeScript, panorama, respuestas a las nueve preguntas del PRD, costo estimado del caso
 0142 y preguntas abiertas. Sin código. Lo que quedó abierto de esa sesión:
 
-- Antes de construir el módulo 06: aprobación escrita de X (Developer Agreement VII.B). Ver
+- Antes de construir el módulo 06: aprobación escrita de X (Developer Agreement XIV.B en la versión del 2026-04-27; VII.B en la que se relevó, ver ADR 0019). Ver
   `research/open-questions.md` #1.
 - Antes de mostrar puntajes o datos de terceros: permiso escrito de cada proveedor y de Helius para sus
   etiquetas (`open-questions.md` #3).
