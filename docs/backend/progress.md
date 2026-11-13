@@ -588,4 +588,5 @@ ni se salteó.
 publicada). Durante la etapa, la suite completa (`vitest run`) corrió después de cada punto; las fallas
 de esas corridas fueron tests que dependían del comportamiento viejo (arriba) y una del propio test de
 abuso (el tope de largo del objetivo era más corto que una dirección de Solana). `pnpm test:e2e` en
-verde (3 tests). CI de `api/hardening`: ver abajo.
+verde (3 tests). CI de `api/hardening` en verde: `api` (verify y e2e, run 43392678508), `api-image`
+(43392678510) y `no-env` (43392678733).
