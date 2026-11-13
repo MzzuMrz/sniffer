@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ModuleId } from "../contract/index.js";
 import type { CaseAnalysis } from "../domain/analysis.js";
 import { caseFactsSchema, type CaseFacts, type HistoryRead, type LaunchFact, type LabelFact, type MarketReading, type SourceRead, type TransactionFact, type WalletFact } from "../domain/facts.js";
-import { sleepUntil, SourceUnavailableError, type ModuleReading, type ModuleSource, type ReadRequest } from "../demo/demo-source.js";
+import { type ModuleReading, type ModuleSource, type ReadRequest } from "../demo/demo-source.js";
 import { analyzeCase, leavesIncomplete } from "../engine/analyze.js";
 import { ENGINE_CONFIG, type EngineConfig } from "../engine/config.js";
 import { presentModule } from "../presenters/index.js";
@@ -151,8 +151,7 @@ export class LiveModuleSource implements ModuleSource {
   }
 
   async read(module: ModuleId, request: ReadRequest): Promise<ModuleReading> {
-    if (request.fault === "timeout") await sleepUntil(Number.POSITIVE_INFINITY, request.signal);
-    if (request.fault === "failed") throw new SourceUnavailableError(`forced fault: the source of ${module} failed (x-demo-fault)`);
+    /* x-demo-fault is a demo tool: live builds never obey it, whatever a job carries (hardening B9). */
     const build = request.build;
     if (build === undefined) throw new Error(`live source: no build for ${module}`);
     if (!LIVE_MODULES.includes(module)) return this.reading(presentNotLive(module));

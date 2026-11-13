@@ -53,9 +53,10 @@ export class ApiService {
     const value = asText(field(body, "mint")).trim();
     if (!BASE58_ADDRESS.test(value)) return fail("createCase", route, "invalid_mint", messages.invalidMint);
     const { web, builds, queues, bus, log, config } = this.rt;
+    /* Live first: x-demo-fault is never read there (hardening B9). */
+    if (config.dataMode === "live") return this.createLiveCase(principal, value, options.refresh === true);
     const { faults, ignored } = parseDemoFaults(faultHeader);
     if (ignored.length > 0) log.info(`x-demo-fault entries ignored: ${ignored.join(", ")}`);
-    if (config.dataMode === "live") return this.createLiveCase(principal, value, options.refresh === true);
 
     const { build, change } = await builds.createBuild({ caseId: web.caseId, sessionId: principal.ownerId, mint: value, faults, refresh: options.refresh === true });
     try {

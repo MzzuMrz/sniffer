@@ -82,7 +82,9 @@ export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplic
     origin: runtime.config.corsOrigins,
     credentials: true,
     methods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowedHeaders: ["content-type", "x-demo-fault", "last-event-id", "cache-control"],
+    /* x-demo-fault only exists in demo mode (hardening B9); the CSRF token header is always allowed. */
+    allowedHeaders: ["content-type", "last-event-id", "cache-control", "x-csrf-token", ...(runtime.config.dataMode === "demo" ? ["x-demo-fault"] : [])],
+    exposedHeaders: ["x-csrf-token", "retry-after"],
     maxAge: 600,
   });
   await app.register(fastifyCookie);
