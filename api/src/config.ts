@@ -65,6 +65,10 @@ const envSchema = z.object({
   X_API_APPROVED: booleanFlag.default(false),
   /** Credits one case build may spend with Helius; past it, modules end partial with the reason (ADR 0018). */
   CASE_BUDGET_CREDITS: z.coerce.number().int().positive().default(2_000),
+  /** Credits every paid request together may spend per UTC day, builds or not (hardening B10). */
+  DAILY_CREDIT_CAP: z.coerce.number().int().positive().default(150_000),
+  /** A case is not rebuilt more often than this, Cache-Control: no-cache or not (hardening B10). */
+  REBUILD_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(900_000),
   /** Hops the funding trace follows backward and forward (research/prd-answers.md, 9). */
   TRACE_DEPTH_BACKWARD: z.coerce.number().int().min(1).max(6).default(3),
   TRACE_DEPTH_FORWARD: z.coerce.number().int().min(1).max(6).default(3),
@@ -97,6 +101,11 @@ const envSchema = z.object({
   RATE_LIMIT_USER_PER_MIN: z.coerce.number().int().positive().default(240),
   RATE_LIMIT_NEW_CASE_PER_MIN: z.coerce.number().int().positive().default(6),
   RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().positive().default(20),
+  /** Caps per session (hardening B12): notes, snapshots per case, watches, and a watch target's length. */
+  NOTES_PER_SESSION: z.coerce.number().int().positive().default(500),
+  SNAPSHOTS_PER_CASE: z.coerce.number().int().positive().default(50),
+  WATCHES_PER_SESSION: z.coerce.number().int().positive().default(100),
+  WATCH_TARGET_MAX: z.coerce.number().int().positive().default(120),
   /** `json` (one object per line, production) or `text`. */
   LOG_FORMAT: z.enum(["json", "text"]).default("json"),
   /**
@@ -133,6 +142,8 @@ export type AppConfig = {
     moduleTimeoutMs: number;
     topHolders: number;
     budgetCredits: number;
+    dailyCredits: number;
+    rebuildMinIntervalMs: number;
     goplusUrl: string;
     waybackUrl: string;
     waybackTimeoutMs: number;
@@ -147,6 +158,7 @@ export type AppConfig = {
   auth: { domain: string; uri: string; nonceTtlMs: number; sessionMaxAgeS: number };
   queue: { freeTotal: number; closesAt: Date | null; concurrency: number; buildTimeoutMs: number; tickMs: number };
   rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
+  limits: { notesPerSession: number; snapshotsPerCase: number; watchesPerSession: number; watchTargetMax: number };
   logFormat: "json" | "text";
   metricsPort: number;
   watch: {
@@ -203,6 +215,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       moduleTimeoutMs: e.LIVE_MODULE_TIMEOUT_MS,
       topHolders: e.LIVE_TOP_HOLDERS,
       budgetCredits: e.CASE_BUDGET_CREDITS,
+      dailyCredits: e.DAILY_CREDIT_CAP,
+      rebuildMinIntervalMs: e.REBUILD_MIN_INTERVAL_MS,
       goplusUrl: e.GOPLUS_URL,
       waybackUrl: e.WAYBACK_URL,
       waybackTimeoutMs: e.WAYBACK_TIMEOUT_MS,
@@ -229,6 +243,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       newCasePerMin: e.RATE_LIMIT_NEW_CASE_PER_MIN,
       authPerMin: e.RATE_LIMIT_AUTH_PER_MIN,
     },
+    limits: { notesPerSession: e.NOTES_PER_SESSION, snapshotsPerCase: e.SNAPSHOTS_PER_CASE, watchesPerSession: e.WATCHES_PER_SESSION, watchTargetMax: e.WATCH_TARGET_MAX },
     logFormat: e.LOG_FORMAT,
     metricsPort: e.METRICS_PORT,
     watch: {

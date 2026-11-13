@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import {
   moduleIdSchema,
@@ -29,6 +30,12 @@ const TERMINAL: readonly ModuleStatus[] = ["ready", "partial", "failed"];
 
 export const isTerminal = (modules: ModuleStatusMap): boolean =>
   MODULE_ORDER.every(id => TERMINAL.includes(modules[id]));
+
+/** A live case id: 12 random characters of [a-z0-9] (about 62 bits), never the demo's 0142. */
+export const newCaseId = (): string => {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+  return [...randomBytes(12)].map(b => alphabet[b % alphabet.length] ?? "a").join("");
+};
 
 /** A link, finding or alert about to be stored with neither evidence nor a gap (R0, backlog 3-05). */
 export class GoldenRuleError extends Error {}
@@ -82,8 +89,7 @@ export class BuildStore {
   }
 
   /**
-   * The live case of a mint, created the first time it is asked for. Live ids continue after the
-   * highest numeric id in use, from 1001; the demo's 0142 is never reused.
+   * The live case of a mint, created the first time it is asked for, with a random id (hardening B12).
    */
   async openLiveCase(mint: string): Promise<CaseRow> {
     return this.db.transaction(tx => BuildStore.openLiveCaseIn(tx, mint));
@@ -95,10 +101,8 @@ export class BuildStore {
       await tx.execute(sql`select pg_advisory_xact_lock(${SEED_LOCK + 1})`);
       const [existing] = await tx.select().from(cases).where(eq(cases.mint, mint)).orderBy(desc(cases.openedAt)).limit(1);
       if (existing !== undefined) return existing;
-      const ids = await tx.select({ id: cases.id }).from(cases);
-      const highest = Math.max(0, ...ids.map(row => (/^\d+$/.test(row.id) ? Number(row.id) : 0)));
-      const next = Math.max(1001, highest + 1);
-      const [created] = await tx.insert(cases).values({ id: String(next).padStart(4, "0"), mint, openedAt: new Date() }).returning();
+      /* Not sequential (hardening B12): a counter told anyone which tokens were being investigated, and when. */
+      const [created] = await tx.insert(cases).values({ id: newCaseId(), mint, openedAt: new Date() }).returning();
       if (created === undefined) throw new Error("could not open a live case");
       return created;
     }

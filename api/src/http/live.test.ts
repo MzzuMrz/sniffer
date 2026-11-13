@@ -4,7 +4,7 @@ import { z } from "zod";
 import { moduleIdSchema } from "../contract/index.js";
 import { createTestDatabase, HttpSession, startTestApi, waitUntilBuilt, type TestApi, type TestDatabase } from "../testing/api-harness.js";
 import { parseOrFail } from "../testing/expect-schema.js";
-import { replayFetch, type Recording } from "../testing/replay.js";
+import { replayFetch, withMintCheck, type Recording } from "../testing/replay.js";
 import { signIn, testWallet } from "../testing/wallet.js";
 import { OWNERSHIP_CLAIMS, violations } from "../text/policy.js";
 
@@ -32,7 +32,8 @@ async function start(fetch: typeof globalThis.fetch, env: Record<string, string>
   const db = await createTestDatabase();
   const api = await startTestApi({
     databaseUrl: db.url,
-    fetch,
+    /* The check that the mint exists (hardening B12) is not in the recording: answered apart, so these tests stay about the modules. */
+    fetch: withMintCheck(fetch),
     moduleTimeoutMs: 20_000,
     env: { DATA_MODE: "live", HELIUS_API_KEY: KEY, INTERNAL_DIAGNOSTICS: "true", PROVIDER_TIMEOUT_MS: "300", PROVIDER_RETRIES: "1", ...env },
   });
@@ -67,7 +68,8 @@ describe("live mode, sources answering", () => {
   afterAll(() => stop(s));
 
   it("opens a live case (not the demo's 0142) and builds overview, security, holders and deployer from the coin", async () => {
-    expect(built.caseId).toBe("1001");
+    /* Random ids since the hardening stage (B12): no counter tells which tokens are investigated. */
+    expect(built.caseId).toMatch(/^[a-z0-9]{12}$/);
     for (const module of [...PHASE_1, "deployer"]) expect(built.modules[module], module).toBe("ready");
     const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
     expect(overview).toMatchObject({ module: "overview", name: "Barbone Core", symbol: "$BARCORE", chips: ["Solana", "pump.fun"] });
@@ -180,7 +182,11 @@ describe("live mode, sources answering", () => {
     expect(scans).toHaveLength(1);
     expect(diagnostics.modules["overview"]?.calls.some(c => c.provider === "dexscreener")).toBe(true);
     expect(diagnostics.evidence.length).toBeGreaterThan(0);
-    for (const call of s.api.runtime.live?.memory.calls ?? []) expect(call.caseId).toBe(built.caseId);
+    /* Every call is the case's, but the check that the mint exists, made before the case was opened (B12). */
+    for (const call of s.api.runtime.live?.memory.calls ?? []) {
+      if (call.module === "cases" && call.caseId === undefined) continue;
+      expect(call.caseId).toBe(built.caseId);
+    }
   });
 
   it("serves each cited piece of evidence as E-xx with the raw answer behind it", async () => {
@@ -227,10 +233,11 @@ describe("live mode, a provider down", () => {
       /* DexScreener still answered (it lists no pool for this coin, which is still on its curve). */
       const calls = s.api.runtime.live?.memory.calls ?? [];
       expect(calls.some(c => c.provider === "dexscreener" && c.outcome === "ok")).toBe(true);
-      /* A 503 is transient: retried once (PROVIDER_RETRIES=1), then given up, with no credits. */
-      const heliusCalls = calls.filter(c => c.provider === "helius" && !c.cached);
+      /* A 503 is transient: retried once (PROVIDER_RETRIES=1), then given up; both attempts are charged (hardening B10). */
+      /* The modules' calls (the mint check before the case was opened answered: B12). */
+      const heliusCalls = calls.filter(c => c.provider === "helius" && !c.cached && c.module !== "cases");
       expect(heliusCalls.length).toBeGreaterThan(0);
-      expect(heliusCalls.every(c => c.outcome === "http" && c.attempts === 2 && c.credits === 0)).toBe(true);
+      expect(heliusCalls.every(c => c.outcome === "http" && c.attempts === 2 && c.credits > 0)).toBe(true);
       const statuses = new Set<number>();
       for (const body of built.bodies) statuses.add((body as { ok: boolean }).ok ? 200 : 0);
       expect(statuses.has(0)).toBe(false);

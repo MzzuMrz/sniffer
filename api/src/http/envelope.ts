@@ -33,6 +33,13 @@ export const messages = {
   nonceInvalid: "This sign-in message is not valid anymore. Ask for a new one and sign it.",
   badSignature: "The signature does not match this wallet and message.",
   originRefused: "This origin may not call the API.",
+  /* Hardening B12. */
+  notAMint: "There is no token mint at that address on Solana.",
+  chainUnavailable: "The chain could not be read right now to check this mint. Try again in a minute.",
+  notesLimit: (max: number) => `This session keeps at most ${max} notes.`,
+  snapshotsLimit: (max: number) => `A case keeps at most ${max} snapshots per session.`,
+  watchesLimit: (max: number) => `This session keeps at most ${max} watches.`,
+  targetTooLong: (max: number) => `A watch target is at most ${max} characters.`,
 } as const;
 
 /** HTTP status for each error of the contract. The body is the envelope whatever the status. */
@@ -55,6 +62,9 @@ const ERROR_STATUS: Record<AnyErrorCode, number> = {
   quota_exhausted: 403,
   rate_limited: 429,
   history_unavailable: 503,
+  chain_unavailable: 503,
+  limit_reached: 409,
+  target_too_long: 400,
 };
 
 /** HTTP status of an error code (the OpenAPI document groups error answers by it). */

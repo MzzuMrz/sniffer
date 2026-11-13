@@ -7,6 +7,7 @@ import { FixedWalletHistory } from "../auth/wallet-history.js";
 import { SourceUnavailableError, type ModuleSource, type ReadRequest } from "../demo/demo-source.js";
 import { createTestDatabase, HttpSession, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
 import { parseOrFail } from "../testing/expect-schema.js";
+import { withMintCheck } from "../testing/replay.js";
 import { signIn, testWallet, type TestWallet } from "../testing/wallet.js";
 
 /*
@@ -64,6 +65,8 @@ async function setup(env: Record<string, string> = {}, history = new FixedWallet
     databaseUrl: db.url,
     source,
     walletHistory: history,
+    /* No chain here: every mint exists (hardening B12's check), every other read is a 404. */
+    fetch: withMintCheck(async () => new Response("{}", { status: 404 })),
     moduleTimeoutMs: 30_000,
     env: { DATA_MODE: "live", HELIUS_API_KEY: "fake-helius-key-0123456789abcdef", LIVE_MODULE_TIMEOUT_MS: "30000", ...env },
   });

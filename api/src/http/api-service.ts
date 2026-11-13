@@ -13,6 +13,7 @@ import {
 } from "../contract/index.js";
 import { parseDemoFaults } from "../demo/demo-source.js";
 import type { Principal } from "../auth/store.js";
+import { isMintAccount } from "../live/readers.js";
 import type { Runtime } from "../runtime.js";
 import type { BuildRow } from "../store/build-store.js";
 import { isoInstant } from "../store/time.js";
@@ -90,6 +91,11 @@ export class ApiService {
         if (latest !== null) return answer(existing.id, latest);
       }
       if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.refreshUnauthenticated);
+      /* Not rebuilt again within the minimum interval, whatever the header says (hardening B10). */
+      if (latest !== null) {
+        const last = await builds.findBuild(latest);
+        if (last !== undefined && Date.now() - last.createdAt.getTime() < this.rt.config.live.rebuildMinIntervalMs) return answer(existing.id, latest);
+      }
       const rebuilt = await queue.admitRefresh({ kase: existing, userId: principal.user.id }, new Date());
       await bus.publish(rebuilt.change);
       this.kick();
@@ -98,6 +104,13 @@ export class ApiService {
     }
     /* A new mint: a free analysis for a signed-in wallet with history, while the free week lasts. */
     if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.unauthenticated);
+    /* It must be a token mint on chain (hardening B12): any base58 string used to open a case. Same read the build starts with, so it is cached. */
+    const live = this.rt.live;
+    if (live !== undefined) {
+      const isMint = await isMintAccount(live.helius, mint, { module: "cases" });
+      if (isMint === null) return fail("createCase", route, "chain_unavailable", messages.chainUnavailable);
+      if (!isMint) return fail("createCase", route, "invalid_mint", messages.notAMint);
+    }
     const eligible = await this.walletEligible(principal.user.id, principal.user.wallet);
     if (eligible === null) return fail("createCase", route, "history_unavailable", messages.historyUnavailable);
     if (!eligible) return fail("createCase", route, "wallet_not_eligible", messages.walletNotEligible);
@@ -218,6 +231,10 @@ export class ApiService {
     const value = asText(field(body, "text")).trim();
     if (!value) return fail("addNote", route, "empty_note", messages.emptyNote);
     if (value.length > NOTE_MAX_LENGTH) return fail("addNote", route, "note_too_long", messages.noteTooLong);
+    /* Only on a case that exists, and up to a cap per session (hardening B12). */
+    if ((await this.rt.builds.findCase(id)) === undefined) return fail("addNote", route, "not_found", messages.noCase(id));
+    const max = this.rt.config.limits.notesPerSession;
+    if ((await this.rt.users.counts(sessionId, id)).notes >= max) return fail("addNote", route, "limit_reached", messages.notesLimit(max));
     const note = await this.rt.users.addNote(sessionId, id, value);
     return ok("addNote", route, note, { status: 201 });
   }
@@ -231,7 +248,11 @@ export class ApiService {
   async takeSnapshot(sessionId: string, id: string): Promise<RouteResult> {
     const route = `POST /cases/${id}/snapshots`;
     const found = await this.currentBuild(sessionId, id);
-    const values = found === undefined ? {} : await this.liveValues(found.build);
+    /* Only of a case that exists, and up to a cap per case and session (hardening B12). */
+    if (found === undefined) return fail("takeSnapshot", route, "not_found", messages.noCase(id));
+    const max = this.rt.config.limits.snapshotsPerCase;
+    if ((await this.rt.users.counts(sessionId, id)).snapshots >= max) return fail("takeSnapshot", route, "limit_reached", messages.snapshotsLimit(max));
+    const values = await this.liveValues(found.build);
     const snapshot = await this.rt.users.takeSnapshot(sessionId, id, values);
     return ok("takeSnapshot", route, snapshot, { status: 201 });
   }
@@ -268,6 +289,10 @@ export class ApiService {
     const params = field(body, "params");
     if (!kind.success) return fail("createWatch", route, "bad_kind", messages.badKind);
     if (!target) return fail("createWatch", route, "empty_target", messages.emptyTarget);
+    /* Bounded (hardening B12): a target is a $TICKER, an address or an @account, never a megabyte. */
+    const { watchTargetMax, watchesPerSession } = this.rt.config.limits;
+    if (target.length > watchTargetMax) return fail("createWatch", route, "target_too_long", messages.targetTooLong(watchTargetMax));
+    if ((await this.rt.users.counts(sessionId, "")).watches >= watchesPerSession) return fail("createWatch", route, "limit_reached", messages.watchesLimit(watchesPerSession));
     /* A rule by id and parameters (C06), or one of the texts WATCH_RULES offers for the kind, resolved against the catalog. */
     const byId =
       typeof ruleId === "string"

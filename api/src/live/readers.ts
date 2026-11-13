@@ -4,7 +4,8 @@ import type { ModuleId } from "../contract/index.js";
 import type { AccountRead, HistoryRead, HoldingFact, LabelFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
 import type { DexPair } from "../providers/dexscreener.js";
-import type { FullTransaction, RpcAccount } from "../providers/helius.js";
+import type { FullTransaction, HeliusClient, RpcAccount } from "../providers/helius.js";
+import type { CallContext } from "../providers/meter.js";
 import type { RawRef } from "../providers/raw-store.js";
 import {
   AMM_PROGRAMS,
@@ -79,6 +80,20 @@ const base64Data = (account: RpcAccount | null): Uint8Array | null => {
  * migration (first transaction of the pool authority that emits the migration event) with its LP
  * burn. Without the mint read there is no token: `unavailable` with the provider's failure.
  */
+/**
+ * Whether `mint` is a token mint account on chain (hardening B12: a live case is opened only for
+ * one). One standard call (1 credit), counted against the day's cap. Null: the chain did not answer.
+ */
+export async function isMintAccount(helius: HeliusClient, mint: string, ctx: CallContext): Promise<boolean | null> {
+  try {
+    const accounts = await helius.multipleAccounts([mint], "jsonParsed", ctx);
+    const account = accounts.data.value[0];
+    return account !== null && account !== undefined && (account.owner === TOKEN_PROGRAM || account.owner === TOKEN_2022_PROGRAM) && parsedMint.safeParse(account.data).success;
+  } catch {
+    return null;
+  }
+}
+
 export async function readToken(r: ReadContext, mint: string, module: ModuleId): Promise<TokenRead> {
   const pump = await pumpAddresses(mint);
   let accounts;

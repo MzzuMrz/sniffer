@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Threadline API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md."
   },
   "servers": [
@@ -2389,7 +2389,7 @@
             }
           },
           "503": {
-            "description": "Error envelope: history_unavailable",
+            "description": "Error envelope: history_unavailable, chain_unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -2407,7 +2407,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "history_unavailable"
+                            "history_unavailable",
+                            "chain_unavailable"
                           ],
                           "x-extensible-enum": true
                         },
@@ -5832,6 +5833,120 @@
               }
             }
           },
+          "404": {
+            "description": "Error envelope: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": false
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "not_found"
+                          ],
+                          "x-extensible-enum": true
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "route": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "route"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "error",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope: limit_reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": false
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "limit_reached"
+                          ],
+                          "x-extensible-enum": true
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "route": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "route"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "error",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "429": {
             "description": "Error envelope: rate_limited",
             "content": {
@@ -6739,6 +6854,120 @@
                           "type": "string",
                           "enum": [
                             "bad_request"
+                          ],
+                          "x-extensible-enum": true
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "route": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "route"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "error",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error envelope: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": false
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "not_found"
+                          ],
+                          "x-extensible-enum": true
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "route": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "route"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "error",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error envelope: limit_reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "const": false
+                    },
+                    "data": {
+                      "type": "null"
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "limit_reached"
                           ],
                           "x-extensible-enum": true
                         },
@@ -7728,7 +7957,7 @@
             }
           },
           "400": {
-            "description": "Error envelope: bad_kind, empty_target, bad_rule",
+            "description": "Error envelope: bad_kind, empty_target, bad_rule, target_too_long",
             "content": {
               "application/json": {
                 "schema": {
@@ -7748,7 +7977,8 @@
                           "enum": [
                             "bad_kind",
                             "empty_target",
-                            "bad_rule"
+                            "bad_rule",
+                            "target_too_long"
                           ],
                           "x-extensible-enum": true
                         },
@@ -7844,7 +8074,7 @@
             }
           },
           "409": {
-            "description": "Error envelope: duplicate",
+            "description": "Error envelope: duplicate, limit_reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -7862,7 +8092,8 @@
                         "code": {
                           "type": "string",
                           "enum": [
-                            "duplicate"
+                            "duplicate",
+                            "limit_reached"
                           ],
                           "x-extensible-enum": true
                         },

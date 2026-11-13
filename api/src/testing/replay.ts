@@ -43,3 +43,30 @@ export function replayFetch(recording: Recording, override?: (key: string) => Re
     return new Response(JSON.stringify(hit.body), { status: hit.status, headers: { "content-type": "application/json" } });
   };
 }
+
+/**
+ * Answers the check that a mint exists before a live case is opened (one account, jsonParsed;
+ * hardening B12) with a mint account, for every mint or the ones given; anything else goes to
+ * `inner`. Recordings predate the check, and the queue tests use mints that exist nowhere.
+ */
+export function withMintCheck(inner: typeof fetch, mints: "any" | ReadonlySet<string> = "any"): typeof fetch {
+  return async (input, init) => {
+    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as { method?: string; params?: unknown[] }) : undefined;
+    const params = body?.params;
+    const addresses = Array.isArray(params?.[0]) ? (params[0] as unknown[]) : [];
+    const options = params?.[1] as { encoding?: string } | undefined;
+    if (body?.method === "getMultipleAccounts" && addresses.length === 1 && options?.encoding === "jsonParsed") {
+      const mint = String(addresses[0]);
+      const exists = mints === "any" || mints.has(mint);
+      const account = {
+        lamports: 1_461_600,
+        owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        executable: false,
+        space: 82,
+        data: { program: "spl-token", parsed: { type: "mint", info: { decimals: 6, supply: "1000000000000000", mintAuthority: null, freezeAuthority: null, isInitialized: true } } },
+      };
+      return Response.json({ jsonrpc: "2.0", id: 1, result: { context: { slot: 1 }, value: [exists ? account : null] } });
+    }
+    return inner(input, init);
+  };
+}

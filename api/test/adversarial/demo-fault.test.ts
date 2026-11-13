@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, HttpSession, startTestApi, waitUntilBuilt, type TestApi, type TestDatabase } from "../../src/testing/api-harness.js";
-import { replayFetch, type Recording } from "../../src/testing/replay.js";
+import { replayFetch, withMintCheck, type Recording } from "../../src/testing/replay.js";
 import { signIn, testWallet } from "../../src/testing/wallet.js";
 
 /*
@@ -19,7 +19,7 @@ beforeAll(async () => {
   db = await createTestDatabase();
   api = await startTestApi({
     databaseUrl: db.url,
-    fetch: replayFetch(recording),
+    fetch: withMintCheck(replayFetch(recording)),
     moduleTimeoutMs: 20_000,
     corsOrigins: [WEB],
     env: { DATA_MODE: "live", HELIUS_API_KEY: "fake-helius-key-0123456789abcdef", PROVIDER_TIMEOUT_MS: "300", PROVIDER_RETRIES: "1" },

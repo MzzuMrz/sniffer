@@ -95,6 +95,14 @@ export class UserStore {
     });
   }
 
+  /** How many notes, snapshots of a case, or watches a session has (the caps of hardening B12). */
+  async counts(sessionId: string, caseId: string): Promise<{ notes: number; snapshots: number; watches: number }> {
+    const [n] = await this.db.select({ n: count() }).from(notes).where(eq(notes.sessionId, sessionId));
+    const [s] = await this.db.select({ n: count() }).from(snapshots).where(and(eq(snapshots.sessionId, sessionId), eq(snapshots.caseId, caseId)));
+    const [w] = await this.db.select({ n: count() }).from(watches).where(eq(watches.sessionId, sessionId));
+    return { notes: n?.n ?? 0, snapshots: s?.n ?? 0, watches: w?.n ?? 0 };
+  }
+
   /* ---- notes ---------------------------------------------------------------------------------- */
 
   async listNotes(sessionId: string, caseId: string): Promise<Note[]> {

@@ -36,6 +36,9 @@ export const serverErrorCodeSchema = z.enum([
   "quota_exhausted",
   "rate_limited",
   "bad_request",
+  "chain_unavailable",
+  "limit_reached",
+  "target_too_long",
 ]);
 export type ServerErrorCode = z.infer<typeof serverErrorCodeSchema>;
 

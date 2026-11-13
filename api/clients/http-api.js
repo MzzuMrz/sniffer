@@ -57,16 +57,39 @@ const api = (() => {
 
   const isEnvelope = value => typeof value === "object" && value !== null && typeof value.ok === "boolean" && "meta" in value;
 
+  /*
+   * CSRF (backend hardening B11): every write carries the session's token in x-csrf-token. The API
+   * sends it in the x-csrf-token header of its answers; before the first write, GET /auth/me opens
+   * the session and hands it over.
+   */
+  let csrf = null;
+  const remember = response => {
+    const token = response && response.headers ? response.headers.get("x-csrf-token") : null;
+    if (token) csrf = token;
+  };
+  async function ensureCsrf() {
+    if (csrf !== null) return;
+    try {
+      remember(await fetch(`${BASE}/auth/me`, { method: "GET", credentials: "include", headers: { accept: "application/json" } }));
+    } catch {
+      /* The write will answer for itself. */
+    }
+  }
+
   /** One call: the envelope the API answered, or a network error. Never throws. */
   async function request(method, path, routePath, body, headers) {
     const route = `${method} ${routePath}`;
     try {
+      const writes = method === "POST" || method === "DELETE";
+      if (writes) await ensureCsrf();
       const init = { method, credentials: "include", headers: { accept: "application/json", ...headers } };
+      if (writes && csrf !== null) init.headers["x-csrf-token"] = csrf;
       if (body !== undefined) {
         init.headers["content-type"] = "application/json";
         init.body = JSON.stringify(body);
       }
       const response = await fetch(BASE + path, init);
+      remember(response);
       let parsed = null;
       try {
         parsed = await response.json();
