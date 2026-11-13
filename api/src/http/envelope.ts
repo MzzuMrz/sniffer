@@ -57,6 +57,9 @@ const ERROR_STATUS: Record<AnyErrorCode, number> = {
   history_unavailable: 503,
 };
 
+/** HTTP status of an error code (the OpenAPI document groups error answers by it). */
+export const errorStatus = (code: AnyErrorCode): number => ERROR_STATUS[code];
+
 /**
  * What a route handler produces, before it is checked against the contract and sent. `extra` is
  * added next to the envelope's fields only after the envelope passed the contract, and is checked

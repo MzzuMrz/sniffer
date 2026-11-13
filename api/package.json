@@ -13,7 +13,7 @@
     "lint": "oxlint --deny-warnings src clients",
     "test": "vitest run",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm openapi:check",
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",
     "dev": "pnpm build && node dist/main.js",
@@ -22,7 +22,10 @@
     "watcher": "node dist/watcher.js",
     "db:generate": "drizzle-kit generate",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
-    "web:demo": "node dist/web-demo.js"
+    "web:demo": "node dist/web-demo.js",
+    "openapi": "pnpm build && node dist/openapi/cli.js generate",
+    "openapi:check": "node dist/openapi/cli.js check",
+    "openapi:publish": "pnpm build && node dist/openapi/cli.js publish"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
