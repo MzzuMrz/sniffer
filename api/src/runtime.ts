@@ -6,7 +6,9 @@ import { presentDemoCase } from "./demo/demo-case.js";
 import { DemoModuleSource, type ModuleReading, type ModuleSource } from "./demo/demo-source.js";
 import { loadWebFixture, type WebFixture } from "./demo/web-fixture.js";
 import { ModuleQueues } from "./jobs/module-queues.js";
+import { withThresholds } from "./engine/config.js";
 import { LIVE_DEFAULTS } from "./live/config.js";
+import { RedisBudget } from "./providers/budget.js";
 import { LiveModuleSource } from "./live/live-source.js";
 import { DexScreenerClient } from "./providers/dexscreener.js";
 import { HeliusClient } from "./providers/helius.js";
@@ -60,6 +62,9 @@ export async function createRuntime(
   const builds = new BuildStore(database.db);
   const users = new UserStore(database.db, web);
 
+  /* BullMQ needs `maxRetriesPerRequest: null` on connections that workers block on. */
+  const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
+
   let source: ModuleSource;
   let live: Runtime["live"];
   if (config.dataMode === "live") {
@@ -78,6 +83,8 @@ export async function createRuntime(
       backoffMs: 300,
       maxBackoffMs: 3_000,
       rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5 },
+      /* One counter per build in Redis: every process that runs the build's modules shares it. */
+      budget: { ledger: new RedisBudget(redis, config.queuePrefix), credits: config.live.budgetCredits },
     });
     const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
     source =
@@ -88,6 +95,10 @@ export async function createRuntime(
         jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs),
         evidence,
         config: { ...LIVE_DEFAULTS, topHolders: config.live.topHolders },
+        engine: withThresholds({
+          traceDepthBackward: { value: config.live.traceDepthBackward, source: "TRACE_DEPTH_BACKWARD (research/prd-answers.md, 9)" },
+          traceDepthForward: { value: config.live.traceDepthForward, source: "TRACE_DEPTH_FORWARD (research/prd-answers.md, 9)" },
+        }),
       });
     live = { evidence, meter, memory };
     if (config.migrateOnStart) await migrateDatabase(database.db);
@@ -102,8 +113,6 @@ export async function createRuntime(
     }
   }
 
-  /* BullMQ needs `maxRetriesPerRequest: null` on connections that workers block on. */
-  const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
   const bus = new StatusBus(redis, config.queuePrefix);
   const queues = new ModuleQueues(redis, config.queuePrefix);
   const workerSets: { close(): Promise<void> }[] = [];

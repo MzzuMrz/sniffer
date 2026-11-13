@@ -45,7 +45,11 @@ export function run(ctx: Context): void {
 
   /* The deployer's own moves on this token: the dev buy, sales, transfers of the token. */
   const create = ctx.txs.find(tx => tx.signature === ctx.facts.token.create_signature);
-  const devBuy = create?.moves.find(m => m.from === ctx.deployer && m.asset === "SOL");
+  /* The dev buy is the SOL paid into the curve; the create also pays rent to new accounts. */
+  const intoCurve = (create?.moves ?? [])
+    .filter(m => m.from === ctx.deployer && m.asset === "SOL" && m.to === ctx.facts.token.bonding_curve)
+    .sort((a, b) => (BigInt(b.raw) > BigInt(a.raw) ? 1 : -1));
+  const devBuy = intoCurve[0] ?? create?.moves.find(m => m.from === ctx.deployer && m.asset === "SOL");
   if (create !== undefined && devBuy !== undefined && once(create, "dev")) add({ ...devBuy, tx: create }, "dev_buy", [{ asset: "SOL", raw: devBuy.raw }]);
   for (const sale of ctx.sells(m => m.from === ctx.deployer)) {
     if (!once(sale.tx, "sell")) continue;

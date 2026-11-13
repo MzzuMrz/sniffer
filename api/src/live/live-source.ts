@@ -1,9 +1,10 @@
 import { z } from "zod";
 import type { ModuleId } from "../contract/index.js";
 import type { CaseAnalysis } from "../domain/analysis.js";
-import { caseFactsSchema, type CaseFacts, type LabelFact, type MarketReading, type SourceRead, type TransactionFact, type WalletFact } from "../domain/facts.js";
+import { caseFactsSchema, type CaseFacts, type HistoryRead, type LaunchFact, type LabelFact, type MarketReading, type SourceRead, type TransactionFact, type WalletFact } from "../domain/facts.js";
 import { sleepUntil, SourceUnavailableError, type ModuleReading, type ModuleSource, type ReadRequest } from "../demo/demo-source.js";
-import { analyzeCase } from "../engine/analyze.js";
+import { analyzeCase, leavesIncomplete } from "../engine/analyze.js";
+import { ENGINE_CONFIG, type EngineConfig } from "../engine/config.js";
 import { presentModule } from "../presenters/index.js";
 import { LIVE_MODULES, presentNotLive, presentUnavailable, type LivePresented } from "../presenters/live.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
@@ -11,6 +12,8 @@ import type { HeliusClient } from "../providers/helius.js";
 import type { JupiterClient } from "../providers/jupiter.js";
 import type { EvidenceStore } from "../store/live-store.js";
 import { template } from "../text/templates.js";
+import { readHistory } from "./history.js";
+import { readLaunches } from "./launches.js";
 import {
   failedRead,
   readHolderCount,
@@ -24,8 +27,9 @@ import {
   type ReadContext,
   type TokenRead,
 } from "./readers.js";
+import { mergeFacts, readTrace } from "./trace.js";
 
-/** How much of each case live mode reads. Each number is a cost/coverage trade-off (ADR 0017). */
+/** How much of each case live mode reads. Each number is a cost/coverage trade-off (ADR 0017, 0018). */
 export type LiveConfig = {
   /** Largest holders whose funding and token activity are read. */
   topHolders: number;
@@ -39,6 +43,19 @@ export type LiveConfig = {
   concurrency: number;
   /** Transactions per hour from which an unlabeled wallet is treated as a service. */
   highActivityPerHour: number;
+  /** Transactions per page of history the funding trace reads. */
+  tracePageSize: number;
+  /** Pages of history the trace reads per case, and per wallet. */
+  traceMaxReads: number;
+  traceMaxReadsPerWallet: number;
+  /** After this long from the start of the module, the trace starts no new round. */
+  traceTimeMs: number;
+  /** Earlier launches of the deployer read (the most recent ones). */
+  maxLaunches: number;
+  /** Transactions one Parsed Events scan reads at most. */
+  scanMaxTransactions: number;
+  /** Pages of the scan of what the deployer did with its earlier launches. */
+  launchActivityPages: number;
 };
 
 export type LiveDeps = {
@@ -47,13 +64,15 @@ export type LiveDeps = {
   jupiter: JupiterClient;
   evidence: EvidenceStore;
   config: LiveConfig;
+  /** The engine's thresholds, with the trace depth set from the environment. */
+  engine?: EngineConfig;
   now?: () => Date;
 };
 
 const T = {
   notPump: template(
     "live.reason.not_pump",
-    () => "Not a pump.fun coin: this mint has no pump.fun bonding curve. Phase 1 reads pump.fun coins only.",
+    () => "Not a pump.fun coin: this mint has no pump.fun bonding curve. Live mode reads pump.fun coins only.",
     [{}],
   ),
   notFound: template("live.reason.not_found", () => "No token mint exists at this address.", [{}]),
@@ -67,21 +86,51 @@ const T = {
     (p: { pages: number }) => `the holder list stops after ${p.pages} pages of 10,000 token accounts`,
     [{ pages: 20 }],
   ),
+  socialNotLive: template(
+    "live.summary.social_not_live",
+    () => "not live yet, so no social finding is part of this summary",
+    [{}],
+  ),
 };
 
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
 
+/** The modules whose findings and gaps a module's facts can support (what was read for it). */
+const SCOPE: Partial<Record<ModuleId, readonly ModuleId[]>> = {
+  overview: ["overview", "security", "holders"],
+  security: ["overview", "security", "holders"],
+  holders: ["overview", "security", "holders"],
+  deployer: ["deployer"],
+  funding: ["overview", "security", "holders", "funding"],
+  summary: ["overview", "security", "holders", "deployer", "funding", "summary"],
+};
+
+/** Facts read once per build and shared by the modules that need them. */
+type Part = {
+  transactions: TransactionFact[];
+  wallets: WalletFact[];
+  history_reads: HistoryRead[];
+  holdings: CaseFacts["holdings"];
+  market: MarketReading[];
+  launches: LaunchFact[];
+  sourceReads: SourceRead[];
+};
+const EMPTY: Part = { transactions: [], wallets: [], history_reads: [], holdings: [], market: [], launches: [], sourceReads: [] };
+
 /**
- * Live mode (DATA_MODE=live): overview, security and holders read real sources through the metered
- * providers, the engine of stage 4 derives what they show, and the presenters put it in contract
- * shape. The other six modules answer partial with "module not live yet", never GRAIN's data. A
- * provider that fails leaves its module partial with the gap the engine writes for it (rule 4).
+ * Live mode (DATA_MODE=live): overview, security, holders, deployer, funding and summary read real
+ * sources through the metered providers (with a credit budget per build), the engine of stage 4
+ * derives what they show, and the presenters put it in contract shape. Social history, watchlists
+ * and saved cases answer partial with "module not live yet", never GRAIN's data. A provider that
+ * fails, or a budget that runs out, leaves its module partial with the gap the engine writes for it.
  */
 export class LiveModuleSource implements ModuleSource {
   private readonly now: () => Date;
+  private readonly engine: EngineConfig;
 
   constructor(private readonly deps: LiveDeps) {
     this.now = deps.now ?? (() => new Date());
+    this.engine = deps.engine ?? ENGINE_CONFIG;
   }
 
   async read(module: ModuleId, request: ReadRequest): Promise<ModuleReading> {
@@ -91,6 +140,7 @@ export class LiveModuleSource implements ModuleSource {
     if (build === undefined) throw new Error(`live source: no build for ${module}`);
     if (!LIVE_MODULES.includes(module)) return this.reading(presentNotLive(module));
 
+    const started = this.now().getTime();
     const r: ReadContext = {
       helius: this.deps.helius,
       dex: this.deps.dex,
@@ -107,31 +157,139 @@ export class LiveModuleSource implements ModuleSource {
       return this.reading(presentUnavailable(module, { mint: build.mint, reason, market: market.readings }));
     }
 
-    const facts = await this.gather(module, r, token, build.caseId, build);
+    const facts = await this.gather(module, r, token, build.caseId, build, started);
     const parsed = caseFactsSchema.safeParse(facts);
     if (!parsed.success) throw new Error(`live facts of ${module} are invalid: ${z.prettifyError(parsed.error)}`);
-    const reading = await this.analyzeAndPresent(module, build.caseId, parsed.data, r);
-    return reading;
+    return this.analyzeAndPresent(module, build.caseId, parsed.data, r);
   }
 
-  /** The facts one module needs. Shared reads (token, holder list, market) come from the cache. */
   /**
-   * One holder scan per build, shared by security and holders: Helius pagination keys change from
-   * one request to the next, so two modules scanning at once would each read every page.
+   * Reads shared by the modules of one build, each started once: the holder list (Helius
+   * pagination keys change from one request to the next, so two scans would each read every page),
+   * the holders' activity, the deployer's history and launches, and the trace. Kept while the
+   * build's modules run, then dropped; a part that fails is not kept.
    */
-  private readonly scans = new Map<string, Promise<HoldersRead>>();
+  private readonly parts = new Map<string, Promise<unknown>>();
 
-  private scan(r: ReadContext, token: CaseFacts["token"], build: { id: string }): Promise<HoldersRead> {
-    const key = `${build.id}:${token.mint}`;
-    let running = this.scans.get(key);
+  private once<T>(build: { id: string }, name: string, start: () => Promise<T>): Promise<T> {
+    const key = `${build.id}:${name}`;
+    let running = this.parts.get(key) as Promise<T> | undefined;
     if (running === undefined) {
-      running = readHolders(r, token.mint, token.token_program, this.deps.config.maxHolderPages);
-      this.scans.set(key, running);
-      /* Kept while the build's modules run, then dropped; a rejected scan is not kept. */
-      const forget = () => setTimeout(() => this.scans.delete(key), 120_000).unref();
-      running.then(forget, () => this.scans.delete(key));
+      running = start();
+      this.parts.set(key, running);
+      const forget = () => setTimeout(() => this.parts.delete(key), 120_000).unref();
+      running.then(forget, () => this.parts.delete(key));
     }
     return running;
+  }
+
+  private scan(r: ReadContext, token: CaseFacts["token"], build: { id: string }): Promise<HoldersRead> {
+    return this.once(build, "holder-list", () => readHolders(r, token.mint, token.token_program, this.deps.config.maxHolderPages));
+  }
+
+  /** The holder list as facts of `module`, with the cut said when the list stops early. */
+  private async holderList(r: ReadContext, token: CaseFacts["token"], build: { id: string }, module: ModuleId): Promise<Part> {
+    try {
+      const holders = await this.scan(r, token, build);
+      const sourceReads: SourceRead[] = holders.complete
+        ? []
+        : [{ module, what: "the holder list", outcome: "truncated", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt }];
+      return { ...EMPTY, holdings: holders.holdings, market: [{ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt }], sourceReads };
+    } catch (error) {
+      return { ...EMPTY, sourceReads: [failedRead(r, module, "the holder list", error)] };
+    }
+  }
+
+  /** Holders: the list, who owns the largest accounts, their funding and token transfers, busy funders. */
+  private holdersPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }): Promise<Part> {
+    return this.once(build, "holders", async () => {
+      const list = await this.holderList(r, token.token, build, "holders");
+      if (list.holdings.length === 0) return list;
+      const known = new Map<string, WalletFact>(token.wallets.map(w => [w.address, w]));
+      const readAt = list.holdings[0]?.read_at ?? iso(this.now());
+      const top = list.holdings.slice(0, this.deps.config.topHolders).map(h => h.owner).filter(owner => !known.has(owner));
+      const owners = await readOwnerLabels(r, top, readAt);
+      for (const w of owners.wallets) known.set(w.address, w);
+      const isKnown = (address: string) => (known.get(address)?.labels.length ?? 0) > 0;
+      const caseTop = top.filter(owner => !isKnown(owner));
+      const activity = await readWalletActivity(r, [...new Set([...caseTop, token.token.creator])], token.token.mint, isKnown, this.deps.config, {
+        address: token.token.creator,
+        createdAt: token.token.created_at,
+      });
+      const transactions = [...token.transactions, ...activity.transactions];
+      const busy = await this.highActivity(r, transactions, new Set(list.holdings.map(h => h.owner)), token.token, isKnown);
+      return {
+        ...list,
+        transactions: activity.transactions,
+        wallets: [...owners.wallets, ...activity.wallets, ...busy.wallets],
+        history_reads: activity.historyReads,
+        sourceReads: [...list.sourceReads, ...owners.sourceReads, ...activity.sourceReads, ...busy.sourceReads],
+      };
+    });
+  }
+
+  /**
+   * The deployer: its first transactions (the first SOL it received: who funded it first, and only
+   * that sender), the transactions right before the create, its moves of the token, and its earlier
+   * launches with what it did with each allocation.
+   */
+  private deployerPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }): Promise<Part> {
+    return this.once(build, "deployer", async () => {
+      const creator = token.token.creator;
+      const known = new Set(token.wallets.map(w => w.address));
+      const isKnown = (address: string) => known.has(address);
+      const sourceReads: SourceRead[] = [];
+      const parts: Part[] = [];
+      try {
+        const first = await readHistory(r, creator, { order: "asc", limit: this.deps.config.firstTransactions }, { mint: token.token.mint, isKnownAccount: isKnown });
+        parts.push({
+          ...EMPTY,
+          transactions: first.transactions,
+          wallets: [...first.wallets, ...(first.oldest === undefined ? [] : [{ address: creator, labels: [], first_seen_at: first.oldest }])],
+          history_reads: [first.read],
+        });
+      } catch (error) {
+        sourceReads.push(failedRead(r, "deployer", "the deployer's first transactions", error));
+      }
+      const activity = await readWalletActivity(r, [creator], token.token.mint, isKnown, this.deps.config, { address: creator, createdAt: token.token.created_at }, "deployer");
+      parts.push({ ...EMPTY, transactions: activity.transactions, wallets: activity.wallets, history_reads: activity.historyReads, sourceReads: activity.sourceReads });
+      const launches = await readLaunches(r, token.token, {
+        maxLaunches: this.deps.config.maxLaunches,
+        maxScanned: this.deps.config.scanMaxTransactions,
+        activityPages: this.deps.config.launchActivityPages,
+      });
+      parts.push({ ...EMPTY, transactions: launches.transactions, wallets: launches.wallets, launches: launches.launches, sourceReads: launches.sourceReads });
+      const list = await this.holderList(r, token.token, build, "deployer");
+      parts.push({ ...list, holdings: list.holdings.filter(h => h.owner === creator), market: [] });
+      return joinParts([...parts, { ...EMPTY, sourceReads }]);
+    });
+  }
+
+  /** The funding trace over the holders' facts: the engine asks, this reads, round by round. */
+  private tracePart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }, caseId: string, started: number): Promise<Part> {
+    return this.once(build, "trace", async () => {
+      const holders = await this.holdersPart(r, token, build);
+      const base = this.facts(token, caseId, holders, []);
+      const trace = await readTrace(r, base, {
+        engine: this.engine,
+        caseWallets: new Set([token.token.creator, ...holders.holdings.map(h => h.owner)]),
+        pageSize: this.deps.config.tracePageSize,
+        maxReads: this.deps.config.traceMaxReads,
+        maxReadsPerWallet: this.deps.config.traceMaxReadsPerWallet,
+        concurrency: this.deps.config.concurrency,
+        highActivityPerHour: this.deps.config.highActivityPerHour,
+        deadline: started + this.deps.config.traceTimeMs,
+      });
+      const known = new Set(base.transactions.map(t => t.signature));
+      const reads = new Set(base.history_reads ?? []);
+      return {
+        ...EMPTY,
+        transactions: trace.facts.transactions.filter(t => !known.has(t.signature)),
+        wallets: trace.facts.wallets,
+        history_reads: (trace.facts.history_reads ?? []).filter(h => !reads.has(h)),
+        sourceReads: trace.sourceReads,
+      };
+    });
   }
 
   private async gather(
@@ -140,73 +298,53 @@ export class LiveModuleSource implements ModuleSource {
     token: Extract<TokenRead, { ok: true }>,
     caseId: string,
     build: { id: string },
+    started: number,
   ): Promise<CaseFacts> {
-    const sourceReads: SourceRead[] = [...token.sourceReads];
-    const market: MarketReading[] = [];
-    const wallets = new Map<string, WalletFact>(token.wallets.map(w => [w.address, w]));
-    const transactions = new Map<string, TransactionFact>(token.transactions.map(t => [t.signature, t]));
-    let holdings: CaseFacts["holdings"] = [];
-
-    const marketRead = module === "holders" ? { readings: [], sourceReads: [] } : await readMarket(r, token.token.mint, module);
-    market.push(...marketRead.readings);
-    sourceReads.push(...marketRead.sourceReads);
-
+    const parts: Part[] = [];
+    if (module !== "holders" && module !== "funding") {
+      const market = await readMarket(r, token.token.mint, module);
+      parts.push({ ...EMPTY, market: market.readings, sourceReads: market.sourceReads });
+    }
     if (module === "overview") {
       /* The overview cannot wait for a full holder scan: its count is Jupiter's, cited as such. */
       const count = await readHolderCount(r, token.token.mint, module);
-      market.push(...count.readings);
-      sourceReads.push(...count.sourceReads);
-    } else {
-      try {
-        const holders = await this.scan(r, token.token, build);
-        holdings = holders.holdings;
-        market.push({ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt });
-        if (!holders.complete) {
-          sourceReads.push({ module, what: "the holder list", outcome: "error", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt });
-        }
-      } catch (error) {
-        sourceReads.push(failedRead(r, module, "the holder list", error));
-      }
+      parts.push({ ...EMPTY, market: count.readings, sourceReads: count.sourceReads });
     }
-
-    if (module === "holders" && holdings.length > 0) {
-      const readAt = holdings[0]?.read_at ?? iso(this.now());
-      const top = holdings.slice(0, this.deps.config.topHolders).map(h => h.owner).filter(owner => !wallets.has(owner));
-      const owners = await readOwnerLabels(r, top, readAt);
-      for (const w of owners.wallets) wallets.set(w.address, w);
-      sourceReads.push(...owners.sourceReads);
-      const isKnown = (address: string) => (wallets.get(address)?.labels.length ?? 0) > 0;
-      const caseTop = top.filter(owner => !isKnown(owner));
-      const activity = await readWalletActivity(r, [...new Set([...caseTop, token.token.creator])], token.token.mint, isKnown, this.deps.config, {
-        address: token.token.creator,
-        createdAt: token.token.created_at,
+    if (module === "security") parts.push(await this.holderList(r, token.token, build, module));
+    if (module === "holders" || module === "funding" || module === "summary") parts.push(await this.holdersPart(r, token, build));
+    if (module === "deployer" || module === "summary") parts.push(await this.deployerPart(r, token, build));
+    if (module === "funding" || module === "summary") parts.push(await this.tracePart(r, token, build, caseId, started));
+    if (module === "summary") {
+      parts.push({
+        ...EMPTY,
+        sourceReads: [{ module: "summary", what: "social history (module 06)", outcome: "not_found", detail: T.socialNotLive({}), source: "threadline", read_at: iso(this.now()) }],
       });
-      for (const t of activity.transactions) if (!transactions.has(t.signature)) transactions.set(t.signature, t);
-      sourceReads.push(...activity.sourceReads);
-      const busy = await this.highActivity(r, [...transactions.values()], new Set(holdings.map(h => h.owner)), token.token, isKnown);
-      for (const w of busy.wallets) wallets.set(w.address, w);
-      sourceReads.push(...busy.sourceReads);
     }
+    return this.facts(token, caseId, joinParts(parts), await this.deps.evidence.aliases(caseId));
+  }
 
-    const prior = await this.deps.evidence.aliases(caseId);
-    return {
+  /** The facts of a module: the token's reads and the parts it gathered. Holdings come from one part only. */
+  private facts(token: Extract<TokenRead, { ok: true }>, caseId: string, part: Part, aliases: CaseFacts["aliases"]): CaseFacts {
+    const base: CaseFacts = {
       case_id: caseId,
       cutoff: iso(this.now()),
       token: token.token,
-      wallets: [...wallets.values()],
-      transactions: [...transactions.values()].sort((a, b) => a.at.localeCompare(b.at)),
+      wallets: token.wallets,
+      transactions: token.transactions,
+      history_reads: [],
       inflow_summaries: [],
-      holdings,
+      holdings: part.holdings,
       account_reads: token.accountReads,
-      source_reads: sourceReads,
-      market,
+      source_reads: [...token.sourceReads, ...part.sourceReads],
+      market: part.market,
       scores: [],
-      launches: [],
+      launches: part.launches,
       social: null,
       snapshots: [],
       offchain_claims: [],
-      aliases: prior,
+      aliases,
     };
+    return mergeFacts(base, { transactions: part.transactions, wallets: part.wallets, history_reads: part.history_reads });
   }
 
   /**
@@ -259,17 +397,19 @@ export class LiveModuleSource implements ModuleSource {
   /**
    * Engine, aliases, presenter. New evidence gets its alias in the case's store under a lock, so two
    * modules building at once never give one alias to two pieces of evidence; the engine then runs
-   * again with every alias known, and the module is presented from that analysis.
+   * again with every alias known, and the module is presented from that analysis. The summary is
+   * partial when any module it is built from is: it says which reads are missing.
    */
   private async analyzeAndPresent(module: ModuleId, caseId: string, facts: CaseFacts, r: ReadContext): Promise<ModuleReading> {
-    const first = scopeToLive(analyzeCase(facts));
+    const scope = SCOPE[module] ?? [module];
+    const first = scopeToLive(analyzeCase(facts, this.engine), scope);
     const priorKeys = new Set(facts.aliases.map(a => a.key));
     const fresh = first.evidence
       .filter(e => !priorKeys.has(e.key))
       .map(e => ({ key: e.key, series: e.kind === "social" ? ("S" as const) : ("E" as const) }));
     const aliases = fresh.length === 0 ? facts.aliases : await this.deps.evidence.reserve(caseId, fresh);
     const withAliases: CaseFacts = { ...facts, aliases };
-    const analysis = scopeToLive(analyzeCase(withAliases));
+    const analysis = scopeToLive(analyzeCase(withAliases, this.engine), scope);
     const { module: presented, evidence } = presentModule({ facts: withAliases, analysis, view: null, saved: [] }, module);
 
     const raws = presented.cites.flatMap(alias => {
@@ -282,12 +422,13 @@ export class LiveModuleSource implements ModuleSource {
       });
     });
     await this.deps.evidence.save(caseId, evidence, raws);
+    const missing = module === "summary" ? analysis.gaps.filter(g => g.module !== "summary" && leavesIncomplete(g)) : [];
     return {
       payload: presented.payload,
       sources: presented.sources,
       readAt: this.now(),
-      partial: presented.partial,
-      gaps: presented.gaps,
+      partial: presented.partial || missing.length > 0,
+      gaps: [...presented.gaps, ...missing.map(g => ({ tag: "partial", text: g.module_text ?? g.text }))],
       cites: presented.cites,
       explain: presented.explain,
     };
@@ -298,21 +439,42 @@ export class LiveModuleSource implements ModuleSource {
   }
 }
 
+/** Parts of facts joined: transactions and labels merged, holdings from the first part that has them. */
+function joinParts(parts: readonly Part[]): Part {
+  const transactions = new Map<string, TransactionFact>();
+  const wallets: WalletFact[] = [];
+  const holdings = parts.find(p => p.holdings.length > 0)?.holdings ?? [];
+  for (const p of parts) for (const t of p.transactions) if (!transactions.has(t.signature)) transactions.set(t.signature, t);
+  for (const p of parts) wallets.push(...p.wallets);
+  const launches = new Map<string, LaunchFact>();
+  for (const p of parts) for (const l of p.launches) launches.set(l.mint, l);
+  return {
+    transactions: [...transactions.values()],
+    wallets,
+    history_reads: parts.flatMap(p => p.history_reads),
+    holdings,
+    market: parts.flatMap(p => p.market),
+    launches: [...launches.values()],
+    sourceReads: parts.flatMap(p => p.sourceReads),
+  };
+}
+
 /**
- * Live analysis keeps what the live modules read. The engine treats its facts as complete; in phase
- * 1 they are not (no launches, no social, the deployer's history only as far as holders reads it),
- * so findings and gaps of modules that are not live yet, and the funding trace, are dropped instead
- * of shown: "never received SOL" would be a conclusion from facts nobody read.
+ * Live analysis keeps what a module's facts were read for. The engine treats its facts as complete
+ * where no history read says otherwise; a module that did not read the deployer's launches or the
+ * trace cannot show findings or gaps about them, so findings and gaps of modules outside its scope,
+ * the hops when the trace is outside it, and the social history (not live) are dropped instead of
+ * shown.
  */
-export function scopeToLive(analysis: CaseAnalysis): CaseAnalysis {
-  const live = new Set<string>(LIVE_MODULES);
+export function scopeToLive(analysis: CaseAnalysis, scope: readonly ModuleId[] = ["overview", "security", "holders"]): CaseAnalysis {
+  const live = new Set<string>(scope);
   const gaps = analysis.gaps.filter(g => live.has(g.module));
   const kept = new Set(gaps.map(g => g.id));
   return {
     ...analysis,
     findings: analysis.findings.filter(f => live.has(f.module)).map(f => ({ ...f, gaps: f.gaps.filter(id => kept.has(id)) })),
     gaps,
-    hops: [],
+    hops: live.has("funding") ? analysis.hops.map(h => (h.ends === undefined || kept.has(h.ends) ? h : (({ ends: _ends, ...rest }) => rest)(h))) : [],
     social: null,
   };
 }

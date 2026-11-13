@@ -1,13 +1,10 @@
 import { getAddressDecoder } from "@solana/kit";
 import { z } from "zod";
 import type { ModuleId } from "../contract/index.js";
-import type { AccountRead, HoldingFact, LabelFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
+import type { AccountRead, HistoryRead, HoldingFact, LabelFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
-import type { DexPair, DexScreenerClient } from "../providers/dexscreener.js";
-import type { JupiterClient } from "../providers/jupiter.js";
-import { ProviderError } from "../providers/errors.js";
-import type { FullTransaction, HeliusClient, RpcAccount } from "../providers/helius.js";
-import type { CallContext } from "../providers/meter.js";
+import type { DexPair } from "../providers/dexscreener.js";
+import type { FullTransaction, RpcAccount } from "../providers/helius.js";
 import type { RawRef } from "../providers/raw-store.js";
 import {
   AMM_PROGRAMS,
@@ -24,40 +21,13 @@ import {
   pumpAddresses,
   type PumpAddresses,
 } from "./pump.js";
+import { readHistory } from "./history.js";
 import { isPumpMigration, lpBurned, pumpCreate, toTransactionFact } from "./transactions.js";
 
-/** What every reader needs: the clients, who it reads for, the module deadline and the clock. */
-export type ReadContext = {
-  helius: HeliusClient;
-  dex: DexScreenerClient;
-  jupiter: JupiterClient;
-  ctx: CallContext;
-  signal?: AbortSignal;
-  now: () => Date;
-  /** Raw answers behind each evidence key: `tx:<signature>` and `account:<address>:<slot>`. */
-  raws: Map<string, RawRef>;
-};
-
-export const SOURCE = { rpc: "helius-rpc", history: "helius-history", market: "dexscreener", jupiter: "jupiter" } as const;
+export { SOURCE, failedRead, type ReadContext } from "./read-context.js";
+import { SOURCE, failedRead, type ReadContext } from "./read-context.js";
 
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
-const at = (r: ReadContext): string => iso(r.now());
-
-/** A provider failure as a source read of a module: the engine turns it into a gap (rule 4). */
-export function failedRead(r: ReadContext, module: ModuleId, what: string, error: unknown): SourceRead {
-  const outcome =
-    error instanceof ProviderError
-      ? error.failure === "timeout"
-        ? "timeout"
-        : error.failure === "rate_limited"
-          ? "rate_limited"
-          : "error"
-      : "error";
-  const detail = error instanceof ProviderError ? error.message : error instanceof Error ? error.message : String(error);
-  const source =
-    error instanceof ProviderError ? (error.provider === "dexscreener" ? SOURCE.market : error.provider === "jupiter" ? SOURCE.jupiter : SOURCE.rpc) : SOURCE.rpc;
-  return { module, what, outcome, detail, source, read_at: at(r) };
-}
 
 /* ---- token ---------------------------------------------------------------------------------- */
 
@@ -371,7 +341,12 @@ const ownerOf = (bytes: Uint8Array): string => addressDecoder.decode(bytes.subar
  * program-controlled account. Neither is a person (rule 3). Third-party labels (exchanges, bridges)
  * are not read here: the Wallet API is not available on this plan.
  */
-export async function readOwnerLabels(r: ReadContext, owners: string[], readAt: string): Promise<{ wallets: WalletFact[]; sourceReads: SourceRead[] }> {
+export async function readOwnerLabels(
+  r: ReadContext,
+  owners: string[],
+  readAt: string,
+  module: ModuleId = "holders",
+): Promise<{ wallets: WalletFact[]; sourceReads: SourceRead[] }> {
   const wallets: WalletFact[] = [];
   if (owners.length === 0) return { wallets, sourceReads: [] };
   try {
@@ -392,17 +367,20 @@ export async function readOwnerLabels(r: ReadContext, owners: string[], readAt: 
     }
     return { wallets, sourceReads: [] };
   } catch (error) {
-    return { wallets, sourceReads: [failedRead(r, "holders", "owners of the largest holders' accounts", error)] };
+    return { wallets, sourceReads: [failedRead(r, module, module === "holders" ? "owners of the largest holders' accounts" : "owners of the wallets the trace reached", error)] };
   }
 }
 
 /* ---- case wallets: funding and token activity ----------------------------------------------- */
 
-export type WalletActivity = { transactions: TransactionFact[]; sourceReads: SourceRead[] };
+export type WalletActivity = { transactions: TransactionFact[]; wallets: WalletFact[]; historyReads: HistoryRead[]; sourceReads: SourceRead[] };
 
 /**
  * For each wallet: its first transactions (where its funding is) and its latest transactions that
  * moved the case token (direct transfers between holders, buys). Both from getTransactionsForAddress.
+ * The first page is a stretch of history read in full (`historyReads`): the transactions in it that
+ * move SOL in or out are kept, so the trace can conclude over it. The token page is filtered by
+ * Helius to the token accounts and is not a stretch of the wallet's whole history.
  */
 export async function readWalletActivity(
   r: ReadContext,
@@ -412,8 +390,11 @@ export async function readWalletActivity(
   options: { firstTransactions: number; tokenTransactions: number; concurrency: number },
   /** The deployer and the create time: its funding is what came in right before, not its first transactions. */
   creator?: { address: string; createdAt: string },
+  module: ModuleId = "holders",
 ): Promise<WalletActivity> {
   const transactions = new Map<string, TransactionFact>();
+  const labeled = new Map<string, WalletFact>();
+  const historyReads: HistoryRead[] = [];
   const sourceReads: SourceRead[] = [];
   const keep = (facts: (TransactionFact | null)[], raw: RawRef) => {
     for (const fact of facts) {
@@ -426,21 +407,15 @@ export async function readWalletActivity(
   await pool(wallets, options.concurrency, async wallet => {
     try {
       const beforeCreate = creator !== undefined && wallet === creator.address;
-      const first = await r.helius.transactions(
+      const first = await readHistory(
+        r,
         wallet,
-        beforeCreate
-          ? { sortOrder: "desc", limit: options.firstTransactions, succeededOnly: true, until: Math.floor(Date.parse(creator.createdAt) / 1000) }
-          : { sortOrder: "asc", limit: options.firstTransactions, succeededOnly: true },
-        r.ctx,
-        r.signal,
+        beforeCreate ? { order: "desc", until: creator.createdAt, limit: options.firstTransactions } : { order: "asc", limit: options.firstTransactions },
+        { mint, isKnownAccount },
       );
-      const readAt = iso(first.raw.fetchedAt);
-      keep(
-        first.data.data
-          .map(tx => toTransactionFact(tx, { mint, isKnownAccount, source: SOURCE.history, readAt }))
-          .filter(fact => fact !== null && fact.moves.some(m => m.asset === "SOL" && m.to === wallet)),
-        first.raw,
-      );
+      for (const fact of first.transactions) if (!transactions.has(fact.signature)) transactions.set(fact.signature, fact);
+      for (const w of first.wallets) labeled.set(w.address, w);
+      historyReads.push(first.read);
       const recent = await r.helius.transactions(
         wallet,
         { sortOrder: "desc", limit: options.tokenTransactions, succeededOnly: true, tokenAccounts: true },
@@ -461,10 +436,10 @@ export async function readWalletActivity(
   if (failures.length > 0) {
     const first = failures[0];
     sourceReads.push({
-      ...failedRead(r, "holders", `funding and token transfers of ${failures.length} of ${wallets.length} wallets`, first?.error),
+      ...failedRead(r, module, `funding and token transfers of ${failures.length} of ${wallets.length} wallets`, first?.error),
     });
   }
-  return { transactions: [...transactions.values()].sort((a, b) => a.at.localeCompare(b.at)), sourceReads };
+  return { transactions: [...transactions.values()].sort((a, b) => a.at.localeCompare(b.at)), wallets: [...labeled.values()], historyReads, sourceReads };
 }
 
 /** Runs `task` over `items` with at most `limit` running at once. */

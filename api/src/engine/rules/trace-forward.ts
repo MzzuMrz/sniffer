@@ -50,6 +50,21 @@ const programEnd = template(
     `${p.wallet} sent ${p.amount} on ${p.day} to ${p.to}, ${p.label}: an account a program controls is not followed.`,
   [{ amount: "2 SOL", day: "04-02", wallet: "9cTe…4b7W", to: "Hq7m…2bNw", label: "program-controlled address (no private key)" }],
 );
+const manyEnd = template(
+  `${id}.end.many`,
+  (p: { wallet: string; count: number; total: string; first: string; last: string; to: string; why: string }) =>
+    `${p.wallet} sent ${p.count} transfers (${p.total} in total) from ${p.first} to ${p.last} to ${p.to}: ${p.why}.`,
+  [
+    { wallet: "GWVi…sPfq", count: 32, total: "110 SOL", first: "10-09", last: "11-05", to: "an exchange", why: "what happened after is not visible onchain" },
+    { wallet: "GWVi…sPfq", count: 3, total: "40 SOL", first: "10-09", last: "10-12", to: "Wormhole Wrapped Token Transfers bridge program", why: "visibility ends at the bridge" },
+  ],
+);
+const manyWhy = {
+  service_bridge: template(`${id}.end.many.bridge`, () => "visibility ends at the bridge, and the destination chain and address are not read", [{}]),
+  service_exchange: template(`${id}.end.many.exchange`, () => "what happened after is not visible onchain", [{}]),
+  service_activity: template(`${id}.end.many.activity`, () => "a wallet with a service's transaction rate and no third-party label, so what happened after is not visible onchain", [{}]),
+  program: template(`${id}.end.many.program`, () => "an account a program controls, which the trace does not follow", [{}]),
+};
 const depthEnd = template(
   `${id}.end.depth`,
   (p: { amount: string; day: string; wallet: string; to: string; hops: number }) =>
@@ -97,13 +112,11 @@ export function run(ctx: Context): void {
         .sort((a, b) => (BigInt(b.raw) > BigInt(a.raw) ? 1 : BigInt(b.raw) < BigInt(a.raw) ? -1 : a.tx.at.localeCompare(b.tx.at)));
       let followed = 0;
       const left: Move[] = [];
+      /* Transfers to a service or a program account end the trace there: one cut per destination. */
+      const exits = new Map<string, Move[]>();
       for (const move of outflows) {
-        if (ctx.isService(move.to)) {
-          end(ctx, move, node.depth);
-          continue;
-        }
-        if (ctx.isKnownAccount(move.to)) {
-          end(ctx, move, node.depth);
+        if (ctx.isService(move.to) || ctx.isKnownAccount(move.to)) {
+          exits.set(move.to, [...(exits.get(move.to) ?? []), move]);
           continue;
         }
         if (seen.has(move.to)) continue;
@@ -121,6 +134,7 @@ export function run(ctx: Context): void {
         ctx.trace.push({ wallet: move.to, depth: node.depth + 1, direction: "forward", via: move });
         next.push({ wallet: move.to, depth: node.depth + 1, since: move.tx.at });
       }
+      for (const moves of exits.values()) end(ctx, moves, node.depth);
       leftOut(ctx, node, left);
       /* Outflows after what was read: open in live mode until read. */
       const read = ctx.readForward(node.wallet, node.since);
@@ -135,13 +149,28 @@ export function run(ctx: Context): void {
   }
 }
 
-/** A transfer to a service or a program account: visibility ends there. */
-function end(ctx: Context, move: Move, depth: number): void {
+/**
+ * Transfers to one service or program account: visibility ends there. One gap for all of them
+ * (the largest shown as the hop), so a wallet that paid an exchange 30 times is one cut, not 30.
+ */
+function end(ctx: Context, moves: readonly Move[], depth: number): void {
+  const move = moves[0];
+  if (move === undefined) return;
   const category = ctx.serviceCategory(move.to);
   const params = { amount: roundSol(move.raw), day: shortDate(move.tx.at), wallet: short(move.from) };
   const label = ctx.labelOf(move.to)?.label ?? short(move.to);
   const reason: TraceEndReason =
     category === "bridge" ? "service_bridge" : category === "high_activity" ? "service_activity" : category === undefined ? "program" : "service_exchange";
+  const days = moves.map(m => m.tx.at).sort();
+  const many = {
+    wallet: short(move.from),
+    count: moves.length,
+    total: roundSol(moves.reduce((sum, m) => sum + BigInt(m.raw), 0n).toString()),
+    first: shortDate(days[0] ?? move.tx.at),
+    last: shortDate(days.at(-1) ?? move.tx.at),
+    to: reason === "service_exchange" ? "an exchange" : reason === "service_bridge" ? label : short(move.to),
+    why: manyWhy[reason === "service_bridge" || reason === "service_activity" || reason === "program" ? reason : "service_exchange"]({}),
+  };
   const gap = makeGap(ctx, {
     rule: id,
     module: "funding",
@@ -149,18 +178,20 @@ function end(ctx: Context, move: Move, depth: number): void {
     reason,
     tag: "trace",
     text:
-      reason === "service_bridge"
-        ? bridgeEnd(params)
-        : reason === "service_activity"
-          ? activityEnd({ ...params, to: short(move.to) })
-          : reason === "program"
-            ? programEnd({ ...params, to: short(move.to), label })
-            : exchangeEnd(params),
-    ...(reason === "service_bridge" ? { overview_text: bridgeEndOverview(params), module_text: bridgeEndModule({ ...params, bridge: label }) } : {}),
+      moves.length > 1
+        ? manyEnd(many)
+        : reason === "service_bridge"
+          ? bridgeEnd(params)
+          : reason === "service_activity"
+            ? activityEnd({ ...params, to: short(move.to) })
+            : reason === "program"
+              ? programEnd({ ...params, to: short(move.to), label })
+              : exchangeEnd(params),
+    ...(reason === "service_bridge" && moves.length === 1 ? { overview_text: bridgeEndOverview(params), module_text: bridgeEndModule({ ...params, bridge: label }) } : {}),
     keys: [citeTx(ctx, move.tx)],
   });
   ctx.trace.push({ wallet: move.to, depth: depth + 1, direction: "forward", via: move, gap: gap.id });
-  ctx.note(gap.id, id, [move.tx.signature, ...ctx.labelsOf(move.to).map(l => `${l.label} (${l.label_source})`)], ["traceDepthForward"]);
+  ctx.note(gap.id, id, [...moves.map(m => m.tx.signature), ...ctx.labelsOf(move.to).map(l => `${l.label} (${l.label_source})`)], ["traceDepthForward"]);
 }
 
 /** The last hop the depth allows: the transfer is shown, and the trace stops at its destination. */

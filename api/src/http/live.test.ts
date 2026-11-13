@@ -5,18 +5,21 @@ import { moduleIdSchema } from "../contract/index.js";
 import { createTestDatabase, HttpSession, startTestApi, waitUntilBuilt, type TestApi, type TestDatabase } from "../testing/api-harness.js";
 import { parseOrFail } from "../testing/expect-schema.js";
 import { replayFetch, type Recording } from "../testing/replay.js";
+import { OWNERSHIP_CLAIMS, violations } from "../text/policy.js";
 
 /*
  * Live mode (DATA_MODE=live) over HTTP, with real mainnet answers recorded once
- * (live/fixtures/9XUC-spl-curve.json) and replayed: overview, security and holders read the coin,
- * the other six say they are not live yet, a case reopens from the database, a provider that is
- * down leaves its modules partial with a gap and nothing else falls, and the API key never shows up.
+ * (live/fixtures/9XUC-spl-curve.json) and replayed: overview, security, holders, deployer, funding
+ * and summary read the coin, the other three say they are not live yet, a case reopens from the
+ * database, a provider that is down or a spent budget leaves modules partial with a gap and nothing
+ * else falls, a cut trace is never shown as complete, and the API key never shows up.
  */
 
 const MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const KEY = "fake-helius-key-0123456789abcdef";
 const recording = JSON.parse(readFileSync(new URL("../live/fixtures/9XUC-spl-curve.json", import.meta.url), "utf8")) as Recording;
-const LIVE = ["overview", "security", "holders"];
+const LIVE = ["overview", "security", "holders", "deployer", "funding", "summary"];
+const PHASE_1 = ["overview", "security", "holders"];
 
 const envelope = z.object({ ok: z.boolean(), data: z.unknown(), meta: z.unknown() }).loose();
 const data = (body: unknown) => parseOrFail(envelope, body, "envelope").data as Record<string, unknown>;
@@ -57,9 +60,9 @@ describe("live mode, sources answering", () => {
   }, 60_000);
   afterAll(() => stop(s));
 
-  it("opens a live case (not the demo's 0142) and builds overview, security and holders from the coin", async () => {
+  it("opens a live case (not the demo's 0142) and builds overview, security, holders and deployer from the coin", async () => {
     expect(built.caseId).toBe("1001");
-    for (const module of LIVE) expect(built.modules[module], module).toBe("ready");
+    for (const module of [...PHASE_1, "deployer"]) expect(built.modules[module], module).toBe("ready");
     const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
     expect(overview).toMatchObject({ module: "overview", name: "Barbone Core", symbol: "$BARCORE", chips: ["Solana", "pump.fun"] });
     const security = data((await built.session.call("GET", `/cases/${built.caseId}/modules/security`)).body);
@@ -78,12 +81,43 @@ describe("live mode, sources answering", () => {
     expect(JSON.stringify(holders["links"])).not.toContain("5tzF");
   });
 
-  it("answers the six modules that are not live yet as partial, with that gap, and never GRAIN's data", async () => {
+  it("answers the three modules that are not live yet as partial, with that gap, and never GRAIN's data", async () => {
     for (const module of moduleIdSchema.options.filter(m => !LIVE.includes(m))) expect(built.modules[module], module).toBe("partial");
     const text = JSON.stringify(built.bodies);
     for (const grain of ["GRAIN", "5Lf1", "D3a9", "graincoinsol", "Cluster A"]) expect(text).not.toContain(grain);
+    const social = data((await built.session.call("GET", `/cases/${built.caseId}/modules/social`)).body);
+    expect(JSON.stringify(social["gaps"])).toContain("module not live yet");
+    /* The summary is live, and says that social history is not part of it yet. */
     const summary = data((await built.session.call("GET", `/cases/${built.caseId}/modules/summary`)).body);
-    expect(JSON.stringify(summary["gaps"])).toContain("module not live yet");
+    expect(JSON.stringify(summary["gaps"])).toContain("Social history (module 06): not live yet, so no social finding is part of this summary.");
+  });
+
+  it("deployer: the first SOL it received, as its immediate sender only, and the launches it signed", async () => {
+    const deployer = data((await built.session.call("GET", `/cases/${built.caseId}/modules/deployer`)).body);
+    const profile = parseOrFail(z.array(z.object({ k: z.string(), v: z.string(), note: z.string().optional() }).loose()), deployer["profile"], "profile");
+    const funded = profile.find(row => row.k === "Funded by");
+    expect(funded?.v).toMatch(/^5tzF…uAi9 · 1\.20 SOL on 2025-10-09$/);
+    expect(funded?.note).toContain("only its immediate sender");
+    expect(String(deployer["attribution"])).toContain("signed as its user");
+    /* No earlier launch: no pattern is described, and the table has only this coin. */
+    expect(deployer["pattern"]).toMatchObject({ level: "fact", text: "0 earlier launches; no pattern is described below 3." });
+  });
+
+  it("funding: a trace cut by what was read is partial, and every cut is a gap; nothing passes a service", async () => {
+    expect(built.modules["funding"]).toBe("partial");
+    const build = await s.api.runtime.builds.cachedBuild(built.caseId);
+    const gaps = await s.api.runtime.builds.gaps(build?.id ?? "");
+    const funding = gaps.filter(g => g.module === "funding").map(g => g.text);
+    expect(funding.some(text => /SOL went after .* is not read\.$/.test(text))).toBe(true);
+    const payload = data((await built.session.call("GET", `/cases/${built.caseId}/modules/funding`)).body);
+    const hops = parseOrFail(z.array(z.object({ hops: z.array(z.object({ from: z.string(), to: z.string(), tags: z.array(z.string()) }).loose()) })), payload["groups"], "groups").flatMap(g => g.hops);
+    /* The deployer's funding comes from a wallet with a service's rate: shown, never followed past it. */
+    expect(hops[0]?.from).toContain("high-activity wallet");
+    const services = new Set(hops.filter(h => h.to.startsWith("high-activity wallet")).map(h => h.to));
+    expect(hops.some(h => services.has(h.from) && h !== hops[0])).toBe(false);
+    for (const hop of hops.filter(h => h.to.startsWith("high-activity wallet"))) expect(hop.tags).toContain("end");
+    /* The summary is built from partial modules and says so. */
+    expect(built.modules["summary"]).toBe("partial");
   });
 
   it("reopens a built case from the database in under a second, from another session, without asking a provider", async () => {
@@ -113,8 +147,8 @@ describe("live mode, sources answering", () => {
     );
     expect(diagnostics.totals.calls).toBeGreaterThan(5);
     expect(diagnostics.totals.credits).toBeGreaterThan(0);
-    /* One holder scan per build, shared by security and holders: recorded under whichever ran it, once. */
-    const scans = ["security", "holders"].flatMap(m => diagnostics.modules[m]?.calls.filter(c => c.endpoint === "getProgramAccountsV2" && !c.cached) ?? []);
+    /* One holder scan per build, shared by every module that needs it: recorded under whichever ran it, once. */
+    const scans = LIVE.flatMap(m => diagnostics.modules[m]?.calls.filter(c => c.endpoint === "getProgramAccountsV2" && !c.cached) ?? []);
     expect(scans).toHaveLength(1);
     expect(diagnostics.modules["overview"]?.calls.some(c => c.provider === "dexscreener")).toBe(true);
     expect(diagnostics.evidence.length).toBeGreaterThan(0);
@@ -125,6 +159,19 @@ describe("live mode, sources answering", () => {
     const evidence = await built.session.call("GET", `/cases/${built.caseId}/evidence/E-01`);
     expect(evidence.status).toBe(200);
     expect(data(evidence.body)).toMatchObject({ id: "E-01", kind: "tx" });
+  });
+
+  it("no link, finding or summary text says or suggests that two wallets have one owner", async () => {
+    const ownership = new Set(OWNERSHIP_CLAIMS.map(r => r.id));
+    const strings: string[] = [];
+    const collect = (value: unknown): void => {
+      if (typeof value === "string") strings.push(value);
+      else if (Array.isArray(value)) for (const item of value) collect(item);
+      else if (typeof value === "object" && value !== null) for (const item of Object.values(value)) collect(item);
+    };
+    collect(built.bodies);
+    expect(strings.length).toBeGreaterThan(50);
+    for (const text of strings) expect(violations(text).filter(v => ownership.has(v.rule)), text).toEqual([]);
   });
 
   it("never shows the API key: not in answers, logs, stored raw answers or meter rows", async () => {
@@ -205,6 +252,33 @@ describe("live mode, a provider down", () => {
       expect(built.modules["holders"]).toBe("ready");
       const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
       expect(JSON.stringify(overview["gaps"])).toContain("Price, volume and liquidity could not be read");
+    } finally {
+      await stop(s);
+    }
+  }, 60_000);
+});
+
+describe("live mode, a budget that runs out", () => {
+  it("spends no more than the case's budget; what it could not read leaves its module partial with the reason, never failed", async () => {
+    const s = await start(replayFetch(recording), { CASE_BUDGET_CREDITS: "25" });
+    try {
+      const built = await build(s.api);
+      for (const [module, status] of Object.entries(built.modules)) expect(["ready", "partial"], module).toContain(status);
+      const calls = s.api.runtime.live?.memory.calls ?? [];
+      const refused = calls.filter(c => c.outcome === "budget");
+      expect(refused.length).toBeGreaterThan(0);
+      expect(refused.every(c => c.credits === 0 && c.attempts === 0)).toBe(true);
+      expect(calls.reduce((sum, c) => sum + c.credits, 0)).toBeLessThanOrEqual(25);
+      const gaps = await s.api.runtime.builds.gaps((await s.api.runtime.builds.cachedBuild(built.caseId))?.id ?? "");
+      const spent = gaps.filter(g => g.text.includes("the case's budget of 25 credits was spent"));
+      expect(spent.length).toBeGreaterThan(0);
+      for (const gap of spent) {
+        expect(built.modules[gap.module], gap.module).toBe("partial");
+        expect(gap.tag).toBe("partial");
+      }
+      for (const body of built.bodies) expect((body as { ok: boolean }).ok).toBe(true);
+      expect(JSON.stringify(built.bodies)).not.toContain(KEY);
+      expect(s.api.log.errors.join("\n")).not.toContain(KEY);
     } finally {
       await stop(s);
     }

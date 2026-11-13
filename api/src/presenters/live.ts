@@ -5,11 +5,11 @@ import { template } from "../text/templates.js";
 
 /*
  * What live mode shows where the engine has nothing to work on: modules that do not read live data
- * yet (phase 1 covers overview, security and holders), and the three phase-1 modules when the token
- * itself could not be read (a provider down, a mint that is not a pump.fun coin). Never GRAIN's data.
+ * yet (social history, watchlists and saved cases), and the live modules when the token itself
+ * could not be read (a provider down, a mint that is not a pump.fun coin). Never GRAIN's data.
  */
 
-export const LIVE_MODULES: readonly ModuleId[] = ["overview", "security", "holders"];
+export const LIVE_MODULES: readonly ModuleId[] = ["overview", "security", "holders", "deployer", "funding", "summary"];
 
 const T = {
   notLive: template(
@@ -34,6 +34,13 @@ const T = {
     [{}],
   ),
   attribution: template("present.live.attribution", () => "Attribution: not read while the module is not live.", [{}]),
+  notReadPattern: template("present.live.not_read_pattern", () => "No pattern is described: the token could not be read.", [{}]),
+  criterionLive: template(
+    "present.live.criterion_live",
+    () => "Criterion: share of dev allocation sold within 24 h of creation, read from the deployer's swaps.",
+    [{}],
+  ),
+  attributionNotRead: template("present.live.attribution_not_read", () => "Attribution: not read, the token could not be read.", [{}]),
   unavailableIntro: template(
     "present.live.unavailable_intro",
     () => "The token could not be read on this attempt; market figures are shown if their source answered.",
@@ -112,6 +119,16 @@ export function presentUnavailable(module: ModuleId, input: { mint: string; reas
     },
     security: { checks: [] },
     holders: { holders: T.notRead({}), supply: [], nodes: {}, links: [], groups: [] },
+    deployer: {
+      address: T.notRead({}),
+      profile: [],
+      pattern: { level: "fact", text: T.notReadPattern({}), criterion: T.criterionLive({}) },
+      launches: [],
+      attribution: T.attributionNotRead({}),
+      connections: [],
+    },
+    funding: { groups: [] },
+    summary: { blocks: [], gaps: [gap], note: T.note({}) },
   };
   const sources = input.market.length > 0 ? ["dexscreener"] : [];
   return checked(module, { payload: payloads[module] ?? {}, sources, partial: true, gaps: [gap] });

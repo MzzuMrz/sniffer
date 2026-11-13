@@ -12,7 +12,8 @@ export function requestKey(input: string | URL | Request, init?: RequestInit): s
   const url = new URL(input instanceof Request ? input.url : String(input));
   url.searchParams.delete("api-key");
   const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
-  const rpc = body === undefined ? undefined : { method: body["method"], params: body["params"] };
+  /* JSON-RPC by method and params (the id may vary); a REST body (Parsed Events) whole. */
+  const rpc = body === undefined ? undefined : "method" in body ? { method: body["method"], params: body["params"] } : body;
   return `${url.host}${url.pathname}${url.search}|${canonical(rpc ?? null)}`;
 }
 

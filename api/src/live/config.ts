@@ -10,7 +10,20 @@ import type { LiveConfig } from "./live-source.js";
  *   token activity; older direct transfers are not seen, and engine.md says so.
  * - concurrency 4: with HELIUS_RPS 8, four wallets at once keep each request under the rate limit.
  * - highActivityPerHour 100: a person does not sign 100 transactions in one hour; exchange hot wallets
- *   sign thousands. Counted in the hour around the wallet's transfer to a case wallet (up to 1,000).
+ *   sign thousands. Counted in the hour around the wallet's transfer to a case wallet (up to 1,000),
+ *   and, for wallets the trace reaches (never the deployer or a holder), from the page of history it
+ *   reads (a full page that spans less than its size at that rate: 100 transactions in an hour).
+ *
+ * Phase 2 (ADR 0018):
+ * - tracePageSize 100: one page of getTransactionsForAddress costs 10 credits up to 100 transactions;
+ *   fewer would cost the same and cut active wallets (deployers) sooner.
+ * - traceMaxReads 40, traceMaxReadsPerWallet 3: at most 400 credits of trace per case; a wallet whose
+ *   funding is not in three pages is a busy wallet, and the cut says so.
+ * - traceTimeMs 40,000: the trace starts no new round after 40 s, so the module ends within the
+ *   PRD's 60 s with what it read and a gap for the rest.
+ * - maxLaunches 20: the scan of what the deployer did with its launches takes up to 20 mints.
+ * - scanMaxTransactions 10,000: the most one Parsed Events scan reads (20 credits at most).
+ * - launchActivityPages 2: up to 200 transactions that moved the earlier launches' tokens.
  */
 export const LIVE_DEFAULTS: LiveConfig = {
   topHolders: 20,
@@ -19,4 +32,11 @@ export const LIVE_DEFAULTS: LiveConfig = {
   tokenTransactions: 100,
   concurrency: 4,
   highActivityPerHour: 100,
+  tracePageSize: 100,
+  traceMaxReads: 40,
+  traceMaxReadsPerWallet: 3,
+  traceTimeMs: 40_000,
+  maxLaunches: 20,
+  scanMaxTransactions: 10_000,
+  launchActivityPages: 2,
 };

@@ -31,7 +31,7 @@ const viaSwap = template(
 );
 
 export function run(ctx: Context): void {
-  const fundings = launchWindow(ctx, ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt));
+  const fundings = launchWindow(ctx, ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt && !ctx.isDust(m.raw)));
   const funding = fundings.at(-1);
   if (funding === undefined) return;
   const funder = funding.from;

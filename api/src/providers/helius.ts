@@ -80,6 +80,9 @@ export const fullTransactionSchema = z
         fee: z.number(),
         innerInstructions: z.array(z.object({ index: z.number(), instructions: z.array(instructionSchema) }).loose()).nullable().optional(),
         logMessages: z.array(z.string()).nullable().optional(),
+        /* Lamports of each account key before and after: a bridge moves SOL without a transfer instruction. */
+        preBalances: z.array(z.number()).optional(),
+        postBalances: z.array(z.number()).optional(),
         preTokenBalances: z.array(tokenBalanceSchema).nullable().optional(),
         postTokenBalances: z.array(tokenBalanceSchema).nullable().optional(),
       })
@@ -104,6 +107,84 @@ export type ProgramAccountsPage = z.infer<typeof programAccountsSchema>;
 
 export type HeliusTtl = { chain: number; history: number };
 
+/* ---- Parsed Events (REST): decoded transactions, and scans of a wallet's history ----------------- */
+
+const parsedAccountSchema = z.object({ name: z.string().nullable().optional(), pubkey: z.string(), isSigner: z.boolean().optional() }).loose();
+const parsedInstructionSchema = z
+  .object({
+    programId: z.string(),
+    programName: z.string().nullable().optional(),
+    instructionName: z.string().nullable().optional(),
+    rawAccounts: z.array(z.string()).optional(),
+    decoded: z.object({ args: z.unknown().optional(), accounts: z.array(parsedAccountSchema).optional() }).loose().nullable().optional(),
+  })
+  .loose();
+export const parsedTransactionSchema = z
+  .object({
+    signature: z.string(),
+    parserStatus: z.string(),
+    parsed: z
+      .object({
+        slot: z.number(),
+        blockTime: z.number().nullable(),
+        fee: z.number(),
+        feePayer: z.string(),
+        transactionStatus: z.string().optional(),
+        nativeTransfers: z.array(z.object({ fromUserAccount: z.string().nullable(), toUserAccount: z.string().nullable(), amount: z.number() }).loose()).nullable().optional(),
+        tokenTransfers: z
+          .array(
+            z
+              .object({
+                fromUserAccount: z.string().nullable(),
+                toUserAccount: z.string().nullable(),
+                /* A JSON number: exact up to 2^53 (a pump.fun supply is 10^15). */
+                rawTokenAmount: z.union([z.number(), z.string()]),
+                mint: z.string(),
+              })
+              .loose(),
+          )
+          .nullable()
+          .optional(),
+        summary: z.object({ type: z.string(), parsedData: z.unknown().optional() }).loose().nullable().optional(),
+        instructions: z.array(parsedInstructionSchema).optional(),
+      })
+      .loose()
+      .nullable()
+      .optional(),
+  })
+  .loose();
+export type ParsedTransaction = z.infer<typeof parsedTransactionSchema>;
+
+const scanSchema = z.object({
+  data: z.array(parsedTransactionSchema).optional(),
+  paginationToken: z.string().nullable().optional(),
+  scan: z
+    .object({
+      /** windowEnd: the whole window was scanned; limit, budget or deadline: it stopped before. */
+      stoppedOn: z.string(),
+      scannedTransactions: z.number(),
+      matchedTransactions: z.number(),
+      scannedThrough: z.object({ slot: z.number(), blockTime: z.number().nullable() }).loose().nullable().optional(),
+      creditsCharged: z.number(),
+    })
+    .loose(),
+});
+export type ScanPage = z.infer<typeof scanSchema>;
+
+export type ScanRequest = {
+  address: string;
+  match: { programs?: { programId: string; instructions: string[] }[]; mints?: { mint: string }[] };
+  sortOrder: "asc" | "desc";
+  limit: number;
+  /** Transactions scanned at most (1 credit per 1,000, plus 10 per request). */
+  maxScanned: number;
+  tokenAccounts?: "balanceChanged";
+  /** Only history older than this transaction (newest first) or newer than it (oldest first). */
+  beforeSignature?: string;
+  afterSignature?: string;
+  paginationToken?: string;
+};
+
 export type GtfaOptions = {
   sortOrder: "asc" | "desc";
   limit: number;
@@ -113,6 +194,8 @@ export type GtfaOptions = {
   tokenAccounts?: boolean;
   /** Only transactions at or before this unix time (seconds). */
   until?: number;
+  /** Only transactions at or after this unix time (seconds). */
+  since?: number;
   paginationToken?: string;
 };
 
@@ -135,6 +218,7 @@ export class HeliusClient {
     params: unknown,
     schema: z.ZodType<T>,
     credits: (data: T) => number,
+    estimate: number,
     ttlMs: number,
     ctx: CallContext,
     signal?: AbortSignal,
@@ -150,6 +234,7 @@ export class HeliusClient {
         ttlMs,
         schema,
         credits,
+        estimate,
         jsonRpc: true,
       },
       ctx,
@@ -159,7 +244,7 @@ export class HeliusClient {
 
   /** Up to 100 accounts in one call, at one slot. `jsonParsed` parses mints and token accounts. */
   multipleAccounts(addresses: string[], encoding: "jsonParsed" | "base64", ctx: CallContext, signal?: AbortSignal) {
-    return this.call("getMultipleAccounts", [addresses, { encoding, commitment: "confirmed" }], multipleAccountsSchema, () => 1, this.ttl.chain, ctx, signal);
+    return this.call("getMultipleAccounts", [addresses, { encoding, commitment: "confirmed" }], multipleAccountsSchema, () => 1, 1, this.ttl.chain, ctx, signal);
   }
 
   /** Which program owns each address (data sliced to nothing). */
@@ -169,6 +254,7 @@ export class HeliusClient {
       [addresses, { encoding: "base64", dataSlice: { offset: 0, length: 0 }, commitment: "confirmed" }],
       multipleAccountsSchema,
       () => 1,
+      1,
       this.ttl.chain,
       ctx,
       signal,
@@ -176,7 +262,7 @@ export class HeliusClient {
   }
 
   tokenSupply(mint: string, ctx: CallContext, signal?: AbortSignal) {
-    return this.call("getTokenSupply", [mint, { commitment: "confirmed" }], tokenSupplySchema, () => 1, this.ttl.chain, ctx, signal);
+    return this.call("getTokenSupply", [mint, { commitment: "confirmed" }], tokenSupplySchema, () => 1, 1, this.ttl.chain, ctx, signal);
   }
 
   /** Full transactions of an address, parsed, in the order asked. */
@@ -184,7 +270,9 @@ export class HeliusClient {
     const filters = {
       ...(options.succeededOnly === true ? { status: "succeeded" } : {}),
       ...(options.tokenAccounts === true ? { tokenAccounts: "balanceChanged" } : {}),
-      ...(options.until === undefined ? {} : { blockTime: { lte: options.until } }),
+      ...(options.until === undefined && options.since === undefined
+        ? {}
+        : { blockTime: { ...(options.since === undefined ? {} : { gte: options.since }), ...(options.until === undefined ? {} : { lte: options.until }) } }),
     };
     return this.call(
       "getTransactionsForAddress",
@@ -202,6 +290,7 @@ export class HeliusClient {
       ],
       fullPageSchema,
       page => Math.max(10, Math.ceil(page.data.length / 100) * 10),
+      Math.max(10, Math.ceil(options.limit / 100) * 10),
       this.ttl.history,
       ctx,
       signal,
@@ -221,7 +310,46 @@ export class HeliusClient {
       [address, { transactionDetails: "signatures", sortOrder: options.sortOrder, limit: options.limit, ...window }],
       signaturePageSchema,
       () => 10,
+      10,
       this.ttl.history,
+      ctx,
+      signal,
+    );
+  }
+
+  /**
+   * Parsed Events scan: the transactions of a wallet's history that match programs and instructions
+   * or mints, decoded, newest or oldest first. 10 credits plus 1 per 1,000 transactions scanned
+   * (the answer says what it charged). `scan.stoppedOn` says whether the whole history was scanned.
+   */
+  scan(request: ScanRequest, ctx: CallContext, signal?: AbortSignal) {
+    const url = new URL("/v1/parsed-events/scan", this.rpcUrl);
+    url.searchParams.set("api-key", this.apiKey);
+    const body = {
+      address: request.address,
+      sortOrder: request.sortOrder,
+      limit: request.limit,
+      ...(request.tokenAccounts === undefined ? {} : { tokenAccounts: request.tokenAccounts }),
+      ...(request.beforeSignature === undefined ? {} : { beforeSignature: request.beforeSignature }),
+      ...(request.afterSignature === undefined ? {} : { afterSignature: request.afterSignature }),
+      ...(request.paginationToken === undefined ? {} : { paginationToken: request.paginationToken }),
+      match: request.match,
+      returnShape: "transactions",
+      budget: { maxScannedTransactions: request.maxScanned },
+    };
+    return this.http.request(
+      {
+        provider: PROVIDER,
+        endpoint: "parsed-events/scan",
+        url: url.toString(),
+        method: "POST",
+        body,
+        query: body,
+        ttlMs: this.ttl.history,
+        schema: scanSchema,
+        credits: page => page.scan.creditsCharged,
+        estimate: 10 + Math.ceil(request.maxScanned / 1000),
+      },
       ctx,
       signal,
     );
@@ -250,6 +378,7 @@ export class HeliusClient {
       ],
       programAccountsSchema,
       () => 1,
+      1,
       this.ttl.chain,
       ctx,
       signal,

@@ -27,6 +27,11 @@ const budget = template(
   (p: { what: string; detail: string }) => `${p.what.charAt(0).toUpperCase()}${p.what.slice(1)} was not read: ${p.detail}. A refresh starts with a new budget.`,
   [{ what: "funding of 4 wallets", detail: "the case's budget of 2,000 credits was spent" }],
 );
+const truncated = template(
+  `${id}.truncated`,
+  (p: { what: string; detail: string }) => `${p.what.charAt(0).toUpperCase()}${p.what.slice(1)} is not read: ${p.detail}.`,
+  [{ what: "the deployer's launches before 2025-03-31", detail: "the scan of its history stopped (budget) after 10,000 transactions" }],
+);
 const OUTCOMES = { timeout: "timeout", rate_limited: "rate limited", error: "error" } as const;
 
 const handledElsewhere = (read: { module: string; what: string }): boolean =>
@@ -38,8 +43,15 @@ export function run(ctx: Context): void {
     const gap =
       read.outcome === "not_found"
         ? makeGap(ctx, { rule: id, module: read.module, kind: "unverifiable", tag: "open", text: missing({ what: read.what, detail: read.detail }), keys: [] })
-        : read.outcome === "budget"
-          ? makeGap(ctx, { rule: id, module: read.module, kind: "source_unavailable", tag: "partial", text: budget({ what: read.what, detail: read.detail }), keys: [] })
+        : read.outcome === "budget" || read.outcome === "truncated"
+          ? makeGap(ctx, {
+              rule: id,
+              module: read.module,
+              kind: "source_unavailable",
+              tag: "partial",
+              text: read.outcome === "budget" ? budget({ what: read.what, detail: read.detail }) : truncated({ what: read.what, detail: read.detail }),
+              keys: [],
+            })
           : makeGap(ctx, {
             rule: id,
             module: read.module,

@@ -149,6 +149,11 @@ export class Context {
     return this.labelsOf(address).some(l => KNOWN_CATEGORIES.has(l.category));
   }
 
+  /** A SOL amount under minFundingLamports: dust and memo spam, never funding (ADR 0008). */
+  isDust(raw: string): boolean {
+    return BigInt(raw) < BigInt(this.threshold("minFundingLamports"));
+  }
+
   holding(address: string): bigint {
     return this.holdings.get(address) ?? 0n;
   }

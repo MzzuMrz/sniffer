@@ -11,6 +11,29 @@ const T = {
     [{ funder: "5Lf1…a9F3", amount: "24.00 SOL", minutes: 18 }],
   ),
   fundedNote: template("present.deployer.funded_note", () => "earlier launches were funded by the same address", [{}]),
+  firstFunded: template(
+    "present.deployer.first_funded",
+    (p: { funder: string; amount: string; day: string }) => `${p.funder} · ${p.amount} on ${p.day}`,
+    [{ funder: "5tzF…uAi9", amount: "1.50 SOL", day: "2025-01-04" }],
+  ),
+  firstFundedNote: template(
+    "present.deployer.first_funded_note",
+    () => "the first SOL this address received, and only its immediate sender; where that SOL came from is in the Funding trace",
+    [{}],
+  ),
+  firstNotRead: template("present.deployer.first_not_read", () => "not read", [{}]),
+  firstNotReadNote: template(
+    "present.deployer.first_not_read_note",
+    () => "the first transactions of this address were not read back to its first one",
+    [{}],
+  ),
+  attributionLive: template(
+    "present.deployer.attribution_live",
+    (p: { deployer: string }) =>
+      `Attribution: each launch is a pump.fun create instruction that ${p.deployer} signed as its user (the account that creates and pays), read with Helius Parsed Events. Launches through other launchpads are not read.`,
+    [{ deployer: "VgRH…5SGq" }],
+  ),
+  devNone: template("present.deployer.dev_none", () => "no dev buy at creation", [{}]),
   txNote: template("present.deployer.tx_note", () => "activity volume is not a risk signal by itself", [{}]),
   held: template("present.deployer.held", (p: { pct: string }) => `${p.pct} today`, [{ pct: "0%" }]),
   heldNote: template(
@@ -55,7 +78,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
   const createdAt = facts.token.created_at;
   const funding = facts.transactions
     .filter(tx => tx.kind === "transfer" && tx.at <= createdAt)
-    .flatMap(tx => tx.moves.filter(m => m.to === deployer && m.asset === "SOL").map(m => ({ m, tx })))
+    .flatMap(tx => tx.moves.filter(m => m.to === deployer && m.asset === "SOL" && BigInt(m.raw) >= BigInt(ENGINE_CONFIG.minFundingLamports.value)).map(m => ({ m, tx })))
     .at(-1);
   const repeat = p.findings("finding.deployer_funder").find(f => f.module === "deployer");
   const aliasOf = (signature: string) => analysis.evidence.find(e => e.kind === "tx" && e.signatures.length === 1 && e.signatures[0] === signature)?.alias;
@@ -70,10 +93,30 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
     );
   const profile: Record<string, unknown>[] = [];
   if (wallet?.first_seen_at !== undefined) profile.push({ k: "First seen", v: screenDate(wallet.first_seen_at) });
-  if (funding !== undefined) {
+  /* Live: "Funded by" is the first SOL the address received (its immediate sender only, as Helius' funded-by). */
+  const live = facts.history_reads !== undefined;
+  const first = facts.transactions
+    .filter(tx => tx.kind === "transfer")
+    .flatMap(tx => tx.moves.filter(m => m.to === deployer && m.asset === "SOL").map(m => ({ m, tx })))
+    .at(0);
+  const fromStart = (facts.history_reads ?? []).some(h => h.wallet === deployer && h.from === null);
+  if (live) {
+    const alias = first === undefined ? undefined : aliasOf(first.tx.signature);
+    profile.push(
+      fromStart && first !== undefined
+        ? {
+            k: "Funded by",
+            v: T.firstFunded({ funder: p.display(first.m.from), amount: sol(first.m.raw), day: screenDate(first.tx.at) }),
+            ...p.evField(alias === undefined ? [] : [alias]),
+            note: T.firstFundedNote({}),
+          }
+        : { k: "Funded by", v: T.firstNotRead({}), note: T.firstNotReadNote({}) },
+    );
+  }
+  if (funding !== undefined && (!live || funding.tx.signature !== first?.tx.signature)) {
     const alias = aliasOf(funding.tx.signature);
     profile.push({
-      k: "Funded by",
+      k: live ? "Funded before launch" : "Funded by",
       v: T.funded({ funder: p.display(funding.m.from), amount: sol(funding.m.raw), minutes: minutesBetween(funding.tx.at, createdAt) }),
       ...p.evField(alias === undefined ? [] : [alias]),
       ...(repeat !== undefined && fundedEarlier(funding.m.from) ? { note: T.fundedNote({}) } : {}),
@@ -120,7 +163,12 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       created: screenDate(l.created_at),
       peak: l.peak_market_cap_usd === null ? "not read" : usd(l.peak_market_cap_usd.value),
       now: l.market_cap_usd === null ? "not read" : usd(l.market_cap_usd.value),
-      dev: last === undefined ? T.devHeld({}) : T.devSold({ pct: wholePercent(pctSold), how: `${l.dev_sells.length > 1 ? "over" : "in"} ${sellDuration(l.created_at, last.at)}` }),
+      dev:
+        BigInt(l.dev_bought_raw) === 0n
+          ? T.devNone({})
+          : last === undefined
+            ? T.devHeld({})
+            : T.devSold({ pct: wholePercent(Math.min(100, pctSold)), how: `${l.dev_sells.length > 1 ? "over" : "in"} ${sellDuration(l.created_at, last.at)}` }),
       by: promoted.has(l.symbol) ? `@${promoted.get(l.symbol) ?? ""}` : "",
     };
   });
@@ -148,7 +196,9 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       profile,
       pattern,
       launches,
-      attribution: T.attribution({ launchpad: p.facts.token.launchpad, deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
+      attribution: live
+        ? T.attributionLive({ deployer: short(deployer) })
+        : T.attribution({ launchpad: p.facts.token.launchpad, deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
       connections,
     },
     sources: p.sources([...facts.transactions.map(t => t.source), ...facts.holdings.map(h => h.source)]),

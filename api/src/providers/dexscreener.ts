@@ -38,7 +38,13 @@ export class DexScreenerClient {
 
   /** Every pool of a Solana mint. An empty list means DexScreener has no pool for it. */
   pairs(mint: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<DexPair[]>> {
-    const path = `tokens/v1/solana/${mint}`;
+    return this.pairsOf([mint], ctx, signal);
+  }
+
+  /** Every pool of up to 30 mints in one call (the deployer's earlier launches). */
+  pairsOf(mints: readonly string[], ctx: CallContext, signal?: AbortSignal): Promise<Fetched<DexPair[]>> {
+    if (mints.length === 0 || mints.length > 30) throw new Error("DexScreener tokens/v1 takes 1 to 30 mints");
+    const path = `tokens/v1/solana/${mints.join(",")}`;
     return this.http.request(
       {
         provider: PROVIDER,

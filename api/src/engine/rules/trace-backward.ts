@@ -103,7 +103,7 @@ export function run(ctx: Context): void {
   /* The deployer itself: its last inflow up to the create (dust left out). */
   const deployerInflows = launchWindow(
     ctx,
-    ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt && BigInt(m.raw) >= BigInt(ctx.threshold("minFundingLamports"))),
+    ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt && !ctx.isDust(m.raw)),
   );
   if (deployerInflows.length > 0) for (const move of deployerInflows) follow(ctx, move, 1, visited, ctx.deployer);
   else if (!ctx.closedWorld) inflowsOf(ctx, ctx.deployer, 0n, ctx.createdAt, 0, visited, ctx.deployer);
@@ -119,13 +119,24 @@ export function run(ctx: Context): void {
   }
 }
 
+/** Where the trace already ended at a service or program, per trace root: one cut for all its inflows. */
+const ended = new WeakMap<Context, Map<string, string>>();
+
 /** Follows one inflow to the wallet it came from. */
 function follow(ctx: Context, move: Move, depth: number, visited: Set<string>, root: string): void {
   const source = move.from;
   ctx.trace.push({ wallet: source, depth, direction: "backward", via: move });
+  const cuts = ended.get(ctx) ?? new Map<string, string>();
+  ended.set(ctx, cuts);
   const end = (reason: TraceEndReason, text: string) => {
-    const gap = makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason, tag: "trace", text, keys: [citeTx(ctx, move.tx)] });
+    const known = cuts.get(`${root}|${source}`);
     const node = ctx.trace.at(-1);
+    if (known !== undefined) {
+      if (node !== undefined) node.gap = known;
+      return;
+    }
+    const gap = makeGap(ctx, { rule: id, module: "funding", kind: "trace_end", reason, tag: "trace", text, keys: [citeTx(ctx, move.tx)] });
+    cuts.set(`${root}|${source}`, gap.id);
     if (node !== undefined) node.gap = gap.id;
     ctx.note(gap.id, id, [move.tx.signature, ...ctx.labelsOf(source).map(l => `${l.label} (${l.label_source})`)]);
   };

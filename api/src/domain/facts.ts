@@ -150,8 +150,11 @@ export const sourceReadSchema = z.strictObject({
   module: moduleSchema,
   /** What was read: "profile history and mentions", "third-party score", "archive captures". */
   what: z.string().min(1),
-  /** `budget`: not asked, because the case's credit budget was spent (never an error). */
-  outcome: z.enum(["ok", "not_found", "timeout", "rate_limited", "error", "budget"]),
+  /**
+   * `budget`: not asked, because the case's credit budget was spent (never an error). `truncated`:
+   * read up to a limit of ours (pages, transactions scanned), and what lies past it is not read.
+   */
+  outcome: z.enum(["ok", "not_found", "timeout", "rate_limited", "error", "budget", "truncated"]),
   detail: z.string().min(1),
   ...read,
 });

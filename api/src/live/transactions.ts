@@ -1,14 +1,25 @@
 import { z } from "zod";
 import type { MoveFact, TransactionFact, TransactionKind } from "../domain/facts.js";
 import type { FullTransaction, ParsedInstruction } from "../providers/helius.js";
-import { DISCRIMINATORS, PUMP_PROGRAM, discriminatorOf, isEvent } from "./pump.js";
+import { BRIDGE_PROGRAMS } from "./bridges.js";
+import { AMM_PROGRAMS, DISCRIMINATORS, PUMP_PROGRAM, discriminatorOf, isEvent } from "./pump.js";
 
 /*
  * A parsed transaction (getTransactionsForAddress, jsonParsed) as the engine's TransactionFact: who
  * paid, when, and the moves it made. Moves come from the instructions the RPC parses: System
  * transfers of SOL and SPL Token / Token-2022 transfers, with token accounts resolved to their owners
- * through the transaction's token balances. Balance deltas are not used: a mint has no sender.
+ * through the transaction's token balances. SOL a wallet wraps into its own token account is not a
+ * move to someone else. Balance deltas are used only for bridges, which move SOL without a transfer
+ * instruction: a mint has no sender.
  */
+
+/** Programs whose transactions are trades, not transfers between people. */
+const SWAP_PROGRAMS = new Set([
+  ...Object.keys(AMM_PROGRAMS),
+  PUMP_PROGRAM,
+  /* Jupiter aggregator v6 (seen live in Parsed Events as programName "jupiter"). */
+  "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+]);
 
 const systemTransfer = z.object({ source: z.string(), destination: z.string(), lamports: z.number() }).loose();
 const tokenTransfer = z
@@ -37,6 +48,8 @@ export function allInstructions(tx: FullTransaction): ParsedInstruction[] {
 export type ParseOptions = {
   /** The case token: decides whether a transaction is a swap of it. */
   mint: string;
+  /** The wallet whose history this transaction comes from: what a bridge moved is read for it. */
+  subject?: string;
   /** Pools, curves and program-controlled accounts: a token move with one of them is a swap. */
   isKnownAccount: (address: string) => boolean;
   source: string;
@@ -93,7 +106,9 @@ export function movesOf(tx: FullTransaction): MoveFact[] {
     if (!parsed.success) continue;
     if (instruction.programId === SYSTEM && (parsed.data.type === "transfer" || parsed.data.type === "transferWithSeed")) {
       const info = systemTransfer.safeParse(parsed.data.info);
-      if (info.success && info.data.lamports > 0 && info.data.source !== info.data.destination) {
+      /* SOL wrapped into the sender's own token account stays the sender's. */
+      const wrap = info.success && tokenAccounts.get(info.data.destination)?.owner === info.data.source;
+      if (info.success && !wrap && info.data.lamports > 0 && info.data.source !== info.data.destination) {
         moves.push({ from: info.data.source, to: info.data.destination, asset: "SOL", raw: String(info.data.lamports) });
       }
       continue;
@@ -122,14 +137,24 @@ export function movesOf(tx: FullTransaction): MoveFact[] {
 export function toTransactionFact(tx: FullTransaction, options: ParseOptions): TransactionFact | null {
   if (tx.meta === null || tx.meta.err !== null || tx.blockTime === null) return null;
   const moves = movesOf(tx);
-  if (moves.length === 0) return null;
+  const bridgeOnly = options.subject !== undefined && allInstructions(tx).some(i => BRIDGE_PROGRAMS[i.programId] !== undefined);
+  if (moves.length === 0 && !bridgeOnly) return null;
   const signature = tx.transaction.signatures[0];
   const feePayer = tx.transaction.message.accountKeys[0]?.pubkey;
   if (signature === undefined || feePayer === undefined) return null;
+  const programs = new Set(allInstructions(tx).map(i => i.programId));
+  const bridge = [...programs].find(program => BRIDGE_PROGRAMS[program] !== undefined);
+  const bridged = bridge === undefined || options.subject === undefined ? null : bridgeMove(tx, options.subject, bridge);
   let kind: TransactionKind = "transfer";
+  let kept: MoveFact[] = moves;
   if (pumpCreate(tx, options.mint) !== null) kind = "create";
   else if (isPumpMigration(tx)) kind = "migrate";
-  else if (moves.some(m => m.asset === options.mint && (options.isKnownAccount(m.from) || options.isKnownAccount(m.to)))) kind = "swap";
+  else if (bridged !== null) {
+    /* SOL into a bridge, or out of one: what the wallet's balance says, with the bridge program as the other side. */
+    kind = bridged.from === options.subject ? "bridge_deposit" : "transfer";
+    kept = [bridged, ...moves.filter(m => m.asset === options.mint)];
+  } else if (moves.some(m => m.asset === options.mint && (options.isKnownAccount(m.from) || options.isKnownAccount(m.to)))) kind = "swap";
+  else if ([...programs].some(p => SWAP_PROGRAMS.has(p)) || new Set(moves.filter(m => m.asset !== "SOL").map(m => m.asset)).size >= 2) kind = "swap";
   return {
     signature,
     at: new Date(tx.blockTime * 1000).toISOString().replace(".000Z", "Z"),
@@ -137,8 +162,23 @@ export function toTransactionFact(tx: FullTransaction, options: ParseOptions): T
     kind,
     fee_payer: feePayer,
     fee_lamports: tx.meta.fee,
-    moves,
+    moves: kept,
     source: options.source,
     read_at: options.readAt,
   };
+}
+
+/**
+ * What a bridge moved for `subject`: its change in lamports (the fee added back when it paid it),
+ * as a move to the bridge program (a deposit) or from it (a redemption). Null under 1 lamport.
+ */
+function bridgeMove(tx: FullTransaction, subject: string, bridge: string): MoveFact | null {
+  const keys = tx.transaction.message.accountKeys.map(k => k.pubkey);
+  const index = keys.indexOf(subject);
+  const pre = tx.meta?.preBalances?.[index];
+  const post = tx.meta?.postBalances?.[index];
+  if (index < 0 || pre === undefined || post === undefined) return null;
+  const change = BigInt(post) - BigInt(pre) + (index === 0 ? BigInt(tx.meta?.fee ?? 0) : 0n);
+  if (change === 0n) return null;
+  return change < 0n ? { from: subject, to: bridge, asset: "SOL", raw: (-change).toString() } : { from: bridge, to: subject, asset: "SOL", raw: change.toString() };
 }

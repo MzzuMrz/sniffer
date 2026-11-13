@@ -15,9 +15,9 @@ export function caseWallets(ctx: Context): Set<string> {
   return wallets;
 }
 
-/** SOL transfers into the deployer, up to the create, from wallets that are not services. */
+/** SOL transfers into the deployer, up to the create, from wallets that are not services (dust left out). */
 export function directFundersOfDeployer(ctx: Context): Move[] {
-  return ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt && !ctx.isService(m.from));
+  return ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt && !ctx.isService(m.from) && !ctx.isDust(m.raw));
 }
 
 /**
