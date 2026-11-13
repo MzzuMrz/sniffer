@@ -39,8 +39,11 @@ export function goplusSays(token: GoPlusToken): ThirdPartyCheck["says"] {
 }
 
 export async function readThirdParty(r: ReadContext, mint: string): Promise<{ checks: ThirdPartyCheck[]; sourceReads: SourceRead[] }> {
-  if (r.goplus === undefined) return { checks: [], sourceReads: [] };
   const what = `third-party check (${GOPLUS.provider})`;
+  if (r.goplus === undefined) {
+    const detail = "it is off in this deployment until its terms allow this use";
+    return { checks: [], sourceReads: [{ module: "security", what, outcome: "not_queried", detail, source: SOURCE.goplus, read_at: iso(new Date()) }] };
+  }
   try {
     const answer = await r.goplus.tokenSecurity(mint, r.ctx, r.signal);
     const readAt = iso(answer.raw.fetchedAt);

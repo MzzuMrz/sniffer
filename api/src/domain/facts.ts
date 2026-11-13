@@ -153,8 +153,9 @@ export const sourceReadSchema = z.strictObject({
   /**
    * `budget`: not asked, because the case's credit budget was spent (never an error). `truncated`:
    * read up to a limit of ours (pages, transactions scanned), and what lies past it is not read.
+   * `not_queried`: a source this deployment does not ask (off until its terms allow it; hardening B15).
    */
-  outcome: z.enum(["ok", "not_found", "timeout", "rate_limited", "error", "budget", "truncated"]),
+  outcome: z.enum(["ok", "not_found", "timeout", "rate_limited", "error", "budget", "truncated", "not_queried"]),
   detail: z.string().min(1),
   ...read,
 });

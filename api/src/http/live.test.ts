@@ -37,7 +37,19 @@ async function start(fetch: typeof globalThis.fetch, env: Record<string, string>
     /* The check that the mint exists (hardening B12) is not in the recording: answered apart, so these tests stay about the modules. */
     fetch: withMintCheck(fetch),
     moduleTimeoutMs: 20_000,
-    env: { DATA_MODE: "live", HELIUS_API_KEY: KEY, INTERNAL_DIAGNOSTICS: "true", ADMIN_TOKEN: ADMIN, PROVIDER_TIMEOUT_MS: "300", PROVIDER_RETRIES: "1", ...env },
+    /* These tests are about GoPlus, Jupiter and the archive when they are on: off by default since hardening B15 (test/adversarial/sources-off.test.ts). */
+    env: {
+      DATA_MODE: "live",
+      HELIUS_API_KEY: KEY,
+      INTERNAL_DIAGNOSTICS: "true",
+      ADMIN_TOKEN: ADMIN,
+      PROVIDER_TIMEOUT_MS: "300",
+      PROVIDER_RETRIES: "1",
+      GOPLUS_ENABLED: "true",
+      JUPITER_HOLDERS_ENABLED: "true",
+      SOCIAL_ARCHIVE_ENABLED: "true",
+      ...env,
+    },
   });
   return { api, db };
 }

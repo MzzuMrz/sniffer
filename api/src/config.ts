@@ -68,6 +68,17 @@ const envSchema = z.object({
   X_API_URL: z.url().default("https://api.x.com/"),
   X_BEARER_TOKEN: z.string().min(1).optional(),
   X_API_APPROVED: booleanFlag.default(false),
+  /** Where X's written approval is filed (a ticket, an email's subject and date): X_API_APPROVED needs it (hardening B15). */
+  X_API_APPROVAL_REF: z.string().min(1).optional(),
+  /**
+   * Third-party sources whose terms do not yet allow this use in writing (audit, Anexo C; hardening
+   * B15): off by default in live mode, each behind its flag, until the permission is filed.
+   * GoPlus (the security module's third-party check), Jupiter (the overview's holder count) and the
+   * Wayback Machine (the social module's archive captures, and the watch service's).
+   */
+  GOPLUS_ENABLED: booleanFlag.default(false),
+  JUPITER_HOLDERS_ENABLED: booleanFlag.default(false),
+  SOCIAL_ARCHIVE_ENABLED: booleanFlag.default(false),
   /** Credits one case build may spend with Helius; past it, modules end partial with the reason (ADR 0018). */
   CASE_BUDGET_CREDITS: z.coerce.number().int().positive().default(2_000),
   /** Credits every paid request together may spend per UTC day, builds or not (hardening B10). */
@@ -159,6 +170,8 @@ export type AppConfig = {
     xApiUrl: string;
     xBearerToken: string | undefined;
     xApiApproved: boolean;
+    xApiApprovalRef: string | null;
+    sources: { goplus: boolean; jupiterHolders: boolean; socialArchive: boolean };
     traceDepthBackward: number;
     traceDepthForward: number;
   };
@@ -190,6 +203,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const e = parsed.data;
   if (e.DATA_MODE === "live" && e.HELIUS_API_KEY === undefined) {
     throw new Error("Invalid environment: DATA_MODE=live needs HELIUS_API_KEY (set it in api/.env)");
+  }
+  /* X is read only with its approval on file, named here (ADR 0019, hardening B15). */
+  if (e.X_API_APPROVED && e.X_API_APPROVAL_REF === undefined) {
+    throw new Error("Invalid environment: X_API_APPROVED=true needs X_API_APPROVAL_REF (where X's written approval is filed)");
   }
   /* The internal routes show costs, timings and raw answers: never without a token (hardening B13). */
   if (e.INTERNAL_DIAGNOSTICS && e.ADMIN_TOKEN === undefined) {
@@ -238,6 +255,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       xApiUrl: e.X_API_URL,
       xBearerToken: e.X_BEARER_TOKEN,
       xApiApproved: e.X_API_APPROVED,
+      xApiApprovalRef: e.X_API_APPROVAL_REF ?? null,
+      sources: { goplus: e.GOPLUS_ENABLED, jupiterHolders: e.JUPITER_HOLDERS_ENABLED, socialArchive: e.SOCIAL_ARCHIVE_ENABLED },
       traceDepthBackward: e.TRACE_DEPTH_BACKWARD,
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },

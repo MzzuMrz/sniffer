@@ -27,6 +27,11 @@ const budget = template(
   (p: { what: string; detail: string }) => `${p.what.charAt(0).toUpperCase()}${p.what.slice(1)} was not read: ${p.detail}. A refresh starts with a new budget.`,
   [{ what: "funding of 4 wallets", detail: "the case's budget of 2,000 credits was spent" }],
 );
+const notQueried = template(
+  `${id}.not_queried`,
+  (p: { what: string; detail: string }) => `${p.what.charAt(0).toUpperCase()}${p.what.slice(1)} was not read: ${p.detail}.`,
+  [{ what: "the holder count", detail: "Jupiter is off in this deployment until its terms allow this use" }],
+);
 const truncated = template(
   `${id}.truncated`,
   (p: { what: string; detail: string }) => `Not read: ${p.what}, because ${p.detail}.`,
@@ -41,8 +46,15 @@ export function run(ctx: Context): void {
   for (const read of ctx.facts.source_reads) {
     if (read.outcome === "ok" || handledElsewhere(read)) continue;
     const gap =
-      read.outcome === "not_found"
-        ? makeGap(ctx, { rule: id, module: read.module, kind: "unverifiable", tag: "open", text: missing({ what: read.what, detail: read.detail }), keys: [] })
+      read.outcome === "not_found" || read.outcome === "not_queried"
+        ? makeGap(ctx, {
+            rule: id,
+            module: read.module,
+            kind: "unverifiable",
+            tag: "open",
+            text: read.outcome === "not_found" ? missing({ what: read.what, detail: read.detail }) : notQueried({ what: read.what, detail: read.detail }),
+            keys: [],
+          })
         : read.outcome === "budget" || read.outcome === "truncated"
           ? makeGap(ctx, {
               rule: id,

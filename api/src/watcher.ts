@@ -31,7 +31,7 @@ const service = new WatchService({
     ? {}
     : {
         helius: live.helius,
-        wayback: live.wayback,
+        ...(live.wayback === undefined ? {} : { wayback: live.wayback }),
         webhooks: { http: live.http, apiUrl: config.watch.heliusApiUrl, apiKey: live.apiKey },
         ...(live.source === undefined ? {} : { groups: (mint: string) => live.source?.readGroups(mint) ?? Promise.resolve(null) }),
       }),

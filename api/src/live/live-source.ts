@@ -74,7 +74,7 @@ export type LiveConfig = {
 export type LiveDeps = {
   helius: HeliusClient;
   dex: DexScreenerClient;
-  jupiter: JupiterClient;
+  jupiter?: JupiterClient;
   /** Phase 3 sources (ADR 0019, 0020). Without one, the module says it was not read. */
   goplus?: GoPlusClient;
   wayback?: WaybackClient;
@@ -166,7 +166,7 @@ export class LiveModuleSource implements ModuleSource {
       ...(this.deps.metadata === undefined ? {} : { metadata: this.deps.metadata }),
       ...(this.deps.x === undefined ? {} : { x: this.deps.x }),
       dex: this.deps.dex,
-      jupiter: this.deps.jupiter,
+      ...(this.deps.jupiter === undefined ? {} : { jupiter: this.deps.jupiter }),
       ctx: { caseId: build.caseId, buildId: build.id, module, ...(build.refresh === true ? { fresh: true } : {}) },
       signal: request.signal,
       now: this.now,
@@ -195,7 +195,7 @@ export class LiveModuleSource implements ModuleSource {
     const r: ReadContext = {
       helius: this.deps.helius,
       dex: this.deps.dex,
-      jupiter: this.deps.jupiter,
+      ...(this.deps.jupiter === undefined ? {} : { jupiter: this.deps.jupiter }),
       ctx: { caseId: `watch:${mint}`, buildId: build.id, module: "holders" },
       now: this.now,
       raws: new Map(),

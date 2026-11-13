@@ -37,4 +37,8 @@ data:
   RUN_WORKERS: "false"
   LOG_FORMAT: "json"
   INTERNAL_DIAGNOSTICS: "false"
+  # Off until each source's terms allow this use in writing (hardening B15; docs/backend/open-decisions.md).
+  GOPLUS_ENABLED: "false"
+  JUPITER_HOLDERS_ENABLED: "false"
+  SOCIAL_ARCHIVE_ENABLED: "false"
   WATCH_PUBLIC_URL: "https://hooks.threadline.example"

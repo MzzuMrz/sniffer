@@ -306,8 +306,13 @@ export async function readMarket(r: ReadContext, mint: string, module: ModuleId)
 
 /** The holder count Jupiter gives for the mint: one call, for the overview (third-party, cited). */
 export async function readHolderCount(r: ReadContext, mint: string, module: ModuleId): Promise<{ readings: MarketReading[]; sourceReads: SourceRead[] }> {
+  const jupiter = r.jupiter;
+  if (jupiter === undefined) {
+    const detail = "Jupiter is off in this deployment until its terms allow this use";
+    return { readings: [], sourceReads: [{ module, what: "the holder count", outcome: "not_queried", detail, source: SOURCE.jupiter, read_at: iso(new Date()) }] };
+  }
   try {
-    const answer = await r.jupiter.search(mint, r.ctx, r.signal);
+    const answer = await jupiter.search(mint, r.ctx, r.signal);
     const token = answer.data.find(t => t.id === mint);
     const readAt = iso(answer.raw.fetchedAt);
     if (token?.holderCount === undefined || token.holderCount === null) {

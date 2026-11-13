@@ -56,7 +56,7 @@ export type Runtime = {
         /** For the watch service: the metered provider layer, its clients and the live source (groups). */
         http: ProviderHttp;
         helius: HeliusClient;
-        wayback: WaybackClient;
+        wayback: WaybackClient | undefined;
         source: LiveModuleSource | undefined;
         apiKey: string;
       }
@@ -151,20 +151,21 @@ export async function createRuntime(
     });
     const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
     const helius = new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl);
-    const wayback = new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs);
+    const wayback = config.live.sources.socialArchive ? new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs) : undefined;
     const liveSource =
       options.source === undefined
         ? new LiveModuleSource({
         helius,
         dex: new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs),
-        jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs),
-        goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs),
-        wayback,
+        /* Each off until its terms allow this use in writing (hardening B15): the module says it was not read. */
+        ...(config.live.sources.jupiterHolders ? { jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs) } : {}),
+        ...(config.live.sources.goplus ? { goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs) } : {}),
+        ...(wayback === undefined ? {} : { wayback }),
         metadata: new TokenMetadataClient(http, config.live.ipfsGateways, config.live.cacheChainTtlMs),
         x: new XClient(
           http,
           config.live.xApiUrl,
-          config.live.xBearerToken === undefined ? null : { token: config.live.xBearerToken, approved: config.live.xApiApproved },
+          config.live.xBearerToken === undefined ? null : { token: config.live.xBearerToken, approved: config.live.xApiApproved && config.live.xApiApprovalRef !== null },
           config.live.cacheChainTtlMs,
         ),
         evidence,

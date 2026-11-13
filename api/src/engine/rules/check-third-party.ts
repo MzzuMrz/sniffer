@@ -15,6 +15,11 @@ const none = template(
   (p: { provider: string; detail: string }) => `${p.provider} has no check of this token (${p.detail}).`,
   [{ provider: "GoPlus", detail: "code 2: no data" }],
 );
+const off = template(
+  `${id}.not_queried`,
+  (p: { provider: string; detail: string }) => `${p.provider} was not asked for its check: ${p.detail}.`,
+  [{ provider: "GoPlus", detail: "it is off in this deployment until its terms allow this use" }],
+);
 const failed = template(
   `${id}.failed`,
   (p: { provider: string; detail: string }) => `${p.provider} did not answer on this read (${p.detail}); its check is not shown. The next refresh retries it.`,
@@ -37,10 +42,18 @@ export function run(ctx: Context): void {
     const provider = read.what.replace(/^third-party check \((.+)\)$/, "$1");
     /* "Nothing about this token" is an answer: an open gap. A failure leaves the module partial. */
     const gap =
-      read.outcome === "not_found"
-        ? makeGap(ctx, { rule: id, module: "security", kind: "unverifiable", tag: "open", text: none({ provider, detail: read.detail }), keys: [] })
+      read.outcome === "not_found" || read.outcome === "not_queried"
+        ? makeGap(ctx, {
+            rule: id,
+            module: "security",
+            kind: "unverifiable",
+            tag: "open",
+            text: read.outcome === "not_found" ? none({ provider, detail: read.detail }) : off({ provider, detail: read.detail }),
+            keys: [],
+          })
         : makeGap(ctx, { rule: id, module: "security", kind: "source_unavailable", tag: "partial", text: failed({ provider, detail: read.detail }), keys: [] });
-    makeCheck(ctx, { check: "third_party_check", state: "unverified", observed: { provider }, keys: [], gap: gap.id, source: read.source, read_at: read.read_at });
+    const observed = read.outcome === "not_queried" ? { provider, not_queried: true } : { provider };
+    makeCheck(ctx, { check: "third_party_check", state: "unverified", observed, keys: [], gap: gap.id, source: read.source, read_at: read.read_at });
     ctx.note(gap.id, id, [`${read.source}: ${read.outcome} (${read.detail})`]);
   }
 }

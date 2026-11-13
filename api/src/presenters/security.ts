@@ -52,6 +52,11 @@ const T = {
     [{ provider: "GoPlus", measures: "which token functions an authority can still use, the top holders and the supply", ignores: "wallet relationships, deployer history or social accounts" }],
   ),
   thirdPartyMissing: template("present.security.third_party_missing", (p: { provider: string }) => `${p.provider} did not answer on this read; its check is not shown.`, [{ provider: "GoPlus" }]),
+  thirdPartyOff: template(
+    "present.security.third_party_off",
+    (p: { provider: string }) => `${p.provider} was not asked: it is off in this deployment until its terms allow this use.`,
+    [{ provider: "GoPlus" }],
+  ),
   thirdPartyNone: template("present.security.third_party_none", (p: { provider: string }) => `${p.provider} answered with no check of this token; nothing of it is shown.`, [{ provider: "GoPlus" }]),
   thirdPartySays: template(
     "present.security.third_party_says",
@@ -169,6 +174,9 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
     }
     case "third_party_check": {
       const provider = String(o["provider"]);
+      if (check.state === "unverified" && o["not_queried"] === true) {
+        return { state: check.state, name: `${provider} check`, result: "Not asked", text: T.thirdPartyOff({ provider }), source: `${provider} · off in this deployment` };
+      }
       if (check.state === "unverified") {
         /* An answer without this token is not a provider that did not answer: the gap's kind says which. */
         const none = p.analysis.gaps.find(g => g.id === check.gap)?.kind === "unverifiable";

@@ -212,7 +212,7 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
   }
   if (parsed.kind !== "account") xIdle("the token's metadata links no X account, only a post or another page");
   if (r.wayback === undefined) {
-    cover({ source: SOURCE.wayback, what: "Archive captures are not in this module.", outcome: "not_queried", from: null, to: null, detail: "no Wayback reader in this deployment" });
+    cover({ source: SOURCE.wayback, what: "Archive captures are not in this module.", outcome: "not_queried", from: null, to: null, detail: "the Wayback Machine is off in this deployment until its terms allow this use" });
     return { social: null, link: { kind: parsed.kind, url: parsed.url, captures: [], source: SOURCE.metadata, read_at: metadataReadAt }, coverage, sourceReads, links };
   }
   const wayback = r.wayback;

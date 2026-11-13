@@ -15,7 +15,7 @@ import type { RawRef } from "../providers/raw-store.js";
 export type ReadContext = {
   helius: HeliusClient;
   dex: DexScreenerClient;
-  jupiter: JupiterClient;
+  jupiter?: JupiterClient;
   /** Phase 3 sources; a reader that needs one and does not have it says so as coverage. */
   goplus?: GoPlusClient;
   wayback?: WaybackClient;
