@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 /**
  * `node dist/phase3-report.js <api-url> <tokens.json> <out.json>`: runs each token through a live
- * API (DATA_MODE=live, INTERNAL_DIAGNOSTICS=true) over HTTP, one at a time, as a user would: open
+ * API (DATA_MODE=live, INTERNAL_DIAGNOSTICS=true, ADMIN_TOKEN in the environment of both) over HTTP, one at a time, as a user would: open
  * the case, follow its status until every module ends, then read social and security (the phase 3
  * sources: token metadata, Wayback Machine, GoPlus, the X API when on) and the case's diagnostics
  * (calls, credits, dollars, time and gaps per module). Writes what
@@ -23,16 +23,27 @@ const tokens = JSON.parse(readFileSync(tokensFile, "utf8")) as Token[];
 
 class Session {
   private cookie: string | undefined;
+  /* Since the hardening stage: writes carry the session's CSRF token (B11), diagnostics need ADMIN_TOKEN (B13). */
+  private csrf: string | undefined;
   readonly statuses: number[] = [];
 
   async call(method: string, path: string, body?: unknown): Promise<Answer> {
     const started = performance.now();
+    const writes = method === "POST" || method === "DELETE";
+    if (writes && this.csrf === undefined) await this.call("GET", "/auth/me");
+    const admin = process.env["ADMIN_TOKEN"];
     const response = await fetch(`${apiUrl}${path}`, {
       method,
-      headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(this.cookie === undefined ? {} : { cookie: this.cookie }) },
+      headers: {
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...(this.cookie === undefined ? {} : { cookie: this.cookie }),
+        ...(writes && this.csrf !== undefined ? { "x-csrf-token": this.csrf } : {}),
+        ...(path.startsWith("/internal/") && admin !== undefined ? { authorization: `Bearer ${admin}` } : {}),
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     for (const set of response.headers.getSetCookie()) this.cookie = set.split(";")[0];
+    this.csrf = response.headers.get("x-csrf-token") ?? this.csrf;
     const text = await response.text();
     this.statuses.push(response.status);
     return { status: response.status, body: text === "" ? undefined : (JSON.parse(text) as unknown), ms: performance.now() - started };

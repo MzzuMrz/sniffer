@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, NotFoundException, Param } from "@nestjs/common";
+import { timingSafeEqual } from "node:crypto";
+import { Controller, Get, Headers, Inject, NotFoundException, Param } from "@nestjs/common";
 import { asc, eq } from "drizzle-orm";
 import { moduleIdSchema } from "../contract/index.js";
 import { buildEvents, evidenceRaw, rawResponses } from "../db/schema.js";
@@ -7,7 +8,8 @@ import { WatchStore } from "../watch/store.js";
 import { RUNTIME } from "./tokens.js";
 
 /**
- * GET /internal/cases/{id}/diagnostics (INTERNAL_DIAGNOSTICS=true only; outside the contract): for
+ * GET /internal/cases/{id}/diagnostics (INTERNAL_DIAGNOSTICS=true only, with `Authorization: Bearer
+ * ADMIN_TOKEN`; outside the contract; hardening B13): for
  * the case's latest build, per module, every provider call with its endpoint, cost (credits, or
  * dollars for a provider that charges per request), time and whether it came from the cache; when
  * each module ended; its gaps; and the raw answers behind each evidence alias. No secret is stored,
@@ -17,14 +19,23 @@ import { RUNTIME } from "./tokens.js";
 export class DiagnosticsController {
   constructor(@Inject(RUNTIME) private readonly runtime: Runtime) {}
 
+  /** Off, or without the admin token: the same 404, so the routes do not tell whether they exist. */
+  private guard(authorization: string | undefined): void {
+    const { internalDiagnostics, adminToken } = this.runtime.config;
+    const sent = Buffer.from(/^Bearer (.+)$/.exec(authorization ?? "")?.[1] ?? "");
+    const expected = Buffer.from(adminToken ?? "");
+    const allowed = internalDiagnostics && adminToken !== null && sent.length === expected.length && timingSafeEqual(sent, expected);
+    if (!allowed) throw new NotFoundException("Diagnostics are off.");
+  }
+
   /**
    * GET /internal/alerts/latency: how long alerts of the watch service took over the last 24 hours,
    * from the onchain event (or capture, or read) and from when the event reached the service, to
    * the alert row that GET /alerts serves (the PRD asks for under 5 minutes from the event).
    */
   @Get("alerts/latency")
-  async alertLatency(): Promise<unknown> {
-    if (!this.runtime.config.internalDiagnostics) throw new NotFoundException("Diagnostics are off.");
+  async alertLatency(@Headers("authorization") authorization: string | undefined): Promise<unknown> {
+    this.guard(authorization);
     const { fromEventMs, fromReceivedMs } = await new WatchStore(this.runtime.database.db).latencies(24, new Date());
     const stats = (values: number[]) => {
       const sorted = [...values].sort((a, b) => a - b);
@@ -35,9 +46,9 @@ export class DiagnosticsController {
   }
 
   @Get("cases/:id/diagnostics")
-  async diagnostics(@Param("id") id: string): Promise<unknown> {
+  async diagnostics(@Param("id") id: string, @Headers("authorization") authorization: string | undefined): Promise<unknown> {
+    this.guard(authorization);
     const { builds, live, database } = this.runtime;
-    if (!this.runtime.config.internalDiagnostics) throw new NotFoundException("Diagnostics are off.");
     const kase = await builds.findCase(id);
     const build = kase === undefined ? undefined : await builds.cachedBuild(kase.id);
     if (kase === undefined || build === undefined) throw new NotFoundException(`No case ${id}.`);

@@ -18,6 +18,8 @@ import { OWNERSHIP_CLAIMS, violations } from "../text/policy.js";
 
 const MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const KEY = "fake-helius-key-0123456789abcdef";
+const ADMIN = "test-admin-token-0123456789abcdef0123";
+const asAdmin = { authorization: `Bearer ${ADMIN}` };
 const recording = JSON.parse(readFileSync(new URL("../live/fixtures/9XUC-spl-curve.json", import.meta.url), "utf8")) as Recording;
 const LIVE = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists"];
 const PHASE_1 = ["overview", "security", "holders"];
@@ -35,7 +37,7 @@ async function start(fetch: typeof globalThis.fetch, env: Record<string, string>
     /* The check that the mint exists (hardening B12) is not in the recording: answered apart, so these tests stay about the modules. */
     fetch: withMintCheck(fetch),
     moduleTimeoutMs: 20_000,
-    env: { DATA_MODE: "live", HELIUS_API_KEY: KEY, INTERNAL_DIAGNOSTICS: "true", PROVIDER_TIMEOUT_MS: "300", PROVIDER_RETRIES: "1", ...env },
+    env: { DATA_MODE: "live", HELIUS_API_KEY: KEY, INTERNAL_DIAGNOSTICS: "true", ADMIN_TOKEN: ADMIN, PROVIDER_TIMEOUT_MS: "300", PROVIDER_RETRIES: "1", ...env },
   });
   return { api, db };
 }
@@ -164,7 +166,7 @@ describe("live mode, sources answering", () => {
   });
 
   it("meters every provider request with its endpoint, cost and case, and shows them in diagnostics", async () => {
-    const answer = await built.session.call("GET", `/internal/cases/${built.caseId}/diagnostics`);
+    const answer = await built.session.call("GET", `/internal/cases/${built.caseId}/diagnostics`, undefined, asAdmin);
     expect(answer.status).toBe(200);
     const diagnostics = parseOrFail(
       z.object({
@@ -353,7 +355,7 @@ describe("live mode, a third party that is limited or has nothing", () => {
       const payload = data((await built.session.call("GET", `/cases/${built.caseId}/modules/security`)).body);
       const checks = parseOrFail(z.array(z.object({ state: z.string(), name: z.string(), result: z.string(), text: z.string(), source: z.string() }).loose()), payload["checks"], "checks");
       /* Security has no gaps field: the module's gaps are in the diagnostics. */
-      const diagnostics = (await built.session.call("GET", `/internal/cases/${built.caseId}/diagnostics`)).body;
+      const diagnostics = (await built.session.call("GET", `/internal/cases/${built.caseId}/diagnostics`, undefined, asAdmin)).body;
       const gaps = parseOrFail(z.object({ modules: z.object({ security: z.object({ gaps: z.array(z.object({ text: z.string() }).loose()) }).loose() }).loose() }).loose(), diagnostics, "diagnostics").modules.security.gaps;
       return { status: built.modules["security"], row: checks.find(c => c.name === "GoPlus check"), gaps: gaps.map(g => g.text) };
     } finally {

@@ -85,8 +85,10 @@ const envSchema = z.object({
   WATCH_SOCIAL_INTERVAL_MS: z.coerce.number().int().positive().default(3_600_000),
   WATCH_CLUSTER_INTERVAL_MS: z.coerce.number().int().positive().default(3_600_000),
   WATCH_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
-  /** Serve GET /internal/cases/{id}/diagnostics (calls, cache hits, timings and cost per module). */
+  /** Serve GET /internal/cases/{id}/diagnostics (calls, cache hits, timings and cost per module). Off by default. */
   INTERNAL_DIAGNOSTICS: booleanFlag.default(false),
+  /** Bearer token the /internal routes require (hardening B13); at least 32 characters, mandatory when they are on. */
+  ADMIN_TOKEN: z.string().min(32).optional(),
   /** Sign-in with a wallet (ADR 0022): the site named in the message the wallet signs, and how long a challenge lives. */
   AUTH_DOMAIN: z.string().min(1).default("localhost:5180"),
   AUTH_URI: z.url().default("http://localhost:5180"),
@@ -161,6 +163,7 @@ export type AppConfig = {
     traceDepthForward: number;
   };
   internalDiagnostics: boolean;
+  adminToken: string | null;
   auth: { domain: string; uri: string; nonceTtlMs: number; sessionMaxAgeS: number };
   queue: { freeTotal: number; closesAt: Date | null; concurrency: number; buildTimeoutMs: number; tickMs: number };
   rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
@@ -187,6 +190,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const e = parsed.data;
   if (e.DATA_MODE === "live" && e.HELIUS_API_KEY === undefined) {
     throw new Error("Invalid environment: DATA_MODE=live needs HELIUS_API_KEY (set it in api/.env)");
+  }
+  /* The internal routes show costs, timings and raw answers: never without a token (hardening B13). */
+  if (e.INTERNAL_DIAGNOSTICS && e.ADMIN_TOKEN === undefined) {
+    throw new Error("Invalid environment: INTERNAL_DIAGNOSTICS=true needs ADMIN_TOKEN (32+ characters, in api/.env)");
   }
   /* Cookies cross origins only to the web's own domain: a wildcard would hand them to any site. */
   if (e.CORS_ORIGINS.split(",").some(origin => origin.trim() === "*")) {
@@ -235,6 +242,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },
     internalDiagnostics: e.INTERNAL_DIAGNOSTICS,
+    adminToken: e.ADMIN_TOKEN ?? null,
     auth: { domain: e.AUTH_DOMAIN, uri: e.AUTH_URI, nonceTtlMs: e.AUTH_NONCE_TTL_MS, sessionMaxAgeS: e.SESSION_MAX_AGE_S },
     queue: {
       freeTotal: e.FREE_QUOTA_TOTAL,
