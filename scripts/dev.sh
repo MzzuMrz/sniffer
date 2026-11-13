@@ -15,9 +15,16 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 API_PORT=${PORT:-8787}
 
 cd "$ROOT/api"
-# Dependencies only the first time (pnpm install again after pulling changes to a lockfile).
-[ -d node_modules ] || pnpm install --frozen-lockfile
-[ -d "$ROOT/web/node_modules" ] || (cd "$ROOT/web" && pnpm install --frozen-lockfile)
+# Dependencies when they are missing or do not match the lockfile (pnpm keeps a copy of the lockfile
+# it installed in node_modules/.pnpm/lock.yaml); an up-to-date install is skipped.
+install_if_stale() {
+  if ! cmp -s "$1/pnpm-lock.yaml" "$1/node_modules/.pnpm/lock.yaml"; then
+    echo "installing dependencies in $(basename "$1")/"
+    (cd "$1" && pnpm install --frozen-lockfile)
+  fi
+}
+install_if_stale "$ROOT/api"
+install_if_stale "$ROOT/web"
 pnpm services:up
 pnpm build >/dev/null
 
