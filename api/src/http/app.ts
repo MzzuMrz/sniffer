@@ -95,7 +95,7 @@ export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplic
   /* In order: limits per IP (before a session is created for a cookieless request), the session, limits per user, the origin of a write, its CSRF token. */
   if (config.rateLimits.enabled) fastify.addHook("onRequest", ipLimitHook(limiter, config.rateLimits, metrics));
   fastify.addHook("onRequest", sessionHook(runtime.users, runtime.auth, { secure: config.cookieSecure }));
-  if (config.rateLimits.enabled) fastify.addHook("onRequest", userLimitHook(limiter, config.rateLimits, metrics));
+  if (config.rateLimits.enabled) fastify.addHook("onRequest", userLimitHook(limiter, config.rateLimits, metrics, config.adminWallets));
   fastify.addHook("onRequest", originGuardHook(config.corsOrigins));
   fastify.addHook("onRequest", csrfHook());
   /* One structured line per request, with the case id when the route names one, and the HTTP metrics. */

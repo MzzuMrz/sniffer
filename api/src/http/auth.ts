@@ -30,7 +30,10 @@ export class AuthController {
     const input = authNonceInputSchema.safeParse(body);
     if (!input.success) return send(reply, this.runtime, fail("authNonce", route, "bad_request", messages.badWallet));
     const { auth, config } = this.runtime;
-    const issued = await auth.issueNonce(principalOf(req).sessionId, input.data.wallet, config.auth, config.auth.nonceTtlMs, new Date());
+    /* AUTH_DOMAIN=auto: the message names the host the page was opened on (a tunnel's URL changes on every start). */
+    const host = req.headers.host;
+    const site = config.auth.domain === "auto" && host !== undefined ? { domain: host, uri: `${config.cookieSecure ? "https" : "http"}://${host}` } : config.auth;
+    const issued = await auth.issueNonce(principalOf(req).sessionId, input.data.wallet, site, config.auth.nonceTtlMs, new Date());
     return send(
       reply,
       this.runtime,

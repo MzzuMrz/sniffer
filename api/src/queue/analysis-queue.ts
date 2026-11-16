@@ -63,6 +63,22 @@ export class AnalysisQueue {
   }
 
   /**
+   * A new mint asked for by an admin wallet (ADMIN_WALLETS): no free quota, no week, no one-per-wallet.
+   * Under the same lock as admitFree, so a mint asked for twice still opens one case.
+   */
+  async admitAdmin(input: { mint: string; userId: string }, now: Date): Promise<{ kase: CaseRow; build: BuildRow; change: StatusChange; queue: QueueState } | { existing: CaseRow }> {
+    return this.db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(${ADMIT_LOCK})`);
+      const [existing] = await tx.select().from(cases).where(eq(cases.mint, input.mint)).limit(1);
+      if (existing !== undefined) return { existing };
+      const kase = await BuildStore.openLiveCaseIn(tx, input.mint);
+      const { build, change } = await BuildStore.createBuildIn(tx, { caseId: kase.id, sessionId: null, mint: input.mint, faults: {} });
+      await tx.insert(analysisQueue).values({ caseId: kase.id, buildId: build.id, userId: input.userId, free: false, enqueuedAt: now });
+      return { kase, build, change, queue: (await AnalysisQueue.stateIn(tx, build.id)) ?? { state: "waiting", position: null, free: false } };
+    });
+  }
+
+  /**
    * A rebuild of an existing case on demand: it waits for a slot like any build, and spends no quota.
    * Under the admission lock, so two requests at once never queue two rebuilds: a build still in the
    * queue, or one created less than `minIntervalMs` ago, is answered instead (`skipped`).

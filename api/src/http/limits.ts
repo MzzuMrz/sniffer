@@ -71,12 +71,14 @@ export function ipLimitHook(limiter: RateLimiter, config: LimitConfig, metrics: 
 }
 
 /** After the session: per user (or anonymous session), and new cases per user and per IP. */
-export function userLimitHook(limiter: RateLimiter, config: LimitConfig, metrics: Metrics) {
+export function userLimitHook(limiter: RateLimiter, config: LimitConfig, metrics: Metrics, adminWallets: ReadonlySet<string> = new Set()) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     if (request.method === "OPTIONS" || SESSIONLESS.has(request.url.split("?")[0] ?? "")) return;
     const principal = principalOf(request);
     /* A read without a session (hardening B11) is nobody's: the per-IP limit is the one that counts it. */
     if (principal.csrf === null) return;
+    /* An admin wallet tests without per-user limits; the daily credit cap still holds. */
+    if (principal.user !== null && adminWallets.has(principal.user.wallet)) return;
     const who = principal.user?.id ?? principal.sessionId;
     const wait = await limiter.hit("user", who, config.userPerMin);
     if (wait > 0) return refuse(reply, request, wait, "user", metrics);
@@ -100,7 +102,19 @@ export function originGuardHook(allowed: readonly string[]) {
     if (request.method !== "POST" && request.method !== "DELETE") return;
     const origin = request.headers.origin;
     if (origin === undefined || set.has(origin)) return;
+    /* Same origin: the page and the API behind one host (a tunnel whose URL changes on every start). */
+    if (sameHost(origin, request.headers.host)) return;
     const { status, body } = earlyError("bad_request", routeOf(request), messages.originRefused);
     await reply.code(status === 400 ? 403 : status).send(body);
   };
+}
+
+/** Whether an Origin header names the host the request came to. */
+function sameHost(origin: string, host: string | undefined): boolean {
+  if (host === undefined) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
 }
