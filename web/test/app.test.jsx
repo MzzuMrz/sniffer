@@ -12,14 +12,37 @@ async function opened(id) {
   await waitFor(() => expect(main().querySelector(".read-at code")?.textContent).toBe(`GET /cases/0142/modules/${id}`), { timeout: 2000 });
 }
 
+/** Renders the page, goes past the gate into the example case, and waits for its overview. */
 async function boot() {
   render(<App />);
+  fireEvent.click(document.getElementById("gate-enter"));
   await opened("overview");
 }
 
 beforeEach(() => {
   localStorage.clear();
   history.replaceState(null, "", "/");
+});
+
+describe("gate", () => {
+  it("opens on the gate with three findings of the example case, and enters it", async () => {
+    render(<App />);
+    expect(main()).toBeNull();
+    const findings = document.querySelectorAll("#findings .findings li");
+    expect(findings.length).toBe(3);
+    expect([...document.querySelectorAll("#findings button.ev")].map(b => b.dataset.ev)).toEqual(["E-04", "E-09", "E-03", "E-05", "E-06", "E-07"]);
+    expect(document.getElementById("gate-enter").textContent).toBe("[ open the example case ]");
+    fireEvent.click(document.getElementById("gate-enter"));
+    await opened("overview");
+    expect(document.getElementById("ca-form")).toBeTruthy();
+  });
+
+  it("a link to a case module skips the gate", async () => {
+    history.replaceState(null, "", "/#security");
+    render(<App />);
+    await opened("security");
+    expect(document.getElementById("gate-enter")).toBeNull();
+  });
 });
 
 describe("case shell", () => {

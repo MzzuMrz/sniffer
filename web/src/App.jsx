@@ -1,23 +1,43 @@
-/* The page: landing, the cluster game, the case file and the principles. The case file's state lives in
-   useCaseApp; the tour drives it like a reader would, and any module a reader picks by hand takes over
-   from the tour. */
-import { useCallback, useRef } from "react";
+/* The page has two stages. The gate: the mark, connect a wallet or open the example case, then three
+   findings and the rules. The workspace: the contract prompt, the case file and the cluster game. A
+   signed-in wallet, or a link to a case or a module, goes straight to the workspace.
+   The case file's state lives in useCaseApp; the tour drives it like a reader would, and any module a
+   reader picks by hand takes over from the tour. */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MODULES } from "./contract.js";
 import { useCaseApp } from "./hooks/useCaseApp.js";
 import { useTour } from "./hooks/useTour.js";
 import { EvidenceProvider } from "./components/Evidence.jsx";
-import { Hero, ModulesSection, Principles, SiteFooter, SiteHeader, Strip } from "./components/Landing.jsx";
+import { Closing, Desk, Findings, Gate, Principles, SiteFooter, SiteHeader } from "./components/Landing.jsx";
 import { SpotSection } from "./components/SpotGame.jsx";
 import { CaseApp } from "./components/CaseApp.jsx";
+
+/** A link that names a case (?case=…) or a module (#holders) skips the gate. */
+function linkedToWork() {
+  try {
+    return new URLSearchParams(location.search).has("case") || MODULES.some(m => m.id === location.hash.slice(1));
+  } catch {
+    return false;
+  }
+}
 
 export default function App() {
   const demoRef = useRef(null);
   const appRef = useRef(null);
   const scrollToDemo = useCallback(() => demoRef.current?.scrollIntoView(), []);
+  const [stage, setStage] = useState(() => (linkedToWork() ? "work" : "gate"));
 
   const app = useCaseApp({ onDeepLink: scrollToDemo });
   const { show } = app;
   const tour = useTour({ onStep: show, appRef });
   const { stop: stopTour } = tour;
+
+  /* Signed in (now, or from an earlier visit's session): the gate has done its job. */
+  useEffect(() => { if (app.me.wallet) setStage("work"); }, [app.me.wallet]);
+  const enter = useCallback(() => {
+    setStage("work");
+    document.getElementById("top")?.scrollIntoView();
+  }, []);
 
   const pickByHand = useCallback(id => { stopTour(false); show(id); }, [stopTour, show]);
   const jumpTo = useCallback(id => { pickByHand(id); scrollToDemo(); }, [pickByHand, scrollToDemo]);
@@ -29,14 +49,25 @@ export default function App() {
     return res;
   }, [stopTour, app.investigate, scrollToDemo]);
 
+  if (stage === "gate") {
+    return (
+      <EvidenceProvider caseId={app.caseId}>
+        <main id="top" className="gate-page">
+          <Gate app={app} onEnter={enter} />
+          <Findings onEnter={enter} />
+          <Principles />
+          <Closing app={app} onEnter={enter} />
+        </main>
+        <SiteFooter />
+      </EvidenceProvider>
+    );
+  }
+
   return (
     <EvidenceProvider caseId={app.caseId}>
       <SiteHeader app={app} />
       <main id="top">
-        <Hero onInvestigate={investigate} wallet={{ canSignIn: app.canSignIn, signIn: app.signIn }} />
-        <Strip />
-        <ModulesSection onPick={jumpTo} />
-        <SpotSection onSeeMap={() => jumpTo("holders")} />
+        <Desk app={app} onInvestigate={investigate} />
         <section id="demo" ref={demoRef}>
           <div className="wrap">
             <div className="sec-head">
@@ -60,7 +91,7 @@ export default function App() {
             <CaseApp app={app} tour={tour} appRef={appRef} onPick={pickByHand} />
           </div>
         </section>
-        <Principles />
+        <SpotSection onSeeMap={() => jumpTo("holders")} />
       </main>
       <SiteFooter />
     </EvidenceProvider>

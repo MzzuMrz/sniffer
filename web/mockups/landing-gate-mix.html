@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Threadline · gate + silencio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap">
+<style>
+/* Three ways to put the wallet gate (D) in front of the quiet landing (A). Same palette and type as
+   the product. 1-3 switch variants; "replay" forces the animations even with reduced motion on. */
+:root {
+  --bg: #000; --surface: #070808; --fg: #f4f5f4; --gray: #9a9e9c; --dim: #5c605e;
+  --line: #262928; --faint: #141615;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --gut: max(16px, env(safe-area-inset-left, 0px));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font-family: var(--mono); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  font-variant-ligatures: none; font-variant-numeric: tabular-nums; padding-bottom: 72px; }
+a { color: inherit; }
+p, h1, h2, h3, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+::selection { background: var(--fg); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.label { font-size: 12px; color: var(--gray); letter-spacing: 0.08em; text-transform: uppercase; }
+.dim { color: var(--dim); } .gray { color: var(--gray); }
+.in { max-width: 1120px; margin: 0 auto; padding: 0 var(--gut); }
+.btn { font: inherit; font-size: 13px; background: var(--fg); color: var(--bg); border: 1px solid var(--fg);
+  padding: 9px 16px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--fg); }
+.btn:disabled { cursor: default; }
+.btn.big { padding: 12px 24px; font-size: 14px; }
+.mk { width: 24px; height: 24px; display: block; }
+.wm { height: 15px; width: auto; display: block; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.mark { margin: 0; font-family: var(--mono); font-weight: 500; letter-spacing: 0; white-space: pre; user-select: none; }
+.mark .g { color: var(--gray); } .mark .d { color: var(--dim); }
+.fine { color: var(--dim); font-size: 12px; margin-top: 14px; }
+.alt { font-size: 13px; color: var(--gray); text-decoration: none; border-bottom: 1px solid var(--line); }
+.alt:hover { color: var(--fg); border-color: var(--fg); }
+.reveal { opacity: 0; transition: opacity 0.6s ease; }
+.ready .reveal { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .reveal { transition: none; } }
+.cur { display: inline-block; width: 0.6em; background: var(--fg); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cur { animation: none; } }
+
+.bracketed { position: relative; }
+.bracketed::before, .bracketed::after { content: ""; position: absolute; pointer-events: none; background: var(--fg);
+  width: min(26%, 120px); height: min(40%, 90px); --t: 3px; }
+.bracketed::before { top: -8px; left: -8px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--t)) var(--t), var(--t) var(--t), var(--t) calc(100% - var(--t)), 0 100%); }
+.bracketed::after { bottom: -8px; right: -8px;
+  clip-path: polygon(100% 100%, 0 100%, var(--t) calc(100% - var(--t)), calc(100% - var(--t)) calc(100% - var(--t)), calc(100% - var(--t)) var(--t), 100% 0); }
+
+/* ---------- switcher ---------- */
+.switch { position: fixed; z-index: 50; left: 50%; bottom: max(14px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: flex; gap: 2px; padding: 4px; background: rgba(10,11,11,0.94); border: 1px solid var(--line); }
+.switch button { font: inherit; font-size: 12px; color: var(--gray); background: none; border: 0; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+.switch button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.switch .k { color: var(--dim); margin-right: 6px; }
+.switch button[aria-selected="true"] .k { color: #555; }
+.replay { position: fixed; z-index: 50; right: var(--gut); bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  font: inherit; font-size: 12px; color: var(--gray); background: rgba(10,11,11,0.94); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer; }
+@media (max-width: 760px) {
+  .switch { left: 8px; right: 8px; transform: none; justify-content: space-between; }
+  .switch button { padding: 7px 6px; flex: 1; } .switch .nm { display: none; }
+  .replay { bottom: 70px; }
+}
+
+/* ---------- shared: A's lower page ---------- */
+.lower .sec { padding-block: 110px; }
+.lower .sec + .sec { padding-top: 0; }
+.lower h2 { font-size: 22px; margin: 14px 0 40px; max-width: 32ch; }
+.facts li { display: grid; grid-template-columns: 48px 1fr auto; gap: 24px; padding: 20px 0; border-top: 1px solid var(--faint); align-items: baseline; }
+.facts li:last-child { border-bottom: 1px solid var(--faint); }
+.facts .n { color: var(--dim); font-size: 12px; }
+.facts p { font-size: 17px; max-width: 58ch; }
+.ev { font-size: 12px; color: var(--gray); white-space: nowrap; }
+.tag { display: inline-block; font-size: 11px; padding: 1px 7px; border: 1px solid var(--fg); color: var(--fg); letter-spacing: 0.04em; margin-right: 8px; }
+.tag.solid { background: var(--fg); color: var(--bg); }
+.more { display: inline-block; margin-top: 34px; font-size: 14px; text-decoration: none; border-bottom: 1px solid var(--dim); padding-bottom: 2px; }
+.more:hover { border-color: var(--fg); }
+.rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 36px 64px; }
+.rules b { font-weight: 500; display: block; margin-bottom: 6px; }
+.rules p { color: var(--gray); font-size: 14px; max-width: 44ch; }
+.foot .in { display: flex; gap: 14px; align-items: center; padding-block: 36px; border-top: 1px solid var(--faint); color: var(--dim); font-size: 12px; flex-wrap: wrap; }
+@media (max-width: 860px) {
+  .facts li { grid-template-columns: 32px 1fr; } .facts .ev { grid-column: 2; }
+  .rules { grid-template-columns: 1fr; }
+  .lower .sec { padding-block: 80px; }
+}
+
+/* ---------- shared: the system after sign-in ---------- */
+.sys .in { max-width: 920px; }
+.sys-top .in { display: flex; justify-content: space-between; align-items: center; height: 76px; gap: 12px; }
+.who { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--gray); }
+.who .sq { width: 7px; height: 7px; background: var(--fg); display: inline-block; }
+.who .btn { font-size: 12px; padding: 6px 10px; }
+.sys-main { padding: 16vh 0 60px; }
+.sys-main h2 { font-size: 15px; font-weight: 400; color: var(--gray); margin-bottom: 24px; }
+.prompt-box { padding: 30px 26px; border: 1px solid var(--line); }
+.prompt-box form { display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.prompt-box input { flex: 1; min-width: 0; font: inherit; color: var(--fg); background: transparent; border: 0; outline: 0; }
+.prompt-box input::placeholder { color: var(--dim); }
+.meta { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--dim); margin-top: 18px; }
+.recent { margin-top: 90px; }
+.recent li { display: grid; grid-template-columns: 70px 1fr auto; gap: 18px; padding: 14px 0; border-top: 1px solid var(--faint); font-size: 14px; align-items: baseline; }
+.recent li:last-child { border-bottom: 1px solid var(--faint); }
+.recent .when { font-size: 12px; color: var(--dim); }
+@media (max-width: 640px) { .prompt-box form { font-size: 15px; } .recent li { grid-template-columns: 1fr auto; } .recent li .id { display: none; } }
+
+/* ================= 1 · Gate + scroll ================= */
+.v1-gate { min-height: calc(100svh - 72px); display: grid; place-items: center; padding: 40px var(--gut) 20px; text-align: center; position: relative; }
+.v1-gate .stack { display: flex; flex-direction: column; align-items: center; }
+.v1-gate .wm { height: 22px; margin-top: 40px; }
+.v1-gate .tagline { color: var(--gray); margin-top: 18px; }
+.v1-gate .btn { margin-top: 40px; min-width: 260px; }
+.v1-gate .alt { margin-top: 26px; }
+.v1-down { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 12px; color: var(--dim); text-decoration: none; text-align: center; line-height: 1.4; }
+.v1-down:hover { color: var(--fg); }
+.v1-close { padding: 40px 0 120px; text-align: center; }
+.v1-close .mark { display: inline-block; font-size: 5px; line-height: 4.36px; }
+.v1-close p { color: var(--gray); margin: 26px 0 26px; }
+@media (max-width: 640px) { .v1-gate .btn { min-width: 0; width: 100%; } }
+
+/* ================= 2 · Split ================= */
+.v2-nav .in, .v3-nav .in { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+.v2-nav nav, .v3-nav nav { display: flex; gap: 28px; font-size: 13px; color: var(--gray); align-items: center; }
+.v2-nav nav a, .v3-nav nav a { text-decoration: none; }
+.v2-nav nav a:hover, .v3-nav nav a:hover { color: var(--fg); }
+.v2-hero .in { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 64px; align-items: center; min-height: calc(100svh - 76px - 72px); padding-block: 40px; }
+.v2-hero h1 { font-size: clamp(2rem, 1.3rem + 3vw, 3.6rem); line-height: 1.05; margin: 22px 0 26px; }
+.v2-hero .lede { color: var(--gray); font-size: 17px; max-width: 46ch; }
+.v2-act { margin-top: 38px; min-height: 120px; }
+.v2-act .row { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.v2-mark { display: grid; place-items: center; }
+.ca { display: flex; max-width: 560px; border: 1px solid var(--line); }
+.ca:focus-within { border-color: var(--gray); }
+.ca span { padding: 12px 0 12px 14px; color: var(--fg); }
+.ca input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--fg); background: transparent; border: 0; outline: 0; padding: 12px; }
+.ca input::placeholder { color: var(--dim); }
+.ca .btn { border-width: 0 0 0 1px; }
+.v2-act .meta { max-width: 560px; margin-top: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; color: var(--gray); }
+.chip .sq { width: 7px; height: 7px; background: var(--fg); }
+@media (max-width: 860px) {
+  .v2-nav nav a, .v3-nav nav a { display: none; }
+  .v2-hero .in { grid-template-columns: 1fr; gap: 36px; min-height: 0; padding-top: 12px; }
+  .v2-mark { order: -1; }
+}
+
+/* ================= 3 · Through the square ================= */
+.v3-hero { min-height: calc(100svh - 76px - 72px); display: grid; place-items: center; padding: 24px var(--gut) 40px; text-align: center; }
+.v3-stack { display: flex; flex-direction: column; align-items: center; }
+.v3-markwrap { position: relative; }
+.v3-door { position: absolute; display: grid; place-items: center; }
+.v3-door .btn { padding: 8px 10px; font-size: 13px; }
+.v3-hero h1 { font-size: clamp(1.6rem, 1rem + 2.2vw, 2.6rem); line-height: 1.1; margin-top: 44px; }
+.v3-hero .lede { color: var(--gray); max-width: 52ch; margin: 18px auto 0; }
+.v3-hero .fine { margin-top: 22px; }
+.v3-under { display: none; margin-top: 26px; }
+.v3-hero .alt { display: inline-block; margin-top: 18px; }
+@media (max-width: 700px) { .v3-door { display: none; } .v3-under { display: block; } .v3-under .btn { width: 100%; } }
+</style>
+</head>
+<body>
+
+<!-- A's lower page, cloned into each variant -->
+<template id="lower">
+  <div class="lower">
+    <section class="sec"><div class="in">
+      <p class="label">Example · case 0142 · $GRAIN (fictional)</p>
+      <h2>Three findings, each with the transaction behind it.</h2>
+      <ol class="facts">
+        <li><span class="n">01</span><p>Created on pump.fun on 2026-03-12 at 17:05 UTC, migrated to PumpSwap the next day.</p><span class="ev"><span class="tag solid">fact</span>E-04 · E-09</span></li>
+        <li><span class="n">02</span><p>5Lf1…a9F3 sent the deployer 24.00 SOL, 18 minutes before launch.</p><span class="ev"><span class="tag solid">fact</span>E-03</span></li>
+        <li><span class="n">03</span><p>The same funder paid three wallets that now hold 18.4% of supply.</p><span class="ev"><span class="tag">indication</span>E-05 · E-06</span></li>
+      </ol>
+      <a class="more" href="#">Open the full case file →</a>
+    </div></section>
+    <section class="sec"><div class="in">
+      <p class="label">Rules</p>
+      <h2>Research tools are easy to over-read. These four hold everywhere.</h2>
+      <div class="rules">
+        <div><b>Every link has a reason.</b><p>A connection names its type and the transactions behind it. Shared funding alone is not shared ownership.</p></div>
+        <div><b>Facts, indications, hypotheses.</b><p>Each finding says how well it is supported and which explanations it has not ruled out.</p></div>
+        <div><b>Gaps stay visible.</b><p>Where a trace leaves the chain or an archive has no capture, the case file says so.</p></div>
+        <div><b>No verdicts, no buy signals.</b><p>No safety score stands in for the evidence.</p></div>
+      </div>
+    </div></section>
+  </div>
+</template>
+
+<!-- the system after sign-in, cloned into variants 1 and 3 -->
+<template id="system">
+  <div class="sys">
+    <header class="sys-top"><div class="in">
+      <a class="brand" href="#"><svg class="mk" data-icon></svg><svg class="wm" data-wordmark></svg></a>
+      <div class="who"><span class="sq"></span><span>7xKX…9fQ2</span><button class="btn ghost" type="button" data-signout>disconnect</button></div>
+    </div></header>
+    <div class="in sys-main">
+      <h2>Welcome. Which token are we reading?</h2>
+      <div class="prompt-box bracketed">
+        <form onsubmit="return false"><span>&gt;</span><input placeholder="paste a pump.fun contract" spellcheck="false" aria-label="Contract address"><span class="cur">&nbsp;</span></form>
+      </div>
+      <div class="meta"><span>free week · 61 of 100 analyses left</span><span>queue · 3 cases ahead · about 2 min</span></div>
+      <div class="recent">
+        <p class="label" style="margin-bottom:14px">Your cases</p>
+        <ul>
+          <li><span class="id dim">0142</span><span>$GRAIN · 1 cluster · 18.4% of supply</span><span class="when">example</span></li>
+          <li><span class="id dim">0187</span><span>$MOTH · no linked wallets found</span><span class="when">2 h ago</span></li>
+          <li><span class="id dim">0203</span><span>$KILN · building · holders 4 of 9</span><span class="when">now</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ======================= 1 · Gate + scroll ======================= -->
+<section class="mock" id="m-1" aria-label="1 · Gate and scroll">
+  <div class="v-landing">
+    <div class="v1-gate gate">
+      <div class="stack">
+        <pre class="mark" data-mark data-max="20" data-assemble role="img" aria-label="Threadline mark"></pre>
+        <svg class="wm reveal" data-wordmark></svg>
+        <p class="tagline reveal">Onchain research, in one place.</p>
+        <button class="btn big reveal" type="button" data-connect>[ connect wallet ]</button>
+        <p class="fine reveal" data-fine>Signs a message to identify you. Never a transaction.</p>
+        <a class="alt reveal" href="#">or open the example case without a wallet</a>
+      </div>
+      <a class="v1-down reveal" href="#v1-lower">what it does<br>↓</a>
+    </div>
+    <div id="v1-lower" data-lower></div>
+    <div class="v1-close"><div class="in">
+      <pre class="mark" data-mark data-fixed aria-hidden="true"></pre>
+      <p>Paste a contract, get the case file.</p>
+      <button class="btn big" type="button" data-connect>[ connect wallet ]</button>
+    </div></div>
+    <footer class="foot"><div class="in"><svg class="mk" data-icon style="width:16px;height:16px"></svg><span>threadline · onchain research, in one place · not financial advice</span></div></footer>
+  </div>
+  <div class="v-system" data-system hidden></div>
+</section>
+
+<!-- ======================= 2 · Split ======================= -->
+<section class="mock" id="m-2" aria-label="2 · Split" hidden>
+  <header class="v2-nav"><div class="in">
+    <a class="brand" href="#"><svg class="mk" data-icon></svg><svg class="wm" data-wordmark></svg></a>
+    <nav><a href="#">Example case</a><a href="#">Rules</a><span data-v2-who></span></nav>
+  </div></header>
+  <div class="v2-hero gate"><div class="in">
+    <div>
+      <p class="label">Solana · pump.fun · research, not trading</p>
+      <h1>Onchain research,<br>in one place.</h1>
+      <p class="lede">Connect a wallet, paste a contract. Threadline puts the token, its holders, its deployer and the accounts linked to it into one case file, with the evidence behind every connection.</p>
+      <div class="v2-act">
+        <div data-v2-out>
+          <div class="row">
+            <button class="btn big" type="button" data-connect>[ connect wallet ]</button>
+            <a class="alt" href="#">or see an example case</a>
+          </div>
+          <p class="fine" data-fine>Signs a message to identify you. Never a transaction.</p>
+        </div>
+        <div data-v2-in hidden>
+          <form class="ca" onsubmit="return false"><span>&gt;</span><input placeholder="paste a pump.fun contract" spellcheck="false" aria-label="Contract address"><button class="btn" type="submit">Investigate</button></form>
+          <div class="meta"><span>free week · 61 of 100 left</span><span>queue · 3 ahead</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="v2-mark"><pre class="mark" data-mark data-max="15" data-assemble role="img" aria-label="Threadline mark"></pre></div>
+  </div></div>
+  <div data-lower></div>
+  <footer class="foot"><div class="in"><svg class="mk" data-icon style="width:16px;height:16px"></svg><span>threadline · onchain research, in one place · not financial advice</span></div></footer>
+</section>
+
+<!-- ======================= 3 · Through the square ======================= -->
+<section class="mock" id="m-3" aria-label="3 · Through the square" hidden>
+  <div class="v-landing">
+    <header class="v3-nav"><div class="in">
+      <a class="brand" href="#"><svg class="mk" data-icon></svg><svg class="wm" data-wordmark></svg></a>
+      <nav><a href="#">Example case</a><a href="#">Rules</a></nav>
+    </div></header>
+    <div class="v3-hero gate">
+      <div class="v3-stack">
+        <div class="v3-markwrap">
+          <pre class="mark" data-mark data-max="20" data-assemble data-hollow role="img" aria-label="Threadline mark"></pre>
+          <div class="v3-door reveal" data-door><button class="btn" type="button" data-connect>enter</button></div>
+        </div>
+        <h1 class="reveal">Onchain research, in one place.</h1>
+        <p class="lede reveal">Paste a contract. Get one case file: the token, its holders, its deployer and the accounts linked to it, each link with its evidence.</p>
+        <div class="v3-under reveal"><button class="btn big" type="button" data-connect>[ connect wallet ]</button></div>
+        <p class="fine reveal" data-fine>The square is the door: a wallet signs a message, never a transaction.</p>
+        <a class="alt reveal" href="#">or open the example case without a wallet</a>
+      </div>
+    </div>
+    <div data-lower></div>
+    <footer class="foot"><div class="in"><svg class="mk" data-icon style="width:16px;height:16px"></svg><span>threadline · onchain research, in one place · not financial advice</span></div></footer>
+  </div>
+  <div class="v-system" data-system hidden></div>
+</section>
+
+<nav class="switch" role="tablist" aria-label="Variants">
+  <button role="tab" data-to="1"><span class="k">1</span><span class="nm">Gate + scroll</span></button>
+  <button role="tab" data-to="2"><span class="k">2</span><span class="nm">Split</span></button>
+  <button role="tab" data-to="3"><span class="k">3</span><span class="nm">Through the square</span></button>
+</nav>
+<button class="replay" type="button" id="replay">▶ replay</button>
+
+<script>
+/* ---------- brand, copied from web/src/components/Brand.jsx ---------- */
+const MARK = ["############################+:", "###########################+:/", "##########################+:/.", "#########################+:/.", "########################++/.", "#######+                              ./:+", "#######+:                            ./:+#", "#######+:                           ./:+##", "#######+:                         ./:++###", "#######+:                        ./:+#####", "#######+:                        /++######", "#######+:      +::::::::::+      ::#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "#######+:      :##########:      :+#######", "######++/      +::::::::::+      :+#######", "#####+:/.                        :+#######", "###++:/.                         :+#######", "##+:/.                           :+#######", "#+:/.                            :+#######", "+:/.                              +#######", "              ./++########################", "             ./:+#########################", "            ./:+##########################", "            /:+###########################", "            :+############################"];
+const COLS = 42, ROWS = 30, CELL_ASPECT = 0.6875;
+const SQ = { r0: 11, r1: 19, c0: 15, c1: 26 };   // the central square, border included
+const PIXEL = {
+  t: [".....", ".#...", ".#...", "####.", ".#...", ".#...", ".#...", ".#...", ".#..#", "..##."],
+  h: ["#....", "#....", "#....", "#.##.", "##..#", "#...#", "#...#", "#...#", "#...#", "#...#"],
+  r: [".....", ".....", ".....", "#.##.", "##..#", "#....", "#....", "#....", "#....", "#...."],
+  e: [".....", ".....", ".....", ".###.", "#...#", "#...#", "#####", "#....", "#...#", ".###."],
+  a: [".....", ".....", ".....", ".###.", "....#", ".####", "#...#", "#...#", "#..##", ".##.#"],
+  d: ["....#", "....#", "....#", ".##.#", "#..##", "#...#", "#...#", "#...#", "#..##", ".##.#"],
+  l: [".##..", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "...##"],
+  i: ["..#..", ".....", ".....", ".##..", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+  n: [".....", ".....", ".....", "#.##.", "##..#", "#...#", "#...#", "#...#", "#...#", "#...#"]
+};
+const ICON_PATH = "M0 0h11v1h-11zM0 1h10v1h-10zM0 2h9v1h-9zM0 3h3v1h-3zM0 4h3v1h-3zM15 4h1v1h-1zM0 5h3v1h-3zM14 5h2v1h-2zM0 6h3v1h-3zM6 6h4v1h-4zM13 6h3v1h-3zM0 7h3v1h-3zM6 7h4v1h-4zM13 7h3v1h-3zM0 8h3v1h-3zM6 8h4v1h-4zM13 8h3v1h-3zM0 9h3v1h-3zM6 9h4v1h-4zM13 9h3v1h-3zM0 10h2v1h-2zM13 10h3v1h-3zM0 11h1v1h-1zM13 11h3v1h-3zM13 12h3v1h-3zM7 13h9v1h-9zM6 14h10v1h-10zM6 15h10v1h-10z";
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function drawBrand(root) {
+  root.querySelectorAll("[data-icon]").forEach(s => {
+    s.setAttribute("viewBox", "0 0 16 16"); s.setAttribute("fill", "currentColor"); s.setAttribute("shape-rendering", "crispEdges");
+    s.setAttribute("aria-hidden", "true"); s.innerHTML = `<path d="${ICON_PATH}"/>`;
+  });
+  const word = "threadline", adv = 7, gap = 0.1;
+  const rects = [...word].flatMap((ch, li) => PIXEL[ch].flatMap((row, r) => [...row].flatMap((v, c) =>
+    v === "#" ? [`<rect x="${li * adv + c}" y="${r}" width="${1 - gap}" height="${1 - gap}"/>`] : []))).join("");
+  root.querySelectorAll("[data-wordmark]").forEach(s => {
+    s.setAttribute("viewBox", `0 0 ${word.length * adv - 2} 10`); s.setAttribute("fill", "currentColor");
+    s.setAttribute("role", "img"); s.setAttribute("aria-label", "threadline"); s.innerHTML = rects;
+  });
+}
+
+/* ---------- the ASCII mark ---------- */
+const tone = ch => (ch === "#" || ch === " " ? "" : ch === "+" ? "g" : "d");
+function markHTML(charAt) {
+  let html = "";
+  for (let r = 0; r < ROWS; r++) {
+    let run = "", cur = null;
+    const flush = () => { if (run) html += cur ? `<span class="${cur}">${run}</span>` : run; run = ""; };
+    for (let c = 0; c < COLS; c++) {
+      const ch = charAt(r, c), t = tone(ch);
+      if (t !== cur) { flush(); cur = t; }
+      run += ch;
+    }
+    flush(); html += "\n";
+  }
+  return html;
+}
+const inSquare = (r, c) => r > SQ.r0 && r < SQ.r1 && c > SQ.c0 && c < SQ.c1;
+/* hollow: the square's fill is cleared, so the door button sits inside its border */
+const charFor = pre => (r, c) => (pre.hasAttribute("data-hollow") && inSquare(r, c) ? " " : MARK[r][c] || " ");
+
+function fitMark(pre) {
+  if (pre.hasAttribute("data-fixed")) { pre.style.fontSize = "5px"; pre.style.lineHeight = "4.36px"; return; }
+  const max = Number(pre.dataset.max || 20);
+  const box = pre.parentElement, cs = getComputedStyle(box);
+  const avail = Math.min(box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), window.innerWidth - 32);
+  let fs = max;
+  while (fs > 5 && COLS * fs * 0.6 > avail) fs -= 5;
+  pre.style.fontSize = fs + "px";
+  pre.style.lineHeight = Math.round(fs * 0.6 / CELL_ASPECT) + "px";
+  placeDoor(pre);
+}
+/* the door covers the hollow square exactly: cell width 0.6em, cell height = line-height */
+function placeDoor(pre) {
+  const door = pre.parentElement.querySelector("[data-door]");
+  if (!door) return;
+  const cw = parseFloat(pre.style.fontSize) * 0.6, ch = parseFloat(pre.style.lineHeight);
+  Object.assign(door.style, { left: (SQ.c0 + 1) * cw + "px", top: (SQ.r0 + 1) * ch + "px",
+    width: (SQ.c1 - SQ.c0 - 1) * cw + "px", height: (SQ.r1 - SQ.r0 - 1) * ch + "px" });
+}
+
+const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+const RAMP = ".:/+";
+/* every cell starts empty, flickers through the logo's own ramp and lands on its glyph */
+function assemble(pre, onDone, force) {
+  const final = charFor(pre);
+  if (REDUCE && !force) { pre.innerHTML = markHTML(final); onDone(); return; }
+  const start = performance.now(), dur = 1.9;
+  let last = 0;
+  (function frame(now) {
+    const t = (now - start) / 1000;
+    if (now - last > 1000 / 24) {
+      last = now;
+      pre.innerHTML = markHTML((r, c) => {
+        const ch = final(r, c);
+        if (ch === " ") return " ";
+        const at = 0.1 + (r / ROWS) * 0.7 + hash(r, c) * 0.6;
+        if (t < at - 0.35) return " ";
+        if (t < at) return RAMP[Math.floor(hash(c, r + Math.floor(t * 18)) * RAMP.length)];
+        return ch;
+      });
+    }
+    if (t < dur) requestAnimationFrame(frame); else { pre.innerHTML = markHTML(final); onDone(); }
+  })(performance.now());
+}
+/* sign-in in 3: the square fills back in, line by line, before the system opens */
+function closeDoor(pre, onDone) {
+  if (!pre || !pre.hasAttribute("data-hollow") || REDUCE) { onDone(); return; }
+  const start = performance.now(), dur = 0.55;
+  (function frame(now) {
+    const k = Math.min(1, (now - start) / 1000 / dur), filled = SQ.r1 - 1 - Math.floor(k * (SQ.r1 - SQ.r0 - 1));
+    pre.innerHTML = markHTML((r, c) => (inSquare(r, c) ? (r >= filled ? "#" : " ") : MARK[r][c] || " "));
+    if (k < 1) requestAnimationFrame(frame); else setTimeout(onDone, 250);
+  })(start);
+}
+
+/* ---------- sign-in, mocked ---------- */
+const FINE = {};
+function signIn(mock, onGranted) {
+  const btns = mock.querySelectorAll("[data-connect]");
+  btns.forEach(b => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = b.closest("[data-door]") ? "sign…" : "[ waiting for signature ]"; });
+  mock.querySelectorAll("[data-fine]").forEach(f => { f.textContent = "Sign the message in your wallet: “Sign in to Threadline · nonce 7f3a”."; });
+  setTimeout(() => {
+    btns.forEach(b => { b.textContent = b.closest("[data-door]") ? "ok" : "[ access granted ]"; });
+    setTimeout(onGranted, 500);
+  }, 1300);
+}
+function resetButtons(mock) {
+  mock.querySelectorAll("[data-connect]").forEach(b => { b.disabled = false; if (b.dataset.label) b.textContent = b.dataset.label; });
+  mock.querySelectorAll("[data-fine]").forEach(f => { f.textContent = FINE[mock.id]; });
+}
+function toSystem(mock) {
+  mock.querySelector(".v-landing").hidden = true;
+  const sys = mock.querySelector("[data-system]");
+  sys.hidden = false; window.scrollTo(0, 0);
+  sys.querySelector("input").focus({ preventScroll: true });
+}
+
+function setup() {
+  document.querySelectorAll("[data-lower]").forEach(el => el.appendChild(document.importNode(document.getElementById("lower").content, true)));
+  document.querySelectorAll("[data-system]").forEach(el => el.appendChild(document.importNode(document.getElementById("system").content, true)));
+  drawBrand(document);
+  document.querySelectorAll("[data-mark]").forEach(p => { p.innerHTML = markHTML(charFor(p)); });
+  document.querySelectorAll(".mock").forEach(m => { const f = m.querySelector("[data-fine]"); FINE[m.id] = f ? f.textContent : ""; });
+
+  const m1 = document.getElementById("m-1"), m2 = document.getElementById("m-2"), m3 = document.getElementById("m-3");
+  m1.querySelectorAll("[data-connect]").forEach(b => b.addEventListener("click", () => signIn(m1, () => toSystem(m1))));
+  m3.querySelectorAll("[data-connect]").forEach(b => b.addEventListener("click", () =>
+    signIn(m3, () => closeDoor(m3.querySelector("[data-hollow]"), () => toSystem(m3)))));
+  /* 2 never leaves the page: the button turns into the input where it stood */
+  m2.querySelector("[data-connect]").addEventListener("click", () => signIn(m2, () => {
+    m2.querySelector("[data-v2-out]").hidden = true;
+    m2.querySelector("[data-v2-in]").hidden = false;
+    m2.querySelector("[data-v2-who]").innerHTML = '<span class="chip"><span class="sq"></span>7xKX…9fQ2</span>';
+    m2.querySelector("[data-v2-in] input").focus({ preventScroll: true });
+  }));
+  document.querySelectorAll("[data-signout]").forEach(b => b.addEventListener("click", () => show(current, true)));
+}
+
+/* ---------- switcher ---------- */
+const IDS = ["1", "2", "3"];
+let current = "1";
+function show(id, force) {
+  if (!IDS.includes(id)) id = "1";
+  current = id;
+  IDS.forEach(k => { document.getElementById("m-" + k).hidden = k !== id; });
+  document.querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.to === id)));
+  const mock = document.getElementById("m-" + id);
+  resetButtons(mock);
+  const land = mock.querySelector(".v-landing"), sys = mock.querySelector("[data-system]");
+  if (land) land.hidden = false;
+  if (sys) sys.hidden = true;
+  if (id === "2") {
+    mock.querySelector("[data-v2-out]").hidden = false; mock.querySelector("[data-v2-in]").hidden = true;
+    mock.querySelector("[data-v2-who]").innerHTML = "";
+  }
+  window.scrollTo(0, 0);
+  mock.querySelectorAll("[data-mark]").forEach(fitMark);
+  const gate = mock.querySelector(".gate");
+  gate.classList.remove("ready");
+  const pre = mock.querySelector("[data-assemble]");
+  assemble(pre, () => gate.classList.add("ready"), force);
+  if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
+}
+document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => show(b.dataset.to)));
+document.getElementById("replay").addEventListener("click", () => show(current, true));
+addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  if (IDS.includes(e.key)) show(e.key);
+});
+addEventListener("resize", () => document.querySelectorAll(".mock:not([hidden]) [data-mark]").forEach(fitMark));
+
+setup();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => show(location.hash.slice(1) || "1"));
+</script>
+</body>
+</html>
