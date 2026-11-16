@@ -23,7 +23,7 @@ export function WalletControl({ app, where }) {
       <div className="wallet" id={id} data-state="signed-in">
         <span className="wallet-who" title={me.wallet}>
           <span className="dot" aria-hidden="true" />
-          <span>Signed in <b>{short(me.wallet)}</b></span>
+          <span><span className="wide-only">Signed in </span><b>{short(me.wallet)}</b></span>
           <span className={`pill${me.admin ? " solid" : ""}`}>{allowance(me)}</span>
         </span>
         <button className="btn ghost small" type="button" data-action="sign-out" onClick={app.signOut}>Sign out</button>
@@ -34,9 +34,9 @@ export function WalletControl({ app, where }) {
     <div className="wallet" id={id} data-state={me.signing ? "signing" : "signed-out"}>
       <button className="btn small" type="button" data-action="sign-in" disabled={me.signing} onClick={app.signIn}
         title="Your wallet signs a message to prove it is yours. No transaction, no funds move.">
-        {me.signing ? "Check your wallet…" : "Sign in with wallet"}
+        {me.signing ? "Check your wallet…" : <><span className="wide-only">Sign in with wallet</span><span className="narrow-only">Sign in</span></>}
       </button>
-      {where === "header" ? <span className="wallet-hint">signs a message · no transaction</span> : null}
+      {where === "header" ? <span className="wallet-hint wide-only">signs a message · no transaction</span> : null}
       {me.error ? (
         <span className="wallet-error" role="alert">
           {me.error}
