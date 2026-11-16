@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Threadline · simple case view</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* The case after you paste a contract, without the tour and with far less on screen: what looks off,
+   what looks fine, what we could not check, a bubble map and a timeline. Plain words, no verdict:
+   every line points at the transaction behind it. Data: case 0142 ($GRAIN), web/js/data.js. 1-3 switch. */
+:root {
+  --bg: #000; --surface: #070808; --fg: #f4f5f4; --gray: #9a9e9c; --dim: #5c605e;
+  --line: #262928; --faint: #141615;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --gut: max(16px, env(safe-area-inset-left, 0px));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font-family: var(--mono); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+  font-variant-ligatures: none; font-variant-numeric: tabular-nums; padding-bottom: 80px; }
+p, h1, h2, h3, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.in { max-width: 1120px; margin: 0 auto; padding: 0 var(--gut); }
+.label { font-size: 12px; color: var(--gray); letter-spacing: 0.08em; text-transform: uppercase; }
+.dim { color: var(--dim); } .gray { color: var(--gray); }
+.btn { font-size: 13px; background: var(--fg); color: var(--bg); border: 1px solid var(--fg); padding: 9px 16px; cursor: pointer; white-space: nowrap; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.mk { width: 22px; height: 22px; display: block; }
+.ev { all: unset; cursor: pointer; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.ev::before { content: "["; } .ev::after { content: "]"; }
+.ev:hover { color: var(--fg); }
+.bracketed { position: relative; }
+.bracketed::before, .bracketed::after { content: ""; position: absolute; pointer-events: none; background: var(--fg);
+  width: min(22%, 110px); height: min(40%, 70px); --t: 3px; }
+.bracketed::before { top: -7px; left: -7px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--t)) var(--t), var(--t) var(--t), var(--t) calc(100% - var(--t)), 0 100%); }
+.bracketed::after { bottom: -7px; right: -7px;
+  clip-path: polygon(100% 100%, 0 100%, var(--t) calc(100% - var(--t)), calc(100% - var(--t)) calc(100% - var(--t)), calc(100% - var(--t)) var(--t), 100% 0); }
+
+/* ---------- shared top: brand, wallet, the pasted contract ---------- */
+.top .in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.who { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--gray); }
+.who i { width: 7px; height: 7px; background: var(--fg); display: inline-block; }
+.ask { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); padding: 10px 14px; margin-top: 18px; font-size: 14px; }
+.ask code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask .btn { padding: 6px 12px; font-size: 12px; }
+
+/* ---------- the verdict that is not a verdict: three counts ---------- */
+.head { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: end; }
+.head h1 { font-size: clamp(1.8rem, 1.2rem + 2.4vw, 2.8rem); line-height: 1.05; }
+.head h1 small { display: block; font-size: 14px; color: var(--gray); font-weight: 400; letter-spacing: 0; margin-top: 8px; }
+.head .gist { color: var(--gray); font-size: 17px; max-width: 58ch; margin-top: 16px; }
+.counts { display: flex; gap: 0; border: 1px solid var(--line); }
+.counts div { padding: 12px 18px; border-left: 1px solid var(--line); min-width: 112px; }
+.counts div:first-child { border-left: 0; }
+.counts b { display: block; font-size: 28px; font-weight: 500; line-height: 1.1; }
+.counts span { font-size: 12px; color: var(--gray); }
+.counts .off { background: var(--fg); color: var(--bg); }
+.counts .off span { color: #333; }
+.meter { display: flex; gap: 4px; margin-top: 14px; }
+.meter i { width: 16px; height: 16px; border: 1.5px solid var(--fg); }
+.meter i.off { background: var(--fg); }
+.meter i.ok { border-color: var(--dim); }
+.meter i.na { border-style: dashed; border-color: var(--dim); }
+.note { font-size: 12px; color: var(--dim); margin-top: 10px; max-width: 64ch; }
+
+/* ---------- signals ---------- */
+.sigs li { border-top: 1px solid var(--faint); }
+.sigs li:last-child { border-bottom: 1px solid var(--faint); }
+.sig { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 14px; padding: 14px 0; align-items: baseline; }
+.sig .sq { width: 12px; height: 12px; border: 1.5px solid var(--fg); transform: translateY(1px); }
+.sig .sq.off { background: var(--fg); }
+.sig .sq.ok { border-color: var(--dim); }
+.sig .sq.na { border-style: dashed; border-color: var(--dim); }
+.sig .t { font-size: 15px; }
+.sig .more { font-size: 12px; color: var(--dim); }
+.sig[aria-expanded="true"] .more { color: var(--fg); }
+.why { padding: 0 0 16px 36px; color: var(--gray); font-size: 14px; max-width: 70ch; }
+.why .ev { margin-left: 4px; }
+.grp { margin-top: 30px; }
+.grp > p { margin-bottom: 8px; }
+
+/* ---------- bubble map ---------- */
+.map svg { width: 100%; height: auto; display: block; }
+.map .node circle { stroke: var(--fg); stroke-width: 1.5; fill: transparent; }
+.map .node.clu circle { fill: var(--fg); }
+.map .node.fund circle { fill: transparent; stroke-width: 2.5; }
+.map .node.known circle { stroke: var(--dim); stroke-dasharray: 3 3; }
+.map .node.plain circle { stroke: var(--dim); }
+.map .node text { fill: var(--gray); font: 13px var(--mono); }
+.map .node.clu text, .map .node.fund text { fill: var(--fg); }
+.map line { stroke: var(--fg); stroke-width: 1.2; }
+.map line.weak { stroke: var(--dim); stroke-dasharray: 2 4; }
+.map .node { cursor: pointer; }
+.map .node:hover circle { stroke-width: 3; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; color: var(--gray); margin-top: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--fg); display: inline-block; }
+.legend i.clu { background: var(--fg); } .legend i.fund { border-width: 2.5px; } .legend i.known { border-style: dashed; border-color: var(--dim); }
+.legend i.line { width: 18px; height: 0; border-radius: 0; border: 0; border-top: 1.5px solid var(--fg); }
+.legend i.weak { border-top-style: dotted; border-top-color: var(--dim); }
+.tip { font-size: 13px; color: var(--gray); min-height: 1.6em; margin-top: 10px; }
+/* On a phone the map is too small to label: tapping a bubble says who it is. */
+@media (max-width: 560px) { .map .node text { display: none; } }
+
+/* ---------- timeline ---------- */
+.tl li { display: grid; grid-template-columns: 88px 16px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 16px; }
+.tl li::before { content: ""; position: absolute; left: 107px; top: 12px; bottom: -2px; width: 1px; background: var(--line); }
+.tl li:last-child::before { display: none; }
+.tl .when { font-size: 12px; color: var(--dim); padding-top: 2px; }
+.tl .dot { width: 9px; height: 9px; margin: 7px 0 0 3px; background: var(--fg); position: relative; z-index: 1; }
+.tl .dot.say { background: var(--bg); border: 1.5px solid var(--fg); }
+.tl .dot.calm { background: var(--dim); }
+.tl .what { font-size: 14px; }
+.tl .what .q { color: var(--gray); }
+.tl .what s { color: var(--dim); }
+.tl .what small { display: block; font-size: 12px; color: var(--dim); }
+.day { font-size: 12px; color: var(--gray); letter-spacing: 0.08em; text-transform: uppercase; margin: 6px 0 12px; }
+
+.panel { border: 1px solid var(--line); padding: 22px; }
+.panel h2 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+.panel .sub { font-size: 13px; color: var(--gray); margin-bottom: 16px; }
+.deep { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 30px; font-size: 13px; color: var(--gray); }
+.deep a { color: var(--gray); text-decoration: none; border-bottom: 1px solid var(--line); }
+.deep a:hover { color: var(--fg); border-color: var(--fg); }
+
+/* ================= 1 · One screen ================= */
+.v1-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 28px; margin-top: 40px; }
+.v1-sigs { margin-top: 44px; }
+.v1-sigs h2 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+@media (max-width: 900px) { .v1-grid { grid-template-columns: 1fr; } .head { grid-template-columns: 1fr; } }
+
+/* ================= 2 · Story ================= */
+.v2-sec { padding: 72px 0; border-top: 1px solid var(--faint); }
+.v2-sec:first-of-type { border-top: 0; }
+.v2-q { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+.v2-q h2 { font-size: 22px; line-height: 1.2; }
+.v2-q h2 + p { color: var(--gray); font-size: 14px; margin-top: 12px; }
+.launches li { display: grid; grid-template-columns: 90px 110px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--faint); font-size: 14px; }
+.launches li:last-child { border-bottom: 1px solid var(--faint); }
+.launches .cur { color: var(--fg); }
+.launches li:not(.cur) { color: var(--gray); }
+@media (max-width: 860px) { .v2-q { grid-template-columns: 1fr; gap: 20px; } .launches li { grid-template-columns: 70px 1fr; } .launches li span:nth-child(2) { display: none; } }
+
+/* ================= 3 · Tabs ================= */
+.v3-wrap { max-width: 760px; }
+.tabs { display: flex; gap: 0; margin-top: 36px; border-bottom: 1px solid var(--line); }
+.tabs button { all: unset; cursor: pointer; padding: 12px 18px; font-size: 14px; color: var(--gray); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-color: var(--fg); }
+.tabs button .c { font-size: 11px; color: var(--dim); margin-left: 6px; }
+.v3-pane { padding-top: 24px; }
+.v3-card { border: 1px solid var(--line); padding: 20px; margin-top: 18px; }
+@media (max-width: 560px) { .tabs button { padding: 12px 10px; font-size: 13px; } .counts div { min-width: 0; flex: 1; padding: 10px 12px; } .counts b { font-size: 22px; } }
+
+/* ---------- switcher ---------- */
+.switch { position: fixed; z-index: 50; left: 50%; bottom: max(14px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: flex; gap: 2px; padding: 4px; background: rgba(10,11,11,0.94); border: 1px solid var(--line); }
+.switch button { font-size: 12px; color: var(--gray); background: none; border: 0; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+.switch button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.switch .k { color: var(--dim); margin-right: 6px; }
+@media (max-width: 760px) { .switch { left: 8px; right: 8px; transform: none; } .switch button { flex: 1; padding: 7px 4px; } .switch .nm { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- shared pieces, cloned where [data-use] asks for them -->
+<template id="t-top">
+  <header class="top"><div class="in">
+    <span class="brand"><svg class="mk" data-icon></svg>threadline</span>
+    <span class="who"><i></i>7xKX…9fQ2 · 1 free analysis</span>
+  </div></header>
+</template>
+<template id="t-ask">
+  <div class="ask"><span class="dim">&gt;</span><code>7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump</code><button class="btn ghost" type="button">new</button></div>
+</template>
+<template id="t-head">
+  <div class="head">
+    <div>
+      <p class="label">Example · fictional token</p>
+      <h1>Grain $GRAIN<small>pump.fun → PumpSwap · 2,317 holders</small></h1>
+      <p class="gist">One wallet paid the creator and three early buyers. Those buyers hold almost a fifth of the supply, and the creator has dumped two of its last three tokens.</p>
+    </div>
+    <div>
+      <div class="counts" aria-label="What we found">
+        <div class="off"><b data-n="off"></b><span>look off</span></div>
+        <div><b data-n="ok"></b><span>look fine</span></div>
+        <div><b data-n="na"></b><span>can't check</span></div>
+      </div>
+      <div class="meter" data-meter aria-hidden="true"></div>
+    </div>
+  </div>
+  <p class="note">Not a verdict and not advice. Each line says what we saw onchain, with the transaction behind it.</p>
+</template>
+<template id="t-deep">
+  <div class="deep"><span class="dim">Go deeper:</span><a href="#">every holder</a><a href="#">where the money went</a><a href="#">the creator's history</a><a href="#">X account history</a><a href="#">export PDF</a><a href="#">watch this token</a></div>
+</template>
+
+<!-- ======================= 1 · One screen ======================= -->
+<section class="mock" id="m-1" aria-label="1 · One screen">
+  <div data-use="t-top"></div>
+  <div class="in">
+    <div data-use="t-ask"></div>
+    <div data-use="t-head"></div>
+    <div class="v1-grid">
+      <div class="panel map"><h2>Who holds it</h2><p class="sub">Bubble size is share of supply. Filled bubbles are wallets tied to one funder.</p><div data-map></div></div>
+      <div class="panel"><h2>What happened</h2><p class="sub">Launch day and what came after.</p><div data-tl data-compact></div></div>
+    </div>
+    <div class="v1-sigs">
+      <h2>What we checked</h2><p class="sub gray" style="font-size:13px">Tap a line to see why.</p>
+      <div data-sigs></div>
+    </div>
+    <div data-use="t-deep"></div>
+  </div>
+</section>
+
+<!-- ======================= 2 · Story ======================= -->
+<section class="mock" id="m-2" aria-label="2 · Story" hidden>
+  <div data-use="t-top"></div>
+  <div class="in">
+    <div data-use="t-ask"></div>
+    <div data-use="t-head"></div>
+  </div>
+  <div class="in">
+    <div class="v2-sec v2-q">
+      <div><h2>Who holds it?</h2><p>Four wallets hold 18.4%. All four trace back to one funder.</p></div>
+      <div class="map"><div data-map></div></div>
+    </div>
+    <div class="v2-sec v2-q">
+      <div><h2>What happened, and when?</h2><p>The funder paid the creator before launch, then the buyers. The X account said the opposite.</p></div>
+      <div><div data-tl></div></div>
+    </div>
+    <div class="v2-sec v2-q">
+      <div><h2>Has the creator done this before?</h2><p>Same creator wallet, same funder, three earlier tokens.</p></div>
+      <ul class="launches">
+        <li><span>MOSS</span><span>01-08</span><span>dev sold everything in 6 h · now $4.1K</span></li>
+        <li><span>TALLOW</span><span>02-02</span><span>dev sold everything in 19 h · now $1.2K</span></li>
+        <li><span>BRINE</span><span>02-19</span><span>dev sold 60% over 3 weeks · now $240K</span></li>
+        <li class="cur"><span>GRAIN</span><span>03-12</span><span>dev sold 2.0%, sent 1.1% to the funder · now $1.84M</span></li>
+      </ul>
+    </div>
+    <div class="v2-sec v2-q">
+      <div><h2>Everything we checked</h2><p>What looks off, what looks fine, what we couldn't see.</p></div>
+      <div data-sigs></div>
+    </div>
+    <div data-use="t-deep"></div>
+  </div>
+</section>
+
+<!-- ======================= 3 · Tabs ======================= -->
+<section class="mock" id="m-3" aria-label="3 · Tabs" hidden>
+  <div data-use="t-top"></div>
+  <div class="in v3-wrap">
+    <div data-use="t-ask"></div>
+    <div data-use="t-head"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="sigs">What we found<span class="c" data-n="off"></span></button>
+      <button role="tab" aria-selected="false" data-tab="map">Bubble map</button>
+      <button role="tab" aria-selected="false" data-tab="tl">Timeline</button>
+    </div>
+    <div class="v3-pane" data-pane="sigs"><div data-sigs></div></div>
+    <div class="v3-pane map" data-pane="map" hidden><div data-map></div></div>
+    <div class="v3-pane" data-pane="tl" hidden><div data-tl></div></div>
+    <div data-use="t-deep"></div>
+  </div>
+</section>
+
+<nav class="switch" role="tablist" aria-label="Mockups">
+  <button role="tab" data-to="1"><span class="k">1</span><span class="nm">One screen</span></button>
+  <button role="tab" data-to="2"><span class="k">2</span><span class="nm">Story</span></button>
+  <button role="tab" data-to="3"><span class="k">3</span><span class="nm">Tabs</span></button>
+</nav>
+
+<script>
+/* ---------- case 0142, taken from web/js/data.js ---------- */
+const EVIDENCE = {
+  "E-03": "2026-03-12 16:47 · 5Lf1…a9F3 -> D3a9…7e2c · 24.00 SOL",
+  "E-04": "2026-03-12 17:05 · pump.fun create, creator D3a9…7e2c",
+  "E-05": "2026-03-12 17:06 · 5Lf1…a9F3 -> 9cTe…4b7W · 18.00 SOL",
+  "E-06": "2026-03-12 17:07 · 5Lf1…a9F3 -> 3a7F…91c2 · 16.00 SOL",
+  "E-07": "2026-03-12 17:09 · 5Lf1…a9F3 -> E41x…Zb3d · 22.00 SOL",
+  "E-08": "2026-03-12 17:07 to 17:10 · three bonding-curve buys, 18.4% of supply",
+  "E-09": "2026-03-13 21:40 · migration to PumpSwap, LP burned",
+  "E-10": "2026-03-13 21:55 · D3a9…7e2c sells 2.0% for 38.40 SOL",
+  "E-13": "2026-03-14 10:20 · D3a9…7e2c -> 5Lf1…a9F3 · 1.1% GRAIN",
+  "E-16": "2026-10-18 22:03 · 3a7F…91c2 -> Pz8w…1kLs · 1.2% GRAIN",
+  "S-01": "2026-03-12 17:12 · post: \"fair launch. no team wallets.\"",
+  "S-02": "2026-03-13 23:30 · post captured, deleted by 03-20: \"dev wallet locked\""
+};
+
+/* off: looks off · ok: looks fine · na: we can't check it */
+const SIGNALS = [
+  { k: "off", t: "One wallet paid the creator and the first big buyers", why: "5Lf1…a9F3 sent the creator 24 SOL 18 minutes before launch, then paid three fresh wallets within four minutes of it.", ev: ["E-03", "E-05", "E-06", "E-07"] },
+  { k: "off", t: "Four linked wallets hold 18.4% of the supply", why: "Three were paid by that funder; the fourth got its tokens straight from one of them. Almost 1 in 5 tokens sits with one group.", ev: ["E-08", "E-16"] },
+  { k: "off", t: "They bought in the first four minutes", why: "Fresh wallets, each funded about a minute before, buying 18.4% on the curve between 17:07 and 17:10.", ev: ["E-08"] },
+  { k: "off", t: "The creator sent tokens back to whoever funded it", why: "After selling 2.0%, the creator sent 1.1% of the supply to the funder. Value went both ways.", ev: ["E-10", "E-13"] },
+  { k: "off", t: "The creator dumped 2 of its last 3 tokens", why: "MOSS and TALLOW: the creator sold everything within a day. That is past behaviour, not proof of what happens here." },
+  { k: "off", t: "The X account deleted a post saying the dev wallet was locked", why: "An archive caught \"dev wallet locked\" on 03-13; it was gone by 03-20. The same account said \"no team wallets\" at launch.", ev: ["S-01", "S-02"] },
+  { k: "off", t: "The same X account promoted two earlier tokens under other names", why: "@mossmarkets and @tallow_sol were this account before it became @graincoinsol." },
+  { k: "ok", t: "Nobody can mint more tokens", why: "Mint authority is revoked." },
+  { k: "ok", t: "Nobody can freeze your balance", why: "Freeze authority is revoked." },
+  { k: "ok", t: "The liquidity can't be pulled", why: "The LP tokens were burned when it moved to PumpSwap. The pool is thin, though: a 2% sell moves the price about 7%.", ev: ["E-09"] },
+  { k: "ok", t: "Name, logo and links can't be changed", why: "Metadata is immutable." },
+  { k: "na", t: "Deals made off-chain", why: "The team says there is no team allocation. Agreements or wallets that never touched the token are invisible to us." },
+  { k: "na", t: "What the X account posted between 03-13 and 04-01", why: "No archive captured it in that window, so anything posted and deleted then is unknown." }
+];
+const COUNT = k => SIGNALS.filter(s => s.k === k).length;
+
+/* holder map: positions from FIXTURE.holders.nodes (760 x 460) */
+const NODES = {
+  pool: { x: 105, y: 110, pct: 21.7, label: "PumpSwap pool", kind: "known" },
+  cex: { x: 100, y: 285, pct: 1.4, label: "exchange deposit", kind: "known" },
+  b7: { x: 255, y: 385, pct: 5.5, label: "B7f3…5c8R", kind: "plain", note: "funded by an exchange; timing only, not linked" },
+  c22: { x: 95, y: 405, pct: 3.1, label: "22c8…7f15", kind: "plain", note: "funded by the same exchange two minutes apart; timing only" },
+  d6: { x: 255, y: 60, pct: 2.7, label: "6dQ2…a9e7", kind: "plain", note: "no ties to the group" },
+  a48: { x: 375, y: 52, pct: 2.2, label: "48aa…e1Hf", kind: "plain", note: "bought on launch day; nothing ties it to the funder" },
+  w3: { x: 330, y: 225, pct: 7.4, label: "E41x…Zb3d", kind: "clu", note: "paid 22 SOL by the funder, bought 7.4% a minute later" },
+  subj: { x: 485, y: 150, pct: 6.2, label: "9cTe…4b7W", kind: "clu", note: "paid 18 SOL by the funder, then 12.50 SOL more two days later" },
+  w2: { x: 600, y: 245, pct: 3.6, label: "3a7F…91c2", kind: "clu", note: "paid 16 SOL by the funder, bought 6.9% a minute later" },
+  w4: { x: 680, y: 355, pct: 1.2, label: "Pz8w…1kLs", kind: "clu", note: "got 1.2% straight from 3a7F…91c2, no swap" },
+  funder: { x: 470, y: 335, pct: 1.1, label: "5Lf1…a9F3 · funder", kind: "fund", note: "paid the creator and three of the group" },
+  dep: { x: 330, y: 400, pct: 0, label: "D3a9…7e2c · creator", kind: "fund", side: "right", note: "created GRAIN; holds 0% now" }
+};
+const LINKS = [["funder", "subj"], ["funder", "w2"], ["funder", "w3"], ["w2", "w4"], ["dep", "funder"], ["b7", "c22", "weak"]];
+
+const TIMELINE = [
+  { day: "Launch day · 03-12" },
+  { when: "16:47", what: "The funder sends the creator 24 SOL", ev: ["E-03"] },
+  { when: "17:05", what: "GRAIN is created on pump.fun", ev: ["E-04"] },
+  { when: "17:06", what: "The funder pays three fresh wallets", ev: ["E-05", "E-06", "E-07"] },
+  { when: "17:07", what: "Those wallets buy 18.4% in three minutes", ev: ["E-08"] },
+  { when: "17:12", say: true, what: "<span class=\"q\">X:</span> \"fair launch. no team wallets.\"", ev: ["S-01"] },
+  { day: "Next days" },
+  { when: "03-13 21:40", calm: true, what: "Moves to PumpSwap, liquidity burned", ev: ["E-09"] },
+  { when: "03-13 21:55", what: "The creator sells 2.0%", ev: ["E-10"] },
+  { when: "03-13 23:30", say: true, what: "<span class=\"q\">X:</span> <s>\"dev wallet locked\"</s><small>deleted by 03-20</small>", ev: ["S-02"] },
+  { when: "03-14 10:20", what: "The creator sends 1.1% back to the funder", ev: ["E-13"] },
+  { when: "10-17", say: true, what: "<span class=\"q\">X:</span> bio changed to \"community token\"" }
+];
+
+const ICON_PATH = "M0 0h11v1h-11zM0 1h10v1h-10zM0 2h9v1h-9zM0 3h3v1h-3zM0 4h3v1h-3zM15 4h1v1h-1zM0 5h3v1h-3zM14 5h2v1h-2zM0 6h3v1h-3zM6 6h4v1h-4zM13 6h3v1h-3zM0 7h3v1h-3zM6 7h4v1h-4zM13 7h3v1h-3zM0 8h3v1h-3zM6 8h4v1h-4zM13 8h3v1h-3zM0 9h3v1h-3zM6 9h4v1h-4zM13 9h3v1h-3zM0 10h2v1h-2zM13 10h3v1h-3zM0 11h1v1h-1zM13 11h3v1h-3zM13 12h3v1h-3zM7 13h9v1h-9zM6 14h10v1h-10zM6 15h10v1h-10z";
+
+/* ---------- builders ---------- */
+const evs = ids => (ids || []).map(id => ` <button class="ev" type="button" title="${EVIDENCE[id] || ""}">${id}</button>`).join("");
+const sqClass = { off: "off", ok: "ok", na: "na" };
+const GROUPS = [["off", "Looks off"], ["ok", "Looks fine"], ["na", "We can't check"]];
+
+function signalsHTML() {
+  return GROUPS.map(([k, title]) => `
+    <div class="grp"><p class="label">${title} · ${COUNT(k)}</p><ul class="sigs">${SIGNALS.filter(s => s.k === k).map(s => `
+      <li><button class="sig" type="button" aria-expanded="false"><span class="sq ${sqClass[k]}"></span><span class="t">${s.t}</span><span class="more">why</span></button>
+      <p class="why" hidden>${s.why}${evs(s.ev)}</p></li>`).join("")}</ul></div>`).join("");
+}
+
+function mapHTML() {
+  const r = p => (p <= 0 ? 6 : Math.max(8, Math.sqrt(p) * 15));
+  const lines = LINKS.map(([a, b, w]) => `<line class="${w || ""}" x1="${NODES[a].x}" y1="${NODES[a].y}" x2="${NODES[b].x}" y2="${NODES[b].y}"/>`).join("");
+  const nodes = Object.entries(NODES).map(([id, n]) => {
+    const rr = r(n.pct), below = n.y + rr + 17 < 455;
+    const text = `${n.label}${n.pct ? ` · ${n.pct}%` : ""}`;
+    const at = n.side === "right"
+      ? `x="${n.x + rr + 8}" y="${n.y + 4}" text-anchor="start"`
+      : `x="${n.x}" y="${below ? n.y + rr + 17 : n.y - rr - 8}" text-anchor="middle"`;
+    return `<g class="node ${n.kind}" data-id="${id}" tabindex="0"><circle cx="${n.x}" cy="${n.y}" r="${rr}"/><text ${at}>${text}</text></g>`;
+  }).join("");
+  return `<svg viewBox="0 0 760 460" role="img" aria-label="Bubble map of GRAIN holders">${lines}${nodes}</svg>
+    <p class="tip" data-tip>Tap a bubble.</p>
+    <div class="legend"><span><i class="clu"></i>tied to the funder</span><span><i class="fund"></i>funder / creator</span><span><i></i>other holder</span><span><i class="known"></i>pool or exchange</span><span><i class="line"></i>money or tokens moved</span><span><i class="line weak"></i>timing only</span></div>`;
+}
+
+function timelineHTML() {
+  return `<ol class="tl">${TIMELINE.map(e => e.day
+    ? `<li style="display:block;padding:0"><p class="day">${e.day}</p></li>`
+    : `<li><span class="when">${e.when}</span><span class="dot ${e.say ? "say" : e.calm ? "calm" : ""}"></span><span class="what">${e.what}${evs(e.ev)}</span></li>`).join("")}</ol>`;
+}
+
+function meterHTML() {
+  return SIGNALS.map(s => `<i class="${sqClass[s.k]}"></i>`).join("");
+}
+
+function build() {
+  document.querySelectorAll("[data-use]").forEach(el => el.replaceWith(document.getElementById(el.dataset.use).content.cloneNode(true)));
+  document.querySelectorAll("[data-icon]").forEach(s => {
+    s.setAttribute("viewBox", "0 0 16 16"); s.setAttribute("fill", "currentColor"); s.setAttribute("shape-rendering", "crispEdges");
+    s.innerHTML = `<path d="${ICON_PATH}"/>`;
+  });
+  document.querySelectorAll("[data-n]").forEach(el => { el.textContent = COUNT(el.dataset.n); });
+  document.querySelectorAll("[data-meter]").forEach(el => { el.innerHTML = meterHTML(); });
+  document.querySelectorAll("[data-sigs]").forEach(el => { el.innerHTML = signalsHTML(); });
+  document.querySelectorAll("[data-map]").forEach(el => { el.innerHTML = mapHTML(); });
+  document.querySelectorAll("[data-tl]").forEach(el => { el.innerHTML = timelineHTML(); });
+
+  document.addEventListener("click", e => {
+    const sig = e.target.closest(".sig");
+    if (sig) {
+      const open = sig.getAttribute("aria-expanded") !== "true";
+      sig.setAttribute("aria-expanded", String(open));
+      sig.nextElementSibling.hidden = !open;
+      sig.querySelector(".more").textContent = open ? "hide" : "why";
+      return;
+    }
+    const node = e.target.closest(".node");
+    if (node) {
+      const n = NODES[node.dataset.id], tip = node.closest(".map").querySelector("[data-tip]");
+      tip.innerHTML = `<b style="color:var(--fg);font-weight:500">${n.label}</b>${n.pct ? ` · ${n.pct}%` : ""}${n.note ? ` · ${n.note}` : ""}`;
+      return;
+    }
+    const tab = e.target.closest("[data-tab]");
+    if (tab) {
+      const box = tab.closest(".mock");
+      box.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b === tab)));
+      box.querySelectorAll("[data-pane]").forEach(p => { p.hidden = p.dataset.pane !== tab.dataset.tab; });
+    }
+  });
+}
+
+const IDS = ["1", "2", "3"];
+function show(id) {
+  if (!IDS.includes(id)) id = "1";
+  IDS.forEach(k => { document.getElementById("m-" + k).hidden = k !== id; });
+  document.querySelectorAll(".switch button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.to === id)));
+  window.scrollTo(0, 0);
+  history.replaceState(null, "", "#" + id);
+}
+document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => show(b.dataset.to)));
+addEventListener("keydown", e => { if (IDS.includes(e.key)) show(e.key); });
+
+build();
+show(location.hash.slice(1) || "1");
+</script>
+</body>
+</html>
