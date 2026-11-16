@@ -7,6 +7,7 @@ import { VIEWS, BuildingView, OpenGaps, PartialBanner, ReadAtFooter } from "../v
 import { Wordmark } from "./Brand.jsx";
 import { ErrorBoundary } from "./ErrorBoundary.jsx";
 import { WalletControl } from "./Wallet.jsx";
+import { BuildLog } from "./BuildLog.jsx";
 import { St } from "./ui.jsx";
 
 const SPIN = ["|", "/", "-", "\\"];
@@ -137,6 +138,7 @@ export function CaseApp({ app, tour, appRef, onPick }) {
         <button className="btn" type="button" id="tour-btn" onClick={tour.play}>{tour.playLabel}</button>
       </div>
       <TourBar tour={tour} />
+      <BuildLog build={app.build} statuses={app.statuses} />
       <div className="app-body">
         <ModuleNav app={app} onPick={onPick} />
         <div className="app-main" id="app-main" role="tabpanel" aria-live="polite" aria-labelledby={app.current ? `tab-${app.current}` : undefined}>
