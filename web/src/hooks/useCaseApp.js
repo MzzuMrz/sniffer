@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, A, LIVE, MODULES, WATCH_RULES } from "../contract.js";
 import { readStored, utcMinute, writeStored } from "../lib/env.js";
 import { signInWithWallet } from "../lib/wallet.js";
+import { buildCaseReport, download } from "../lib/report.js";
 
 const DEMO_CASE = api.DEMO_CASE;
 const STORAGE_KEY = "tl-mod";
@@ -94,6 +95,7 @@ export function useCaseApp({ onDeepLink } = {}) {
   /* The build log: when the case was asked for, every module that started or finished, the queue. */
   const [build, setBuild] = useState(null);
   const lastModules = useRef({});
+  const [report, setReport] = useState({ busy: false, error: "" });
 
   const demo = caseId === DEMO_CASE;
   const canSignIn = typeof api.authNonce === "function";
@@ -332,6 +334,24 @@ export function useCaseApp({ onDeepLink } = {}) {
     return res;
   }, [show, syncWatch, startBuild]);
 
+  /* ---- the report as a PDF ---------------------------------------------------------------------- */
+  const exportReport = useCallback(async () => {
+    setReport({ busy: true, error: "" });
+    try {
+      const { bytes, file } = await buildCaseReport(api, {
+        caseId: caseRef.current,
+        demo: caseRef.current === DEMO_CASE,
+        title,
+        mint: caseInfo?.mint,
+        url: typeof location === "object" ? location.origin : undefined,
+      });
+      download(bytes, file);
+      setReport({ busy: false, error: "" });
+    } catch (error) {
+      setReport({ busy: false, error: `The report could not be prepared: ${error instanceof Error ? error.message : String(error)}` });
+    }
+  }, [title, caseInfo]);
+
   /* ---- holders ---------------------------------------------------------------------------------- */
   const selectLink = useCallback(id => setLinkId(id), []);
 
@@ -388,6 +408,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, spin, current, view, show, build,
     mintLabel, statusLine, investigate,
     me, canSignIn, signIn, signOut,
+    report, exportReport,
     watching, watchTarget, toggleWatch,
     selectLink,
     watch, setWatchKind, setWatchRule, setWatchTarget, addWatch, removeWatch, markAlertsSeen,

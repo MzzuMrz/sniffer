@@ -135,8 +135,13 @@ export function CaseApp({ app, tour, appRef, onPick }) {
         <button className="btn ghost" type="button" id="watch-btn" data-on={app.watching ? "1" : "0"} disabled={!app.watchTarget} onClick={app.toggleWatch}>
           {app.watching ? "[x] Watching" : "[+] Watch token"}
         </button>
+        <button className="btn ghost" type="button" id="export-btn" disabled={app.report.busy || Boolean(app.caseError)} onClick={app.exportReport}
+          title="Download this case as a PDF, with its evidence">
+          {app.report.busy ? "Preparing PDF…" : "Export PDF"}
+        </button>
         <button className="btn" type="button" id="tour-btn" onClick={tour.play}>{tour.playLabel}</button>
       </div>
+      {app.report.error ? <p className="ca-error" id="export-error" role="alert">{app.report.error}</p> : null}
       <TourBar tour={tour} />
       <BuildLog build={app.build} statuses={app.statuses} />
       <div className="app-body">

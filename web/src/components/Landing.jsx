@@ -63,7 +63,9 @@ export function Hero({ onInvestigate, wallet }) {
           <form className="ca-form" id="ca-form" autoComplete="off" onSubmit={submit}>
             <span className="prompt" aria-hidden="true">&gt;</span>
             <label htmlFor="ca" className="sr" style={SR_ONLY}>Contract address</label>
-            <input id="ca" name="ca" spellCheck={false} defaultValue={A.mint} ref={input} />
+            {/* Live: empty, so nobody analyzes the fictional demo token by accident. The mockup keeps it filled in. */}
+            <input id="ca" name="ca" spellCheck={false} defaultValue={LIVE ? "" : A.mint} ref={input}
+              placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
             <button className="btn" type="submit" disabled={busy}>{busy ? "Starting…" : "Investigate"}</button>
           </form>
           <p className="ca-error" id="ca-error" role="alert" hidden={!error}>{error ? error.message : ""}</p>

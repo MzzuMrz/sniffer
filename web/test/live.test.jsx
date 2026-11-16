@@ -123,6 +123,16 @@ describe("a case the API opened", () => {
   });
 });
 
+describe("live landing", () => {
+  it("leaves the contract field empty, and labels the demo case as a fictional example", async () => {
+    render(<App />);
+    await opened("0142", "overview");
+    expect(document.getElementById("ca").value).toBe("");
+    expect(document.getElementById("ca").getAttribute("placeholder")).toContain("pump.fun contract");
+    expect(document.querySelector("#demo h2").textContent).toBe("Example: case 0142 · $GRAIN (fictional)");
+  });
+});
+
 describe("holder links", () => {
   it("show the evidence the API returns, with the link's level, not the fixture's", async () => {
     render(<App />);
