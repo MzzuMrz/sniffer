@@ -32,7 +32,7 @@ export function browserWallet() {
  */
 export async function signInWithWallet(api) {
   const wallet = browserWallet();
-  if (!wallet) return { ok: false, message: "No Solana wallet in this browser. Install Phantom, Solflare or Backpack, then try again." };
+  if (!wallet) return { ok: false, message: "No Solana wallet in this browser. Install Phantom, Solflare or Backpack, then reload this page." };
   try {
     const connected = await wallet.connect();
     const key = connected?.publicKey ?? wallet.publicKey;
@@ -42,7 +42,9 @@ export async function signInWithWallet(api) {
     const signed = await wallet.signMessage(new TextEncoder().encode(challenge.data.message), "utf8");
     const signature = base58(signed?.signature ?? signed);
     const res = await api.authVerify({ wallet: address, message: challenge.data.message, signature });
-    return res.ok ? { ok: true, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used } : { ok: false, message: res.error.message };
+    return res.ok
+      ? { ok: true, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used, admin: res.data.admin === true }
+      : { ok: false, message: res.error.message };
   } catch {
     return { ok: false, message: "The wallet did not sign. Nothing was sent; try again when you are ready." };
   }

@@ -83,7 +83,7 @@ export function useCaseApp({ onDeepLink } = {}) {
   const [statusLine, setStatusLine] = useState("");
   const [spin, setSpin] = useState(0);
   const [title, setTitle] = useState("");
-  const [me, setMe] = useState({ wallet: null, freeUsed: false, error: "" });
+  const [me, setMe] = useState({ wallet: null, freeUsed: false, admin: false, signing: false, error: "" });
 
   const demo = caseId === DEMO_CASE;
   const canSignIn = typeof api.authNonce === "function";
@@ -223,19 +223,20 @@ export function useCaseApp({ onDeepLink } = {}) {
   useEffect(() => {
     if (!canSignIn) return;
     api.getMe().then(res => {
-      if (res.ok) setMe(m => ({ ...m, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used }));
+      if (res.ok) setMe(m => ({ ...m, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used, admin: res.data.admin === true }));
     });
   }, [canSignIn]);
 
   const signIn = useCallback(async () => {
+    setMe(m => ({ ...m, signing: true, error: "" }));
     const res = await signInWithWallet(api);
-    setMe(res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, error: "" } : m => ({ ...m, error: res.message }));
+    setMe(m => (res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, admin: res.admin, signing: false, error: "" } : { ...m, signing: false, error: res.message }));
     return res;
   }, []);
 
   const signOut = useCallback(async () => {
     await api.logout();
-    setMe({ wallet: null, freeUsed: false, error: "" });
+    setMe({ wallet: null, freeUsed: false, admin: false, signing: false, error: "" });
   }, []);
 
   /* ---- new case from the hero form -------------------------------------------------------------- */

@@ -395,3 +395,12 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
   border: 1px solid var(--fg); padding: 12px 14px; margin-bottom: 22px; font-size: var(--step--1); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
 .toolbar .grow { margin-right: auto; color: var(--gray); font-size: var(--step--1); }
+
+/* Wallet sign-in (header and case bar): what state you are in, in words. */
+.wallet { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--step--1); }
+.wallet-who { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); white-space: nowrap; }
+.wallet-who .dot { width: 8px; height: 8px; background: var(--fg); display: inline-block; }
+.wallet-hint { color: var(--gray); font-size: 0.72rem; }
+.wallet-error { flex-basis: 100%; color: var(--fg); font-size: 0.75rem; }
+.wallet-error a { color: var(--fg); }
+.nav .wallet { margin-left: 4px; }

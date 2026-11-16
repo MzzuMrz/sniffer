@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false }));
+const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false, admin: false }));
 const NEW_CASE = "abc123def456";
 const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const WALLET = "FQbvcke7yA7NKitW4eUHBmNGR2RHiU7jVsEHJakq5Lzo";
@@ -57,7 +57,7 @@ vi.mock("../src/contract.js", async importOriginal => {
     authVerify: async ({ wallet, signature }) => {
       log("authVerify", wallet, signature.length > 40 ? "signed" : "unsigned");
       state.signedIn = true;
-      return { ok: true, data: { wallet, free_analysis_used: false }, error: null, meta: { route: "POST /auth/verify" } };
+      return { ok: true, data: { wallet, free_analysis_used: false, ...(state.admin ? { admin: true } : {}) }, error: null, meta: { route: "POST /auth/verify" } };
     },
     getMe: async () => ({ ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: false }, error: null, meta: { route: "GET /auth/me" } }),
     logout: async () => { state.signedIn = false; return { ok: true, data: { signed_out: true }, error: null, meta: { route: "POST /auth/logout" } }; },
@@ -80,6 +80,7 @@ beforeEach(() => {
   state.breakModule = null;
   state.requireWallet = false;
   state.signedIn = false;
+  state.admin = false;
   localStorage.clear();
   history.replaceState(null, "", "/");
   delete globalThis.phantom;
@@ -175,13 +176,39 @@ describe("the wallet", () => {
     await opened(NEW_CASE, "overview");
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
     expect(document.getElementById("case-meta").textContent).toContain("wallet FQbv…5Lzo");
-    expect(document.getElementById("wallet-btn").textContent).toBe("[x] FQbv…5Lzo");
+    const header = document.getElementById("wallet-header");
+    expect(header.textContent).toContain("Signed in FQbv…5Lzo");
+    expect(header.textContent).toContain("1 free analysis");
+    expect(within(header).getByText("Sign out")).toBeTruthy();
+  });
+
+  it("the header says what is happening: sign in, check your wallet, signed in as admin, sign out", async () => {
+    state.admin = true;
+    let release;
+    const signed = new Promise(r => { release = r; });
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => { await signed; return { signature: new Uint8Array(64).fill(7) }; },
+    } };
+    render(<App />);
+    await opened("0142", "overview");
+    const header = () => document.getElementById("wallet-header");
+    const button = within(header()).getByText("Sign in with wallet");
+    expect(header().textContent).toContain("signs a message · no transaction");
+    fireEvent.click(button);
+    await waitFor(() => expect(header().textContent).toContain("Check your wallet…"));
+    release();
+    await waitFor(() => expect(header().textContent).toContain("admin · no limits"));
+    expect(document.getElementById("wallet-bar").textContent).toContain("admin · no limits");
+    fireEvent.click(within(header()).getByText("Sign out"));
+    await waitFor(() => expect(within(header()).getByText("Sign in with wallet")).toBeTruthy());
   });
 
   it("without a wallet in the browser, says how to get one", async () => {
     render(<App />);
     await opened("0142", "overview");
-    fireEvent.click(document.getElementById("wallet-btn"));
-    await waitFor(() => expect(document.getElementById("wallet-error").textContent).toContain("No Solana wallet in this browser"));
+    fireEvent.click(within(document.getElementById("wallet-header")).getByText("Sign in with wallet"));
+    await waitFor(() => expect(document.querySelector("#wallet-header .wallet-error").textContent).toContain("No Solana wallet in this browser"));
+    expect(within(document.getElementById("wallet-header")).getByText("Get Phantom").getAttribute("href")).toBe("https://phantom.app/download");
   });
 });

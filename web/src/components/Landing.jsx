@@ -2,10 +2,11 @@
 import { useRef, useState } from "react";
 import { A, LIVE, MODULES } from "../contract.js";
 import { FootMark, HeroMark, MarkIcon, Wordmark } from "./Brand.jsx";
+import { WalletControl } from "./Wallet.jsx";
 
 const SR_ONLY = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" };
 
-export function SiteHeader() {
+export function SiteHeader({ app }) {
   return (
     <header className="nav">
       <div className="wrap">
@@ -16,7 +17,7 @@ export function SiteHeader() {
           <a href="#demo">Demo</a>
           <a href="#principles">Principles</a>
         </nav>
-        <a className="btn" href="#demo">Open the demo</a>
+        {app && app.canSignIn ? <WalletControl app={app} where="header" /> : <a className="btn" href="#demo">Open the demo</a>}
       </div>
     </header>
   );

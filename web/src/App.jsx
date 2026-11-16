@@ -31,7 +31,7 @@ export default function App() {
 
   return (
     <EvidenceProvider caseId={app.caseId}>
-      <SiteHeader />
+      <SiteHeader app={app} />
       <main id="top">
         <Hero onInvestigate={investigate} wallet={{ canSignIn: app.canSignIn, signIn: app.signIn }} />
         <Strip />
