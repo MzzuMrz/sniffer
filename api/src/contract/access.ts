@@ -51,6 +51,8 @@ export const authVerifyInputSchema = z.strictObject({
 export const meDataSchema = z.strictObject({
   wallet: mintSchema.nullable(),
   free_analysis_used: z.boolean(),
+  /** Present, and true, only for a wallet of ADMIN_WALLETS: it analyzes without quota or limits (ADR 0028). */
+  admin: z.literal(true).optional(),
 });
 export type MeData = z.infer<typeof meDataSchema>;
 

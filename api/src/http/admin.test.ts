@@ -60,6 +60,16 @@ describe("an admin wallet", () => {
     expect(code((await fresh.call("POST", "/cases", { mint: mint(1) })).body)).toBe("wallet_not_eligible");
   });
 
+  it("GET /auth/me says admin only for an admin wallet", async () => {
+    const adminSession = new HttpSession(api.url);
+    const signed = await signIn(adminSession, admin);
+    expect((signed.body as { data: { admin?: boolean } }).data.admin).toBe(true);
+    expect(((await adminSession.call("GET", "/auth/me")).body as { data: { admin?: boolean } }).data.admin).toBe(true);
+    const visitor = new HttpSession(api.url);
+    await signIn(visitor, testWallet());
+    expect(((await visitor.call("GET", "/auth/me")).body as { data: Record<string, unknown> }).data).not.toHaveProperty("admin");
+  });
+
   it("the admin analyzes new mints past the quota, without history and past the per-minute limit; none spends the free quota", async () => {
     const session = new HttpSession(api.url);
     expect((await signIn(session, admin)).status).toBe(200);
