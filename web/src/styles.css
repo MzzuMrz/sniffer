@@ -395,3 +395,86 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
   border: 1px solid var(--fg); padding: 12px 14px; margin-bottom: 22px; font-size: var(--step--1); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
 .toolbar .grow { margin-right: auto; color: var(--gray); font-size: var(--step--1); }
+
+/* Wallet sign-in (header and case bar): what state you are in, in words. */
+.wallet { position: relative; display: flex; align-items: center; gap: 10px; font-size: var(--step--1); min-width: 0; }
+.wallet .btn { white-space: nowrap; }
+.wallet-who { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); white-space: nowrap; }
+.wallet-who .dot { width: 8px; height: 8px; background: var(--fg); display: inline-block; flex: none; }
+.wallet-hint { color: var(--gray); font-size: 0.72rem; white-space: nowrap; }
+/* The error floats under the control, so the header never reflows. */
+.wallet-error { position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: min(340px, 90vw);
+  background: var(--bg); border: 1px solid var(--line); padding: 10px 12px; color: var(--fg); font-size: 0.75rem; line-height: 1.5; }
+.wallet-error a { color: var(--fg); }
+.nav .wallet { margin-left: 4px; }
+.narrow-only { display: none; }
+@media (max-width: 720px) {
+  .nav .wallet { margin-left: auto; }
+  .wide-only { display: none; }
+  .narrow-only { display: inline; }
+  .wallet .pill { display: none; }
+}
+
+/* Build log: the clock, what is happening, the modules as a bar, and a log, under the case bar. */
+.buildlog { border-bottom: 1px solid var(--line); padding: 14px 18px 12px; font-size: var(--step--1); }
+.buildlog-top { display: flex; gap: 18px; align-items: center; }
+.buildlog-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.buildlog-head { display: flex; align-items: baseline; gap: 14px; }
+.buildlog-head b { font-size: 0.95rem; }
+.buildlog-clock { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 1.15rem; color: var(--fg); }
+.buildlog-sub, .buildlog-quiet { color: var(--gray); margin: 0; line-height: 1.5; }
+.buildlog-quiet { color: var(--fg); }
+.buildlog-bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 4px 0 2px; }
+.buildlog-bar i { height: 6px; border: 1px solid var(--line); }
+.buildlog-bar i[data-status="building"] { border-color: var(--fg); background: repeating-linear-gradient(90deg, var(--fg) 0 3px, transparent 3px 6px); animation: buildlog-move 0.8s linear infinite; }
+.buildlog-bar i[data-status="ready"] { background: var(--fg); border-color: var(--fg); }
+.buildlog-bar i[data-status="partial"] { background: repeating-linear-gradient(90deg, var(--fg) 0 6px, transparent 6px 9px); border-color: var(--fg); }
+.buildlog-bar i[data-status="failed"] { border-style: dashed; border-color: var(--gray); }
+@keyframes buildlog-move { to { background-position: 6px 0; } }
+.buildlog-toggle { all: unset; cursor: pointer; justify-self: start; color: var(--gray); font-size: 0.72rem; text-decoration: underline; }
+.buildlog-toggle:focus-visible { outline: 2px solid var(--fg); }
+.buildlog-entries { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; max-height: 180px; overflow: auto; }
+.buildlog-entries li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; color: var(--gray); }
+.buildlog-entries li:last-child { color: var(--fg); }
+.buildlog-entries time { font-variant-numeric: tabular-nums; }
+
+/* The mascot: a detective kitten. Line art in the page's colors. */
+.mascot { width: 210px; height: auto; flex: none; overflow: visible; }
+.mascot .head, .mascot .coat, .mascot .ear, .mascot .hat { fill: var(--bg); stroke: var(--fg); stroke-width: 1.6; }
+.mascot .hat { fill: var(--fg); }
+.mascot .brim { stroke: var(--fg); stroke-width: 3; stroke-linecap: round; }
+.mascot .band { stroke: var(--bg); stroke-width: 1.4; }
+.mascot .line, .mascot .tail, .mascot .handle { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mascot .whisker { stroke: var(--gray); stroke-width: 1; }
+.mascot .white { fill: var(--fg); }
+.mascot .pupil { fill: var(--bg); }
+.mascot .lens { fill: rgba(255,255,255,0.06); stroke: var(--fg); stroke-width: 2; }
+.mascot .glint { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-linecap: round; }
+.mascot .handle { stroke-width: 3; }
+.mascot .suspect .fill { fill: var(--gray); }
+.mascot .suspect .tail { stroke: var(--gray); stroke-width: 2.4; }
+.mascot .suspect .eye { fill: var(--bg); }
+.mascot .prints { fill: var(--gray); }
+.mascot .zz { fill: var(--gray); font-size: 14px; }
+.mascot .check { fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mascot .detective .tail { transform-origin: 22px 86px; }
+@media (prefers-reduced-motion: no-preference) {
+  .mascot.waiting .detective .tail { animation: mascot-wag 1.6s ease-in-out infinite; }
+  .mascot.waiting .eyes { animation: mascot-blink 4s steps(1) infinite; transform-origin: 40px 47px; }
+  .mascot.working .magnifier { animation: mascot-scan 2.4s ease-in-out infinite; }
+  .mascot.working .pupil { animation: mascot-look 2.4s ease-in-out infinite; }
+  .mascot.working .prints g { animation: mascot-print 2.4s ease-in-out infinite; }
+  .mascot.working .suspect { animation: mascot-tiptoe 0.6s ease-in-out infinite alternate; }
+  .mascot.done .check { stroke-dasharray: 40; stroke-dashoffset: 40; animation: mascot-draw 0.6s ease-out forwards; }
+}
+@keyframes mascot-wag { 50% { transform: rotate(14deg); } }
+@keyframes mascot-blink { 0%, 92% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
+@keyframes mascot-scan { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(52px); } }
+@keyframes mascot-look { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.6px); } }
+@keyframes mascot-print { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes mascot-tiptoe { to { transform: translateY(-2px); } }
+@keyframes mascot-draw { to { stroke-dashoffset: 0; } }
+@media (max-width: 720px) {
+  .buildlog-top { flex-direction: column; align-items: stretch; gap: 8px; }
+  .mascot { width: 170px; }
+}

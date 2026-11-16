@@ -1,0 +1,80 @@
+# Threadline published through a Cloudflare quick tunnel (a random https://….trycloudflare.com URL,
+# no Cloudflare account). Run it with `pnpm tunnel` from the repository root (scripts/tunnel.sh).
+#
+#   postgres, redis    its own database and queues (a volume of its own, apart from `pnpm dev`)
+#   api                the API image (api/Dockerfile), live mode, workers in process
+#   web                nginx: web/dist, and /api proxied to the API, so page and API share one origin
+#   cloudflared        the tunnel to `web`
+#
+# Secrets and the admin wallets come from api/.env (HELIUS_API_KEY, ADMIN_WALLETS); nothing is baked
+# into an image.
+name: threadline-tunnel
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: threadline
+      POSTGRES_PASSWORD: threadline
+      POSTGRES_DB: threadline
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U threadline -d threadline"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ../..
+      dockerfile: api/Dockerfile
+    env_file:
+      - ../../api/.env
+    environment:
+      DATABASE_URL: postgres://threadline:threadline@postgres:5432/threadline
+      REDIS_URL: redis://redis:6379
+      DATA_MODE: ${DATA_MODE:-live}
+      QUEUE_PREFIX: threadline-tunnel
+      # Behind https (the tunnel) and two proxies: cloudflared, then nginx.
+      COOKIE_SECURE: "true"
+      TRUST_PROXY_HOPS: "2"
+      # The tunnel's URL changes on every start: the sign-in message names the host it was asked on,
+      # and same-origin writes need no listed origin. This one is only for a local check on :8090.
+      AUTH_DOMAIN: auto
+      CORS_ORIGINS: http://127.0.0.1:8090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: nginx:1.30.6-alpine
+    volumes:
+      - ../../web/dist:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8090:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.7
+    command: tunnel --no-autoupdate --url http://web:80
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -100,7 +100,21 @@ const envSchema = z.object({
   INTERNAL_DIAGNOSTICS: booleanFlag.default(false),
   /** Bearer token the /internal routes require (hardening B13); at least 32 characters, mandatory when they are on. */
   ADMIN_TOKEN: z.string().min(32).optional(),
+  /**
+   * Wallets that test without limits (comma-separated addresses): no free quota, no wallet-history
+   * check, no per-user or per-minute limits, no wait between rebuilds. The global daily credit cap
+   * still applies to them. Empty: nobody.
+   */
+  ADMIN_WALLETS: z
+    .string()
+    .default("")
+    .transform(v => v.split(",").map(w => w.trim()).filter(w => w !== ""))
+    .pipe(z.array(z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, "ADMIN_WALLETS: every entry must be a Solana address"))),
   /** Sign-in with a wallet (ADR 0022): the site named in the message the wallet signs, and how long a challenge lives. */
+  /**
+   * The site the wallet sees in the sign-in message. `auto`: the host the request came to (a tunnel
+   * whose URL changes on every start); the URI is then https or http after COOKIE_SECURE.
+   */
   AUTH_DOMAIN: z.string().min(1).default("localhost:5180"),
   AUTH_URI: z.url().default("http://localhost:5180"),
   AUTH_NONCE_TTL_MS: z.coerce.number().int().positive().default(300_000),
@@ -182,6 +196,8 @@ export type AppConfig = {
   internalDiagnostics: boolean;
   adminToken: string | null;
   auth: { domain: string; uri: string; nonceTtlMs: number; sessionMaxAgeS: number };
+  /** Wallets without limits (ADMIN_WALLETS); the daily credit cap still applies. */
+  adminWallets: ReadonlySet<string>;
   queue: { freeTotal: number; closesAt: Date | null; concurrency: number; buildTimeoutMs: number; tickMs: number };
   rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
   limits: { notesPerSession: number; snapshotsPerCase: number; watchesPerSession: number; watchTargetMax: number };
@@ -268,6 +284,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     internalDiagnostics: e.INTERNAL_DIAGNOSTICS,
     adminToken: e.ADMIN_TOKEN ?? null,
     auth: { domain: e.AUTH_DOMAIN, uri: e.AUTH_URI, nonceTtlMs: e.AUTH_NONCE_TTL_MS, sessionMaxAgeS: e.SESSION_MAX_AGE_S },
+    adminWallets: new Set(e.ADMIN_WALLETS),
     queue: {
       freeTotal: e.FREE_QUOTA_TOTAL,
       closesAt: e.FREE_WEEK_ENDS_AT === undefined ? null : new Date(e.FREE_WEEK_ENDS_AT),

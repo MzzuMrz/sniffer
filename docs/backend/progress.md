@@ -21,6 +21,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 12 | Hardening-2: watches, carrera del rebuild, DNS rebinding | hecha | 2026-11-13 | Rama `api/hardening-2`: el watch de clusters solo sobre mints con caso (`case_required`, OpenAPI 1.2.0) y sus lecturas dentro del tope diario; los chequeos del rebuild bajo el lock de admisión; la metadata se conecta a la IP ya validada. |
 | 13 | Hardening-3: direcciones imitadoras en el mapa | hecha | 2026-11-13 | Rama `api/hardening-3`: dos wallets con la misma forma corta (4…4) ya no comparten nodo; la forma crece solo donde colisionan. |
 | 14 | Front conectado a la API real | hecha | 2026-11-13 | Rama `ux/end-to-end` (`api/hardening-3` + `web/react`): el front en React usa la API real cuando hay una configurada, con el id de caso que devuelve, evidencia leída por la API, errores visibles, gaps a la vista, niveles en el mapa, wallet y `scripts/dev.sh`. |
+| 15 | Publicación por túnel y wallets admin | hecha | 2026-11-16 | `pnpm tunnel`: todo el stack en Docker detrás de un túnel rápido de Cloudflare; `ADMIN_WALLETS` prueban sin límites salvo el tope diario (ADR 0028). |
 
 ## Sesión 2026-11-12 · investigación de fuentes (rama `api/research`, mergeada en `api/phase-1`)
 
@@ -708,3 +709,22 @@ los nueve módulos, sin errores en la consola y sin gastar créditos (solo lectu
 **Lo que sigue abierto.** El pago (ADR 0027, sin aprobar). Los textos que arma el motor siguen con 4…4 (C01).
 Las dos hipótesis de `data.js` con frases prohibidas siguen en el modo mock. El clásico (`web/js/*` salvo el
 contrato) ya no existe en esta rama.
+
+## Sesión 2026-11-16 · publicación por túnel (rama `ops/tunnel`)
+
+Pedido: empaquetar Threadline para publicarlo por un túnel de Cloudflare, con una cuenta admin sin límites
+para probar contratos. Decisiones de la autoridad técnica: túnel rápido (URL al azar), los visitantes pueden
+pedir análisis gratis con las reglas de la semana gratis, y el admin conserva el tope diario de créditos.
+
+- `deploy/tunnel/`: `docker-compose.yml` (Postgres, Redis, la API en live con workers, nginx con la web y
+  `/api` en un origen, `cloudflared` 2026.10.7) y `nginx.conf`; `scripts/tunnel.sh` y `pnpm tunnel`,
+  `tunnel:url`, `tunnel:logs`, `tunnel:stop`. Guía en `deploy/tunnel/README.md`.
+- API: `ADMIN_WALLETS`; el admin entra por `admitAdmin` (sin cupo ni historial), rearma sin esperar y no
+  pasa por los límites por usuario. `AUTH_DOMAIN=auto` y escrituras del mismo origen aceptadas, para una URL
+  que cambia. ADR 0028.
+- Probado de verdad: con el túnel levantado en modo demo (datos ficticios, key falsa), un navegador real
+  contra la URL pública abrió el caso, un vínculo y su evidencia, guardó una nota (cookie `Secure` y `Lax`,
+  CSRF y mismo origen a través del túnel) y el mensaje de la wallet nombró el dominio del túnel. Después se
+  apagó. En modo live no se levantó: necesita la wallet admin del usuario.
+- Arreglado en el camino: `scripts/tunnel.sh` terminaba en silencio mientras esperaba la URL (`grep` sin
+  resultado con `pipefail` y `set -e`).

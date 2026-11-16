@@ -6,6 +6,8 @@ import { TOUR_CAPS } from "../hooks/useTour.js";
 import { VIEWS, BuildingView, OpenGaps, PartialBanner, ReadAtFooter } from "../views/index.js";
 import { Wordmark } from "./Brand.jsx";
 import { ErrorBoundary } from "./ErrorBoundary.jsx";
+import { WalletControl } from "./Wallet.jsx";
+import { BuildLog } from "./BuildLog.jsx";
 import { St } from "./ui.jsx";
 
 const SPIN = ["|", "/", "-", "\\"];
@@ -113,13 +115,6 @@ function CaseError({ app }) {
   );
 }
 
-/** Connect a browser wallet (real API only): it signs a message, never a transaction. */
-function WalletButton({ app }) {
-  if (!app.canSignIn) return null;
-  return app.me.wallet
-    ? <button className="btn ghost" type="button" id="wallet-btn" title="Sign out" onClick={app.signOut}>{`[x] ${shortAddress(app.me.wallet)}`}</button>
-    : <button className="btn ghost" type="button" id="wallet-btn" onClick={app.signIn}>Connect wallet</button>;
-}
 
 /**
  * @param {{ app: ReturnType<import("../hooks/useCaseApp.js").useCaseApp>,
@@ -136,14 +131,19 @@ export function CaseApp({ app, tour, appRef, onPick }) {
         <div className="app-search"><span className="dim">mint</span><code id="app-ca">{app.mintLabel}</code></div>
         <span className="pill solid">{app.demo ? "Demo data" : "Live data"}</span>
         <span className="pill">Solana</span>
-        <WalletButton app={app} />
+        <WalletControl app={app} where="bar" />
         <button className="btn ghost" type="button" id="watch-btn" data-on={app.watching ? "1" : "0"} disabled={!app.watchTarget} onClick={app.toggleWatch}>
           {app.watching ? "[x] Watching" : "[+] Watch token"}
         </button>
+        <button className="btn ghost" type="button" id="export-btn" disabled={app.report.busy || Boolean(app.caseError)} onClick={app.exportReport}
+          title="Download this case as a PDF, with its evidence">
+          {app.report.busy ? "Preparing PDF…" : "Export PDF"}
+        </button>
         <button className="btn" type="button" id="tour-btn" onClick={tour.play}>{tour.playLabel}</button>
       </div>
-      {app.me.error ? <p className="ca-error" id="wallet-error" role="alert">{app.me.error}</p> : null}
+      {app.report.error ? <p className="ca-error" id="export-error" role="alert">{app.report.error}</p> : null}
       <TourBar tour={tour} />
+      <BuildLog build={app.build} statuses={app.statuses} />
       <div className="app-body">
         <ModuleNav app={app} onPick={onPick} />
         <div className="app-main" id="app-main" role="tabpanel" aria-live="polite" aria-labelledby={app.current ? `tab-${app.current}` : undefined}>

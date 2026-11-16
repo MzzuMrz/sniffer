@@ -31,7 +31,7 @@ export default function App() {
 
   return (
     <EvidenceProvider caseId={app.caseId}>
-      <SiteHeader />
+      <SiteHeader app={app} />
       <main id="top">
         <Hero onInvestigate={investigate} wallet={{ canSignIn: app.canSignIn, signIn: app.signIn }} />
         <Strip />
@@ -40,7 +40,12 @@ export default function App() {
         <section id="demo" ref={demoRef}>
           <div className="wrap">
             <div className="sec-head">
-              {app.demo ? (
+              {app.demo && app.live ? (
+                <>
+                  <h2>Example: case 0142 · $GRAIN (fictional)</h2>
+                  <p>An invented token, to show what a case file looks like. Nothing below is real. Paste a real contract above to analyze it.</p>
+                </>
+              ) : app.demo ? (
                 <>
                   <h2>Case 0142 · $GRAIN</h2>
                   <p>A pump.fun launch from March 2026, investigated end to end. Click through the modules, or play the tour and let the case walk itself. Every address, amount and date below is fictional and consistent across modules.</p>

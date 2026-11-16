@@ -30,7 +30,10 @@ export class AuthController {
     const input = authNonceInputSchema.safeParse(body);
     if (!input.success) return send(reply, this.runtime, fail("authNonce", route, "bad_request", messages.badWallet));
     const { auth, config } = this.runtime;
-    const issued = await auth.issueNonce(principalOf(req).sessionId, input.data.wallet, config.auth, config.auth.nonceTtlMs, new Date());
+    /* AUTH_DOMAIN=auto: the message names the host the page was opened on (a tunnel's URL changes on every start). */
+    const host = req.headers.host;
+    const site = config.auth.domain === "auto" && host !== undefined ? { domain: host, uri: `${config.cookieSecure ? "https" : "http"}://${host}` } : config.auth;
+    const issued = await auth.issueNonce(principalOf(req).sessionId, input.data.wallet, site, config.auth.nonceTtlMs, new Date());
     return send(
       reply,
       this.runtime,
@@ -57,7 +60,7 @@ export class AuthController {
     const fresh = await this.runtime.auth.principal(signedIn.sessionId, now);
     if (fresh !== undefined && fresh.csrf !== null) void reply.header(CSRF_HEADER, fresh.csrf);
     this.runtime.log.info("signed in", { user_id: signedIn.user.id, moved_notes: signedIn.moved.notes, moved_watches: signedIn.moved.watches });
-    return send(reply, this.runtime, ok("authVerify", route, { wallet, free_analysis_used: await this.freeUsed(signedIn.user.id) }));
+    return send(reply, this.runtime, ok("authVerify", route, { wallet, free_analysis_used: await this.freeUsed(signedIn.user.id), ...this.adminFlag(wallet) }));
   }
 
   @Post("auth/logout")
@@ -71,7 +74,16 @@ export class AuthController {
   @Get("auth/me")
   async me(@Req() req: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     const user = principalOf(req).user;
-    return send(reply, this.runtime, ok("getMe", "GET /auth/me", { wallet: user?.wallet ?? null, free_analysis_used: user === null ? false : await this.freeUsed(user.id) }));
+    return send(
+      reply,
+      this.runtime,
+      ok("getMe", "GET /auth/me", { wallet: user?.wallet ?? null, free_analysis_used: user === null ? false : await this.freeUsed(user.id), ...(user === null ? {} : this.adminFlag(user.wallet)) }),
+    );
+  }
+
+  /** `admin: true` for a wallet of ADMIN_WALLETS; nothing for anyone else. */
+  private adminFlag(wallet: string): { admin?: true } {
+    return this.runtime.config.adminWallets.has(wallet) ? { admin: true } : {};
   }
 
   /** GET /queue: the free week as numbers (quota, used, left, when it closes, waiting and building). */

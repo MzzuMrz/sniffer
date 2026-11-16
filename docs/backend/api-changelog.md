@@ -9,6 +9,12 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.3.0 · 2026-11-16 · wallets admin (aditiva)
+
+`GET /auth/me` y `POST /auth/verify` suman `admin: true` cuando la wallet está en `ADMIN_WALLETS` (ADR
+0028): analiza sin cupo ni límites, salvo el tope diario. Para cualquier otra wallet el campo no aparece.
+La web lo usa para mostrar "admin · no limits" al lado de la wallet.
+
 ## 1.2.0 · 2026-11-13 · hardening-2 (aditiva)
 
 `POST /watches` suma **`case_required`** (409): en modo live, un watch de token con la regla de cluster

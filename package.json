@@ -10,6 +10,10 @@
     "install:all": "pnpm --dir api install && pnpm --dir web install",
     "test": "pnpm --dir api test && pnpm --dir web test",
     "verify": "pnpm --dir api verify && pnpm --dir web verify",
-    "stop": "pnpm --dir api services:down"
+    "stop": "pnpm --dir api services:down",
+    "tunnel": "scripts/tunnel.sh up",
+    "tunnel:url": "scripts/tunnel.sh url",
+    "tunnel:logs": "scripts/tunnel.sh logs",
+    "tunnel:stop": "scripts/tunnel.sh down"
   }
 }

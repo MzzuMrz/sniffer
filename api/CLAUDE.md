@@ -11,6 +11,8 @@ Solo lectura, sin wallet, sin veredictos de compra.
   Excepción pedida por la autoridad técnica (2026-11-13, rama `ux/end-to-end`): el front en React se
   conecta a la API real. `web/js/data.js` y `web/js/mock-api.js` siguen sin editarse.
 - `scripts/dev.sh` (raíz) levanta Postgres, Redis, la API y la web con recarga en un solo origen.
+- `pnpm tunnel` (raíz) publica todo por un túnel rápido de Cloudflare (`deploy/tunnel/`, ADR 0028).
+  `ADMIN_WALLETS` en `api/.env`: wallets que prueban sin cupo ni límites; el tope diario de créditos sigue.
 - `docs/prd.md`, `docs/docs-tecnicos.md` y `docs/tokenomics.md` también son de Thiago: solo lectura.
 
 ## Contrato

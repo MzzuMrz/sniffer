@@ -2,10 +2,11 @@
 import { useRef, useState } from "react";
 import { A, LIVE, MODULES } from "../contract.js";
 import { FootMark, HeroMark, MarkIcon, Wordmark } from "./Brand.jsx";
+import { WalletControl } from "./Wallet.jsx";
 
 const SR_ONLY = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" };
 
-export function SiteHeader() {
+export function SiteHeader({ app }) {
   return (
     <header className="nav">
       <div className="wrap">
@@ -16,7 +17,7 @@ export function SiteHeader() {
           <a href="#demo">Demo</a>
           <a href="#principles">Principles</a>
         </nav>
-        <a className="btn" href="#demo">Open the demo</a>
+        {app && app.canSignIn ? <WalletControl app={app} where="header" /> : <a className="btn" href="#demo">Open the demo</a>}
       </div>
     </header>
   );
@@ -62,7 +63,9 @@ export function Hero({ onInvestigate, wallet }) {
           <form className="ca-form" id="ca-form" autoComplete="off" onSubmit={submit}>
             <span className="prompt" aria-hidden="true">&gt;</span>
             <label htmlFor="ca" className="sr" style={SR_ONLY}>Contract address</label>
-            <input id="ca" name="ca" spellCheck={false} defaultValue={A.mint} ref={input} />
+            {/* Live: empty, so nobody analyzes the fictional demo token by accident. The mockup keeps it filled in. */}
+            <input id="ca" name="ca" spellCheck={false} defaultValue={LIVE ? "" : A.mint} ref={input}
+              placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
             <button className="btn" type="submit" disabled={busy}>{busy ? "Starting…" : "Investigate"}</button>
           </form>
           <p className="ca-error" id="ca-error" role="alert" hidden={!error}>{error ? error.message : ""}</p>

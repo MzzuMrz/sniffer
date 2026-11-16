@@ -607,6 +607,12 @@ el contrato.
 para cobrar de verdad necesita el botón de pago (armar la transferencia con la wallet, a partir de
 `pay_url`) y llamar a `POST /payments`.
 
+## C25 · `admin` en `/auth/me` (ADR 0028) · implementado
+
+`GET /auth/me` y `POST /auth/verify` suman el campo opcional `admin: true` para una wallet de
+`ADMIN_WALLETS`; para las demás no aparece. Aditivo (OpenAPI 1.3.0). **No rompe la UI**: un campo nuevo al
+lado de los que la web ya lee.
+
 ## Lo que el dominio necesita y no es un campo
 
 - **El panel de vínculos lee el fixture.** `Holders.jsx:55` muestra `EVIDENCE[id].at` y `.text`

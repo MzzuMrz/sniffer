@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, A, LIVE, MODULES, WATCH_RULES } from "../contract.js";
 import { readStored, utcMinute, writeStored } from "../lib/env.js";
 import { signInWithWallet } from "../lib/wallet.js";
+import { buildCaseReport, download } from "../lib/report.js";
 
 const DEMO_CASE = api.DEMO_CASE;
 const STORAGE_KEY = "tl-mod";
@@ -13,6 +14,13 @@ const isModule = id => MODULES.some(m => m.id === id);
 const isOpen = s => s === "ready" || s === "partial";
 const minute = iso => (typeof iso === "string" ? iso.slice(0, 16).replace("T", " ") : "");
 const listOf = res => (res && res.ok && Array.isArray(res.data) ? res.data : []);
+const TERMINAL = ["ready", "partial", "failed"];
+const allDone = modules => Object.keys(modules || {}).length > 0 && Object.values(modules).every(s => TERMINAL.includes(s));
+const moduleName = id => MODULES.find(m => m.id === id)?.name ?? id;
+const seconds = ms => `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)} s`;
+const shortMint = m => (m && m.length > 12 ? `${m.slice(0, 4)}…${m.slice(-4)}` : m || "");
+/** What a line of the queue says (C21). */
+const queueText = q => `Waiting for a free slot · #${q.position ?? "?"} in line (5 cases are analyzed at a time)`;
 
 /** The case named in the URL (?case=…), or the demo case. */
 const caseFromUrl = () => {
@@ -83,7 +91,11 @@ export function useCaseApp({ onDeepLink } = {}) {
   const [statusLine, setStatusLine] = useState("");
   const [spin, setSpin] = useState(0);
   const [title, setTitle] = useState("");
-  const [me, setMe] = useState({ wallet: null, freeUsed: false, error: "" });
+  const [me, setMe] = useState({ wallet: null, freeUsed: false, admin: false, signing: false, error: "" });
+  /* The build log: when the case was asked for, every module that started or finished, the queue. */
+  const [build, setBuild] = useState(null);
+  const lastModules = useRef({});
+  const [report, setReport] = useState({ busy: false, error: "" });
 
   const demo = caseId === DEMO_CASE;
   const canSignIn = typeof api.authNonce === "function";
@@ -108,13 +120,72 @@ export function useCaseApp({ onDeepLink } = {}) {
     if (currentRef.current === id) setNonce(n => n + 1);
   }, []);
 
+  /* ---- the build log ------------------------------------------------------------------------------ */
+  /** Starts a log for the case: asked for now, or opened while it was still building. */
+  const startBuild = useCallback((id, mint, data, how) => {
+    const at = Date.now();
+    const entries = [{ at, text: how === "asked" ? `Analysis requested for ${shortMint(mint)}` : "Opened while it is still building" }];
+    if (allDone(data.modules)) entries.push({ at, text: "Already analyzed: opened from the archive" });
+    else if (data.queue?.state === "waiting") entries.push({ at, text: queueText(data.queue) });
+    else entries.push({ at, text: `Started: ${MODULES.length} modules read their sources at the same time` });
+    lastModules.current = { ...data.modules };
+    setBuild({ caseId: id, startedAt: at, lastChangeAt: at, entries, queue: data.queue ?? null, starts: {}, doneAt: allDone(data.modules) ? at : null });
+  }, []);
+
+  /** Logs what changed since the last status: modules that started or finished, the queue, the end. */
+  const track = useCallback((id, modules, queue) => {
+    const before = lastModules.current;
+    lastModules.current = { ...modules };
+    setBuild(b => {
+      if (!b || b.caseId !== id || b.doneAt) return b;
+      const at = Date.now();
+      const entries = [...b.entries];
+      const starts = { ...b.starts };
+      const was = b.queue;
+      /* A module at work means the turn came, even before the next poll says so. */
+      const moving = Object.values(modules).some(s => s !== "queued");
+      let next = queue === undefined ? was : queue;
+      if (moving && next?.state === "waiting") next = { ...next, state: "building", position: null };
+      if (next && next.state === "waiting" && was?.state === "waiting" && was.position !== next.position) entries.push({ at, text: `Now #${next.position ?? "?"} in line` });
+      if (next && next.state === "building" && was?.state === "waiting") entries.push({ at, text: "Your turn: the analysis started" });
+      for (const [m, s] of Object.entries(modules)) {
+        if (s === before[m]) continue;
+        if (s === "building") {
+          starts[m] = at;
+          entries.push({ at, text: `${moduleName(m)} started` });
+        } else if (TERMINAL.includes(s)) {
+          const took = seconds(at - (starts[m] ?? b.startedAt));
+          entries.push({ at, text: s === "ready" ? `${moduleName(m)} ready (${took})` : s === "partial" ? `${moduleName(m)} ready, with gaps (${took})` : `${moduleName(m)} could not be read (${took})` });
+        }
+      }
+      const changed = entries.length !== b.entries.length;
+      const done = allDone(modules);
+      if (done) entries.push({ at, text: `Case built in ${seconds(at - b.startedAt)}` });
+      return { ...b, entries, starts, queue: next ?? null, lastChangeAt: changed || done ? at : b.lastChangeAt, doneAt: done ? at : null };
+    });
+  }, []);
+
+  /* While a build runs, ask for the case every 3 s: the queue's place in line, and statuses if the stream is late. */
+  const buildCase = build && !build.doneAt ? build.caseId : null;
+  useEffect(() => {
+    if (!buildCase) return undefined;
+    const timer = setInterval(async () => {
+      const res = await api.getCase(buildCase);
+      if (!res.ok || caseRef.current !== buildCase) return;
+      setStatuses(res.data.modules);
+      track(buildCase, res.data.modules, res.data.queue ?? null);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [buildCase, track]);
+
   /* ---- module status: only the open case's ------------------------------------------------------ */
   useEffect(() => api.onStatus(e => {
     if (e.case_id && e.case_id !== caseRef.current) return;
     setStatuses(e.modules);
+    track(caseRef.current, e.modules);
     if (Object.values(e.modules).every(isOpen)) setStatusLine(`Case built ${utcMinute()} UTC · Solana mainnet`);
     else if (Object.values(e.modules).includes("building")) setStatusLine("Building the case · modules open as they finish");
-  }), []);
+  }), [track]);
 
   const building = Object.values(statuses).includes("building");
   useEffect(() => {
@@ -193,6 +264,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     setCaseError("");
     setCaseInfo({ id: res.data.id, mint: res.data.mint, openedAt: res.data.opened_at });
     setStatuses(res.data.modules);
+    if (!allDone(res.data.modules)) startBuild(id, res.data.mint, res.data, "opened");
     setStatusLine(statusLineOf(res.data, res.meta));
     if (id !== DEMO_CASE) {
       setMintLabel(res.data.mint);
@@ -213,7 +285,7 @@ export function useCaseApp({ onDeepLink } = {}) {
       show("overview");
     }
     return res;
-  }, [show, syncWatch]);
+  }, [show, syncWatch, startBuild]);
 
   useEffect(() => {
     openCase(caseRef.current, { firstOpen: true });
@@ -223,19 +295,20 @@ export function useCaseApp({ onDeepLink } = {}) {
   useEffect(() => {
     if (!canSignIn) return;
     api.getMe().then(res => {
-      if (res.ok) setMe(m => ({ ...m, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used }));
+      if (res.ok) setMe(m => ({ ...m, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used, admin: res.data.admin === true }));
     });
   }, [canSignIn]);
 
   const signIn = useCallback(async () => {
+    setMe(m => ({ ...m, signing: true, error: "" }));
     const res = await signInWithWallet(api);
-    setMe(res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, error: "" } : m => ({ ...m, error: res.message }));
+    setMe(m => (res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, admin: res.admin, signing: false, error: "" } : { ...m, signing: false, error: res.message }));
     return res;
   }, []);
 
   const signOut = useCallback(async () => {
     await api.logout();
-    setMe({ wallet: null, freeUsed: false, error: "" });
+    setMe({ wallet: null, freeUsed: false, admin: false, signing: false, error: "" });
   }, []);
 
   /* ---- new case from the hero form -------------------------------------------------------------- */
@@ -247,6 +320,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     setStatusLine(res.data.queue?.state === "waiting" ? statusLineOf(res.data, null) : "Building the case · modules open as they finish");
     setStatuses(res.data.modules);
     setCaseError("");
+    startBuild(id, res.data.mint, res.data, "asked");
     if (id !== caseRef.current) {
       caseRef.current = id;
       setCaseId(id);
@@ -258,7 +332,25 @@ export function useCaseApp({ onDeepLink } = {}) {
     }
     show("overview");
     return res;
-  }, [show, syncWatch]);
+  }, [show, syncWatch, startBuild]);
+
+  /* ---- the report as a PDF ---------------------------------------------------------------------- */
+  const exportReport = useCallback(async () => {
+    setReport({ busy: true, error: "" });
+    try {
+      const { bytes, file } = await buildCaseReport(api, {
+        caseId: caseRef.current,
+        demo: caseRef.current === DEMO_CASE,
+        title,
+        mint: caseInfo?.mint,
+        url: typeof location === "object" ? location.origin : undefined,
+      });
+      download(bytes, file);
+      setReport({ busy: false, error: "" });
+    } catch (error) {
+      setReport({ busy: false, error: `The report could not be prepared: ${error instanceof Error ? error.message : String(error)}` });
+    }
+  }, [title, caseInfo]);
 
   /* ---- holders ---------------------------------------------------------------------------------- */
   const selectLink = useCallback(id => setLinkId(id), []);
@@ -313,9 +405,10 @@ export function useCaseApp({ onDeepLink } = {}) {
   const closeShare = useCallback(() => setCases(c => ({ ...c, share: null })), []);
 
   return {
-    caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, spin, current, view, show,
+    caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, spin, current, view, show, build,
     mintLabel, statusLine, investigate,
     me, canSignIn, signIn, signOut,
+    report, exportReport,
     watching, watchTarget, toggleWatch,
     selectLink,
     watch, setWatchKind, setWatchRule, setWatchTarget, addWatch, removeWatch, markAlertsSeen,

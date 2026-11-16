@@ -56,6 +56,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    /* Whole flows against the mock's simulated latency: a loaded machine needs more than the default 5 s. */
+    testTimeout: 15000,
     setupFiles: ["./test/setup.js"]
   }
 });

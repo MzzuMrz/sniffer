@@ -94,8 +94,9 @@ export class ApiService {
         if (latest !== null) return answer(existing.id, latest);
       }
       if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.refreshUnauthenticated);
-      /* Not rebuilt again within the minimum interval, whatever the header says (hardening B10); checked under the admission lock (ADR 0027). */
-      const rebuilt = await queue.admitRefresh({ kase: existing, userId: principal.user.id, minIntervalMs: this.rt.config.live.rebuildMinIntervalMs }, new Date());
+      /* Not rebuilt again within the minimum interval, whatever the header says (hardening B10); checked under the admission lock (ADR 0027). An admin wallet does not wait. */
+      const minIntervalMs = this.isAdmin(principal) ? 0 : this.rt.config.live.rebuildMinIntervalMs;
+      const rebuilt = await queue.admitRefresh({ kase: existing, userId: principal.user.id, minIntervalMs }, new Date());
       if (rebuilt.skipped) return answer(existing.id, rebuilt.buildId);
       await bus.publish(rebuilt.change);
       this.kick();
@@ -110,6 +111,19 @@ export class ApiService {
       const isMint = await isMintAccount(live.helius, mint, { module: "cases" });
       if (isMint === null) return fail("createCase", route, "chain_unavailable", messages.chainUnavailable);
       if (!isMint) return fail("createCase", route, "invalid_mint", messages.notAMint);
+    }
+    /* An admin wallet (ADMIN_WALLETS) skips the wallet-history check and the free quota; the daily credit cap still applies. */
+    if (this.isAdmin(principal)) {
+      const admitted = await queue.admitAdmin({ mint, userId: principal.user.id }, new Date());
+      if ("existing" in admitted) {
+        const latest = (await queue.pendingBuild(admitted.existing.id)) ?? (await builds.cachedBuild(admitted.existing.id))?.id;
+        if (latest !== undefined) return answer(admitted.existing.id, latest);
+        return fail("createCase", route, "quota_exhausted", messages.quotaExhausted(queue.config.freeTotal));
+      }
+      await bus.publish(admitted.change);
+      this.kick();
+      log.info("admin analysis queued", { case_id: admitted.kase.id, build_id: admitted.build.id, user_id: principal.user.id });
+      return answer(admitted.kase.id, admitted.build.id);
     }
     const eligible = await this.walletEligible(principal.user.id, principal.user.wallet);
     if (eligible === null) return fail("createCase", route, "history_unavailable", messages.historyUnavailable);
@@ -128,6 +142,11 @@ export class ApiService {
     this.kick();
     log.info("free analysis queued", { case_id: admitted.kase.id, build_id: admitted.build.id, user_id: principal.user.id, position: admitted.queue.position ?? 0 });
     return answer(admitted.kase.id, admitted.build.id);
+  }
+
+  /** A signed-in wallet listed in ADMIN_WALLETS. */
+  private isAdmin(principal: Principal): boolean {
+    return principal.user !== null && this.rt.config.adminWallets.has(principal.user.wallet);
   }
 
   /** Whether the wallet had a transaction before (cached on the user once true; rechecked after 10 min when false). */

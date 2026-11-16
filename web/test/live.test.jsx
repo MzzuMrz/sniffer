@@ -2,9 +2,9 @@
    breaks, a case that does not exist, and the wallet. The API here is the mock's data behind the real
    API's shape (case ids from createCase, auth methods), so every call can be checked. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false }));
+const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false, admin: false, listeners: [], newCase: null }));
 const NEW_CASE = "abc123def456";
 const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const WALLET = "FQbvcke7yA7NKitW4eUHBmNGR2RHiU7jVsEHJakq5Lzo";
@@ -17,11 +17,12 @@ vi.mock("../src/contract.js", async importOriginal => {
   const log = (...call) => state.calls.push(call.join(" "));
   const api = {
     DEMO_CASE: DEMO,
-    onStatus: () => () => {},
+    onStatus: fn => { state.listeners.push(fn); return () => {}; },
     async getCase(id) {
       log("getCase", id);
       if (id === "nope") return { ok: false, data: null, error: { code: "not_found", message: "No case nope." }, meta: { route: "GET /cases/nope" } };
       const res = await mock.getCase(DEMO);
+      if (id !== DEMO && state.newCase) return { ...res, data: { ...res.data, id, mint: REAL_MINT, modules: state.newCase.modules, queue: state.newCase.queue } };
       return id === DEMO ? res : { ...res, data: { ...res.data, id, mint: REAL_MINT, modules: all("ready") } };
     },
     async getModule(id, m) {
@@ -41,6 +42,7 @@ vi.mock("../src/contract.js", async importOriginal => {
       if (state.requireWallet && !state.signedIn) {
         return { ok: false, data: null, error: { code: "unauthenticated", message: "Connect a wallet to analyze a new token." }, meta: { route: "POST /cases" } };
       }
+      if (state.newCase) return { ok: true, data: { case_id: NEW_CASE, mint, demo: false, modules: state.newCase.modules, queue: state.newCase.queue }, error: null, meta: { route: "POST /cases" } };
       return { ok: true, data: { case_id: NEW_CASE, mint, demo: false, modules: all("ready") }, error: null, meta: { route: "POST /cases" } };
     },
     listNotes: () => mock.listNotes(DEMO),
@@ -57,7 +59,7 @@ vi.mock("../src/contract.js", async importOriginal => {
     authVerify: async ({ wallet, signature }) => {
       log("authVerify", wallet, signature.length > 40 ? "signed" : "unsigned");
       state.signedIn = true;
-      return { ok: true, data: { wallet, free_analysis_used: false }, error: null, meta: { route: "POST /auth/verify" } };
+      return { ok: true, data: { wallet, free_analysis_used: false, ...(state.admin ? { admin: true } : {}) }, error: null, meta: { route: "POST /auth/verify" } };
     },
     getMe: async () => ({ ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: false }, error: null, meta: { route: "GET /auth/me" } }),
     logout: async () => { state.signedIn = false; return { ok: true, data: { signed_out: true }, error: null, meta: { route: "POST /auth/logout" } }; },
@@ -80,6 +82,9 @@ beforeEach(() => {
   state.breakModule = null;
   state.requireWallet = false;
   state.signedIn = false;
+  state.admin = false;
+  state.listeners.length = 0;
+  state.newCase = null;
   localStorage.clear();
   history.replaceState(null, "", "/");
   delete globalThis.phantom;
@@ -115,6 +120,16 @@ describe("a case the API opened", () => {
     render(<App />);
     await waitFor(() => expect(main().textContent).toContain("No case nope."));
     expect(within(main()).getByText("Open the demo case").getAttribute("href")).toBe("./");
+  });
+});
+
+describe("live landing", () => {
+  it("leaves the contract field empty, and labels the demo case as a fictional example", async () => {
+    render(<App />);
+    await opened("0142", "overview");
+    expect(document.getElementById("ca").value).toBe("");
+    expect(document.getElementById("ca").getAttribute("placeholder")).toContain("pump.fun contract");
+    expect(document.querySelector("#demo h2").textContent).toBe("Example: case 0142 · $GRAIN (fictional)");
   });
 });
 
@@ -175,13 +190,74 @@ describe("the wallet", () => {
     await opened(NEW_CASE, "overview");
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
     expect(document.getElementById("case-meta").textContent).toContain("wallet FQbv…5Lzo");
-    expect(document.getElementById("wallet-btn").textContent).toBe("[x] FQbv…5Lzo");
+    const header = document.getElementById("wallet-header");
+    expect(header.textContent).toContain("Signed in FQbv…5Lzo");
+    expect(header.textContent).toContain("1 free analysis");
+    expect(within(header).getByText("Sign out")).toBeTruthy();
+  });
+
+  it("the header says what is happening: sign in, check your wallet, signed in as admin, sign out", async () => {
+    state.admin = true;
+    let release;
+    const signed = new Promise(r => { release = r; });
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => { await signed; return { signature: new Uint8Array(64).fill(7) }; },
+    } };
+    render(<App />);
+    await opened("0142", "overview");
+    const header = () => document.getElementById("wallet-header");
+    const button = within(header()).getByText("Sign in with wallet");
+    expect(header().textContent).toContain("signs a message · no transaction");
+    fireEvent.click(button);
+    await waitFor(() => expect(header().textContent).toContain("Check your wallet…"));
+    release();
+    await waitFor(() => expect(header().textContent).toContain("admin · no limits"));
+    expect(document.getElementById("wallet-bar").textContent).toContain("admin · no limits");
+    fireEvent.click(within(header()).getByText("Sign out"));
+    await waitFor(() => expect(within(header()).getByText("Sign in with wallet")).toBeTruthy());
   });
 
   it("without a wallet in the browser, says how to get one", async () => {
     render(<App />);
     await opened("0142", "overview");
-    fireEvent.click(document.getElementById("wallet-btn"));
-    await waitFor(() => expect(document.getElementById("wallet-error").textContent).toContain("No Solana wallet in this browser"));
+    fireEvent.click(within(document.getElementById("wallet-header")).getByText("Sign in with wallet"));
+    await waitFor(() => expect(document.querySelector("#wallet-header .wallet-error").textContent).toContain("No Solana wallet in this browser"));
+    expect(within(document.getElementById("wallet-header")).getByText("Get Phantom").getAttribute("href")).toBe("https://phantom.app/download");
+  });
+});
+
+describe("the build log", () => {
+  it("says the case is in line, logs each module with its time, keeps a clock, and folds when done", async () => {
+    const queued = Object.fromEntries(["overview", "holders", "security", "deployer", "funding", "social", "summary", "watchlists", "cases"].map(m => [m, "queued"]));
+    state.newCase = { modules: queued, queue: { state: "waiting", position: 2, free: true } };
+    render(<App />);
+    await opened("0142", "overview");
+    fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("ca-form"));
+    await waitFor(() => expect(document.getElementById("build-state").textContent).toBe("In line · #2"));
+    expect(document.getElementById("build-clock").textContent).toMatch(/^\d+:\d\d$/);
+    const log = () => document.getElementById("build-entries").textContent;
+    expect(log()).toContain("Analysis requested for 9XUC…pump");
+    expect(log()).toContain("Waiting for a free slot · #2 in line");
+    expect(document.querySelector(".mascot.waiting")).toBeTruthy();
+
+    const emit = modules => state.listeners.forEach(fn => fn({ case_id: NEW_CASE, modules }));
+    act(() => emit({ ...queued, overview: "building" }));
+    await waitFor(() => expect(document.getElementById("build-state").textContent).toBe("Analyzing · 0 of 9 modules done"));
+    expect(log()).toMatch(/Overview started/i);
+    expect(document.querySelector(".mascot.working")).toBeTruthy();
+
+    act(() => emit({ ...queued, overview: "ready", holders: "partial", security: "building" }));
+    await waitFor(() => expect(log()).toMatch(/Overview ready \(\d/i));
+    expect(log()).toMatch(/ready, with gaps/);
+
+    const done = Object.fromEntries(Object.keys(queued).map(m => [m, "ready"]));
+    act(() => emit(done));
+    await waitFor(() => expect(document.getElementById("build-state").textContent).toMatch(/^Built in \d+:\d\d$/));
+    expect(document.getElementById("build-entries")).toBeNull();
+    fireEvent.click(within(document.getElementById("build-log")).getByText("show log"));
+    expect(log()).toMatch(/Case built in/);
+    expect(document.querySelector(".mascot.done")).toBeTruthy();
   });
 });

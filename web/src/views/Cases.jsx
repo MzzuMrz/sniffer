@@ -54,6 +54,7 @@ export function Cases({ d, ctx, app }) {
         <span className="grow">{`Case ${app.caseId} is open.`}</span>
         <button className="btn ghost small" type="button" id="snap-btn" disabled={saving} onClick={snapshot}>{saving ? "Saving…" : "Take snapshot"}</button>
         <button className="btn small" type="button" id="share-btn" onClick={app.openShare}>Preview shared view</button>
+        <button className="btn ghost small" type="button" id="export-cases-btn" disabled={app.report.busy} onClick={app.exportReport}>{app.report.busy ? "Preparing PDF…" : "Export PDF"}</button>
       </div>
       <div className="table-scroll">
         <table className="term">
