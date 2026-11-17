@@ -825,3 +825,84 @@ Lo que quedó abierto:
 - `parity.test.ts › getCase answers like the mock` corta por tiempo (10 s) cuando la máquina está cargada.
   Solo pasa. Es preexistente.
 - Etapas 2 y 3, según el plan.
+
+## Sesión 2026-11-17 · etapa 2 (recorrido e interfaz)
+
+PR #4 (etapa 1) mergeado con CI en verde. Un job falló una vez en `src/live/social.test.ts` ("an archive that
+hangs…"), un test de tiempo que este trabajo no toca, y pasó al relanzarlo. La autoridad técnica fijó que lo
+técnico no se consulta con Thiago (`api/CLAUDE.md`, `contract-changes.md`).
+
+Rama `feat/stage2-funnel`, contrato 1.5.0 (publicado; C31 y C32 aprobados por la autoridad técnica; ADR 0030
+y 0031 aceptados):
+
+- **C31, `GET /recent-cases`**: casos públicos (último armado terminado con `session_id` null), los más
+  nuevos primero, con nombre y símbolo como texto de terceros. Se sacan los caracteres de control y se
+  cortan a 40. Postgres no puede extraer un `\u0000` de una columna `json`: el nombre se lee en JS, si no
+  un solo token tumbaba el listado. Lo cubre un test adversarial.
+- **C32, `POST /events`**: eventos anónimos del embudo (lista cerrada de 18 nombres, props chicas, visit id al
+  azar por carga). `COOKIELESS_WRITES` en `session.ts`: no lee ni pone cookie y no pide CSRF, pero pasa por el
+  límite por IP y la guardia de origen (`SESSIONLESS` los salteaba). Tabla `events` (migración 0010), purga a
+  los 90 días, lectura en `GET /internal/events/funnel` con el token de admin.
+- **Gate con el contrato primero** (ADR 0031):
+  - dice qué es ("Solana · pump.fun · research, not trading", el copy de la variante 2 del mockup);
+  - el campo del contrato abre un caso ya armado sin wallet y la pide solo para uno nuevo
+    (`hooks/useInvestigate.js`);
+  - "[ see an example case ]" es un botón visible y "or connect a wallet first" queda como link;
+  - el CTA ya no espera la animación de la marca;
+  - casos recientes, cupo de la semana gratis;
+  - "Spot the cluster" se mudó al gate.
+- **Llegar al caso**: el ejemplo y `?case=` bajan directo al caso; el escritorio ofrece volver al último caso
+  real abierto (`tl-case` en `localStorage`, solo comodidad).
+- **Mobile**:
+  - sin wallet en un teléfono, links para reabrir la página dentro de Phantom o Solflare, con `?mint=` para
+    seguir;
+  - el mapa de holders se reemplaza por la lista de vínculos a ≤560 px;
+  - barra del caso compacta;
+  - e2e nueva a 375 px: sin scroll horizontal y con el campo y el ejemplo en la primera pantalla.
+- **Vista simple** (`components/CaseSimple.jsx`, `lib/signals.js`), arriba del case file:
+  - qué llama la atención, qué da tranquilidad y qué no se pudo chequear. Sale de los chequeos de seguridad
+    por su estado, de los grupos vinculados con ≥10 % del supply y de los gaps abiertos; el puntaje de
+    terceros nunca es señal;
+  - los hallazgos del resumen van con su nivel;
+  - mapa de holders y timeline en pestañas;
+  - los conteos son rótulos chicos, no un número grande.
+
+  Cuando exista C26 (etapa 3) usa `api.getSignals`.
+- **Accesibilidad**:
+  - `--dim` pasa a 4,9:1 y los bordes de controles a `--edge`, con 3,3:1;
+  - foco visible en los campos;
+  - evidencia con unos 32 px tocables;
+  - `detected` y `context` llevan marca propia;
+  - `aria-live` solo en una línea que dice qué módulo abrió y en el titular del BuildLog, no en el reloj;
+  - drawer de evidencia con estados de carga y error.
+- **Movimiento**:
+  - el spinner es local del menú de módulos (antes re-renderizaba la App cada 140 ms);
+  - `buildlog-move` respeta reduced motion;
+  - el tour aparece solo en el ejemplo, como botón ghost, y arranca muteado.
+- **Fuente**: JetBrains Mono carga sin bloquear el primer render.
+
+Tests que cambiaron por decisión de producto, con su porqué:
+
+- `web/test/app.test.jsx` y `live.test.jsx` entran por `#enter-example` y `#gate-connect`, porque `#gate-enter`
+  ya no existe: el gate pide el contrato primero.
+- "Spot the cluster" se juega en el gate.
+- El drawer abre al instante con "Reading the evidence…", así que el test y la e2e esperan la cita.
+- `src/e2e/main-flow.e2e.ts`: `enterExample` usa el gate nuevo.
+
+Tests nuevos:
+
+- API: `recent-cases.test.ts`, `events.test.ts`, los adversariales `recent-names` y `events-flood`, y cinco más
+  en `http-api.test.ts`.
+- Web: `signals.test.js`, `track.test.js`, `wallet.test.js`, la vista simple en `app.test.jsx`, y en
+  `live.test.jsx` el gate (contrato primero, wallet al pedir, deep links, casos recientes), el último caso y
+  la ausencia de tour.
+- e2e: la prueba a 375 px.
+
+Verificado: `pnpm verify` en `api/` (607 tests, OpenAPI 1.5.0), en `web/` (64 tests y build) y
+`pnpm test:e2e` (4).
+
+Lo que quedó abierto:
+
+- Link a Solscan y firma completa en el drawer: dependen de C02.
+- El tour sigue avanzando solo con reduced motion; es un play explícito y se puede pausar.
+- La forma de `fact`/`detected` es una marca de texto (`!`, `~`), no un rediseño del chip.

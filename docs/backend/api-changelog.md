@@ -9,6 +9,24 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.5.0 · 2026-11-17 · embudo (aditiva)
+
+Dos rutas que el mock no tiene (C31, C32). Nada se rompe.
+
+- **`GET /recent-cases?limit=N`** (1 a 50, 20 por defecto). Devuelve los casos que cualquiera puede abrir,
+  del más nuevo al más viejo: `{ case_id, mint, name, symbol, read_at, status }`.
+  - `name` y `symbol` son texto del creador del token: mostralos como tales (entre comillas, por ejemplo).
+    Pueden venir en `null`.
+  - `status` es `complete` o `partial`.
+  - En el cliente: `api.listRecentCases(limit)`.
+  - Qué hacer en la UI: ofrecer esta lista a quien no tiene cupo, ni wallet, ni un contrato en la mano.
+- **`POST /events`** registra eventos anónimos del embudo (ADR 0030). Responde 202 `{ accepted }`. No usa
+  sesión ni cookie, y no pide token CSRF.
+  - En el cliente: `api.recordEvents({ visit, mode, events }, { beacon })`. Con `beacon: true` usa
+    `navigator.sendBeacon`, para mandar al cerrar la página.
+  - Si falla, nunca tira error: devuelve el sobre `network`.
+  - No mandes direcciones, mints ni ids de caso en `props`.
+
 ## 1.4.0 · 2026-11-17 · confianza (aditiva)
 
 Lo que pidió la auditoría de producto del 2026-11-17 (C27 a C30). Nada se rompe.
