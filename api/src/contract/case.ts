@@ -13,6 +13,12 @@ export const createCaseDataSchema = z.strictObject({
   modules: moduleStatusMapSchema,
   /* C21, additive: the build's place in the analysis queue while it waits or builds (live mode). */
   queue: queueStateSchema.optional(),
+  /*
+   * C30, additive, live mode: what a rebuild asked for with `Cache-Control: no-cache` got. `queued`:
+   * the case is read again. `skipped`: it is not, because a build is under way (`next_at` null) or
+   * the last one is too recent (`next_at`: when it can be asked again).
+   */
+  refresh: z.strictObject({ state: z.enum(["queued", "skipped"]), next_at: isoInstantSchema.nullable() }).optional(),
 });
 export type CreateCaseData = z.infer<typeof createCaseDataSchema>;
 

@@ -12,12 +12,16 @@ import {
   type ModuleId,
 } from "../contract/index.js";
 import { parseDemoFaults } from "../demo/demo-source.js";
+import { walletEligible } from "../auth/eligibility.js";
 import type { Principal } from "../auth/store.js";
 import { isMintAccount } from "../live/readers.js";
+import { dayKey } from "../providers/budget.js";
+import { isDayCapRefusal } from "../providers/errors.js";
 import type { Runtime } from "../runtime.js";
 import type { BuildRow } from "../store/build-store.js";
 import { isoInstant } from "../store/time.js";
 import { fail, messages, ok, type RouteResult } from "./envelope.js";
+import { shareLink, type Site } from "./site.js";
 
 /** The watch rule that reads a token's groups of related wallets (ADR 0021). */
 const CLUSTER_RULE = "token.cluster_change_over";
@@ -81,34 +85,51 @@ export class ApiService {
     const route = "POST /cases";
     const { builds, bus, queue, log } = this.rt;
     const existing = await builds.findCaseByMint(mint);
-    const answer = async (caseId: string, buildId: string) => {
+    const answer = async (caseId: string, buildId: string, rebuilt?: { state: "queued" | "skipped"; next_at: string | null }) => {
       const { modules } = await builds.status(buildId);
       const place = await queue.state(buildId);
-      return ok("createCase", route, { case_id: caseId, mint, demo: false, modules, ...(place === null ? {} : { queue: place }) }, { status: 201 });
+      return ok(
+        "createCase",
+        route,
+        { case_id: caseId, mint, demo: false, modules, ...(place === null ? {} : { queue: place }), ...(rebuilt === undefined ? {} : { refresh: rebuilt }) },
+        { status: 201 },
+      );
     };
     if (existing !== undefined) {
       /* Already asked for: the case as it stands, waiting, building or built. Never a second free analysis. */
       const pending = await queue.pendingBuild(existing.id);
       const latest = pending ?? (await builds.cachedBuild(existing.id))?.id ?? null;
       if (!refresh || pending !== null) {
-        if (latest !== null) return answer(existing.id, latest);
+        /* A rebuild asked for while one is under way: that one is the answer (C30). */
+        if (latest !== null) return answer(existing.id, latest, refresh ? { state: "skipped", next_at: null } : undefined);
       }
       if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.refreshUnauthenticated);
+      const spent = await this.dayIsSpent();
+      if (spent !== null) return spent;
       /* Not rebuilt again within the minimum interval, whatever the header says (hardening B10); checked under the admission lock (ADR 0027). An admin wallet does not wait. */
       const minIntervalMs = this.isAdmin(principal) ? 0 : this.rt.config.live.rebuildMinIntervalMs;
       const rebuilt = await queue.admitRefresh({ kase: existing, userId: principal.user.id, minIntervalMs }, new Date());
-      if (rebuilt.skipped) return answer(existing.id, rebuilt.buildId);
+      if (rebuilt.skipped) return answer(existing.id, rebuilt.buildId, { state: "skipped", next_at: rebuilt.nextAt === null ? null : isoInstant(rebuilt.nextAt) });
       await bus.publish(rebuilt.change);
       this.kick();
       log.info("rebuild queued", { case_id: existing.id, build_id: rebuilt.build.id, user_id: principal.user.id });
-      return answer(existing.id, rebuilt.build.id);
+      return answer(existing.id, rebuilt.build.id, { state: "queued", next_at: null });
     }
     /* A new mint: a free analysis for a signed-in wallet with history, while the free week lasts. */
     if (principal.user === null) return fail("createCase", route, "unauthenticated", messages.unauthenticated);
+    /* Before the mint check, the history check and the free place: none is spent on a build the day cannot pay for (C29). */
+    const spent = await this.dayIsSpent();
+    if (spent !== null) return spent;
     /* It must be a token mint on chain (hardening B12): any base58 string used to open a case. Same read the build starts with, so it is cached. */
     const live = this.rt.live;
     if (live !== undefined) {
-      const isMint = await isMintAccount(live.helius, mint, { module: "cases" });
+      let isMint: boolean | null;
+      try {
+        isMint = await isMintAccount(live.helius, mint, { module: "cases" });
+      } catch (error) {
+        if (isDayCapRefusal(error)) return this.dailyLimit();
+        throw error;
+      }
       if (isMint === null) return fail("createCase", route, "chain_unavailable", messages.chainUnavailable);
       if (!isMint) return fail("createCase", route, "invalid_mint", messages.notAMint);
     }
@@ -125,7 +146,13 @@ export class ApiService {
       log.info("admin analysis queued", { case_id: admitted.kase.id, build_id: admitted.build.id, user_id: principal.user.id });
       return answer(admitted.kase.id, admitted.build.id);
     }
-    const eligible = await this.walletEligible(principal.user.id, principal.user.wallet);
+    let eligible: boolean | null;
+    try {
+      eligible = await walletEligible(this.rt, principal.user.id, principal.user.wallet);
+    } catch (error) {
+      if (isDayCapRefusal(error)) return this.dailyLimit();
+      throw error;
+    }
     if (eligible === null) return fail("createCase", route, "history_unavailable", messages.historyUnavailable);
     if (!eligible) return fail("createCase", route, "wallet_not_eligible", messages.walletNotEligible);
     const admitted = await queue.admitFree({ mint, userId: principal.user.id }, new Date());
@@ -144,19 +171,30 @@ export class ApiService {
     return answer(admitted.kase.id, admitted.build.id);
   }
 
+  /**
+   * Today's credit cap (DAILY_CREDIT_CAP) is spent: `daily_limit_reached` before the mint check, the
+   * history check and the free place, so none is spent on a build whose every read would be refused
+   * (C29). It holds for admin wallets too (ADR 0028). A day with some room left still admits: the
+   * provider layer refuses each read past the cap, and the module says so in a gap. Null: there is room.
+   */
+  private async dayIsSpent(now = new Date()): Promise<RouteResult | null> {
+    const ledger = this.rt.live?.ledger;
+    if (ledger === undefined) return null;
+    if ((await ledger.used(dayKey(now))) < this.rt.config.live.dailyCredits) return null;
+    return this.dailyLimit(now);
+  }
+
+  /** `daily_limit_reached` with `Retry-After` until 00:00 UTC, never "try again in a minute" (C29). */
+  private dailyLimit(now = new Date()): RouteResult {
+    const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+    const seconds = Math.max(1, Math.ceil((midnight - now.getTime()) / 1000));
+    this.rt.log.info("daily credit cap reached: new analysis refused", { retry_after_s: seconds });
+    return { ...fail("createCase", "POST /cases", "daily_limit_reached", messages.dailyLimitReached(seconds)), headers: { "retry-after": String(seconds) } };
+  }
+
   /** A signed-in wallet listed in ADMIN_WALLETS. */
   private isAdmin(principal: Principal): boolean {
     return principal.user !== null && this.rt.config.adminWallets.has(principal.user.wallet);
-  }
-
-  /** Whether the wallet had a transaction before (cached on the user once true; rechecked after 10 min when false). */
-  private async walletEligible(userId: string, wallet: string): Promise<boolean | null> {
-    const user = await this.rt.auth.user(userId);
-    if (user?.hasHistory === true) return true;
-    if (user?.hasHistory === false && user.historyCheckedAt !== null && Date.now() - user.historyCheckedAt.getTime() < 600_000) return false;
-    const answer = await this.rt.walletHistory.hasHistory(wallet);
-    if (answer !== null) await this.rt.auth.recordHistory(userId, answer, new Date());
-    return answer;
   }
 
   /** Lets this process's dispatcher, if it runs one, take the new build without waiting for its tick. */
@@ -276,8 +314,12 @@ export class ApiService {
     return ok("takeSnapshot", route, snapshot, { status: 201 });
   }
 
-  /** GET /cases/{id}/share: findings, gaps and sources. Built from the summary only: never notes. */
-  async getShare(sessionId: string, id: string): Promise<RouteResult> {
+  /**
+   * GET /cases/{id}/share: findings, gaps and sources. Built from the summary only: never notes.
+   * Live: the link opens this case's findings on the site the request came from (C27); demo keeps the
+   * mock's placeholder, which the parity test compares word for word.
+   */
+  async getShare(sessionId: string, id: string, site?: Site): Promise<RouteResult> {
     const route = `GET /cases/${id}/share`;
     const found = await this.currentBuild(sessionId, id);
     if (found === undefined) return fail("getShare", route, "not_found", messages.noCase(id));
@@ -286,7 +328,7 @@ export class ApiService {
     const summary = results.find(r => r.module === "summary")?.payload;
     const data = {
       case_id: id,
-      link: `threadline.example/case/${id}?view=findings`,
+      link: this.rt.config.dataMode === "live" && site !== undefined ? shareLink(site, id) : `threadline.example/case/${id}?view=findings`,
       blocks: summary?.["blocks"] ?? [],
       gaps: summary?.["gaps"] ?? [],
       sources,

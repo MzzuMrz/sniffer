@@ -10,8 +10,8 @@ import { OWNERSHIP_CLAIMS, violations } from "../text/policy.js";
 
 /*
  * Live mode (DATA_MODE=live) over HTTP, with real mainnet answers recorded once
- * (live/fixtures/9XUC-spl-curve.json) and replayed: overview, security, holders, deployer, funding
- * and summary read the coin, the other three say they are not live yet, a case reopens from the
+ * (live/fixtures/9XUC-spl-curve.json) and replayed: every module reads the coin (saved cases from the
+ * same shared reads, watchlists through its own routes), a case reopens from the
  * database, a provider that is down or a spent budget leaves modules partial with a gap and nothing
  * else falls, a cut trace is never shown as complete, and the API key never shows up.
  */
@@ -21,7 +21,7 @@ const KEY = "fake-helius-key-0123456789abcdef";
 const ADMIN = "test-admin-token-0123456789abcdef0123";
 const asAdmin = { authorization: `Bearer ${ADMIN}` };
 const recording = JSON.parse(readFileSync(new URL("../live/fixtures/9XUC-spl-curve.json", import.meta.url), "utf8")) as Recording;
-const LIVE = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists"];
+const LIVE = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists", "cases"];
 const PHASE_1 = ["overview", "security", "holders"];
 /** Live modules that read the token (watchlists does not: watches and alerts have their own routes). */
 const READS_TOKEN = LIVE.filter(m => m !== "watchlists");
@@ -103,13 +103,20 @@ describe("live mode, sources answering", () => {
     expect(JSON.stringify(holders["links"])).not.toContain("5tzF");
   });
 
-  it("answers saved cases, the one module not live yet, as partial with that gap, and never GRAIN's data", async () => {
-    for (const module of moduleIdSchema.options.filter(m => !LIVE.includes(m))) expect(built.modules[module], module).toBe("partial");
+  it("saved cases shows this token's own values, which a snapshot freezes; never GRAIN's data", async () => {
+    expect(built.modules["cases"]).not.toBe("failed");
+    expect(built.modules["watchlists"]).toBe("ready");
     const text = JSON.stringify(built.bodies);
     for (const grain of ["GRAIN", "5Lf1", "D3a9", "graincoinsol", "Cluster A"]) expect(text).not.toContain(grain);
     const cases = data((await built.session.call("GET", `/cases/${built.caseId}/modules/cases`)).body);
+    /* The list of a user's cases is not kept yet: empty, never the fixture's. */
     expect(cases["cases"]).toEqual([]);
-    expect(built.modules["watchlists"]).toBe("ready");
+    const live = parseOrFail(z.record(z.string(), z.string()), cases["live"], "live");
+    expect(Object.keys(live)).toEqual(expect.arrayContaining(["Holders", "Deployer balance"]));
+    /* A snapshot freezes those values, not an empty set (it used to, while the module was not live). */
+    const snapshot = await built.session.call("POST", `/cases/${built.caseId}/snapshots`);
+    expect(snapshot.status).toBe(201);
+    expect(data(snapshot.body)["values"]).toEqual(live);
   });
 
   it("social: the account the metadata links, with what each source covered; a source that did not answer leaves it partial", async () => {
@@ -203,6 +210,17 @@ describe("live mode, sources answering", () => {
     }
   });
 
+  it("with four holders, every one is read: no gap about smaller holders (coverage.test.ts covers a longer list)", async () => {
+    expect(built.modules["holders"]).toBe("ready");
+    expect(JSON.stringify(built.bodies)).not.toContain("smaller holders");
+  });
+
+  it("shares a link that opens this case's findings on the site, not a placeholder (C27)", async () => {
+    const share = data((await built.session.call("GET", `/cases/${built.caseId}/share`)).body);
+    /* AUTH_URI's default: the web's dev server. AUTH_DOMAIN=auto uses the host asked on (site.test.ts). */
+    expect(share["link"]).toBe(`http://localhost:5180/?case=${built.caseId}&view=findings`);
+  });
+
   it("serves each cited piece of evidence as E-xx with the raw answer behind it", async () => {
     const evidence = await built.session.call("GET", `/cases/${built.caseId}/evidence/E-01`);
     expect(evidence.status).toBe(200);
@@ -240,7 +258,6 @@ describe("live mode, a provider down", () => {
       const built = await build(s.api);
       for (const module of READS_TOKEN) expect(built.modules[module], module).toBe("partial");
       expect(built.modules["watchlists"]).toBe("ready");
-      for (const module of moduleIdSchema.options.filter(m => !LIVE.includes(m))) expect(built.modules[module], module).toBe("partial");
       const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
       expect(JSON.stringify(overview["gaps"])).toMatch(/The token could not be read \(helius getMultipleAccounts: http \(HTTP 503\)/);
       expect(JSON.stringify(overview["token"])).toContain(MINT);
@@ -249,7 +266,8 @@ describe("live mode, a provider down", () => {
       expect(calls.some(c => c.provider === "dexscreener" && c.outcome === "ok")).toBe(true);
       /* A 503 is transient: retried once (PROVIDER_RETRIES=1), then given up; both attempts are charged (hardening B10). */
       /* The modules' calls (the mint check before the case was opened answered: B12). */
-      const heliusCalls = calls.filter(c => c.provider === "helius" && !c.cached && c.module !== "cases");
+      /* Saved cases reads the coin too now, so the check is told apart by having no case yet, not by its module. */
+      const heliusCalls = calls.filter(c => c.provider === "helius" && !c.cached && c.caseId !== undefined);
       expect(heliusCalls.length).toBeGreaterThan(0);
       expect(heliusCalls.every(c => c.outcome === "http" && c.attempts === 2 && c.credits > 0)).toBe(true);
       const statuses = new Set<number>();

@@ -1,9 +1,11 @@
+import { isDayCapRefusal } from "../providers/errors.js";
 import type { HeliusClient } from "../providers/helius.js";
 
 /**
  * Anti-bot rule of the free week (docs/tokenomics.md, section 1): a wallet enters the queue only if
  * it has at least one earlier transaction. `null`: it could not be read (the caller says so and
- * does not let the wallet in on a guess).
+ * does not let the wallet in on a guess). Today's credit cap is not "could not be read": it throws
+ * the provider's refusal, and the caller says when the cap resets (C29).
  */
 export interface WalletHistory {
   hasHistory(wallet: string): Promise<boolean | null>;
@@ -17,7 +19,8 @@ export class HeliusWalletHistory implements WalletHistory {
     try {
       const page = await this.helius.signatures(wallet, { sortOrder: "desc", limit: 1 }, { module: "cases" });
       return page.data.data.length > 0;
-    } catch {
+    } catch (error) {
+      if (isDayCapRefusal(error)) throw error;
       return null;
     }
   }

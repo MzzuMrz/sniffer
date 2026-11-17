@@ -53,6 +53,12 @@ export const meDataSchema = z.strictObject({
   free_analysis_used: z.boolean(),
   /** Present, and true, only for a wallet of ADMIN_WALLETS: it analyzes without quota or limits (ADR 0028). */
   admin: z.literal(true).optional(),
+  /**
+   * Live mode, signed in (C28): whether the wallet may take a free analysis (it has an earlier
+   * transaction, ADR 0022). `null`: its history could not be read now. Absent when nobody is signed
+   * in, and in demo mode. An admin wallet: true.
+   */
+  eligible: z.boolean().nullable().optional(),
 });
 export type MeData = z.infer<typeof meDataSchema>;
 

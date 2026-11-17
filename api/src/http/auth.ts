@@ -3,14 +3,18 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { and, eq } from "drizzle-orm";
 import { authNonceInputSchema, authVerifyInputSchema } from "../contract/index.js";
 import { analysisQueue } from "../db/schema.js";
+import { walletEligible } from "../auth/eligibility.js";
 import { verifySignature } from "../auth/siws.js";
+import { isDayCapRefusal } from "../providers/errors.js";
 import type { Runtime } from "../runtime.js";
 import { checkAnswer, fail, messages, ok, type RouteResult } from "./envelope.js";
 import { CSRF_HEADER, principalOf, SESSION_COOKIE, setSessionCookie } from "./session.js";
+import { siteOf } from "./site.js";
 import { RUNTIME } from "./tokens.js";
 
 async function send(reply: FastifyReply, runtime: Runtime, result: Promise<RouteResult> | RouteResult): Promise<void> {
   const answer = checkAnswer(await result, message => runtime.log.error(message));
+  for (const [name, value] of Object.entries(answer.headers ?? {})) void reply.header(name, value);
   await reply.code(answer.status).send(answer.body);
 }
 
@@ -31,8 +35,7 @@ export class AuthController {
     if (!input.success) return send(reply, this.runtime, fail("authNonce", route, "bad_request", messages.badWallet));
     const { auth, config } = this.runtime;
     /* AUTH_DOMAIN=auto: the message names the host the page was opened on (a tunnel's URL changes on every start). */
-    const host = req.headers.host;
-    const site = config.auth.domain === "auto" && host !== undefined ? { domain: host, uri: `${config.cookieSecure ? "https" : "http"}://${host}` } : config.auth;
+    const site = siteOf(req, config);
     const issued = await auth.issueNonce(principalOf(req).sessionId, input.data.wallet, site, config.auth.nonceTtlMs, new Date());
     return send(
       reply,
@@ -60,7 +63,11 @@ export class AuthController {
     const fresh = await this.runtime.auth.principal(signedIn.sessionId, now);
     if (fresh !== undefined && fresh.csrf !== null) void reply.header(CSRF_HEADER, fresh.csrf);
     this.runtime.log.info("signed in", { user_id: signedIn.user.id, moved_notes: signedIn.moved.notes, moved_watches: signedIn.moved.watches });
-    return send(reply, this.runtime, ok("authVerify", route, { wallet, free_analysis_used: await this.freeUsed(signedIn.user.id), ...this.adminFlag(wallet) }));
+    return send(
+      reply,
+      this.runtime,
+      ok("authVerify", route, { wallet, free_analysis_used: await this.freeUsed(signedIn.user.id), ...this.adminFlag(wallet), ...(await this.eligibility(signedIn.user.id, wallet)) }),
+    );
   }
 
   @Post("auth/logout")
@@ -77,13 +84,34 @@ export class AuthController {
     return send(
       reply,
       this.runtime,
-      ok("getMe", "GET /auth/me", { wallet: user?.wallet ?? null, free_analysis_used: user === null ? false : await this.freeUsed(user.id), ...(user === null ? {} : this.adminFlag(user.wallet)) }),
+      ok("getMe", "GET /auth/me", {
+        wallet: user?.wallet ?? null,
+        free_analysis_used: user === null ? false : await this.freeUsed(user.id),
+        ...(user === null ? {} : this.adminFlag(user.wallet)),
+        ...(user === null ? {} : await this.eligibility(user.id, user.wallet)),
+      }),
     );
   }
 
   /** `admin: true` for a wallet of ADMIN_WALLETS; nothing for anyone else. */
   private adminFlag(wallet: string): { admin?: true } {
     return this.runtime.config.adminWallets.has(wallet) ? { admin: true } : {};
+  }
+
+  /**
+   * Live mode (C28): whether the wallet may take a free analysis, said when it signs in, so the page
+   * does not promise one that POST /cases would refuse. Admin wallets skip the check (ADR 0028).
+   */
+  private async eligibility(userId: string, wallet: string): Promise<{ eligible?: boolean | null }> {
+    if (this.runtime.config.dataMode !== "live") return {};
+    if (this.runtime.config.adminWallets.has(wallet)) return { eligible: true };
+    try {
+      return { eligible: await walletEligible(this.runtime, userId, wallet) };
+    } catch (error) {
+      /* Today's credit cap: not checked now, which is what null says. POST /cases says when it resets. */
+      if (isDayCapRefusal(error)) return { eligible: null };
+      throw error;
+    }
   }
 
   /** GET /queue: the free week as numbers (quota, used, left, when it closes, waiting and building). */

@@ -8,7 +8,7 @@ import { loadWebFixture, type WebFixture } from "./demo/web-fixture.js";
 import { ModuleQueues } from "./jobs/module-queues.js";
 import { withThresholds } from "./engine/config.js";
 import { LIVE_DEFAULTS } from "./live/config.js";
-import { RedisBudget } from "./providers/budget.js";
+import { RedisBudget, type BudgetLedger } from "./providers/budget.js";
 import { TargetResolver } from "./watch/targets.js";
 import { GoPlusClient } from "./providers/goplus.js";
 import { TokenMetadataClient } from "./providers/token-metadata.js";
@@ -60,6 +60,8 @@ export type Runtime = {
         wayback: WaybackClient | undefined;
         source: LiveModuleSource | undefined;
         apiKey: string;
+        /** What builds and the day have spent (ADR 0018): the API checks the day's room before admitting a build (C29). */
+        ledger: BudgetLedger;
       }
     | undefined;
   database: Database;
@@ -135,6 +137,8 @@ export async function createRuntime(
     const evidence = new EvidenceStore(database.db);
     const meter = new DbMeter(database.db, message => log.error(message));
     const memory = new MemoryMeter(5_000);
+    /* One counter per build, and one per UTC day, in Redis: every process that reads for a case shares them. */
+    const ledger = new RedisBudget(redis, config.queuePrefix);
     const http = new ProviderHttp({
       fetch: options.fetch ?? fetch,
       ...(options.resolve === undefined ? {} : { resolve: options.resolve }),
@@ -151,7 +155,7 @@ export async function createRuntime(
       maxBackoffMs: 3_000,
       rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5, goplus: 1, wayback: 2, "token-metadata": 4, "x-api": 1 },
       /* One counter per build in Redis: every process that runs the build's modules shares it. */
-      budget: { ledger: new RedisBudget(redis, config.queuePrefix), credits: config.live.budgetCredits, dailyCredits: config.live.dailyCredits },
+      budget: { ledger, credits: config.live.budgetCredits, dailyCredits: config.live.dailyCredits },
     });
     const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
     const helius = new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl);
@@ -183,7 +187,7 @@ export async function createRuntime(
     if (options.source !== undefined) source = options.source;
     else if (liveSource !== undefined) source = liveSource;
     else throw new Error("live mode has no module source");
-    live = { evidence, meter, memory, http, helius, wayback, source: liveSource, apiKey };
+    live = { evidence, meter, memory, http, helius, wayback, source: liveSource, apiKey, ledger };
     if (config.migrateOnStart) await migrateDatabase(database.db);
   } else {
     /* Demo mode, unchanged: case 0142 from GRAIN's facts through the engine. */

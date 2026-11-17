@@ -41,6 +41,8 @@ export const serverErrorCodeSchema = z.enum([
   "target_too_long",
   "csrf_invalid",
   "case_required",
+  /* C29: today's credit cap cannot pay one more build; new analyses wait for 00:00 UTC. */
+  "daily_limit_reached",
 ]);
 export type ServerErrorCode = z.infer<typeof serverErrorCodeSchema>;
 

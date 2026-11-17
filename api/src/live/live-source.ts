@@ -16,6 +16,7 @@ import type { TokenMetadataClient } from "../providers/token-metadata.js";
 import type { WaybackClient } from "../providers/wayback.js";
 import type { XClient } from "../providers/x.js";
 import type { EvidenceStore } from "../store/live-store.js";
+import { count, percent, shareValue } from "../format/index.js";
 import { template } from "../text/templates.js";
 import { readHistory } from "./history.js";
 import { readLaunches } from "./launches.js";
@@ -99,6 +100,17 @@ const T = {
     (p: { detail: string }) => `The token could not be read (${p.detail}). The next refresh retries it.`,
     [{ detail: "helius getMultipleAccounts: timeout: no answer within 8000 ms" }],
   ),
+  /* Coverage said, never implied (audit 2026-11-17): "no group" among the largest holders is not "no group". */
+  holdersBeyond: template(
+    "live.holders.beyond",
+    (p: { wallets: string; pct: string }) => `the activity of the ${p.wallets} smaller holders (${p.pct}% of the supply together)`,
+    [{ wallets: "41", pct: "5.2" }],
+  ),
+  holdersBeyondDetail: template(
+    "live.holders.beyond_detail",
+    (p: { top: number }) => `the case reads links and funding for the ${p.top} largest holders, so a group among smaller holders would not show here`,
+    [{ top: 20 }],
+  ),
   holdersCut: template(
     "live.holders.cut",
     (p: { pages: number }) => `the holder list stops after ${p.pages} pages of 10,000 token accounts`,
@@ -117,6 +129,8 @@ const SCOPE: Partial<Record<ModuleId, readonly ModuleId[]>> = {
   funding: ["overview", "security", "holders", "funding"],
   social: ["social"],
   summary: ["overview", "security", "holders", "deployer", "funding", "social", "summary"],
+  /* Saved cases: the values a snapshot freezes (holders, market cap, groups, the deployer's balance, the bio), read like the modules they come from. */
+  cases: ["overview", "security", "holders", "cases"],
 };
 
 /** Facts read once per build and shared by the modules that need them. */
@@ -137,8 +151,9 @@ const EMPTY: Part = { transactions: [], wallets: [], history_reads: [], holdings
 /**
  * Live mode (DATA_MODE=live): overview, security, holders, deployer, funding and summary read real
  * sources through the metered providers (with a credit budget per build), the engine of stage 4
- * derives what they show, and the presenters put it in contract shape. Social history, watchlists
- * and saved cases answer partial with "module not live yet", never GRAIN's data. A provider that
+ * derives what they show, and the presenters put it in contract shape. Saved cases reads the values a
+ * snapshot freezes from the same shared reads (no extra credits); the list of a user's cases is not
+ * kept yet, so it is empty, never GRAIN's. A provider that
  * fails, or a budget that runs out, leaves its module partial with the gap the engine writes for it.
  */
 export class LiveModuleSource implements ModuleSource {
@@ -272,9 +287,13 @@ export class LiveModuleSource implements ModuleSource {
         transactions: activity.transactions,
         wallets: [...owners.wallets, ...activity.wallets, ...busy.wallets],
         history_reads: activity.historyReads,
-        sourceReads: [...list.sourceReads, ...owners.sourceReads, ...activity.sourceReads, ...busy.sourceReads],
+        sourceReads: [...list.sourceReads, ...owners.sourceReads, ...activity.sourceReads, ...busy.sourceReads, ...this.beyondTop(list, token.token, readAt)],
       };
     });
+  }
+
+  private beyondTop(list: Part, token: CaseFacts["token"], readAt: string): SourceRead[] {
+    return beyondTopHolders(list.holdings, token.supply_raw, this.deps.config.topHolders, readAt);
   }
 
   /**
@@ -384,9 +403,9 @@ export class LiveModuleSource implements ModuleSource {
       /* The overview cannot wait for a full holder scan: its count is Jupiter's, cited as such. */
       reads.push(readHolderCount(r, token.token.mint, module).then(count => ({ ...EMPTY, market: count.readings, sourceReads: count.sourceReads })));
     }
-    if (module === "social" || module === "summary") reads.push(this.socialPart(r, token, build, started));
+    if (module === "social" || module === "summary" || module === "cases") reads.push(this.socialPart(r, token, build, started));
     if (module === "security") reads.push(this.holderList(r, token.token, build, module));
-    if (module === "holders" || module === "funding" || module === "summary" || module === "social") reads.push(this.holdersPart(r, token, build));
+    if (module === "holders" || module === "funding" || module === "summary" || module === "social" || module === "cases") reads.push(this.holdersPart(r, token, build));
     if (module === "deployer" || module === "summary" || module === "social") reads.push(this.deployerPart(r, token, build));
     if (module === "funding" || module === "summary") reads.push(this.tracePart(r, token, build, caseId, started));
     if (module === "security" || module === "summary") reads.push(this.thirdPartyPart(r, token, build));
@@ -542,6 +561,25 @@ export class LiveModuleSource implements ModuleSource {
   private reading(presented: LivePresented): ModuleReading {
     return { payload: presented.payload, sources: presented.sources, readAt: this.now(), partial: true, gaps: presented.gaps, cites: [], explain: [] };
   }
+}
+
+/**
+ * The holders past the largest `top` (the list is sorted, largest first), whose links and funding are
+ * not read: an open gap of holders that says how many and how much of the supply they hold, so an
+ * empty map is not read as a clean one (audit of 2026-11-17). Nothing when every holder was read.
+ */
+export function beyondTopHolders(holdings: CaseFacts["holdings"], supplyRaw: string, top: number, readAt: string): SourceRead[] {
+  const rest = holdings.slice(top);
+  if (rest.length === 0 || BigInt(supplyRaw) === 0n) return [];
+  const raw = rest.reduce((sum, h) => sum + BigInt(h.raw), 0n);
+  return [{
+    module: "holders",
+    what: T.holdersBeyond({ wallets: count(rest.length), pct: percent(shareValue(raw, supplyRaw)) }),
+    outcome: "not_queried",
+    detail: T.holdersBeyondDetail({ top }),
+    source: SOURCE.rpc,
+    read_at: readAt,
+  }];
 }
 
 /** What a wallet should hold of a token by the transactions read: everything it received minus everything it sent. */

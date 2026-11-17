@@ -199,6 +199,15 @@ const api = (() => {
       return res;
     },
 
+    /** POST /cases with `Cache-Control: no-cache` — read a case's sources again (live mode, a signed-in
+     *  wallet; C30). `data.refresh` says whether it was queued, or skipped and from when it can be asked.
+     *  @param {string} mint */
+    async rebuildCase(mint) {
+      const res = await request("POST", "/cases", "/cases", { mint }, { "cache-control": "no-cache" });
+      if (res.ok) follow(res.data.case_id);
+      return res;
+    },
+
     /** GET /cases/{id} — case summary and status per module. */
     async getCase(id) {
       return followIfBuilding(await request("GET", `/cases/${enc(id)}`, `/cases/${id}`));
@@ -281,7 +290,7 @@ const api = (() => {
       return request("POST", "/auth/verify", "/auth/verify", { wallet, message, signature });
     },
 
-    /** GET /auth/me — { wallet, free_analysis_used }; wallet is null when nobody signed in. */
+    /** GET /auth/me — { wallet, free_analysis_used, admin?, eligible? }; wallet is null when nobody signed in. */
     getMe() {
       return request("GET", "/auth/me", "/auth/me");
     },

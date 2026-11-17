@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BudgetLedger } from "./budget.js";
+import { dayKey, type BudgetLedger } from "./budget.js";
 import { ProviderError, redact, type ProviderFailure } from "./errors.js";
 import type { RateGate } from "./rate-gate.js";
 import { guardedFetch, pinnedFetch, resolveAll, type Connect, type Resolve } from "./safe-fetch.js";
@@ -158,22 +158,22 @@ export class ProviderHttp {
     const budget = this.options.budget;
     const estimate = spec.estimate ?? 0;
     if (budget === undefined || estimate <= 0) return send();
-    const refuse = (detail: string): never => {
+    const refuse = (detail: string, scope: "build" | "day"): never => {
       this.record(spec, ctx, { credits: 0, ms: 0, outcome: "budget", cached: false, attempts: 0 });
-      throw new ProviderError(spec.provider, spec.endpoint, "budget", detail);
+      throw new ProviderError(spec.provider, spec.endpoint, "budget", detail, undefined, scope);
     };
     /* The day's cap first: it covers every paid request, a build's or not (a wallet check, the watch service). */
-    const day = `day:${this.now().toISOString().slice(0, 10)}`;
+    const day = dayKey(this.now());
     const daily = budget.dailyCredits;
     if (daily !== undefined) {
       const reservedDay = await budget.ledger.reserve(day, estimate, daily);
-      if (!reservedDay.ok) refuse(`today's budget of ${daily.toLocaleString("en-US")} credits for all cases was spent (${reservedDay.used.toLocaleString("en-US")} used, this request needs ${estimate})`);
+      if (!reservedDay.ok) refuse(`today's budget of ${daily.toLocaleString("en-US")} credits for all cases was spent (${reservedDay.used.toLocaleString("en-US")} used, this request needs ${estimate})`, "day");
     }
     if (ctx.buildId !== undefined) {
       const reserved = await budget.ledger.reserve(ctx.buildId, estimate, budget.credits);
       if (!reserved.ok) {
         if (daily !== undefined) await budget.ledger.settle(day, estimate, 0);
-        refuse(`the case's budget of ${budget.credits.toLocaleString("en-US")} credits was spent (${reserved.used.toLocaleString("en-US")} used, this request needs ${estimate})`);
+        refuse(`the case's budget of ${budget.credits.toLocaleString("en-US")} credits was spent (${reserved.used.toLocaleString("en-US")} used, this request needs ${estimate})`, "build");
       }
     }
     let actual = 0;

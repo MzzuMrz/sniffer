@@ -38,6 +38,9 @@ export const messages = {
   /* Hardening B12. */
   notAMint: "There is no token mint at that address on Solana.",
   chainUnavailable: "The chain could not be read right now to check this mint. Try again in a minute.",
+  /* C29: the day's credit cap, not a passing failure: it says when it resets, never "in a minute". */
+  dailyLimitReached: (seconds: number) =>
+    `Today's budget for reading the chain is spent. New analyses open again at 00:00 UTC (${seconds < 3600 ? "in under an hour" : `in about ${Math.round(seconds / 3600)} h`}). Cases already analyzed still open for free.`,
   notesLimit: (max: number) => `This session keeps at most ${max} notes.`,
   snapshotsLimit: (max: number) => `A case keeps at most ${max} snapshots per session.`,
   watchesLimit: (max: number) => `This session keeps at most ${max} watches.`,
@@ -69,6 +72,7 @@ const ERROR_STATUS: Record<AnyErrorCode, number> = {
   target_too_long: 400,
   csrf_invalid: 403,
   case_required: 409,
+  daily_limit_reached: 503,
 };
 
 /** HTTP status of an error code (the OpenAPI document groups error answers by it). */
@@ -84,6 +88,8 @@ export type RouteResult = {
   status: number;
   body: unknown;
   extra?: { fields: Record<string, unknown>; schema: z.ZodType };
+  /** HTTP headers sent with the answer once it passed the contract (`Retry-After`). */
+  headers?: Record<string, string>;
 };
 
 export const ok = (
@@ -119,7 +125,7 @@ export const internalError = (route: string) => ({
   meta: { route },
 });
 
-export type CheckedAnswer = { status: number; body: unknown };
+export type CheckedAnswer = { status: number; body: unknown; headers?: Record<string, string> };
 
 /** An error answered before any route runs (rate limits, a refused origin): the envelope of C22. */
 export const earlyError = (code: AnyErrorCode, route: string, message: string) => ({
@@ -135,7 +141,7 @@ export function checkAnswer(result: RouteResult, logError: (message: string) => 
   const parsed = routes[result.name].response.safeParse(result.body);
   /* Send the body as built, not Zod's copy: Zod reorders keys, and key order is visible in the UI. */
   if (parsed.success) {
-    if (result.extra === undefined) return { status: result.status, body: result.body };
+    if (result.extra === undefined) return { status: result.status, body: result.body, ...(result.headers === undefined ? {} : { headers: result.headers }) };
     const extra = result.extra.schema.safeParse(result.extra.fields);
     if (extra.success && typeof result.body === "object" && result.body !== null) {
       return { status: result.status, body: { ...result.body, ...result.extra.fields } };

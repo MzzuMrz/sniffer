@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Threadline API",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md."
   },
   "servers": [
@@ -944,6 +944,12 @@
                         "admin": {
                           "type": "boolean",
                           "const": true
+                        },
+                        "eligible": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -1586,6 +1592,12 @@
                         "admin": {
                           "type": "boolean",
                           "const": true
+                        },
+                        "eligible": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -2056,6 +2068,34 @@
                             "free"
                           ],
                           "additionalProperties": false
+                        },
+                        "refresh": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "skipped"
+                              ]
+                            },
+                            "next_at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "next_at"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -2404,7 +2444,7 @@
             }
           },
           "503": {
-            "description": "Error envelope: history_unavailable, chain_unavailable",
+            "description": "Error envelope: history_unavailable, chain_unavailable, daily_limit_reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -2423,7 +2463,8 @@
                           "type": "string",
                           "enum": [
                             "history_unavailable",
-                            "chain_unavailable"
+                            "chain_unavailable",
+                            "daily_limit_reached"
                           ],
                           "x-extensible-enum": true
                         },

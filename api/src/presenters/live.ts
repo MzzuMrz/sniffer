@@ -9,7 +9,7 @@ import { template } from "../text/templates.js";
  * could not be read (a provider down, a mint that is not a pump.fun coin). Never GRAIN's data.
  */
 
-export const LIVE_MODULES: readonly ModuleId[] = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists"];
+export const LIVE_MODULES: readonly ModuleId[] = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists", "cases"];
 
 const T = {
   notLive: template(
@@ -130,6 +130,7 @@ export function presentUnavailable(module: ModuleId, input: { mint: string; reas
     funding: { groups: [] },
     social: { partial: true, account_id: T.notRead({}), account: [], handles: [], timeline: [], gaps: [gap], note: T.notLiveNote({}) },
     summary: { blocks: [], gaps: [gap], note: T.note({}) },
+    cases: { cases: [], live: {} },
   };
   const sources = input.market.length > 0 ? ["dexscreener"] : [];
   return checked(module, { payload: payloads[module] ?? {}, sources, partial: true, gaps: [gap] });

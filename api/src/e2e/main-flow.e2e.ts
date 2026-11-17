@@ -84,7 +84,8 @@ async function renderModule(page: Page, module: string): Promise<string> {
   await page.click(`#app-nav button[data-mod='${module}']`);
   /* Browser-side code goes as strings: this project compiles without the DOM library. */
   await page.waitForFunction(
-    `document.querySelector("#app-main .read-at code")?.textContent === ${JSON.stringify(`GET /cases/0142/modules/${module}`)}`,
+    /* The page runs on the real API here, so the route is kept in data-route, not shown (audit of 2026-11-17). */
+    `document.querySelector("#app-main .read-at")?.dataset.route === ${JSON.stringify(`GET /cases/0142/modules/${module}`)}`,
   );
   await page.waitForLoadState("networkidle");
   return String(await page.evaluate(`document.getElementById("app-main")?.innerHTML ?? ""`));

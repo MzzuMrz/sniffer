@@ -13,6 +13,8 @@ export class ProviderError extends Error {
     readonly failure: ProviderFailure,
     readonly detail: string,
     readonly status?: number,
+    /** A `budget` refusal: the build's budget (`build`) or the day's cap for every case (`day`, C29). */
+    readonly scope?: "build" | "day",
   ) {
     super(`${provider} ${endpoint}: ${failure}${status === undefined ? "" : ` (HTTP ${status})`}: ${detail}`);
   }
@@ -27,6 +29,13 @@ export class ProviderError extends Error {
     );
   }
 }
+
+/**
+ * A request refused because today's credit cap (DAILY_CREDIT_CAP) is spent: not a passing failure.
+ * Nothing read today can be read until 00:00 UTC; the caller says so instead of "try again" (C29).
+ */
+export const isDayCapRefusal = (error: unknown): error is ProviderError =>
+  error instanceof ProviderError && error.failure === "budget" && error.scope === "day";
 
 /** Removes every secret from a text before it is logged or stored. */
 export function redact(text: string, secrets: readonly string[]): string {

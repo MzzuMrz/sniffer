@@ -86,7 +86,7 @@ export class AnalysisQueue {
   async admitRefresh(
     input: { kase: CaseRow; userId: string | null; minIntervalMs: number },
     now: Date,
-  ): Promise<{ skipped: false; build: BuildRow; change: StatusChange; queue: QueueState } | { skipped: true; buildId: string }> {
+  ): Promise<{ skipped: false; build: BuildRow; change: StatusChange; queue: QueueState } | { skipped: true; buildId: string; nextAt: Date | null }> {
     return this.db.transaction(async tx => {
       await tx.execute(sql`select pg_advisory_xact_lock(${ADMIT_LOCK})`);
       const [pending] = await tx
@@ -95,9 +95,11 @@ export class AnalysisQueue {
         .where(and(eq(analysisQueue.caseId, input.kase.id), inArray(analysisQueue.state, ["waiting", "building"])))
         .orderBy(desc(analysisQueue.id))
         .limit(1);
-      if (pending !== undefined) return { skipped: true, buildId: pending.buildId };
+      if (pending !== undefined) return { skipped: true, buildId: pending.buildId, nextAt: null };
       const [last] = await tx.select({ id: builds.id, createdAt: builds.createdAt }).from(builds).where(eq(builds.caseId, input.kase.id)).orderBy(desc(builds.createdAt)).limit(1);
-      if (last !== undefined && now.getTime() - last.createdAt.getTime() < input.minIntervalMs) return { skipped: true, buildId: last.id };
+      if (last !== undefined && now.getTime() - last.createdAt.getTime() < input.minIntervalMs) {
+        return { skipped: true, buildId: last.id, nextAt: new Date(last.createdAt.getTime() + input.minIntervalMs) };
+      }
       const { build, change } = await BuildStore.createBuildIn(tx, { caseId: input.kase.id, sessionId: null, mint: input.kase.mint, faults: {}, refresh: true });
       await tx.insert(analysisQueue).values({ caseId: input.kase.id, buildId: build.id, userId: input.userId, free: false, enqueuedAt: now });
       return { skipped: false, build, change, queue: (await AnalysisQueue.stateIn(tx, build.id)) ?? { state: "waiting", position: null, free: false } };

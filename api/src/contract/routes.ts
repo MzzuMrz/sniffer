@@ -33,6 +33,7 @@ export const routes = {
     "free_analysis_used",
     "quota_exhausted",
     "chain_unavailable",
+    "daily_limit_reached",
   ]),
   getCase: defineRoute(/^GET \/cases\/[^/]+$/, caseDataSchema, ["not_found"]),
   getModule: defineRoute(/^GET \/cases\/[^/]+\/modules\/[^/]+$/, moduleDataSchema, ["not_found", "module_building"]),
