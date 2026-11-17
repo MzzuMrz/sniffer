@@ -173,7 +173,8 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
    * listing that hangs (seen live: 47 and 59 s with retries) would otherwise hold the module past it.
    */
   const remaining = options.deadline - r.now().getTime();
-  const signal = Number.isFinite(remaining) ? AbortSignal.any([...(r.signal === undefined ? [] : [r.signal]), AbortSignal.timeout(Math.max(0, remaining))]) : r.signal;
+  const timeLimit = Number.isFinite(remaining) ? AbortSignal.timeout(Math.max(0, remaining)) : undefined;
+  const signal = timeLimit === undefined ? r.signal : AbortSignal.any([...(r.signal === undefined ? [] : [r.signal]), timeLimit]);
 
   /* The X API and archive.today: said, every time, whether and why they were read. */
   if (r.x === undefined || !r.x.enabled) {
@@ -216,7 +217,12 @@ export async function readSocial(r: ReadContext, token: TokenFact, linksRead: Li
     return { social: null, link: { kind: parsed.kind, url: parsed.url, captures: [], source: SOURCE.metadata, read_at: metadataReadAt }, coverage, sourceReads, links };
   }
   const wayback = r.wayback;
-  const late = () => r.now().getTime() > options.deadline;
+  /*
+   * Past the time limit: the limit's own timer fired, or the clock says so. The timer runs on a
+   * monotonic clock and can fire a moment before the wall clock reaches the deadline; asking the clock
+   * alone then blamed the archive for a read the limit had cut (seen on CI).
+   */
+  const late = () => timeLimit?.aborted === true || r.now().getTime() >= options.deadline;
   const capture = async (row: CdxRow): Promise<CaptureExtract | null> => {
     if (late()) return null;
     try {
