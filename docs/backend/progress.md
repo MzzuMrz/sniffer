@@ -728,3 +728,29 @@ pedir análisis gratis con las reglas de la semana gratis, y el admin conserva e
   apagó. En modo live no se levantó: necesita la wallet admin del usuario.
 - Arreglado en el camino: `scripts/tunnel.sh` terminaba en silencio mientras esperaba la URL (`grep` sin
   resultado con `pipefail` y `set -e`).
+
+## Sesión 2026-11-17 · revisión de PRs (#2 y #3, de Thiago)
+
+Pedido: revisar los PRs abiertos y mergear lo que esté bien.
+
+- #2 (`fix/windows-dev`): mergeado. El plugin de Vite compara rutas normalizadas y `scripts/dev.sh` deja
+  `VITE_API_URL=/api` fuera de la conversión de rutas de Git Bash. Sin efecto en macOS ni Linux.
+- #3 (`feat/landing-gate`): el sitio abre en un gate (conectar wallet o abrir el caso de ejemplo) antes del
+  case file. El CI fallaba por dos cosas, arregladas en la rama: `web/dist/index.html` venía con fin de línea
+  de Windows (rebuild en LF, mismos assets) y los tres tests de `src/e2e/main-flow.e2e.ts` esperaban el case
+  file de entrada. Ahora pasan el gate como un lector sin wallet, también después del reload. Ningún assert
+  cambió; se sumó uno (con API, el gate ofrece primero conectar la wallet).
+- Probado: en local `pnpm --dir web verify` (34 tests), `pnpm test:e2e` (3), typecheck y lint; en CI
+  `verify`, `e2e` y `web` en verde. El gate, mirado en Chromium a 1440×900 y 375×812: sin scroll
+  horizontal y con el botón en la primera pantalla.
+
+Lo que quedó abierto:
+
+- `docs/signals/prompt.md` (llega con #3) pide `GET /cases/{id}/signals` (C26), una timeline unificada y
+  señales de launches bundleados. Es un pedido, no un cambio aprobado: antes de implementar va a
+  `contract-changes.md` y a un ADR.
+- Sin wallet, un reload vuelve al gate (solo lo saltean una sesión firmada, `?case=` o un `#módulo`). Es
+  decisión de Thiago; si molesta, se puede recordar la entrada durante la sesión del navegador.
+- Un `web/dist` armado en Windows puede volver a romper el chequeo del CI. Un `.gitattributes` con `eol=lf`
+  para `web/` lo evita.
+- Sin probar: el login con Phantom real en `DATA_MODE=live` (pendiente en el PR).
