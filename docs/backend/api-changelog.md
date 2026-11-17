@@ -9,6 +9,12 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.7.0 · 2026-11-17 · firmas completas en la evidencia (aditiva)
+
+`GET /cases/{id}/evidence/{evidence_id}` suma `signatures` (C02): las firmas completas de una evidencia de tipo
+`tx`, para abrirlas en un explorador. No aparece en el caso de ejemplo ni en evidencia guardada antes de este
+cambio. Qué hacer en la UI: un link por firma (la web usa `https://solscan.io/tx/<firma>`).
+
 ## 1.6.0 · 2026-11-17 · el caso en corto (aditiva)
 
 `GET /cases/{id}/signals` (C26, ADR 0029): qué llama la atención, qué da tranquilidad y qué no se pudo

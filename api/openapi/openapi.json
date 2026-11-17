@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Threadline API",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "description": "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md."
   },
   "servers": [
@@ -3066,6 +3066,14 @@
                           "items": {
                             "type": "string",
                             "minLength": 1
+                          }
+                        },
+                        "signatures": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[1-9A-HJ-NP-Za-km-z]{64,90}$"
                           }
                         }
                       },

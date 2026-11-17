@@ -90,6 +90,13 @@ campo nuevo del payload, no una clave de `nodes`.
 
 ## C02 · Firmas completas y URLs en la evidencia
 
+**Estado (2026-11-17): implementado para transacciones (OpenAPI 1.7.0), aprobado por la autoridad técnica.**
+`GET /cases/{id}/evidence/{evidence_id}` suma `signatures` (opcional) con las firmas completas de una
+evidencia `tx`. Solo aparece donde se guardaron: casos live armados desde este cambio, no el caso de ejemplo
+ni las filas viejas, que se completan al rearmar. La web abre cada una en Solscan (solo links: los términos de
+su API no aplican y sus páginas no se pueden embeber). Sigue pendiente la parte social (`post_url`,
+`capture_url`) y C01 (direcciones completas en los módulos).
+
 **Problema.** `evidence.ref` es una firma truncada o un texto (`"3 transactions"`, `"archive capture
 1 of 23"`). No se puede abrir ni verificar, y `E-08` agrupa tres transacciones sin decir cuáles.
 
