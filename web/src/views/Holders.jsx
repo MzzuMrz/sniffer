@@ -44,9 +44,9 @@ function Graph({ d, selected, onSelect }) {
   );
 }
 
-function WhyPanel({ link, evidence, route }) {
+function WhyPanel({ link, evidence, route, showRoute }) {
   return (
-    <div className="why panel" id="why">
+    <div className="why panel" id="why" data-route={route || undefined}>
       <span className="label">Why this connection</span>
       <h4>{link.title}</h4>
       <div><St kind={link.level}>{`${link.level} · ${link.type}`}</St></div>
@@ -61,7 +61,7 @@ function WhyPanel({ link, evidence, route }) {
         <div className="dim" style={{ fontSize: ".75rem" }}>no transaction links this pair directly</div>
       )}
       <p className="caveat">{link.caveat}</p>
-      {route ? <p className="dim" style={{ fontSize: ".7rem", marginTop: "10px" }}><code>{route}</code></p> : null}
+      {route && showRoute ? <p className="dim" style={{ fontSize: ".7rem", marginTop: "10px" }}><code>{route}</code></p> : null}
     </div>
   );
 }
@@ -93,7 +93,7 @@ export function Holders({ d, ctx, app }) {
         </div>
       </div>
       {d.links.length === 0 ? <p className="mod-sub" id="no-links">No links between these holders were found in what was read.</p> : null}
-      {ctx.link ? <WhyPanel link={ctx.link} evidence={ctx.evidence || {}} route={ctx.linkRoute} /> : null}
+      {ctx.link ? <WhyPanel link={ctx.link} evidence={ctx.evidence || {}} route={ctx.linkRoute} showRoute={app.demo} /> : null}
     </>
   );
 }

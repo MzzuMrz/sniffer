@@ -52,6 +52,8 @@ export async function buildCaseReport(api, c) {
   const mint = kase.data.mint || c.mint || "";
   const readAt = kase.meta?.read_at;
   const generated = new Date().toISOString();
+  /* Where the case opens, with every piece of evidence one click away: on the cover and in each footer. */
+  const caseUrl = c.url ? `${c.url.replace(/\/+$/, "")}/?case=${encodeURIComponent(c.caseId)}` : "";
 
   const doc = new PdfDoc({
     title: `Threadline case ${c.caseId}${symbol ? ` · ${symbol}` : ""}`,
@@ -70,7 +72,8 @@ export async function buildCaseReport(api, c) {
   doc.text(`Case ${c.caseId}${name ? ` · ${name}` : ""}${symbol && !name.includes(symbol) ? ` ${symbol}` : ""}`, { size: 16, bold: true, gap: 6 });
   doc.text(`Mint ${mint}`, { size: 9, color: GRAY });
   if (kase.data.opened_at) doc.text(`Opened ${minute(kase.data.opened_at)} · read ${minute(readAt)}`, { size: 9, color: GRAY });
-  doc.text(`Report generated ${minute(generated)} with Threadline.`, { size: 9, color: GRAY, gap: 10 });
+  doc.text(`Report generated ${minute(generated)} with Threadline.`, { size: 9, color: GRAY, gap: caseUrl ? 3 : 10 });
+  if (caseUrl) doc.text(`Open the case, with every piece of evidence: ${caseUrl}`, { size: 9, color: GRAY, gap: 10 });
   if (c.demo) {
     doc.text("FICTIONAL DEMO DATA. This is the demo case: every token, address and amount in it is invented.", { size: 11, bold: true, gap: 10 });
   }
@@ -190,7 +193,10 @@ export async function buildCaseReport(api, c) {
     doc.textAt(doc.margin + doc.width - 210, top - 10, `case ${c.caseId}${c.demo ? " · demo, fictional data" : ""}`, { size: 8, color: GRAY }, page);
     doc.line(doc.margin, top - 18, doc.margin + doc.width, top - 18, LIGHT, 0.6, page);
     doc.line(doc.margin, 44, doc.margin + doc.width, 44, LIGHT, 0.6, page);
-    doc.textAt(doc.margin, 32, `Generated with Threadline · case ${c.caseId} · read ${minute(readAt)}`, { size: 7.5, color: GRAY }, page);
+    /* Courier at 7.5 pt: about 100 characters fit before the page number; a longer link keeps the plain footer. */
+    const linked = `Generated with Threadline · ${caseUrl}`;
+    const footer = caseUrl && linked.length <= 100 ? linked : `Generated with Threadline · case ${c.caseId} · read ${minute(readAt)}`;
+    doc.textAt(doc.margin, 32, footer, { size: 7.5, color: GRAY }, page);
     doc.textAt(doc.margin + doc.width - 60, 32, `page ${i + 1} of ${count}`, { size: 7.5, color: GRAY }, page);
   });
   const file = `threadline-case-${c.caseId}${symbol ? `-${symbol.replace(/[^A-Za-z0-9]/g, "")}` : ""}.pdf`;

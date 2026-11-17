@@ -91,14 +91,17 @@ function TourBar({ tour }) {
 function ModuleView({ view, app, onPick }) {
   if (app.caseError) return <CaseError app={app} />;
   if (!view) return null;
-  if (view.building) return <BuildingView key={`${view.id}:${view.building}`} mod={view.mod} status={view.building} message={view.message} />;
+  if (view.building) {
+    return <BuildingView key={`${view.id}:${view.building}`} mod={view.mod} status={view.building} message={view.message}
+      onRebuild={app.canRebuild && !app.demo ? app.rebuild : null} note={app.rebuildNote} />;
+  }
   const View = VIEWS[view.id];
   return (
     <Fragment key={`${view.id}:${view.status}`}>
       {view.status === "partial" ? <PartialBanner d={view.data} moduleId={view.id} onPick={onPick} /> : null}
       <View d={view.data} ctx={view.ctx} app={app} />
       <OpenGaps d={view.data} moduleId={view.id} />
-      <ReadAtFooter meta={view.meta} status={view.status} />
+      <ReadAtFooter meta={view.meta} status={view.status} showRoute={app.demo} />
     </Fragment>
   );
 }
@@ -109,8 +112,9 @@ function CaseError({ app }) {
     <div role="alert">
       <div className="mod-head"><h3>{`Case ${app.caseId}`}</h3><St kind="unverified">not available</St></div>
       <p className="mod-sub">{app.caseError}</p>
-      <p className="mod-sub">Paste a contract above to open its case, or go back to the demo case.</p>
-      <a className="btn ghost small" href="./">Open the demo case</a>
+      <p className="mod-sub">Paste a contract above to open its case, or open the example case.</p>
+      {/* ?case=0142, not "./": the landing's first screen is the gate. */}
+      <a className="btn ghost small" href="?case=0142">Open the example case</a>
     </div>
   );
 }

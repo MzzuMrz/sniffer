@@ -41,6 +41,12 @@ workers en el mismo proceso, nginx con la web y `/api` en el mismo origen, y `cl
   (`TRUST_PROXY_HOPS=2`), así los límites por IP funcionan.
 - Como la URL cambia, el mensaje que firma la wallet nombra el dominio desde el que se abrió la página
   (`AUTH_DOMAIN=auto`), y las escrituras del mismo origen no necesitan estar en `CORS_ORIGINS`.
+- **Alertas.** Cuando el túnel ya tiene URL, `pnpm tunnel` levanta el watcher (ADR 0021) con
+  `WATCH_PUBLIC_URL=<url>/hooks` y un secreto para el webhook generado en ese arranque (no se escribe en
+  ningún archivo). nginx publica solo `/hooks/webhooks/helius`. Si hay direcciones vigiladas, el watcher
+  mueve el webhook de Helius a la URL nueva: cuesta 100 créditos por arranque.
+- **Vista previa al compartir.** nginx agrega `og:image`, `twitter:image` y `og:url` con la URL del túnel
+  (`web/public/og.png`, la card "definition"), porque X y Telegram piden direcciones absolutas.
 
 ## Cuidado
 

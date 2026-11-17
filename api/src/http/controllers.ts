@@ -5,11 +5,13 @@ import type { Runtime } from "../runtime.js";
 import { ApiService } from "./api-service.js";
 import { checkAnswer, type RouteResult } from "./envelope.js";
 import { principalOf, sessionOf } from "./session.js";
+import { siteOf } from "./site.js";
 import { streamBuildStatus } from "./status-stream.js";
 
 /** Checks the answer against the contract and sends it. Controllers never send anything else. */
 async function send(reply: FastifyReply, runtime: Runtime, result: Promise<RouteResult>): Promise<void> {
   const answer = checkAnswer(await result, message => runtime.log.error(message));
+  for (const [name, value] of Object.entries(answer.headers ?? {})) void reply.header(name, value);
   await reply.code(answer.status).send(answer.body);
 }
 
@@ -102,7 +104,7 @@ export class CasesController {
 
   @Get("cases/:id/share")
   async getShare(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
-    await send(reply, this.runtime, this.api.getShare(sessionOf(req), id));
+    await send(reply, this.runtime, this.api.getShare(sessionOf(req), id, siteOf(req, this.runtime.config)));
   }
 }
 

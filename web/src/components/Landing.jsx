@@ -6,6 +6,7 @@ import { A, LIVE } from "../contract.js";
 import { FootMark, GateMark, MarkIcon, Wordmark } from "./Brand.jsx";
 import { WalletControl } from "./Wallet.jsx";
 import { Evs, St } from "./ui.jsx";
+import { errorAction } from "../lib/errors.js";
 
 const SR_ONLY = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" };
 const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
@@ -142,12 +143,22 @@ export function SiteHeader({ app }) {
   );
 }
 
-/** What the signed-in wallet may do, or what works without one. */
+/** What the signed-in wallet may do, or what works without one, as the API says it (C28). */
 function allowanceLine(app) {
   if (!LIVE) return "No wallet connection. Public data only. This page is a mockup that runs on one fictional token.";
-  if (app.me.wallet) {
-    const may = app.me.admin ? "admin, no limits" : app.me.freeUsed ? "free analysis used; reopening an analyzed token is still free" : "1 free analysis";
-    return `Signed in as ${short(app.me.wallet)} · ${may}. A wallet signs a message, never a transaction.`;
+  const { me, quota } = app;
+  const over = quota && (!quota.open || quota.left === 0);
+  if (me.wallet) {
+    const may = me.admin
+      ? "admin, no limits"
+      : me.freeUsed
+        ? "free analysis used; reopening an analyzed token is still free"
+        : me.eligible === false
+          ? "this wallet has no earlier transaction, so it cannot take a free analysis; reopening an analyzed token is free"
+          : over
+            ? "the free analyses are taken; reopening an analyzed token is still free"
+            : `1 free analysis${quota ? ` (${quota.left} of ${quota.total} left this week)` : ""}`;
+    return `Signed in as ${short(me.wallet)} · ${may}. A wallet signs a message, never a transaction.`;
   }
   return "Public data only. Reopening an analyzed token is free; a new analysis needs a wallet that signs a message, never a transaction.";
 }
@@ -180,7 +191,7 @@ export function Desk({ app, onInvestigate }) {
     if (res.ok) run();
     else setError({ code: "wallet", message: res.message });
   }
-  const needsWallet = error && error.code === "unauthenticated" && app.canSignIn;
+  const action = error ? errorAction(error.code, { canSignIn: app.canSignIn }) : null;
 
   return (
     <section className="desk">
@@ -197,7 +208,8 @@ export function Desk({ app, onInvestigate }) {
           </form>
         </div>
         <p className="ca-error" id="ca-error" role="alert" hidden={!error}>{error ? error.message : ""}</p>
-        {needsWallet ? <button className="btn ghost small" type="button" id="ca-signin" onClick={signInAndRetry}>Connect wallet and continue</button> : null}
+        {action === "sign-in" ? <button className="btn ghost small" type="button" id="ca-signin" onClick={signInAndRetry}>Connect wallet and continue</button> : null}
+        {action === "retry" ? <button className="btn ghost small" type="button" id="ca-retry" disabled={busy} onClick={run}>Try again</button> : null}
         <p className="fine">{allowanceLine(app)}</p>
       </div>
     </section>

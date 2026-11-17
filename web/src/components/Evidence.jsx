@@ -55,7 +55,7 @@ function Drawer({ e, meta, caseId, onClose }) {
   return (
     <>
       <div className="drawer-back" id="drawer-back" onClick={onClose} />
-      <aside className="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <aside className="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" data-route={meta.route}>
         <div className="top">
           <span className="label">Evidence · {tx ? "transaction" : "social capture"}</span>
           <button className="btn ghost small" type="button" id="drawer-close" ref={closeRef} onClick={onClose}>Close</button>
@@ -70,7 +70,8 @@ function Drawer({ e, meta, caseId, onClose }) {
         <span className="label">Citation</span>
         <div className="cite" id="cite-text" ref={citeRef}>{citation}</div>
         <CopyButton target={citeRef} className="btn ghost small" id="cite-copy" style={{ justifySelf: "start" }}>Copy citation</CopyButton>
-        <p className="dim" style={{ fontSize: ".7rem" }}><code>{meta.route}</code></p>
+        {/* The example case shows the route it was read from (it demonstrates the contract); a real case does not. */}
+        {caseId === api.DEMO_CASE ? <p className="dim" style={{ fontSize: ".7rem" }}><code>{meta.route}</code></p> : null}
       </aside>
     </>
   );

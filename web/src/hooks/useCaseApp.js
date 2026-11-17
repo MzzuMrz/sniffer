@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, A, LIVE, MODULES, WATCH_RULES } from "../contract.js";
 import { readStored, utcMinute, writeStored } from "../lib/env.js";
-import { signInWithWallet } from "../lib/wallet.js";
+import { eligibleOf, signInWithWallet } from "../lib/wallet.js";
 import { buildCaseReport, download } from "../lib/report.js";
 
 const DEMO_CASE = api.DEMO_CASE;
@@ -28,6 +28,15 @@ const caseFromUrl = () => {
     return new URLSearchParams(location.search).get("case") || DEMO_CASE;
   } catch {
     return DEMO_CASE;
+  }
+};
+
+/** ?view=findings: a shared link that opens on the case's findings (C27). */
+const viewFromUrl = () => {
+  try {
+    return new URLSearchParams(location.search).get("view") || "";
+  } catch {
+    return "";
   }
 };
 
@@ -91,14 +100,20 @@ export function useCaseApp({ onDeepLink } = {}) {
   const [statusLine, setStatusLine] = useState("");
   const [spin, setSpin] = useState(0);
   const [title, setTitle] = useState("");
-  const [me, setMe] = useState({ wallet: null, freeUsed: false, admin: false, signing: false, error: "" });
+  const [me, setMe] = useState({ wallet: null, freeUsed: false, admin: false, eligible: null, signing: false, error: "" });
+  /* The free week as numbers (GET /queue, real API only): how many free analyses are left, and whether it is open. */
+  const [quota, setQuota] = useState(null);
   /* The build log: when the case was asked for, every module that started or finished, the queue. */
   const [build, setBuild] = useState(null);
   const lastModules = useRef({});
   const [report, setReport] = useState({ busy: false, error: "" });
+  /* What reading the case again answered (C30): queued, or skipped and from when it can be asked. */
+  const [rebuildNote, setRebuildNote] = useState("");
 
   const demo = caseId === DEMO_CASE;
   const canSignIn = typeof api.authNonce === "function";
+  /* Reading a case again: the real API in live mode only (the mock has no rebuild). */
+  const canRebuild = LIVE && typeof api.rebuildCase === "function";
   const watchTarget = demo ? "$GRAIN" : caseInfo?.mint ?? "";
 
   const currentRef = useRef(null);
@@ -250,6 +265,12 @@ export function useCaseApp({ onDeepLink } = {}) {
     refresh("watchlists");
   }, [watchTarget, syncWatch, refresh]);
 
+  /* ---- the shared view: what people with the link see ------------------------------------------ */
+  const openShare = useCallback(async () => {
+    const res = await api.getShare(caseRef.current);
+    setCases(c => (res.ok ? { ...c, share: { ...res.data, readAt: res.meta.read_at }, error: "" } : { ...c, error: res.error.message }));
+  }, []);
+
   /* ---- open a case: its status, its mint, the module from #hash or the last one viewed ---------- */
   const openCase = useCallback(async (id, { firstOpen = false } = {}) => {
     const res = await api.getCase(id);
@@ -276,7 +297,12 @@ export function useCaseApp({ onDeepLink } = {}) {
       }
     }
     syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
-    if (firstOpen) {
+    if (firstOpen && viewFromUrl() === "findings") {
+      /* A shared link (?case=…&view=findings, C27): the findings people with the link see. */
+      deepLink.current.pending = true;
+      show("cases");
+      openShare();
+    } else if (firstOpen) {
       const fromHash = location.hash.slice(1);
       const linked = isModule(fromHash);
       deepLink.current.pending = linked;
@@ -285,31 +311,67 @@ export function useCaseApp({ onDeepLink } = {}) {
       show("overview");
     }
     return res;
-  }, [show, syncWatch, startBuild]);
+  }, [show, syncWatch, startBuild, openShare]);
 
   useEffect(() => {
     openCase(caseRef.current, { firstOpen: true });
   }, [openCase]);
 
   /* ---- the wallet (real API only) --------------------------------------------------------------- */
-  useEffect(() => {
+  /** Who is signed in and what the wallet may do, as the API says it now (after a sign-in or an analysis). */
+  const readMe = useCallback(async () => {
     if (!canSignIn) return;
-    api.getMe().then(res => {
-      if (res.ok) setMe(m => ({ ...m, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used, admin: res.data.admin === true }));
-    });
+    const [res, q] = await Promise.all([api.getMe(), typeof api.getQueue === "function" ? api.getQueue() : null]);
+    if (res.ok) setMe(m => ({ ...m, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used, admin: res.data.admin === true, eligible: eligibleOf(res.data) }));
+    if (q && q.ok) setQuota({ left: q.data.free_left, total: q.data.free_total, open: q.data.open });
   }, [canSignIn]);
+
+  useEffect(() => { readMe(); }, [readMe]);
 
   const signIn = useCallback(async () => {
     setMe(m => ({ ...m, signing: true, error: "" }));
     const res = await signInWithWallet(api);
-    setMe(m => (res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, admin: res.admin, signing: false, error: "" } : { ...m, signing: false, error: res.message }));
+    setMe(m => (res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, admin: res.admin, eligible: res.eligible, signing: false, error: "" } : { ...m, signing: false, error: res.message }));
     return res;
   }, []);
 
   const signOut = useCallback(async () => {
     await api.logout();
-    setMe({ wallet: null, freeUsed: false, admin: false, signing: false, error: "" });
+    setMe({ wallet: null, freeUsed: false, admin: false, eligible: null, signing: false, error: "" });
   }, []);
+
+  /* ---- read the open case again (a module failed, C30) ------------------------------------------- */
+  const rebuild = useCallback(async () => {
+    const mint = caseInfo?.mint;
+    if (!canRebuild || !mint) return;
+    setRebuildNote("");
+    let res = await api.rebuildCase(mint);
+    /* Reading a case again needs a signed-in wallet: sign in, then ask again. */
+    if (!res.ok && res.error.code === "unauthenticated" && canSignIn) {
+      const signed = await signIn();
+      if (!signed.ok) {
+        setRebuildNote(signed.message);
+        return;
+      }
+      res = await api.rebuildCase(mint);
+    }
+    if (!res.ok) {
+      setRebuildNote(res.error.message);
+      return;
+    }
+    const outcome = res.data.refresh;
+    if (outcome && outcome.state === "skipped") {
+      setRebuildNote(outcome.next_at
+        ? `This case was read a few minutes ago. It can be read again from ${minute(outcome.next_at)} UTC.`
+        : "This case is being read right now: modules open as they finish.");
+      return;
+    }
+    setStatuses(res.data.modules);
+    setStatusLine("Building the case · modules open as they finish");
+    startBuild(caseRef.current, mint, res.data, "asked");
+  }, [caseInfo, canRebuild, canSignIn, signIn, startBuild]);
+
+  useEffect(() => { setRebuildNote(""); }, [caseId]);
 
   /* ---- new case from the hero form -------------------------------------------------------------- */
   const investigate = useCallback(async mint => {
@@ -321,6 +383,8 @@ export function useCaseApp({ onDeepLink } = {}) {
     setStatuses(res.data.modules);
     setCaseError("");
     startBuild(id, res.data.mint, res.data, "asked");
+    /* A new analysis may have spent the wallet's free one: the header says so now, not after a reload. */
+    readMe();
     if (id !== caseRef.current) {
       caseRef.current = id;
       setCaseId(id);
@@ -332,7 +396,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     }
     show("overview");
     return res;
-  }, [show, syncWatch, startBuild]);
+  }, [show, syncWatch, startBuild, readMe]);
 
   /* ---- the report as a PDF ---------------------------------------------------------------------- */
   const exportReport = useCallback(async () => {
@@ -397,17 +461,13 @@ export function useCaseApp({ onDeepLink } = {}) {
     return res;
   }, [refresh]);
 
-  const openShare = useCallback(async () => {
-    const res = await api.getShare(caseRef.current);
-    setCases(c => (res.ok ? { ...c, share: { ...res.data, readAt: res.meta.read_at }, error: "" } : { ...c, error: res.error.message }));
-  }, []);
-
   const closeShare = useCallback(() => setCases(c => ({ ...c, share: null })), []);
 
   return {
     caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, spin, current, view, show, build,
     mintLabel, statusLine, investigate,
-    me, canSignIn, signIn, signOut,
+    me, quota, canSignIn, signIn, signOut,
+    canRebuild, rebuild, rebuildNote,
     report, exportReport,
     watching, watchTarget, toggleWatch,
     selectLink,

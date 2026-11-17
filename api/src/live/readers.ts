@@ -1,5 +1,6 @@
 import { getAddressDecoder } from "@solana/kit";
 import { z } from "zod";
+import { isDayCapRefusal } from "../providers/errors.js";
 import type { ModuleId } from "../contract/index.js";
 import type { AccountRead, HistoryRead, HoldingFact, LabelFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
@@ -89,7 +90,9 @@ export async function isMintAccount(helius: HeliusClient, mint: string, ctx: Cal
     const accounts = await helius.multipleAccounts([mint], "jsonParsed", ctx);
     const account = accounts.data.value[0];
     return account !== null && account !== undefined && (account.owner === TOKEN_PROGRAM || account.owner === TOKEN_2022_PROGRAM) && parsedMint.safeParse(account.data).success;
-  } catch {
+  } catch (error) {
+    /* The day's credit cap is not a passing failure: the caller says when it resets (C29). */
+    if (isDayCapRefusal(error)) throw error;
     return null;
   }
 }

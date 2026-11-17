@@ -4,7 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false, admin: false, listeners: [], newCase: null }));
+const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false, admin: false, listeners: [], newCase: null,
+  eligible: true, freeUsed: false, rebuild: null, createErrors: [] }));
 const NEW_CASE = "abc123def456";
 const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const WALLET = "FQbvcke7yA7NKitW4eUHBmNGR2RHiU7jVsEHJakq5Lzo";
@@ -39,6 +40,8 @@ vi.mock("../src/contract.js", async importOriginal => {
     },
     async createCase(mint) {
       log("createCase", mint);
+      const failure = state.createErrors.shift();
+      if (failure) return { ok: false, data: null, error: failure, meta: { route: "POST /cases" } };
       if (state.requireWallet && !state.signedIn) {
         return { ok: false, data: null, error: { code: "unauthenticated", message: "Connect a wallet to analyze a new token." }, meta: { route: "POST /cases" } };
       }
@@ -59,9 +62,18 @@ vi.mock("../src/contract.js", async importOriginal => {
     authVerify: async ({ wallet, signature }) => {
       log("authVerify", wallet, signature.length > 40 ? "signed" : "unsigned");
       state.signedIn = true;
-      return { ok: true, data: { wallet, free_analysis_used: false, ...(state.admin ? { admin: true } : {}) }, error: null, meta: { route: "POST /auth/verify" } };
+      return { ok: true, data: { wallet, free_analysis_used: state.freeUsed, ...(state.admin ? { admin: true } : {}), eligible: state.eligible }, error: null, meta: { route: "POST /auth/verify" } };
     },
-    getMe: async () => ({ ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: false }, error: null, meta: { route: "GET /auth/me" } }),
+    getMe: async () => {
+      log("getMe");
+      return { ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: state.signedIn && state.freeUsed, ...(state.signedIn ? { eligible: state.eligible } : {}) }, error: null, meta: { route: "GET /auth/me" } };
+    },
+    getQueue: async () => ({ ok: true, data: { free_total: 100, free_used: 37, free_left: 63, closes_at: null, open: true, waiting: 0, building: 0, concurrency: 5 }, error: null, meta: { route: "GET /queue" } }),
+    async rebuildCase(mint) {
+      log("rebuildCase", mint);
+      if (!state.signedIn) return { ok: false, data: null, error: { code: "unauthenticated", message: "Sign in with your wallet to rebuild a case with fresh data." }, meta: { route: "POST /cases" } };
+      return { ok: true, data: { case_id: NEW_CASE, mint, demo: false, modules: all("ready"), refresh: state.rebuild }, error: null, meta: { route: "POST /cases" } };
+    },
     logout: async () => { state.signedIn = false; return { ok: true, data: { signed_out: true }, error: null, meta: { route: "POST /auth/logout" } }; },
   };
   return { ...real, api, LIVE: true };
@@ -74,7 +86,8 @@ const main = () => document.getElementById("app-main");
 const opened = (caseId, module) =>
   waitFor(() => {
     expect(state.calls).toContain(`getModule ${caseId} ${module}`);
-    expect(main().querySelector(".read-at code")?.textContent).toBe(`GET /cases/0142/modules/${module}`);
+    /* A real case does not show the route, only keeps it in data-route: the same check, out of sight. */
+    expect(main().querySelector(".read-at")?.dataset.route).toBe(`GET /cases/0142/modules/${module}`);
   }, { timeout: 3000 });
 
 /** Renders the page and goes past the gate the way a reader without a wallet does. */
@@ -91,6 +104,10 @@ beforeEach(() => {
   state.admin = false;
   state.listeners.length = 0;
   state.newCase = null;
+  state.eligible = true;
+  state.freeUsed = false;
+  state.rebuild = null;
+  state.createErrors = [];
   localStorage.clear();
   history.replaceState(null, "", "/");
   delete globalThis.phantom;
@@ -119,13 +136,49 @@ describe("a case the API opened", () => {
     render(<App />);
     await opened(NEW_CASE, "overview");
     expect(state.calls).toContain(`getCase ${NEW_CASE}`);
+    /* API routes are the contract's business, not the reader's: not shown in a real case. */
+    expect(main().querySelector(".read-at code")).toBeNull();
+    expect(main().textContent).not.toContain("GET /cases/");
   });
 
   it("says when the case in the URL does not exist, with a way back", async () => {
     history.replaceState(null, "", "/?case=nope");
     render(<App />);
     await waitFor(() => expect(main().textContent).toContain("No case nope."));
-    expect(within(main()).getByText("Open the demo case").getAttribute("href")).toBe("./");
+    /* Straight into the example case: "./" would land on the gate since the landing has one. */
+    expect(within(main()).getByText("Open the example case").getAttribute("href")).toBe("?case=0142");
+  });
+
+  it("a shared link (?case=…&view=findings) opens what people with the link see, past the gate", async () => {
+    history.replaceState(null, "", `/?case=${NEW_CASE}&view=findings`);
+    render(<App />);
+    await waitFor(() => expect(document.querySelector(".share-banner")?.textContent).toContain("This is what people with the link see"));
+    expect(document.querySelector(".gate")).toBeNull();
+    expect(document.getElementById("tab-cases").getAttribute("aria-selected")).toBe("true");
+  });
+});
+
+describe("an analysis that could not start", () => {
+  it("a failure that passes offers to try again, and trying again opens the case", async () => {
+    state.createErrors = [{ code: "chain_unavailable", message: "The chain could not be read right now to check this mint. Try again in a minute." }];
+    renderInside();
+    await opened("0142", "overview");
+    fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("ca-form"));
+    await waitFor(() => expect(document.getElementById("ca-error").textContent).toContain("could not be read right now"));
+    fireEvent.click(document.getElementById("ca-retry"));
+    await opened(NEW_CASE, "overview");
+  });
+
+  it("the day's cap says when it resets and offers no retry that cannot work", async () => {
+    state.createErrors = [{ code: "daily_limit_reached", message: "Today's budget for reading the chain is spent. New analyses open again at 00:00 UTC (in about 5 h). Cases already analyzed still open for free." }];
+    renderInside();
+    await opened("0142", "overview");
+    fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("ca-form"));
+    await waitFor(() => expect(document.getElementById("ca-error").textContent).toContain("00:00 UTC"));
+    expect(document.getElementById("ca-retry")).toBeNull();
+    expect(document.getElementById("ca-signin")).toBeNull();
   });
 });
 
@@ -166,6 +219,39 @@ describe("failures", () => {
     fireEvent.click(document.getElementById("tab-deployer"));
     await opened("0142", "deployer");
     expect(main().textContent).not.toContain("This part could not be shown.");
+  });
+});
+
+describe("a module that failed", () => {
+  const failedSecurity = () => {
+    state.newCase = { modules: { ...Object.fromEntries(["overview", "holders", "security", "deployer", "funding", "social", "summary", "watchlists", "cases"].map(m => [m, "ready"])), security: "failed" } };
+  };
+
+  it("offers to read the case again, signs in when it must, and says when it can be read again (C30)", async () => {
+    failedSecurity();
+    state.rebuild = { state: "skipped", next_at: "2026-11-17T10:30:00Z" };
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
+    } };
+    history.replaceState(null, "", `/?case=${NEW_CASE}#security`);
+    render(<App />);
+    await waitFor(() => expect(main().textContent).toContain("This module could not be read on this attempt"));
+    fireEvent.click(document.getElementById("rebuild-btn"));
+    await waitFor(() => expect(document.getElementById("rebuild-note").textContent).toBe("This case was read a few minutes ago. It can be read again from 2026-11-17 10:30 UTC."));
+    expect(state.calls.filter(c => c === `rebuildCase ${REAL_MINT}`)).toHaveLength(2);
+    expect(state.calls).toContain(`authVerify ${WALLET} signed`);
+  });
+
+  it("a rebuild that is queued starts the build log again", async () => {
+    failedSecurity();
+    state.signedIn = true;
+    state.rebuild = { state: "queued", next_at: null };
+    history.replaceState(null, "", `/?case=${NEW_CASE}#security`);
+    render(<App />);
+    await waitFor(() => expect(document.getElementById("rebuild-btn")).toBeTruthy());
+    fireEvent.click(document.getElementById("rebuild-btn"));
+    await waitFor(() => expect(document.body.textContent).toContain(`Analysis requested for ${REAL_MINT.slice(0, 4)}`));
   });
 });
 
@@ -222,6 +308,34 @@ describe("the wallet", () => {
     expect(document.getElementById("wallet-bar").textContent).toContain("admin · no limits");
     fireEvent.click(within(header()).getByText("Sign out"));
     await waitFor(() => expect(within(header()).getByText("Sign in with wallet")).toBeTruthy());
+  });
+
+  it("a wallet without earlier transactions hears it on sign-in, not after it pastes a token (C28)", async () => {
+    state.eligible = false;
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
+    } };
+    renderInside();
+    await opened("0142", "overview");
+    fireEvent.click(within(document.getElementById("wallet-header")).getByText("Sign in with wallet"));
+    await waitFor(() => expect(document.getElementById("wallet-header").textContent).toContain("new wallet · no free analysis"));
+    expect(document.getElementById("wallet-header").textContent).not.toContain("1 free analysis");
+    expect(document.querySelector(".desk .fine").textContent).toContain("cannot take a free analysis");
+  });
+
+  it("says how many free analyses are left, and that the wallet's is used once it analyzed a token", async () => {
+    state.signedIn = true;
+    render(<App />);
+    await opened("0142", "overview");
+    await waitFor(() => expect(document.querySelector(".desk .fine").textContent).toContain("1 free analysis (63 of 100 left this week)"));
+    const asked = state.calls.filter(c => c === "getMe").length;
+    state.freeUsed = true;
+    fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("ca-form"));
+    await opened(NEW_CASE, "overview");
+    await waitFor(() => expect(document.getElementById("wallet-header").textContent).toContain("free analysis used"));
+    expect(state.calls.filter(c => c === "getMe").length).toBeGreaterThan(asked);
   });
 
   it("without a wallet in the browser, says how to get one", async () => {

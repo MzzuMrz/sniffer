@@ -5,6 +5,8 @@
 #   api                the API image (api/Dockerfile), live mode, workers in process
 #   web                nginx: web/dist, and /api proxied to the API, so page and API share one origin
 #   cloudflared        the tunnel to `web`
+#   watcher            the watch service (ADR 0021): Helius webhooks at /hooks and the periodic jobs; it
+#                      only writes alerts. scripts/tunnel.sh starts it once the tunnel has a URL
 #
 # Secrets and the admin wallets come from api/.env (HELIUS_API_KEY, ADMIN_WALLETS); nothing is baked
 # into an image.
@@ -56,6 +58,29 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Profile "watch": started by scripts/tunnel.sh after the tunnel gives its URL, with a webhook secret
+  # made for that start (both change on every start; the service moves the Helius webhook to them).
+  watcher:
+    profiles: ["watch"]
+    build:
+      context: ../..
+      dockerfile: api/Dockerfile
+    command: ["dist/watcher.js"]
+    env_file:
+      - ../../api/.env
+    environment:
+      DATABASE_URL: postgres://threadline:threadline@postgres:5432/threadline
+      REDIS_URL: redis://redis:6379
+      DATA_MODE: ${DATA_MODE:-live}
+      QUEUE_PREFIX: threadline-tunnel
+      MIGRATE_ON_START: "false"
+      WATCH_WEBHOOK_AUTH: ${WATCH_WEBHOOK_AUTH:-}
+      WATCH_PUBLIC_URL: ${WATCH_PUBLIC_URL:-}
+    depends_on:
+      api:
+        condition: service_started
     restart: unless-stopped
 
   web:

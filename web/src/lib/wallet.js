@@ -20,6 +20,14 @@ export function base58(bytes) {
   return out;
 }
 
+/**
+ * Whether the wallet may take a free analysis, as the API says it (C28): true, false (no earlier
+ * transaction), or null (not checked: the API could not read it, or does not say, as in demo mode).
+ */
+export function eligibleOf(me) {
+  return typeof me?.eligible === "boolean" ? me.eligible : null;
+}
+
 /** The injected wallet, if the browser has one. */
 export function browserWallet() {
   const candidates = [globalThis.phantom?.solana, globalThis.solflare, globalThis.backpack, globalThis.solana];
@@ -28,7 +36,7 @@ export function browserWallet() {
 
 /**
  * Connects the wallet, has it sign the API's message and sends it back.
- * @returns {Promise<{ ok: true, wallet: string, freeUsed: boolean } | { ok: false, message: string }>}
+ * @returns {Promise<{ ok: true, wallet: string, freeUsed: boolean, admin: boolean, eligible: boolean | null } | { ok: false, message: string }>}
  */
 export async function signInWithWallet(api) {
   const wallet = browserWallet();
@@ -43,7 +51,7 @@ export async function signInWithWallet(api) {
     const signature = base58(signed?.signature ?? signed);
     const res = await api.authVerify({ wallet: address, message: challenge.data.message, signature });
     return res.ok
-      ? { ok: true, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used, admin: res.data.admin === true }
+      ? { ok: true, wallet: res.data.wallet, freeUsed: res.data.free_analysis_used, admin: res.data.admin === true, eligible: eligibleOf(res.data) }
       : { ok: false, message: res.error.message };
   } catch {
     return { ok: false, message: "The wallet did not sign. Nothing was sent; try again when you are ready." };

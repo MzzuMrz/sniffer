@@ -56,7 +56,7 @@ export function Cases({ d, ctx, app }) {
         <button className="btn small" type="button" id="share-btn" onClick={app.openShare}>Preview shared view</button>
         <button className="btn ghost small" type="button" id="export-cases-btn" disabled={app.report.busy} onClick={app.exportReport}>{app.report.busy ? "Preparing PDF…" : "Export PDF"}</button>
       </div>
-      <div className="table-scroll">
+      {d.cases.length === 0 ? <p className="dim" id="no-saved-cases" style={{ fontSize: ".75rem" }}>No list of saved cases yet: snapshots and notes below are kept for this case.</p> : <div className="table-scroll">
         <table className="term">
           <thead><tr><th>Case</th><th>Subject</th><th>Opened</th><th>Last consulted</th><th>Evidence</th><th>Status</th></tr></thead>
           <tbody>
@@ -72,10 +72,11 @@ export function Cases({ d, ctx, app }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
       <div className="grid2" style={{ marginTop: "22px" }}>
         <div className="panel">
-          <span className="label">{`Case ${app.caseId} · snapshot vs live`}</span>
+          {/* The current values are those of the case's latest read (a rebuild reads them again), not a live feed. */}
+          <span className="label">{`Case ${app.caseId} · snapshot vs ${app.demo ? "live" : "latest read"}`}</span>
           {snap ? <>
           <div className="row-form" style={{ marginBottom: "12px" }}>
             <select className="field" id="snap-pick" aria-label="Snapshot to compare" value={snap.id} onChange={e => app.setCompare(e.target.value)}>
@@ -84,7 +85,7 @@ export function Cases({ d, ctx, app }) {
           </div>
           <div className="table-scroll">
             <table className="term">
-              <thead><tr><th>Field</th><th>{snap.at} (snapshot)</th><th>Live</th></tr></thead>
+              <thead><tr><th>Field</th><th>{snap.at} (snapshot)</th><th>{app.demo ? "Live" : "Latest read"}</th></tr></thead>
               <tbody>
                 {Object.keys(d.live).map(k => (
                   <tr key={k}>

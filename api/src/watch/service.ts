@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { HeliusClient } from "../providers/helius.js";
 import type { ProviderHttp } from "../providers/http.js";
@@ -194,19 +195,23 @@ export class WatchService {
 
   /**
    * Keeps one Helius webhook (enhanced) on every watched wallet and mint. Edited only when the set
-   * changes (100 credits per edit). Without a public URL nothing is registered, and the log says so.
+   * changes, or where it delivers: its URL or its secret (a tunnel's URL and secret change on every
+   * start, ADR 0028; 100 credits per edit). Without a public URL nothing is registered, and the log
+   * says so. The secret is never stored: only a hash of URL and secret, to notice a change.
    */
   async syncWebhook(): Promise<void> {
     const hooks = this.deps.webhooks;
     if (hooks === undefined || this.deps.config.publicUrl === undefined) return;
     const addresses = await this.deps.store.watchedAddresses();
-    const known = await this.deps.store.state<{ id: string; addresses: string[] }>("helius-webhook");
-    if (known !== undefined && JSON.stringify(known.addresses) === JSON.stringify(addresses)) return;
+    const webhookURL = `${this.deps.config.publicUrl.replace(/\/$/, "")}/webhooks/helius`;
+    const target = createHash("sha256").update(`${webhookURL}\n${this.deps.config.webhookAuth}`).digest("hex");
+    const known = await this.deps.store.state<{ id: string; addresses: string[]; target?: string }>("helius-webhook");
+    if (known !== undefined && JSON.stringify(known.addresses) === JSON.stringify(addresses) && known.target === target) return;
     if (addresses.length === 0 && known === undefined) return;
     const url = new URL(known === undefined ? "v0/webhooks" : `v0/webhooks/${known.id}`, hooks.apiUrl.replace(/\/?$/, "/"));
     url.searchParams.set("api-key", hooks.apiKey);
     const body = {
-      webhookURL: `${this.deps.config.publicUrl.replace(/\/$/, "")}/webhooks/helius`,
+      webhookURL,
       transactionTypes: ["ANY"],
       accountAddresses: addresses,
       webhookType: "enhanced",
@@ -229,7 +234,7 @@ export class WatchService {
       },
       { module: "watchlists" },
     );
-    await this.deps.store.setState("helius-webhook", { id: answer.data.webhookID, addresses }, this.now());
+    await this.deps.store.setState("helius-webhook", { id: answer.data.webhookID, addresses, target }, this.now());
     this.deps.log.info(`watch: Helius webhook ${answer.data.webhookID} covers ${addresses.length} addresses`);
   }
 

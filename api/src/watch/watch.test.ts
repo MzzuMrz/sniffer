@@ -231,6 +231,40 @@ describe("watch service: jobs", () => {
     expect(JSON.stringify(meter.calls)).not.toContain("helius-key");
   });
 
+  it("moves the webhook when its URL or secret change (a tunnel restarted), without storing the secret", async () => {
+    const calls: { method: string; path: string; url: string; auth: string }[] = [];
+    const helius: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      const body = JSON.parse(String(init?.body)) as { accountAddresses: string[]; authHeader: string; webhookURL: string };
+      calls.push({ method: init?.method ?? "GET", path: url.pathname, url: body.webhookURL, auth: body.authHeader });
+      return Response.json({ webhookID: "wh-1", ...body });
+    };
+    const second = "second-webhook-auth-0123456789";
+    const service = (publicUrl: string, webhookAuth: string) =>
+      new WatchService({
+        store: new WatchStore(api.runtime.database.db),
+        config: { webhookAuth, publicUrl, socialIntervalMs: 1, clusterIntervalMs: 1, syncIntervalMs: 1, minFundingLamports: 10_000_000, postReads: 3 },
+        webhooks: {
+          http: new ProviderHttp({ fetch: helius, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: ["helius-key", AUTH, second], timeoutMs: 2000, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {} }),
+          apiUrl: "https://api.helius.xyz/",
+          apiKey: "helius-key",
+        },
+        log: { info: () => undefined, error: () => undefined },
+      });
+    /* Whatever an earlier test left: settle on the first URL, then count from there. */
+    await service("https://one.trycloudflare.com/hooks", AUTH).syncWebhook();
+    calls.length = 0;
+    await service("https://one.trycloudflare.com/hooks", AUTH).syncWebhook();
+    expect(calls).toEqual([]);
+    await service("https://two.trycloudflare.com/hooks", second).syncWebhook();
+    expect(calls).toEqual([{ method: "PUT", path: "/v0/webhooks/wh-1", url: "https://two.trycloudflare.com/hooks/webhooks/helius", auth: second }]);
+    await service("https://two.trycloudflare.com/hooks", second).syncWebhook();
+    expect(calls).toHaveLength(1);
+    const stored = JSON.stringify(await new WatchStore(api.runtime.database.db).state("helius-webhook"));
+    expect(stored).not.toContain(second);
+    expect(stored).not.toContain(AUTH);
+  });
+
   it("watched token without a case: its groups are never read (no free analysis through a watch, ADR 0027)", async () => {
     const store = new WatchStore(api.runtime.database.db);
     const unknown = "9XUCwCAVQVrZvSH2pRZQBBBBU9kKJSgNv4XHBePEpump";

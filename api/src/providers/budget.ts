@@ -15,6 +15,9 @@ export interface BudgetLedger {
   used(buildId: string): Promise<number>;
 }
 
+/** The ledger key of a UTC day: what DAILY_CREDIT_CAP counts against, for every paid request of that day. */
+export const dayKey = (now: Date): string => `day:${now.toISOString().slice(0, 10)}`;
+
 /** One process: tests and scripts. */
 export class MemoryBudget implements BudgetLedger {
   private readonly spent = new Map<string, number>();
