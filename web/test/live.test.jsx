@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: f
 const NEW_CASE = "abc123def456";
 const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const WALLET = "FQbvcke7yA7NKitW4eUHBmNGR2RHiU7jVsEHJakq5Lzo";
+const SIGNATURE = "4kTq9hZa".repeat(11);
 
 vi.mock("../src/contract.js", async importOriginal => {
   const real = await importOriginal();
@@ -35,7 +36,7 @@ vi.mock("../src/contract.js", async importOriginal => {
     getLink: (id, l) => { log("getLink", id, l); return mock.getLink(DEMO, l); },
     getEvidence: async (id, ev) => {
       log("getEvidence", id, ev);
-      return { ok: true, data: { id: ev, kind: "tx", at: "2026-11-13 10:00", text: `read from the API: ${ev}`, ref: "sig", cited_in: [] }, error: null,
+      return { ok: true, data: { id: ev, kind: "tx", at: "2026-11-13 10:00", text: `read from the API: ${ev}`, ref: "sig", cited_in: [], signatures: [SIGNATURE] }, error: null,
         meta: { read_at: "2026-11-13T10:00:00Z", sources: ["solana-rpc"], route: `GET /cases/${id}/evidence/${ev}` } };
     },
     async createCase(mint) {
@@ -471,6 +472,31 @@ describe("the case in short, a case built before the API had lines", () => {
     render(<App />);
     await waitFor(() => expect(document.querySelector('#simple-signals [data-kind="off"]')?.textContent).toContain("Linked wallets hold 18.4% of the supply"));
     expect(document.getElementById("simple-signals").textContent).not.toContain("We couldn't read enough");
+  });
+});
+
+describe("links to the explorer (C02)", () => {
+  it("a real case: each transaction of an evidence and the token open on Solscan, in a new tab", async () => {
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    render(<App />);
+    await opened(NEW_CASE, "overview");
+    const token = document.getElementById("token-on-solscan");
+    expect(token.getAttribute("href")).toMatch(/^https:\/\/solscan\.io\/token\/[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+    expect(token.getAttribute("target")).toBe("_blank");
+    fireEvent.click(main().querySelector("button.ev"));
+    await waitFor(() => expect(document.getElementById("drawer-explorer")).toBeTruthy());
+    const link = document.querySelector("#drawer-explorer a");
+    expect(link.getAttribute("href")).toBe(`https://solscan.io/tx/${SIGNATURE}`);
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("the example case links nothing: its signatures and mint are fictional", async () => {
+    renderInside();
+    await opened("0142", "overview");
+    expect(document.getElementById("token-on-solscan")).toBeNull();
+    fireEvent.click(main().querySelector("button.ev"));
+    await waitFor(() => expect(document.getElementById("cite-text")).toBeTruthy());
+    expect(document.getElementById("drawer-explorer")).toBeNull();
   });
 });
 

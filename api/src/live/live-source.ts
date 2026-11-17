@@ -550,7 +550,11 @@ export class LiveModuleSource implements ModuleSource {
         return ref === undefined ? [] : [{ alias, rawId: ref.id }];
       });
     });
-    await this.deps.evidence.save(caseId, evidence, raws);
+    /* The full signatures behind each cited tx (C02), so the page can open them in an explorer. */
+    const signatures = Object.fromEntries(
+      analysis.evidence.flatMap(e => (e.kind === "tx" && e.alias in evidence ? [[e.alias, e.signatures] as const] : [])),
+    );
+    await this.deps.evidence.save(caseId, evidence, raws, signatures);
     /* The summary reads every module: what it shows of the case's addresses goes into the memory for later cases. */
     if (module === "summary" && this.deps.memory !== undefined) await this.deps.memory.record(caseId, withAliases, analysis);
     const missing = module === "summary" ? analysis.gaps.filter(g => g.module !== "summary" && leavesIncomplete(g)) : [];

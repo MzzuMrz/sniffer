@@ -225,6 +225,10 @@ describe("live mode, sources answering", () => {
     const evidence = await built.session.call("GET", `/cases/${built.caseId}/evidence/E-01`);
     expect(evidence.status).toBe(200);
     expect(data(evidence.body)).toMatchObject({ id: "E-01", kind: "tx" });
+    /* C02: the full signatures, which an explorer opens; the short one in `ref` is one of them. */
+    const signatures = z.array(z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/)).min(1).parse(data(evidence.body)["signatures"]);
+    const ref = String(data(evidence.body)["ref"]);
+    if (/^\w{4}…\w{4}$/.test(ref)) expect(signatures.some(s => s.startsWith(ref.slice(0, 4)) && s.endsWith(ref.slice(-4)))).toBe(true);
   });
 
   it("no link, finding or summary text says or suggests that two wallets have one owner", async () => {

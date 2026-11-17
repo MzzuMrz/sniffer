@@ -1,0 +1,1 @@
+ALTER TABLE "evidence" ADD COLUMN "signatures" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -305,7 +305,15 @@ export class ApiService {
     return ok(
       "getEvidence",
       route,
-      { id: row.alias, kind: row.kind, at: row.at, text: row.text, ref: row.ref, cited_in: citing.map(m => this.moduleName(m)) },
+      {
+        id: row.alias,
+        kind: row.kind,
+        at: row.at,
+        text: row.text,
+        ref: row.ref,
+        cited_in: citing.map(m => this.moduleName(m)),
+        ...(row.signatures.length > 0 ? { signatures: row.signatures } : {}),
+      },
       { sources: [row.kind === "tx" ? "solana-rpc" : "archive"], readAt: found.build.readAt },
     );
   }

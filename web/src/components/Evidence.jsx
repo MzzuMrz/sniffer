@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from "react-dom";
 import { api } from "../contract.js";
 import { CopyButton } from "./CopyButton.jsx";
+import { solscanTx } from "../lib/explorer.js";
 
 const EvidenceContext = createContext({ open() {} });
 
@@ -42,6 +43,28 @@ export function EvidenceProvider({ caseId, children }) {
         document.body,
       )}
     </EvidenceContext.Provider>
+  );
+}
+
+const shortSig = s => `${s.slice(0, 4)}…${s.slice(-4)}`;
+
+/**
+ * Each transaction of the evidence, one click away on Solscan (C02). Not for the example case: its
+ * signatures are fictional and would open nothing.
+ */
+function ExplorerLinks({ e, caseId }) {
+  if (caseId === api.DEMO_CASE || !Array.isArray(e.signatures)) return null;
+  const links = e.signatures.map(s => [s, solscanTx(s)]).filter(([, href]) => href !== null);
+  if (links.length === 0) return null;
+  return (
+    <div className="explorer" id="drawer-explorer">
+      <span className="label">Verify it yourself</span>
+      <ul className="list">
+        {links.map(([s, href]) => (
+          <li key={s}><a href={href} target="_blank" rel="noopener noreferrer">{`${shortSig(s)} on Solscan ↗`}</a></li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -100,6 +123,7 @@ function Drawer({ e, meta, caseId, onClose }) {
           <dt>{tx ? "Transaction" : "Capture"}</dt><dd><code>{e.ref}</code></dd>
           <dt>Cited in</dt><dd>{e.cited_in.join(" · ") || "no module yet"}</dd>
         </dl>
+        <ExplorerLinks e={e} caseId={caseId} />
         <span className="label">Citation</span>
         <div className="cite" id="cite-text" ref={citeRef}>{citation}</div>
         <CopyButton target={citeRef} className="btn ghost small" id="cite-copy" style={{ justifySelf: "start" }}>Copy citation</CopyButton>

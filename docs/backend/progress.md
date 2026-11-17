@@ -1045,3 +1045,22 @@ que se mantiene en los redeploys sin `tunnel:stop`):
   watcher (perfil `watch`) sin `--build`, con su imagen vieja. Ahora lo construye.
 - **Sin hacer: OpenShift.** El deploy de CI sigue sin cluster. Para activarlo hacen falta `OPENSHIFT_SERVER` y
   `OPENSHIFT_TOKEN` en el entorno `production` de GitHub, y el Secret de `api/deploy/` con valores.
+
+## Sesión 2026-11-17 · links a Solscan (C02 para transacciones)
+
+Se probó la key de Solscan (`SOLSCAN_API_KEY`, plan Free Level 1):
+
+- la API REST responde 401 en todos los endpoints de cuentas, tokens, transacciones y mercados;
+- el MCP público expone solo estadísticas de toda la red;
+- los términos limitan Free y Lite a uso personal o de investigación;
+- las etiquetas de cuentas piden Level 2 (US$199 por mes), y guardar sus datos necesita una licencia aparte;
+- sus páginas no se pueden embeber: mandan `X-Frame-Options: SAMEORIGIN` y un challenge de Cloudflare.
+
+No se integró la API. En su lugar:
+
+- **API (1.7.0).** El detalle de evidencia devuelve las firmas completas de las transacciones (`signatures`),
+  guardadas en `evidence.signatures` (migración 0013). Una fila guardada antes se completa al rearmar.
+- **Web.** El drawer muestra "Verify it yourself" con un link a Solscan por firma, y el overview linkea el
+  token. Ninguno de los dos aparece en el caso de ejemplo, que es ficticio.
+- **Tests.** `http/live.test.ts` (firmas completas, la corta en `ref` es una de ellas) y `web/test/live.test.jsx`
+  (links en un caso real, ninguno en el ejemplo).

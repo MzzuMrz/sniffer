@@ -210,6 +210,8 @@ export const evidence = pgTable(
     at: text("at").notNull(),
     text: text("text").notNull(),
     ref: text("ref").notNull(),
+    /* The full signatures behind a tx evidence (C02): what an explorer opens. Empty for social evidence and older rows. */
+    signatures: jsonb("signatures").$type<string[]>().notNull().default([]),
   },
   table => [
     primaryKey({ columns: [table.caseId, table.alias] }),

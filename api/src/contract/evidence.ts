@@ -13,5 +13,7 @@ export type EvidenceMap = z.infer<typeof evidenceMapSchema>;
 export const evidenceDataSchema = evidenceSchema.extend({
   id: evidenceIdSchema,
   cited_in: z.array(displayTextSchema),
+  /* C02, additive: the full signatures of a tx evidence, for an explorer. Absent where they were not kept (the demo case, older rows). */
+  signatures: z.array(z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/, "expected a base58 signature")).min(1).optional(),
 });
 export type EvidenceData = z.infer<typeof evidenceDataSchema>;

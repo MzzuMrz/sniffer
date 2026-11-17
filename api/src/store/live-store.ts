@@ -124,9 +124,20 @@ export class EvidenceStore {
   }
 
   /** Stores the contract rows of the evidence a module cites, and the raw answers behind each. */
-  async save(caseId: string, rows: Record<string, ContractEvidenceRow>, raws: { alias: string; rawId: string }[]): Promise<void> {
-    const values = Object.entries(rows).map(([alias, row]) => ({ caseId, alias, ...row }));
-    if (values.length > 0) await this.db.insert(evidence).values(values).onConflictDoNothing();
+  async save(
+    caseId: string,
+    rows: Record<string, ContractEvidenceRow>,
+    raws: { alias: string; rawId: string }[],
+    signatures: Record<string, readonly string[]> = {},
+  ): Promise<void> {
+    const values = Object.entries(rows).map(([alias, row]) => ({ caseId, alias, ...row, signatures: [...(signatures[alias] ?? [])] }));
+    /* A row saved before signatures were kept gets them on the next read of the case; nothing else changes. */
+    if (values.length > 0) {
+      await this.db
+        .insert(evidence)
+        .values(values)
+        .onConflictDoUpdate({ target: [evidence.caseId, evidence.alias], set: { signatures: sql`excluded.signatures` }, where: sql`jsonb_array_length(${evidence.signatures}) = 0` });
+    }
     if (raws.length > 0) await this.db.insert(evidenceRaw).values(raws.map(r => ({ caseId, ...r }))).onConflictDoNothing();
   }
 

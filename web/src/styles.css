@@ -570,3 +570,8 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
   .simple-tl .dot { display: none; }
   .gate-form { padding-left: 8px; }
 }
+
+/* Links out to the explorer: plain, underlined, never a button. */
+.explorer { display: grid; gap: 6px; }
+.explorer a, .explorer-token a { color: var(--fg); text-underline-offset: 3px; font-size: var(--step--1); }
+.explorer-token { margin-top: 14px; }
