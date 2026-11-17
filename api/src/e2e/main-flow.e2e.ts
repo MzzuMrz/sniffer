@@ -45,6 +45,21 @@ afterAll(async () => {
   mockSite?.server.close();
 });
 
+/**
+ * Past the gate (the first screen) into the example case, the way a reader without a wallet goes. With the
+ * API a wallet can sign in, so the gate offers that first and the example case is the link under it; on the
+ * mock no wallet can sign in, and the gate's own button opens the example case.
+ */
+async function enterExample(page: Page, { canSignIn }: { canSignIn: boolean }): Promise<void> {
+  if (canSignIn) {
+    expect(await page.textContent("#gate-enter")).toBe("[ connect wallet ]");
+    await page.click("#enter-example");
+  } else {
+    await page.click("#gate-enter[data-enter='example']");
+  }
+  await page.locator("#app-nav button[data-mod='overview']").waitFor();
+}
+
 async function openSite(page: Page, query = ""): Promise<string[]> {
   const problems: string[] = [];
   page.on("pageerror", error => problems.push(`page error: ${error.message}`));
@@ -58,7 +73,7 @@ async function openSite(page: Page, query = ""): Promise<string[]> {
     (globalThis as { THREADLINE_API_BASE?: string }).THREADLINE_API_BASE = base;
   }, api.url);
   await page.goto(`${site.url}/${query}`);
-  await page.locator("#app-nav button[data-mod='overview']").waitFor();
+  await enterExample(page, { canSignIn: true });
   return problems;
 }
 
@@ -79,7 +94,7 @@ describe("web/dist looks the same with the mock and with the API", () => {
   it("renders every module with identical markup", async () => {
     const withMock = await (await browser.newContext()).newPage();
     await withMock.goto(`${mockSite.url}/`);
-    await withMock.locator("#app-nav button[data-mod='overview']").waitFor();
+    await enterExample(withMock, { canSignIn: false });
     const withApi = await (await browser.newContext()).newPage();
     await openSite(withApi);
 
@@ -137,8 +152,9 @@ describe("web/dist with http-api.js against the API", () => {
     await expect.poll(() => page.locator("#snap-pick option").count()).toBe(2);
     expect(await page.locator("#snap-pick option").last().textContent()).toContain("you");
 
-    /* A reload keeps the session: the note is still there. */
+    /* A reload keeps the session: the note is still there. Without a wallet, a reload opens on the gate again. */
     await page.reload();
+    await enterExample(page, { canSignIn: true });
     await page.click("#app-nav button[data-mod='cases']");
     await expect.poll(() => page.textContent("#app-main")).toContain(note);
 
