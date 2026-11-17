@@ -768,7 +768,7 @@ Etapa 0:
   del 2026-12-13 y son lo que rellena la memoria entre casos sin créditos. El túnel lo toma al reiniciarse.
 - Excepción de territorio registrada en `api/CLAUDE.md`: `web/` se edita para las tres etapas.
 
-Etapa 1, rama `feat/stage1-trust` (contrato 1.4.0, publicado; C27 a C30 pendientes de ratificar):
+Etapa 1, rama `feat/stage1-trust` (contrato 1.4.0, publicado; C27 a C30 aprobados por la autoridad técnica):
 
 - **C27, share real.** En live, `link` es `<sitio>/?case={id}&view=findings` (`http/site.ts`, el mismo
   sitio que nombra el mensaje de la wallet). La web abre `?view=findings` en la vista compartida, sin gate.

@@ -12,15 +12,19 @@ Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo:
   funcionaban sin aprobación. Siguen como están hasta que responda; cada sección lo dice.
 - C23, implementado en la etapa de hardening (OpenAPI 1.1.0 y 1.2.0): códigos de error nuevos y el token CSRF.
 - C24 (análisis pagos, ADR 0027): **sin aprobar**, sin código.
-- C27 a C30 (auditoría de producto del 2026-11-17, etapa 1 "confianza"): implementados en OpenAPI 1.4.0
-  por decisión de la autoridad técnica, **pendientes de ratificar por Thiago**. Son aditivos: un valor
-  real donde había un marcador (C27), dos campos opcionales (C28, C30) y un código de error (C29).
+- C27 a C30 (auditoría de producto del 2026-11-17, etapa 1 "confianza"): **aprobados por la autoridad
+  técnica** e implementados en OpenAPI 1.4.0. Son aditivos: un valor real donde había un marcador (C27),
+  dos campos opcionales (C28, C30) y un código de error (C29).
+
+**Quién aprueba (desde el 2026-11-17).** Los cambios del contrato son técnicos: los aprueba la autoridad
+técnica, no Thiago. Lo que más abajo dice "pendiente de ratificar por Thiago" o "Para Thiago" es histórico y
+pasa a decisión de la autoridad técnica.
 - C20, C21 y C22, implementados en la etapa de producción (acceso con wallet, cola de la semana gratis
   y errores nuevos): rutas que el mock no tiene, un campo opcional y códigos de error que solo da el
   servidor real. El contrato publicado (OpenAPI 1.0.0) los incluye; `api-changelog.md` dice cómo usarlos.
 
 Para el resto, `api/src/contract/` describe el contrato actual tal cual y sus schemas son estrictos, así
-que rechazan cualquiera de estos campos. Cuando Thiago apruebe un cambio, se extiende el schema y se
+que rechazan cualquiera de estos campos. Cuando la autoridad técnica aprueba un cambio, se extiende el schema y se
 agrega al fixture en el mismo PR.
 
 Cada cambio dice qué problema del dominio resuelve (`domain-model.md`), cómo queda antes y después, y
@@ -616,7 +620,7 @@ para cobrar de verdad necesita el botón de pago (armar la transferencia con la 
 `ADMIN_WALLETS`; para las demás no aparece. Aditivo (OpenAPI 1.3.0). **No rompe la UI**: un campo nuevo al
 lado de los que la web ya lee.
 
-## C27 · Link real en la vista compartida · implementado, pendiente de ratificar
+## C27 · Link real en la vista compartida · aprobado e implementado (1.4.0)
 
 **Problema.** `GET /cases/{id}/share` devolvía `link: "threadline.example/case/{id}?view=findings"`, el
 marcador del mock: un dominio que no existe y una ruta que la web no maneja. Quien copiaba el link no
@@ -630,7 +634,7 @@ valor sigue siendo el del mock, palabra por palabra (lo compara el test de parid
 **Esquema.** No cambia: `link` ya era un texto. **Web:** `?view=findings` abre el módulo de casos guardados
 con la vista compartida, sin pasar por el gate. El PDF imprime el link del caso en la portada y en el pie.
 
-## C28 · `eligible` en `/auth/verify` y `/auth/me` · implementado, pendiente de ratificar
+## C28 · `eligible` en `/auth/verify` y `/auth/me` · aprobado e implementado (1.4.0)
 
 **Problema.** La web prometía "1 free analysis" a cualquier wallet firmada; el chequeo de historial (ADR
 0022) recién corría al pedir el análisis y respondía `wallet_not_eligible`, sin salida.
@@ -643,7 +647,7 @@ que sigue siendo el que decide.
 **No rompe la UI.** Un campo nuevo al lado de los que la web ya lee; la web lo usa para no prometer lo que
 la API va a negar ("new wallet · no free analysis").
 
-## C29 · `daily_limit_reached` · implementado, pendiente de ratificar
+## C29 · `daily_limit_reached` · aprobado e implementado (1.4.0)
 
 **Problema.** Con el tope diario de créditos (`DAILY_CREDIT_CAP`) gastado, el chequeo del mint o del
 historial fallaba y el usuario leía "Try again in a minute", cuando el tope recién vuelve a las 00:00 UTC.
@@ -665,7 +669,7 @@ adversarial de inundación exige que el tope lo haga cumplir la capa de proveedo
 **No rompe la UI.** Los códigos de error son un conjunto abierto; el mensaje dice cuándo vuelve. La web no
 ofrece "Try again" para este código.
 
-## C30 · Qué pasó con un rearmado (`refresh`) · implementado, pendiente de ratificar
+## C30 · Qué pasó con un rearmado (`refresh`) · aprobado e implementado (1.4.0)
 
 **Problema.** Un módulo `failed` decía "rebuilding the case reads it again", pero no había forma de
 pedirlo desde la web, y `POST /cases` con `Cache-Control: no-cache` no decía si se iba a rearmar o no.
@@ -688,7 +692,10 @@ cuándo se puede pedir, `REBUILD_MIN_INTERVAL_MS`). Sin el header, el campo no a
 - **`meta.sources` mezcla ids y frases** (`derived from modules 01-06`). Propuesta: solo ids
   (`derived`), y `meta.source_names` con los nombres para mostrar.
 
-## Para Thiago
+## Para Thiago (histórico)
+
+Desde el 2026-11-17 estas decisiones técnicas son de la autoridad técnica, no de Thiago. La lista queda como
+registro de lo que se había pedido.
 
 Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la etapa 4):
 
@@ -717,8 +724,5 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
     ratificó. Necesito un sí o un no.
 15. **C23**: token CSRF y errores nuevos del hardening (y `case_required` en watches); el cliente ya lo maneja.
 16. **C24 y ADR 0027**: análisis pagos. Sin aprobar y sin código: es un documento de opciones.
-17. **C27 a C30** (auditoría del 2026-11-17): link real al compartir, avisar al entrar si la wallet puede
-    usar el análisis gratis, decir cuándo vuelve el tope diario y poder pedir que se vuelva a leer un caso
-    con un módulo fallido. Ya implementados (OpenAPI 1.4.0); necesito un sí o un no.
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.

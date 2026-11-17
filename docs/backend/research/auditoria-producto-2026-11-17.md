@@ -108,8 +108,7 @@ e `indication`/`context` comparten estilo; `aria-live` cubre todo el panel; el t
 El plan completo con archivos y tests está en el plan de la sesión; el estado de cada etapa, en
 `docs/backend/progress.md`.
 
-**Para Thiago:**
-- Ratificar C27 a C30.
-- Revisar la palabra "dumped" del mockup de señales: la política de lenguaje la prohíbe
-  (`text/policy.ts`), y la propuesta es "sold everything within a day in 2 of its last 3 tokens".
-- Que los conteos "7 look off" no se muestren como número grande, para que no se lean como un puntaje.
+**Decidido por la autoridad técnica sobre el mockup de señales (etapa 3):**
+- La palabra "dumped" no sale: la política de lenguaje la prohíbe (`text/policy.ts`), y la señal dice "sold
+  everything within a day in 2 of its last 3 tokens".
+- Los conteos ("7 look off") no se muestran como número grande, para que no se lean como un puntaje.
