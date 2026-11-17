@@ -50,6 +50,12 @@ export const ROUTE_DOCS: Record<RouteName, RouteDoc> = {
   authLogout: { method: "post", path: "/auth/logout", summary: "Sign out", tag: "auth" },
   getMe: { method: "get", path: "/auth/me", summary: "The signed-in wallet, if any", tag: "auth" },
   getQueue: { method: "get", path: "/queue", summary: "The free week: quota, used, left, closing time, waiting and building", tag: "queue" },
+  getSignals: {
+    method: "get",
+    path: "/cases/{id}/signals",
+    summary: "The case in short: what looks off, what looks fine and what could not be checked, each line with its level and evidence (ADR 0029)",
+    tag: "cases",
+  },
   listRecentCases: {
     method: "get",
     path: "/recent-cases",

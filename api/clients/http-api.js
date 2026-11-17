@@ -248,6 +248,11 @@ const api = (() => {
       return request("POST", `/cases/${enc(id)}/snapshots`, `/cases/${id}/snapshots`, {});
     },
 
+    /** GET /cases/{id}/signals — the case in short: what looks off, fine or unchecked (C26). */
+    getSignals(id) {
+      return request("GET", `/cases/${enc(id)}/signals`, `/cases/${id}/signals`);
+    },
+
     /** GET /cases/{id}/share — findings, gaps, sources and read dates. Never notes. */
     getShare(id) {
       return request("GET", `/cases/${enc(id)}/share`, `/cases/${id}/share`);

@@ -465,6 +465,7 @@ export class LiveModuleSource implements ModuleSource {
       snapshots: [],
       offchain_claims: [],
       aliases,
+      ...(token.launchWindow === null ? {} : { launch_window: token.launchWindow }),
     };
     return mergeFacts(base, { transactions: part.transactions, wallets: part.wallets, history_reads: part.history_reads });
   }
@@ -555,6 +556,7 @@ export class LiveModuleSource implements ModuleSource {
       cites: presented.cites,
       explain: presented.explain,
       claims: presented.claims,
+      signals: presented.signals,
     };
   }
 

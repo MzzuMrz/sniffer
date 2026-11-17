@@ -78,6 +78,13 @@
       "when": 1794922476104,
       "tag": "0010_funnel_events",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794923765431,
+      "tag": "0011_case_signals",
+      "breakpoints": true
     }
   ]
 }

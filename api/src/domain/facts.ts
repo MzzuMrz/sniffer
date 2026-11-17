@@ -361,5 +361,26 @@ export const caseFactsSchema = z.strictObject({
   offchain_claims: z.array(z.strictObject({ claim: z.string().min(1), said_in: z.string().min(1) })),
   /** Aliases the case already gave (ADR 0013): they never change on a rebuild. */
   aliases: z.array(z.strictObject({ alias: aliasSchema, key: evidenceKeySchema })),
+  /** Live: what the bonding curve's first page shows around the create (ADR 0033). Absent in fixtures. */
+  launch_window: z.lazy(() => launchWindowFactSchema).optional(),
+});
+
+/**
+ * The launch window (ADR 0033): the first transactions of the bonding curve, read anyway to find the
+ * create, in chain order. Signatures of buys the creator co-signed or paid the fee of, and the buyers
+ * in the create's block and the two after it. Their transactions are in `transactions`, so they cite.
+ * `complete` is false when the page was full: later buys exist, unread.
+ */
+export const launchWindowFactSchema = z.strictObject({
+  create_slot: z.number().int().nonnegative(),
+  complete: z.boolean(),
+  cosigned_buys: z.array(signatureSchema),
+  creator_paid_fee_for: z.array(signatureSchema),
+  same_slot_buyers: z.array(addressSchema),
+  same_slot_signatures: z.array(signatureSchema),
+  next_slot_buyers: z.array(addressSchema),
+  read_at: instantSchema,
+  source: sourceIdSchema,
 });
 export type CaseFacts = z.infer<typeof caseFactsSchema>;
+export type LaunchWindowFact = z.infer<typeof launchWindowFactSchema>;
