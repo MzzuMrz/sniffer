@@ -2,6 +2,7 @@ import { count, list, short } from "../../format/index.js";
 import { template } from "../../text/templates.js";
 import type { PriorObservation } from "../../domain/facts.js";
 import type { Context } from "../context.js";
+import { creatorFunders } from "../../store/memory-store.js";
 import { makeFinding } from "../invariants.js";
 
 export const id = "finding.seen_before";
@@ -50,15 +51,8 @@ export function run(ctx: Context): void {
   if (prior === undefined || prior.length === 0) return;
   const here = new Map<string, keyof typeof ROLE_HERE>();
   here.set(ctx.facts.token.creator, "creator");
-  for (const link of ctx.out.links) {
-    if (link.to === ctx.facts.token.creator && (link.type === "funding" || link.type === "mixed") && !here.has(link.from)) here.set(link.from, "creator_funder");
-  }
-  for (const tx of ctx.txs) {
-    if (tx.at > ctx.facts.token.created_at) continue;
-    for (const m of tx.moves) {
-      if (m.asset === "SOL" && m.to === ctx.facts.token.creator && BigInt(m.raw) >= BigInt(ctx.threshold("minFundingLamports")) && !here.has(m.from)) here.set(m.from, "creator_funder");
-    }
-  }
+  /* The creator's funders as the engine linked them: services, dust and busy unlabeled wallets are already out. */
+  for (const funder of creatorFunders(ctx.facts, ctx.out)) if (!here.has(funder.address)) here.set(funder.address, "creator_funder");
   for (const group of ctx.out.groups) {
     for (const hub of group.hubs) if (!here.has(hub)) here.set(hub, "group_funder");
     for (const member of group.members) if (!here.has(member)) here.set(member, "group_member");

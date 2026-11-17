@@ -981,6 +981,16 @@ Tests:
 
 Lo que quedó abierto:
 
-- Correr `cases:replay --all` sobre `threadline_labels` para rellenar la memoria con los casos ya leídos.
-  Conviene hacerlo sobre una copia, porque reemplaza los armados actuales.
+- **Medido** sobre una copia de `threadline_labels` (borrada después):
+  - `cases:replay --all` rearmó los 20 casos offline con 0 llamadas pagas;
+  - la memoria quedó con 100 observaciones: 20 creadores, 53 fondeadores del creador, 23 miembros y 4
+    fondeadores de grupos;
+  - 1 dirección aparece en dos casos: fondeó a los creadores de SUNPERP y de mihao.
+
+  Con 20 casos la memoria es chica: vale con volumen (precálculo de tokens graduados o en tendencia).
+  La primera versión tomaba como fondeador a cualquier wallet que mandó SOL al creador: 61 para 20
+  creadores, con riesgo de relacionar casos por un exchange sin etiqueta. Ahora es la otra punta de un link
+  del motor.
+- Rellenar la memoria real: `pnpm cases:replay --all` sobre la base que se use en producción. Reemplaza los
+  armados actuales por rearmados offline equivalentes.
 - Etiquetas derivadas y caché de la primera entrada de SOL de cada wallet (ADR 0032, "Consecuencias").

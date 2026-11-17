@@ -13,7 +13,10 @@ lanzamientos. Competidores como GMGN la explotan con historiales armados sobre m
 
 - **Tabla `address_observations`** (migración 0012). Por caso analizado y por dirección clave, su rol:
   - `creator`;
-  - `creator_funder`: quien mandó SOL al creador antes del create, por encima del mínimo de fondeo;
+  - `creator_funder`: la otra punta de un link de fondeo o mixto con el creador. El motor ya dejó afuera
+    servicios, polvo y wallets sin etiqueta con ritmo de servicio. Además lo confirma una transferencia de SOL
+    al creador antes del create, que es la que se cita. En live los exchanges no tienen etiqueta: tomar
+    cualquier SOL recibido relacionaría todos los casos que tocó un exchange;
   - `group_member` y `group_funder`.
 
   Cada fila lleva el token (mint y símbolo), la transacción que lo muestra, la fuente y la fecha de lectura.

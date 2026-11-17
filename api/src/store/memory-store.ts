@@ -1,6 +1,6 @@
 import { and, desc, inArray, ne } from "drizzle-orm";
 import type { CaseAnalysis } from "../domain/analysis.js";
-import type { CaseFacts, PriorObservation } from "../domain/facts.js";
+import type { CaseFacts, PriorObservation, TransactionFact } from "../domain/facts.js";
 import type { Db } from "../db/client.js";
 import { addressObservations, type ObservationRole } from "../db/schema.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
@@ -74,6 +74,27 @@ export function addressesToRecall(facts: CaseFacts): string[] {
   return [...new Set([creator, ...funders, ...facts.holdings.slice(0, 25).map(h => h.owner)])];
 }
 
+/**
+ * Who funded the creator, as the engine sees it: the other end of a funding or mixed link with the creator
+ * (the engine has already left out services, dust and busy unlabeled wallets: in live mode exchanges carry no
+ * label, and any SOL sent to the creator would otherwise relate every case an exchange touched), confirmed by
+ * a transfer of SOL to the creator before the create, which is the transaction cited.
+ */
+export function creatorFunders(facts: CaseFacts, analysis: { links: readonly { from: string; to: string; type: string }[] }): { address: string; tx: TransactionFact }[] {
+  const creator = facts.token.creator;
+  const out: { address: string; tx: TransactionFact }[] = [];
+  for (const link of analysis.links) {
+    if (link.type !== "funding" && link.type !== "mixed") continue;
+    if (link.from !== creator && link.to !== creator) continue;
+    const other = link.from === creator ? link.to : link.from;
+    const tx = facts.transactions.find(
+      t => t.at <= facts.token.created_at && t.moves.some(m => m.asset === "SOL" && m.from === other && m.to === creator && BigInt(m.raw) >= MIN_FUNDING),
+    );
+    if (tx !== undefined && !out.some(f => f.address === other)) out.push({ address: other, tx });
+  }
+  return out;
+}
+
 /** What a case's analysis shows of its key addresses, each with a transaction, labeled accounts left out. */
 export function observationsOf(facts: CaseFacts, analysis: CaseAnalysis): Observation[] {
   const labeled = new Set(facts.wallets.filter(w => w.labels.length > 0).map(w => w.address));
@@ -94,14 +115,7 @@ export function observationsOf(facts: CaseFacts, analysis: CaseAnalysis): Observ
   };
   const create = facts.transactions.find(t => t.signature === facts.token.create_signature);
   add(facts.token.creator, "creator", create);
-  /* Who sent the creator SOL before the create, by the transaction itself (a link's direction can name either end first). */
-  for (const tx of facts.transactions) {
-    if (tx.at > facts.token.created_at) continue;
-    for (const m of tx.moves) {
-      /* Dust is not a funding (the engine's minimum, ADR 0008). */
-      if (m.asset === "SOL" && m.to === facts.token.creator && m.from !== facts.token.creator && BigInt(m.raw) >= MIN_FUNDING) add(m.from, "creator_funder", tx);
-    }
-  }
+  for (const funder of creatorFunders(facts, analysis)) add(funder.address, "creator_funder", funder.tx);
   for (const group of analysis.groups) {
     const links = analysis.links.filter(l => group.links.includes(l.id));
     for (const member of group.members) add(member, "group_member", txOf(links.filter(l => l.from === member || l.to === member).flatMap(l => l.evidence)));
