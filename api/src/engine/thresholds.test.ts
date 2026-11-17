@@ -231,9 +231,17 @@ describe("every rule runs on at least one of GRAIN, B and C and explains what it
       };
     });
     for (const finding of launch.findings) produced.add(finding.rule);
+    /* B whose creator an earlier case saw as a creator (cross-case memory, ADR 0032). */
+    const remembered = variant(B, f => {
+      f.prior_observations = [
+        { address: f.token.creator, role: "creator", case_id: "k3j9x2m1q8zt", mint: "So11111111111111111111111111111111111111112", symbol: "MOSS", signature: f.token.create_signature, at: f.token.created_at, source: "helius-history", read_at: f.cutoff },
+      ];
+    });
+    for (const finding of remembered.findings) produced.add(finding.rule);
+    expect(remembered.findings.find(f => f.rule === "finding.seen_before")).toMatchObject({ level: "fact", module: "deployer" });
     expect(launch.findings.find(f => f.rule === "finding.launch_same_block")).toMatchObject({ level: "indication", alternatives: [expect.stringContaining("sniping bot")] });
     const ruleIds = RULES.map(rule => rule.id);
-    expect(ruleIds).toHaveLength(38);
+    expect(ruleIds).toHaveLength(39);
     for (const rule of ruleIds) expect(produced.has(rule), rule).toBe(true);
   });
 

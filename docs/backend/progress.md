@@ -952,3 +952,45 @@ Lo que quedó abierto:
 - Parte B: memoria entre casos (ADR 0032, C33), con relleno por `cases:replay`.
 - Ventana v1: segunda página y primer fondeo de compradores, a +10 créditos.
 - Tip accounts de Jito: pendientes de revisar términos.
+
+## Sesión 2026-11-17 · etapa 3, parte B (memoria entre casos)
+
+PR #6 (etapa 3A) mergeado con CI en verde.
+
+Rama `feat/stage3-memory` (ADR 0032 aceptado; sin cambio de contrato):
+
+- **Tabla `address_observations`** (migración 0012): creador, quien fondeó al creador antes del create (por
+  encima del mínimo de fondeo), miembros y fondeadores de grupos. Cada una con la transacción que lo muestra.
+  Las cuentas etiquetadas no se guardan nunca.
+- **Escritura y lectura.** Escritura al cerrar el resumen de un caso live. Lectura antes de cada análisis, para
+  el creador, sus fondeadores y los 25 mayores holders, sin el propio caso.
+- **`finding.seen_before` (fact)**, que cita la transacción del caso anterior:
+  - lleva una evidencia de tipo `prior_case` con su propio texto;
+  - aclara el sesgo de selección: cuenta solo los tokens que Threadline analizó;
+  - en el caso en corto es la línea "Wallets of this case appear in earlier cases".
+- **Las líneas del caso en corto** ahora suman el "por qué" del hallazgo a su texto.
+- **Relleno**: `pnpm cases:replay --all` registra los casos que rearma.
+
+Tests:
+
+- nuevos: `store/memory-store.test.ts` (roles, nunca cuentas etiquetadas, idempotente, un caso no se recuerda
+  a sí mismo) y `http/memory.test.ts` (live: el caso deja su creador; con un caso anterior del mismo creador,
+  el resumen, las señales y la evidencia lo citan);
+- cambió `engine/thresholds.test.ts`: una variante de B con observaciones previas, y la cuenta pasa a 39
+  reglas.
+
+Lo que quedó abierto:
+
+- **Medido** sobre una copia de `threadline_labels` (borrada después):
+  - `cases:replay --all` rearmó los 20 casos offline con 0 llamadas pagas;
+  - la memoria quedó con 100 observaciones: 20 creadores, 53 fondeadores del creador, 23 miembros y 4
+    fondeadores de grupos;
+  - 1 dirección aparece en dos casos: fondeó a los creadores de SUNPERP y de mihao.
+
+  Con 20 casos la memoria es chica: vale con volumen (precálculo de tokens graduados o en tendencia).
+  La primera versión tomaba como fondeador a cualquier wallet que mandó SOL al creador: 61 para 20
+  creadores, con riesgo de relacionar casos por un exchange sin etiqueta. Ahora es la otra punta de un link
+  del motor.
+- Rellenar la memoria real: `pnpm cases:replay --all` sobre la base que se use en producción. Reemplaza los
+  armados actuales por rearmados offline equivalentes.
+- Etiquetas derivadas y caché de la primera entrada de SOL de cada wallet (ADR 0032, "Consecuencias").

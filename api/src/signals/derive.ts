@@ -51,6 +51,8 @@ const T = {
   postVsChain: title("post_vs_chain", () => "A post of the linked account next to what the chain shows", [{}]),
   promotions: title("promotions", () => "The linked account promoted earlier launches under other names", [{}]),
   discrepancy: title("third_party_discrepancy", () => "A third-party check disagrees with the chain", [{}]),
+  seenBefore: title("seen_before", () => "Wallets of this case appear in earlier cases", [{}]),
+  seenBeforeShort: title("seen_before.short", () => "wallets of this case appear in earlier cases", [{}]),
   cosigned: title("launch_cosigned", () => "The creator signed other wallets' buys at launch", [{}]),
   cosignedShort: title("launch_cosigned.short", () => "the creator signed other wallets' buys at launch", [{}]),
   feePayer: title("launch_fee_payer", () => "The creator paid other buyers' fees at launch", [{}]),
@@ -98,6 +100,7 @@ function cap(text: string): string {
 
 /** A finding as a line: the rule says the title, the engine's own text says why. */
 const FINDING_LINES: Record<string, { kind: SignalKind; priority: number; title: () => string; short?: () => string }> = {
+  "finding.seen_before": { kind: "off", priority: 8, title: () => T.seenBefore({}), short: () => T.seenBeforeShort({}) },
   "finding.launch_cosigned": { kind: "off", priority: 5, title: () => T.cosigned({}), short: () => T.cosignedShort({}) },
   "finding.launch_fee_payer": { kind: "off", priority: 6, title: () => T.feePayer({}), short: () => T.feePayerShort({}) },
   "finding.launch_same_block": { kind: "off", priority: 12, title: () => T.sameBlock({}), short: () => T.sameBlockShort({}) },
@@ -124,7 +127,8 @@ function findingLines(p: Presenting): Signal[] {
       id: `${f.rule.replace(/^finding\./, "")}-${f.id}`,
       kind: line.kind,
       title: line.title(),
-      why: f.module_text ?? f.text,
+      /* The finding's sentence, and its own "why" where it has one (a caveat, like the memory's selection bias). */
+      why: [f.module_text ?? f.text, f.why].filter((t): t is string => t !== undefined).join(" "),
       level: f.level,
       ev: p.ev(f.evidence),
       module: f.module,

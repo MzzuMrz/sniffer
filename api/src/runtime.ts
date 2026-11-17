@@ -8,6 +8,7 @@ import { loadWebFixture, type WebFixture } from "./demo/web-fixture.js";
 import { ModuleQueues } from "./jobs/module-queues.js";
 import { withThresholds } from "./engine/config.js";
 import { LIVE_DEFAULTS } from "./live/config.js";
+import { MemoryStore } from "./store/memory-store.js";
 import { RedisBudget, type BudgetLedger } from "./providers/budget.js";
 import { TargetResolver } from "./watch/targets.js";
 import { GoPlusClient } from "./providers/goplus.js";
@@ -177,6 +178,7 @@ export async function createRuntime(
           config.live.cacheChainTtlMs,
         ),
         evidence,
+        memory: new MemoryStore(database.db),
         config: { ...LIVE_DEFAULTS, topHolders: config.live.topHolders },
         engine: withThresholds({
           traceDepthBackward: { value: config.live.traceDepthBackward, source: "TRACE_DEPTH_BACKWARD (research/prd-answers.md, 9)" },

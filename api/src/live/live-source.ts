@@ -16,6 +16,7 @@ import type { TokenMetadataClient } from "../providers/token-metadata.js";
 import type { WaybackClient } from "../providers/wayback.js";
 import type { XClient } from "../providers/x.js";
 import type { EvidenceStore } from "../store/live-store.js";
+import { addressesToRecall, type MemoryStore } from "../store/memory-store.js";
 import { count, percent, shareValue } from "../format/index.js";
 import { template } from "../text/templates.js";
 import { readHistory } from "./history.js";
@@ -82,6 +83,8 @@ export type LiveDeps = {
   metadata?: TokenMetadataClient;
   x?: XClient;
   evidence: EvidenceStore;
+  /** Cross-case memory (ADR 0032): what earlier cases saw of this case's addresses, and what this one adds. */
+  memory?: MemoryStore;
   config: LiveConfig;
   /** The engine's thresholds, with the trace depth set from the environment. */
   engine?: EngineConfig;
@@ -523,8 +526,11 @@ export class LiveModuleSource implements ModuleSource {
    * again with every alias known, and the module is presented from that analysis. The summary is
    * partial when any module it is built from is: it says which reads are missing.
    */
-  private async analyzeAndPresent(module: ModuleId, caseId: string, facts: CaseFacts, r: ReadContext): Promise<ModuleReading> {
+  private async analyzeAndPresent(module: ModuleId, caseId: string, read: CaseFacts, r: ReadContext): Promise<ModuleReading> {
     const scope = SCOPE[module] ?? [module];
+    /* What earlier cases saw of this case's addresses, before the first run: their evidence gets aliases like the rest. */
+    const prior = this.deps.memory === undefined ? [] : await this.deps.memory.priorFor(addressesToRecall(read), caseId);
+    const facts: CaseFacts = prior.length === 0 ? read : { ...read, prior_observations: prior };
     const first = scopeToLive(analyzeCase(facts, this.engine), scope);
     const priorKeys = new Set(facts.aliases.map(a => a.key));
     const fresh = first.evidence
@@ -545,6 +551,8 @@ export class LiveModuleSource implements ModuleSource {
       });
     });
     await this.deps.evidence.save(caseId, evidence, raws);
+    /* The summary reads every module: what it shows of the case's addresses goes into the memory for later cases. */
+    if (module === "summary" && this.deps.memory !== undefined) await this.deps.memory.record(caseId, withAliases, analysis);
     const missing = module === "summary" ? analysis.gaps.filter(g => g.module !== "summary" && leavesIncomplete(g)) : [];
     return {
       payload: presented.payload,
