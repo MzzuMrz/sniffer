@@ -26,7 +26,8 @@
     "openapi": "pnpm build && node dist/openapi/cli.js generate",
     "openapi:check": "node dist/openapi/cli.js check",
     "openapi:publish": "pnpm build && node dist/openapi/cli.js publish",
-    "labels:eval": "pnpm build && node dist/tools/labels-eval.js"
+    "labels:eval": "pnpm build && node dist/tools/labels-eval.js",
+    "cases:replay": "pnpm build && node dist/tools/replay-case.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
