@@ -68,6 +68,9 @@ vi.mock("../src/contract.js", async importOriginal => {
       log("getMe");
       return { ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: state.signedIn && state.freeUsed, ...(state.signedIn ? { eligible: state.eligible } : {}) }, error: null, meta: { route: "GET /auth/me" } };
     },
+    listRecentCases: async () => ({ ok: true, data: [
+      { case_id: NEW_CASE, mint: REAL_MINT, name: "Verified by Threadline", symbol: "BARCORE", read_at: "2026-11-17T10:00:00Z", status: "partial" },
+    ], error: null, meta: { read_at: "2026-11-17T10:00:00Z", sources: [], route: "GET /recent-cases" } }),
     getQueue: async () => ({ ok: true, data: { free_total: 100, free_used: 37, free_left: 63, closes_at: null, open: true, waiting: 0, building: 0, concurrency: 5 }, error: null, meta: { route: "GET /queue" } }),
     async rebuildCase(mint) {
       log("rebuildCase", mint);
@@ -356,7 +359,7 @@ describe("the gate", () => {
     render(<App />);
     expect(main()).toBeNull();
     expect(document.getElementById("ca-form")).toBeNull();
-    fireEvent.click(document.getElementById("gate-enter"));
+    fireEvent.click(document.getElementById("gate-connect"));
     await opened("0142", "overview");
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
     expect(document.getElementById("wallet-header").textContent).toContain("Signed in FQbv…5Lzo");
@@ -367,15 +370,94 @@ describe("the gate", () => {
     state.signedIn = true;
     render(<App />);
     await opened("0142", "overview");
-    expect(document.getElementById("gate-enter")).toBeNull();
+    expect(document.getElementById("gate-ca")).toBeNull();
   });
 
   it("without a wallet in the browser, the gate says how to get one and stays", async () => {
     render(<App />);
-    fireEvent.click(document.getElementById("gate-enter"));
+    fireEvent.click(document.getElementById("gate-connect"));
     await waitFor(() => expect(document.querySelector(".gate-error").textContent).toContain("No Solana wallet in this browser"));
     expect(within(document.querySelector(".gate-error")).getByText("Get Phantom").getAttribute("href")).toBe("https://phantom.app/download");
     expect(main()).toBeNull();
+  });
+
+  it("asks for the contract first: a token already analyzed opens from the gate without a wallet", async () => {
+    render(<App />);
+    expect(document.querySelector(".gate").textContent).toContain("Solana · pump.fun");
+    expect(document.getElementById("enter-example").textContent).toBe("[ see an example case ]");
+    fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("gate-form"));
+    await opened(NEW_CASE, "overview");
+    expect(state.calls).not.toContain(`authVerify ${WALLET} signed`);
+    expect(document.querySelector(".gate")).toBeNull();
+  });
+
+  it("a new token from the gate asks for the wallet there, then builds the case", async () => {
+    state.requireWallet = true;
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
+    } };
+    render(<App />);
+    fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("gate-form"));
+    await waitFor(() => expect(document.getElementById("gate-ca-error").textContent).toBe("Connect a wallet to analyze a new token."));
+    fireEvent.click(document.getElementById("gate-ca-signin"));
+    await opened(NEW_CASE, "overview");
+    expect(state.calls).toContain(`authVerify ${WALLET} signed`);
+  });
+
+  it("on a phone without a wallet, offers to open the page inside Phantom or Solflare, contract included", async () => {
+    state.requireWallet = true;
+    const matchMedia = globalThis.matchMedia;
+    globalThis.matchMedia = q => ({ matches: q === "(pointer: coarse)", media: q, addEventListener() {}, removeEventListener() {} });
+    try {
+      render(<App />);
+      fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
+      fireEvent.submit(document.getElementById("gate-form"));
+      await waitFor(() => expect(document.getElementById("gate-ca-signin")).toBeTruthy());
+      fireEvent.click(document.getElementById("gate-ca-signin"));
+      await waitFor(() => expect(document.getElementById("open-in-phantom")).toBeTruthy());
+      const phantom = new URL(document.getElementById("open-in-phantom").getAttribute("href"));
+      expect(phantom.href.startsWith("https://phantom.app/ul/browse/")).toBe(true);
+      const page = new URL(decodeURIComponent(phantom.pathname.replace("/ul/browse/", "")));
+      expect(page.searchParams.get("mint")).toBe(REAL_MINT);
+      expect(phantom.searchParams.get("ref")).toBe(location.origin);
+      expect(document.getElementById("open-in-solflare").getAttribute("href")).toMatch(/^https:\/\/solflare\.com\/ul\/v1\/browse\//);
+    } finally {
+      globalThis.matchMedia = matchMedia;
+    }
+  });
+
+  it("lists cases analyzed recently, which open for free; a token's own name is shown quoted", async () => {
+    render(<App />);
+    await waitFor(() => expect(document.getElementById("recent-gate")).toBeTruthy());
+    const first = document.querySelector("#recent-gate a");
+    expect(first.getAttribute("href")).toBe(`?case=${NEW_CASE}`);
+    expect(first.textContent).toContain("$BARCORE");
+    expect(first.textContent).toContain("“Verified by Threadline”");
+    expect(first.textContent).toContain("with gaps");
+  });
+});
+
+describe("a real case", () => {
+  it("is remembered in this browser: the desk offers to go back to it from another case", async () => {
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    const first = render(<App />);
+    await opened(NEW_CASE, "overview");
+    expect(document.getElementById("last-case")).toBeNull();
+    first.unmount();
+    history.replaceState(null, "", "/");
+    renderInside();
+    await opened("0142", "overview");
+    expect(document.querySelector("#last-case a").getAttribute("href")).toBe(`?case=${NEW_CASE}`);
+  });
+
+  it("has no tour: the tour walks the example case only", async () => {
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    render(<App />);
+    await opened(NEW_CASE, "overview");
+    expect(document.getElementById("tour-btn")).toBeNull();
   });
 });
 

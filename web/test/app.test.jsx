@@ -15,7 +15,7 @@ async function opened(id) {
 /** Renders the page, goes past the gate into the example case, and waits for its overview. */
 async function boot() {
   render(<App />);
-  fireEvent.click(document.getElementById("gate-enter"));
+  fireEvent.click(document.getElementById("enter-example"));
   await opened("overview");
 }
 
@@ -31,17 +31,23 @@ describe("gate", () => {
     const findings = document.querySelectorAll("#findings .findings li");
     expect(findings.length).toBe(3);
     expect([...document.querySelectorAll("#findings button.ev")].map(b => b.dataset.ev)).toEqual(["E-04", "E-09", "E-03", "E-05", "E-06", "E-07"]);
-    expect(document.getElementById("gate-enter").textContent).toBe("[ open the example case ]");
-    fireEvent.click(document.getElementById("gate-enter"));
+    /* What it is and for which tokens, the contract field, and the example, on the first screen (the CTA is not behind the mark's animation). */
+    const gate = document.querySelector(".gate");
+    expect(gate.textContent).toContain("Solana · pump.fun · research, not trading");
+    expect(document.getElementById("gate-ca")).toBeTruthy();
+    expect(gate.querySelector(".gate-act").classList.contains("reveal")).toBe(false);
+    expect(document.getElementById("enter-example").textContent).toBe("[ see an example case ]");
+    fireEvent.click(document.getElementById("enter-example"));
     await opened("overview");
     expect(document.getElementById("ca-form")).toBeTruthy();
   });
+
 
   it("a link to a case module skips the gate", async () => {
     history.replaceState(null, "", "/#security");
     render(<App />);
     await opened("security");
-    expect(document.getElementById("gate-enter")).toBeNull();
+    expect(document.getElementById("gate-ca")).toBeNull();
   });
 });
 
@@ -94,14 +100,53 @@ describe("case shell", () => {
   });
 });
 
+describe("the case in short", () => {
+  it("says what looks off, what looks fine and what cannot be checked, each line with its level and a way to the module", async () => {
+    await boot();
+    const simple = await waitFor(() => {
+      const el = document.getElementById("simple-signals");
+      expect(el).toBeTruthy();
+      return el;
+    });
+    const off = simple.querySelector('[data-kind="off"]');
+    expect(off.querySelector(".label").textContent).toBe("Looks off · 2");
+    expect(off.textContent).toContain("Linked wallets hold 18.4% of the supply");
+    expect(simple.querySelector('[data-kind="ok"]').textContent).toContain("Mint authority: Revoked");
+    expect(simple.querySelector('[data-kind="na"]').textContent).toContain("Off-chain allocations: Not verifiable");
+    expect(simple.textContent).not.toContain("Provider score");
+    /* The case's findings keep their level. */
+    expect(document.querySelectorAll("#simple-findings .st.hypothesis").length).toBe(2);
+    /* "why" opens the evidence and the way to the module. */
+    const line = simple.querySelector('[data-signal="group-0"]');
+    fireEvent.click(within(line).getByText("why"));
+    expect(line.querySelector(".sig-why button.ev")).toBeTruthy();
+    fireEvent.click(within(line).getByText("Go deeper: Holder connections →"));
+    await opened("holders");
+  });
+
+  it("has the holder map and a timeline in tabs, by click and by arrow keys", async () => {
+    await boot();
+    await waitFor(() => expect(document.getElementById("simple-tab-map")).toBeTruthy());
+    fireEvent.click(document.getElementById("simple-tab-map"));
+    expect(document.querySelector("#simple-map svg.graph")).toBeTruthy();
+    fireEvent.keyDown(document.getElementById("simple-tab-map"), { key: "ArrowRight" });
+    expect(document.getElementById("simple-tab-timeline").getAttribute("aria-selected")).toBe("true");
+    const items = document.querySelectorAll("#simple-timeline li");
+    expect(items.length).toBe(6);
+    expect(document.querySelector("#simple-timeline s").textContent).toBe("\"dev wallet locked\"");
+  });
+});
+
 describe("evidence drawer", () => {
   it("opens from an evidence id with a citation, and Escape returns focus", async () => {
     await boot();
     const ev = main().querySelector('button.ev[data-ev="E-04"]');
     ev.focus();
     fireEvent.click(ev);
-    const drawer = await screen.findByRole("dialog");
-    expect(drawer.textContent).toContain("pump.fun create, creator D3a9…7e2c");
+    /* It opens at once and says it is reading; then the evidence. */
+    expect((await screen.findByRole("dialog")).textContent).toContain("Reading the evidence…");
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("pump.fun create, creator D3a9…7e2c"));
+    const drawer = screen.getByRole("dialog");
     expect(document.getElementById("cite-text").textContent)
       .toBe("E-04 · 2026-03-12 17:05 UTC · pump.fun create, creator D3a9…7e2c · tx 4kTq…9hZa · case 0142, read 2026-10-19");
     expect(drawer.textContent).toContain("Token overview");
@@ -189,8 +234,8 @@ describe("watchlists", () => {
 });
 
 describe("spot the cluster", () => {
-  it("scores the picks and names the exchange trap", async () => {
-    await boot();
+  it("is played on the gate: scores the picks, names the exchange trap, and opens the holder map", async () => {
+    render(<App />);
     const card = id => document.querySelector(`#spot-cards [data-w="${id}"]`);
     const check = document.getElementById("spot-check");
     expect(check.disabled).toBe(true);
@@ -215,6 +260,18 @@ describe("spot the cluster", () => {
     fireEvent.click(document.getElementById("spot-map"));
     await opened("holders");
   });
+});
+
+describe("the gate's contract field", () => {
+  /* Builds the case in the mock (which keeps its state per file), so it runs after the tests that read the cached case. */
+  it("opens the case (the mockup opens the example for any valid address)", async () => {
+    render(<App />);
+    fireEvent.submit(document.getElementById("gate-form"));
+    await opened("overview");
+    expect(document.querySelector(".gate")).toBeNull();
+    /* The mock builds it on its own clock: the next test starts once this build is over. */
+    await waitFor(() => expect(document.getElementById("app-status").textContent).toMatch(/^Case built .* UTC · Solana mainnet$/), { timeout: 5000 });
+  }, 10000);
 });
 
 describe("hero form", () => {

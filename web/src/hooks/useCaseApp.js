@@ -7,9 +7,12 @@ import { api, A, LIVE, MODULES, WATCH_RULES } from "../contract.js";
 import { readStored, utcMinute, writeStored } from "../lib/env.js";
 import { eligibleOf, signInWithWallet } from "../lib/wallet.js";
 import { buildCaseReport, download } from "../lib/report.js";
+import { track as count } from "../lib/track.js";
 
 const DEMO_CASE = api.DEMO_CASE;
 const STORAGE_KEY = "tl-mod";
+/** The last real case opened in this browser: the desk offers to go back to it (a convenience, never needed). */
+const LAST_CASE_KEY = "tl-case";
 const isModule = id => MODULES.some(m => m.id === id);
 const isOpen = s => s === "ready" || s === "partial";
 const minute = iso => (typeof iso === "string" ? iso.slice(0, 16).replace("T", " ") : "");
@@ -28,6 +31,15 @@ const caseFromUrl = () => {
     return new URLSearchParams(location.search).get("case") || DEMO_CASE;
   } catch {
     return DEMO_CASE;
+  }
+};
+
+/** Whether the URL names a case (?case=…): opening it goes down to the case, not to the desk above it. */
+const caseInUrl = () => {
+  try {
+    return new URLSearchParams(location.search).has("case");
+  } catch {
+    return false;
   }
 };
 
@@ -98,7 +110,6 @@ export function useCaseApp({ onDeepLink } = {}) {
   const [watching, setWatching] = useState(false);
   const [mintLabel, setMintLabel] = useState(A.mint);
   const [statusLine, setStatusLine] = useState("");
-  const [spin, setSpin] = useState(0);
   const [title, setTitle] = useState("");
   const [me, setMe] = useState({ wallet: null, freeUsed: false, admin: false, eligible: null, signing: false, error: "" });
   /* The free week as numbers (GET /queue, real API only): how many free analyses are left, and whether it is open. */
@@ -175,7 +186,10 @@ export function useCaseApp({ onDeepLink } = {}) {
       }
       const changed = entries.length !== b.entries.length;
       const done = allDone(modules);
-      if (done) entries.push({ at, text: `Case built in ${seconds(at - b.startedAt)}` });
+      if (done) {
+        entries.push({ at, text: `Case built in ${seconds(at - b.startedAt)}` });
+        count("case_built", { ms: at - b.startedAt });
+      }
       return { ...b, entries, starts, queue: next ?? null, lastChangeAt: changed || done ? at : b.lastChangeAt, doneAt: done ? at : null };
     });
   }, []);
@@ -201,13 +215,6 @@ export function useCaseApp({ onDeepLink } = {}) {
     if (Object.values(e.modules).every(isOpen)) setStatusLine(`Case built ${utcMinute()} UTC · Solana mainnet`);
     else if (Object.values(e.modules).includes("building")) setStatusLine("Building the case · modules open as they finish");
   }), [track]);
-
-  const building = Object.values(statuses).includes("building");
-  useEffect(() => {
-    if (!building) return undefined;
-    const timer = setInterval(() => setSpin(s => s + 1), 140);
-    return () => clearInterval(timer);
-  }, [building]);
 
   /* ---- loading the current module -------------------------------------------------------------- */
   const status = current ? statuses[current] || "ready" : null;
@@ -259,6 +266,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     const done = mine.length
       ? await Promise.all(mine.map(w => api.deleteWatch(w.id)))
       : [await api.createWatch({ kind: "token", target: watchTarget, rule: WATCH_RULES.token[0] })];
+    if (!mine.length) count("watch_added");
     const failed = done.find(r => !r.ok);
     setWatch(w => ({ ...w, error: failed ? failed.error.message : "" }));
     await syncWatch(watchTarget);
@@ -269,6 +277,7 @@ export function useCaseApp({ onDeepLink } = {}) {
   const openShare = useCallback(async () => {
     const res = await api.getShare(caseRef.current);
     setCases(c => (res.ok ? { ...c, share: { ...res.data, readAt: res.meta.read_at }, error: "" } : { ...c, error: res.error.message }));
+    if (res.ok) count("share_opened");
   }, []);
 
   /* ---- open a case: its status, its mint, the module from #hash or the last one viewed ---------- */
@@ -283,6 +292,8 @@ export function useCaseApp({ onDeepLink } = {}) {
       return res;
     }
     setCaseError("");
+    if (firstOpen) count("case_opened", { demo: id === DEMO_CASE });
+    if (id !== DEMO_CASE) writeStored(LAST_CASE_KEY, id);
     setCaseInfo({ id: res.data.id, mint: res.data.mint, openedAt: res.data.opened_at });
     setStatuses(res.data.modules);
     if (!allDone(res.data.modules)) startBuild(id, res.data.mint, res.data, "opened");
@@ -305,7 +316,8 @@ export function useCaseApp({ onDeepLink } = {}) {
     } else if (firstOpen) {
       const fromHash = location.hash.slice(1);
       const linked = isModule(fromHash);
-      deepLink.current.pending = linked;
+      /* A link to a module, or to a case: down to the case once it has rendered. */
+      deepLink.current.pending = linked || caseInUrl();
       show(linked ? fromHash : readStored(STORAGE_KEY) || "overview");
     } else {
       show("overview");
@@ -332,6 +344,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     setMe(m => ({ ...m, signing: true, error: "" }));
     const res = await signInWithWallet(api);
     setMe(m => (res.ok ? { wallet: res.wallet, freeUsed: res.freeUsed, admin: res.admin, eligible: res.eligible, signing: false, error: "" } : { ...m, signing: false, error: res.message }));
+    count(res.ok ? "wallet_signed" : "wallet_failed");
     return res;
   }, []);
 
@@ -345,6 +358,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     const mint = caseInfo?.mint;
     if (!canRebuild || !mint) return;
     setRebuildNote("");
+    count("rebuild_requested");
     let res = await api.rebuildCase(mint);
     /* Reading a case again needs a signed-in wallet: sign in, then ask again. */
     if (!res.ok && res.error.code === "unauthenticated" && canSignIn) {
@@ -391,6 +405,7 @@ export function useCaseApp({ onDeepLink } = {}) {
       setTitle("");
       setView(null);
       rememberCase(id);
+      if (id !== DEMO_CASE) writeStored(LAST_CASE_KEY, id);
       setCaseInfo({ id, mint: res.data.mint, openedAt: null });
       syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
     }
@@ -411,6 +426,7 @@ export function useCaseApp({ onDeepLink } = {}) {
       });
       download(bytes, file);
       setReport({ busy: false, error: "" });
+      count("pdf_exported");
     } catch (error) {
       setReport({ busy: false, error: `The report could not be prepared: ${error instanceof Error ? error.message : String(error)}` });
     }
@@ -463,8 +479,13 @@ export function useCaseApp({ onDeepLink } = {}) {
 
   const closeShare = useCallback(() => setCases(c => ({ ...c, share: null })), []);
 
+  /* Read once per render: the case to go back to, when it is not the one open. */
+  const stored = readStored(LAST_CASE_KEY);
+  const lastCase = stored && stored !== caseId && stored !== DEMO_CASE ? stored : null;
+
   return {
-    caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, spin, current, view, show, build,
+    lastCase,
+    caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, current, view, show, build,
     mintLabel, statusLine, investigate,
     me, quota, canSignIn, signIn, signOut,
     canRebuild, rebuild, rebuildNote,

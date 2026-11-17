@@ -38,12 +38,13 @@ export function BuildLog({ build, statuses }) {
   else headline = `Analyzing · ${finished} of ${MODULES.length} modules done`;
 
   return (
-    <section className={`buildlog${running ? " running" : ""}`} id="build-log" aria-live="polite">
+    <section className={`buildlog${running ? " running" : ""}`} id="build-log">
       <div className="buildlog-top">
         <Mascot mood={running ? (waiting ? "waiting" : "working") : "done"} />
         <div className="buildlog-main">
           <div className="buildlog-head">
-            <b id="build-state">{headline}</b>
+            {/* Only the headline is announced: the clock ticks every second and would talk over everything. */}
+            <b id="build-state" aria-live="polite">{headline}</b>
             {running ? <span className="buildlog-clock" id="build-clock" aria-label={`elapsed ${elapsed}`}>{elapsed}</span> : null}
           </div>
           {running ? (
