@@ -376,7 +376,9 @@ export class ApiService {
     const route = "GET /recent-cases";
     const limit = limitParam === undefined || limitParam === "" ? RECENT_CASES_DEFAULT : Number(limitParam);
     if (!Number.isInteger(limit) || limit < 1 || limit > RECENT_CASES_MAX) return fail("listRecentCases", route, "bad_request", messages.badLimit(RECENT_CASES_MAX));
-    const rows = await this.rt.builds.recentPublicCases(limit);
+    /* Live: the fictional example case is reached from its own button, never listed as a token someone analyzed. */
+    const live = this.rt.config.dataMode === "live";
+    const rows = (await this.rt.builds.recentPublicCases(live ? limit + 1 : limit)).filter(row => !live || row.caseId !== this.rt.web.caseId).slice(0, limit);
     const data = rows.map(row => ({
       case_id: row.caseId,
       mint: row.mint,

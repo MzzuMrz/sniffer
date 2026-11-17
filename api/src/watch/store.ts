@@ -90,6 +90,10 @@ export class WatchStore {
     return row?.value as T | undefined;
   }
 
+  async deleteState(key: string): Promise<void> {
+    await this.db.delete(watchState).where(eq(watchState.key, key));
+  }
+
   async setState(key: string, value: unknown, at: Date): Promise<void> {
     await this.db.insert(watchState).values({ key, value, updatedAt: at }).onConflictDoUpdate({ target: watchState.key, set: { value, updatedAt: at } });
   }

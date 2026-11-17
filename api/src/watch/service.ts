@@ -208,6 +208,29 @@ export class WatchService {
     const known = await this.deps.store.state<{ id: string; addresses: string[]; target?: string }>("helius-webhook");
     if (known !== undefined && JSON.stringify(known.addresses) === JSON.stringify(addresses) && known.target === target) return;
     if (addresses.length === 0 && known === undefined) return;
+    if (addresses.length === 0 && known !== undefined) {
+      /* Nothing left to watch: the webhook goes (an empty one is not an edit Helius takes, and it would cost for nothing). */
+      const gone = new URL(`v0/webhooks/${known.id}`, hooks.apiUrl.replace(/\/?$/, "/"));
+      gone.searchParams.set("api-key", hooks.apiKey);
+      await hooks.http.request(
+        {
+          provider: "helius",
+          endpoint: "webhooks/delete",
+          url: gone.toString(),
+          method: "DELETE",
+          query: { delete: known.id },
+          ttlMs: 0,
+          responseType: "text",
+          keep: () => "",
+          schema: z.string(),
+          credits: () => 0,
+        },
+        { module: "watchlists" },
+      );
+      await this.deps.store.deleteState("helius-webhook");
+      this.deps.log.info(`watch: Helius webhook ${known.id} deleted, nothing is watched`);
+      return;
+    }
     const url = new URL(known === undefined ? "v0/webhooks" : `v0/webhooks/${known.id}`, hooks.apiUrl.replace(/\/?$/, "/"));
     url.searchParams.set("api-key", hooks.apiKey);
     const body = {
@@ -368,7 +391,14 @@ export class WatchService {
        * through the free quota or a verified payment (ADR 0027). A watch on any other mint never reads.
        */
       if (!(await this.deps.store.hasCase(mint))) continue;
-      const read = await groupsOf(mint);
+      /* One mint that cannot be read (a provider error, an address that does not decode) never stops the others' alerts. */
+      let read: GroupsRead | null;
+      try {
+        read = await groupsOf(mint);
+      } catch (error) {
+        this.deps.log.error(`watch clusters: the groups of ${short(mint)} could not be read: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
       if (read === null) continue;
       const key = `cluster:${mint}`;
       const before = await this.deps.store.state<GroupsRead>(key);

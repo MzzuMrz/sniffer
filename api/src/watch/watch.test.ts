@@ -265,6 +265,43 @@ describe("watch service: jobs", () => {
     expect(stored).not.toContain(AUTH);
   });
 
+  it("with nothing left to watch, the webhook is deleted (an empty one is never sent), and its state with it", async () => {
+    const calls: { method: string; path: string }[] = [];
+    const helius: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      calls.push({ method: init?.method ?? "GET", path: url.pathname });
+      if (init?.method === "DELETE") return new Response("", { status: 200 });
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return Response.json({ webhookID: "wh-gone", ...body });
+    };
+    const store = new WatchStore(api.runtime.database.db);
+    const jobs = new WatchService({
+      store,
+      config: { webhookAuth: AUTH, publicUrl: "https://three.trycloudflare.com/hooks", socialIntervalMs: 1, clusterIntervalMs: 1, syncIntervalMs: 1, minFundingLamports: 10_000_000, postReads: 3 },
+      webhooks: { http: new ProviderHttp({ fetch: helius, store: new MemoryRawStore(), meter: new MemoryMeter(), secrets: ["helius-key", AUTH], timeoutMs: 2000, retries: 0, backoffMs: 1, maxBackoffMs: 1, rateLimits: {} }), apiUrl: "https://api.helius.xyz/", apiKey: "helius-key" },
+      log: { info: () => undefined, error: () => undefined },
+    });
+    await jobs.syncWebhook();
+    const watched = await api.runtime.database.pool.query("select seq, session_id, public_id, kind, target, rule, created_at, target_ref, rules from watches where kind in ('wallet', 'token')");
+    await api.runtime.database.pool.query("delete from watches where kind in ('wallet', 'token')");
+    try {
+      calls.length = 0;
+      await jobs.syncWebhook();
+      expect(calls).toEqual([{ method: "DELETE", path: expect.stringMatching(/^\/v0\/webhooks\/.+/) }]);
+      expect(await store.state("helius-webhook")).toBeUndefined();
+      calls.length = 0;
+      await jobs.syncWebhook();
+      expect(calls).toEqual([]);
+    } finally {
+      for (const w of watched.rows as Record<string, unknown>[]) {
+        await api.runtime.database.pool.query(
+          "insert into watches (seq, session_id, public_id, kind, target, rule, created_at, target_ref, rules) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+          [w["seq"], w["session_id"], w["public_id"], w["kind"], w["target"], w["rule"], w["created_at"], w["target_ref"], JSON.stringify(w["rules"])],
+        );
+      }
+    }
+  });
+
   it("watched token without a case: its groups are never read (no free analysis through a watch, ADR 0027)", async () => {
     const store = new WatchStore(api.runtime.database.db);
     const unknown = "9XUCwCAVQVrZvSH2pRZQBBBBU9kKJSgNv4XHBePEpump";
@@ -282,6 +319,32 @@ describe("watch service: jobs", () => {
     });
     await jobs.pollClusters();
     expect(asked).not.toContain(unknown);
+  });
+
+  it("a mint whose groups cannot be read is logged and skipped; the other watched mints are still read", async () => {
+    const store = new WatchStore(api.runtime.database.db);
+    const other = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
+    await api.runtime.database.pool.query("insert into cases (id, mint, opened_at) values ('k3j9x2m1q8zt', $1, now()) on conflict do nothing", [other]);
+    expect((await session.call("POST", "/watches", { kind: "token", target: other, rule_id: "token.cluster_change_over", params: { min_pct: 0.5 } })).status).toBe(201);
+    const asked: string[] = [];
+    const errors: string[] = [];
+    const jobs = new WatchService({
+      store,
+      config: { webhookAuth: AUTH, publicUrl: undefined, socialIntervalMs: 1, clusterIntervalMs: 1, syncIntervalMs: 1, minFundingLamports: 10_000_000, postReads: 3 },
+      groups: async mint => {
+        asked.push(mint);
+        if (mint !== other) throw new Error("Solana error #2800000");
+        return { groups: [], readAt: "2026-11-17T10:00:00Z" };
+      },
+      log: { info: () => undefined, error: message => errors.push(message) },
+    });
+    await jobs.pollClusters();
+    expect(asked).toContain(other);
+    expect(asked.length).toBeGreaterThan(1);
+    expect(errors.some(e => e.includes("could not be read: Solana error #2800000"))).toBe(true);
+    expect(await store.state(`cluster:${other}`)).toEqual({ groups: [], readAt: "2026-11-17T10:00:00Z" });
+    await api.runtime.database.pool.query("delete from watches where target = $1", [other]);
+    await api.runtime.database.pool.query("delete from watch_state where key = $1", [`cluster:${other}`]).catch(() => undefined);
   });
 
   it("watched token: a group whose share moved more than 0.5% fires once, with the two holder reads as evidence", async () => {

@@ -994,3 +994,36 @@ Lo que quedó abierto:
 - Rellenar la memoria real: `pnpm cases:replay --all` sobre la base que se use en producción. Reemplaza los
   armados actuales por rearmados offline equivalentes.
 - Etiquetas derivadas y caché de la primera entrada de SOL de cada wallet (ADR 0032, "Consecuencias").
+
+## Sesión 2026-11-17 · a producción
+
+PR #7 (memoria) mergeado. Producción es el túnel de Cloudflare. El deploy de CI a OpenShift publica la imagen
+en ghcr.io y no despliega nada: faltan `OPENSHIFT_SERVER` y `OPENSHIFT_TOKEN` en el entorno `production`.
+
+El túnel se reinició desde `main`: corrieron las migraciones 0010 a 0012 y el watcher arrancó con la URL nueva.
+La prueba de humo contra la URL pública encontró tres problemas, arreglados en `fix/production-smoke`:
+
+- **Señales vacías.** Los casos armados antes de las señales responden sin líneas y con "We couldn't read
+  enough…". La web ahora deriva las líneas cuando la API no trae ninguna. Los dos casos reales viejos se
+  rearman offline para que tengan señales y entren a la memoria.
+- **El ejemplo como token analizado.** La lista de recientes mostraba el caso ficticio 0142 (la base había
+  corrido en modo demo). En live ya no se lista; tiene su propio botón.
+- **Watcher.** Vigilaba los watches demo de GRAIN, sembrados en una sesión cuando el túnel corrió en modo demo.
+  El mint ficticio no decodifica, y un error en un mint cortaba `pollClusters` para todos los demás. Ahora
+  cada mint va aislado (se registra en el log y sigue). Sin direcciones vigiladas, el webhook se borra en
+  lugar de editarse vacío. Los watches y alertas demo se limpian de la base de producción.
+
+- **Armado colgado.** En la base de producción, un caso (`alzhodnqqzw5`) tenía tres módulos en `building`
+  desde el día anterior: el proceso se cortó en medio del armado. La cola liberó el lugar al vencer el tiempo,
+  pero nunca cerró los módulos, así que el caso mostraba "building" para siempre. Ahora la cola, al
+  abandonar un armado vencido, cierra cada módulo pendiente como `failed` con un gap (`build_timeout`) que
+  dice por qué (regla 4).
+
+Tests nuevos:
+
+- `queue.test.ts`: un armado que pasa su tiempo límite libera el lugar y cierra sus módulos con el gap;
+- `watch.test.ts`: un mint que falla no frena a los otros; sin nada vigilado, el webhook se borra;
+- `recent-cases.test.ts`: en live el ejemplo no se lista;
+- `live.test.jsx`: sin líneas de la API, la web deriva.
+
+Verificado: `pnpm verify` en `api/` (643) y en `web/` (66), `pnpm test:e2e` (4).
