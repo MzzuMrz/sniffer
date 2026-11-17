@@ -452,3 +452,29 @@ export const analysisQueue = pgTable(
     index("analysis_queue_state_idx").on(table.state, table.id),
   ],
 );
+
+/** The funnel steps of `events.name`: the same list as EVENT_NAMES in src/contract/public.ts (events.test.ts checks it). */
+export const EVENT_NAMES_SQL =
+  "'gate_viewed','example_opened','contract_submitted','case_requested','case_opened','case_built','wallet_prompted','wallet_signed','wallet_failed','module_opened','signal_opened','share_opened','link_copied','pdf_exported','watch_added','rebuild_requested','recent_case_opened','error_shown'";
+
+/**
+ * Anonymous funnel events (ADR 0030, contract-changes.md C32): a step of the funnel, when, and a
+ * random id of one page load that the page keeps only in memory. Nothing that names a person or a
+ * token: no IP, user agent, session, wallet, case id or mint. Purged after EVENTS_RETENTION_DAYS.
+ */
+export const events = pgTable(
+  "events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    at: instant("at").notNull().defaultNow(),
+    name: text("name").notNull(),
+    visit: text("visit").notNull(),
+    mode: text("mode").notNull(),
+    props: jsonb("props").$type<Record<string, string | number | boolean>>().notNull().default({}),
+  },
+  table => [
+    check("events_name_check", sql.raw(`${table.name.name} in (${EVENT_NAMES_SQL})`)),
+    check("events_mode_check", sql.raw(`${table.mode.name} in ('demo','live')`)),
+    index("events_at_idx").on(table.at),
+  ],
+);

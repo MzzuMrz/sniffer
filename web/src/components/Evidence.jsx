@@ -14,11 +14,13 @@ export function EvidenceProvider({ caseId, children }) {
   const [shown, setShown] = useState(null);
   const returnTo = useRef(null);
 
+  /* The drawer opens at once, says it is reading, then shows the evidence or why it could not: a tap on an
+     evidence id never looks like nothing happened. */
   const open = useCallback(async (evId, from) => {
-    const res = await api.getEvidence(caseId, evId);
-    if (!res.ok) return;
     returnTo.current = from || null;
-    setShown({ e: res.data, meta: res.meta });
+    setShown({ id: evId, state: "loading" });
+    const res = await api.getEvidence(caseId, evId);
+    setShown(s => (s && s.id === evId ? (res.ok ? { id: evId, state: "ready", e: res.data, meta: res.meta } : { id: evId, state: "error", message: res.error.message }) : s));
   }, [caseId]);
 
   const close = useCallback(() => {
@@ -33,8 +35,39 @@ export function EvidenceProvider({ caseId, children }) {
   return (
     <EvidenceContext.Provider value={value}>
       {children}
-      {shown && createPortal(<Drawer key={shown.e.id} {...shown} caseId={caseId} onClose={close} />, document.body)}
+      {shown && createPortal(
+        shown.state === "ready"
+          ? <Drawer key={shown.id} e={shown.e} meta={shown.meta} caseId={caseId} onClose={close} />
+          : <DrawerNotice key={`${shown.id}:${shown.state}`} id={shown.id} message={shown.state === "error" ? shown.message : ""} onClose={close} />,
+        document.body,
+      )}
     </EvidenceContext.Provider>
+  );
+}
+
+/** The drawer while it reads the evidence, or when it could not. */
+function DrawerNotice({ id, message, onClose }) {
+  const closeRef = useRef(null);
+  useEffect(() => { closeRef.current?.focus(); }, []);
+  useEffect(() => {
+    const onKey = ev => { if (ev.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <>
+      <div className="drawer-back" id="drawer-back" onClick={onClose} />
+      <aside className="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-busy={!message}>
+        <div className="top">
+          <span className="label">Evidence</span>
+          <button className="btn ghost small" type="button" id="drawer-close" ref={closeRef} onClick={onClose}>Close</button>
+        </div>
+        <h4 id="drawer-title">{id}</h4>
+        {message
+          ? <p className="ca-error" role="alert" id="drawer-error">{`This evidence could not be read: ${message}`}</p>
+          : <p className="dim" role="status" id="drawer-loading">Reading the evidence…</p>}
+      </aside>
+    </>
   );
 }
 

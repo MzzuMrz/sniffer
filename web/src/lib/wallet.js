@@ -28,6 +28,29 @@ export function eligibleOf(me) {
   return typeof me?.eligible === "boolean" ? me.eligible : null;
 }
 
+/**
+ * Links that open this page inside a wallet app's own browser, where the wallet can sign: on a phone,
+ * a page opened from X or Telegram has no wallet, but the wallet app is usually installed.
+ * @param {string} href  the page to open (with ?case= or ?mint= to pick up where the reader was)
+ */
+export function walletDeepLinks(href) {
+  const url = encodeURIComponent(href);
+  const ref = encodeURIComponent(new URL(href).origin);
+  return {
+    phantom: `https://phantom.app/ul/browse/${url}?ref=${ref}`,
+    solflare: `https://solflare.com/ul/v1/browse/${url}?ref=${ref}`,
+  };
+}
+
+/** A touch screen (a phone or a tablet): where a wallet lives in an app, not in the browser. */
+export function coarsePointer() {
+  try {
+    return typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  } catch {
+    return false;
+  }
+}
+
 /** The injected wallet, if the browser has one. */
 export function browserWallet() {
   const candidates = [globalThis.phantom?.solana, globalThis.solflare, globalThis.backpack, globalThis.solana];

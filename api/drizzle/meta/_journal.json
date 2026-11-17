@@ -71,6 +71,13 @@
       "when": 1794556770802,
       "tag": "0009_session_csrf_and_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794922476104,
+      "tag": "0010_funnel_events",
+      "breakpoints": true
     }
   ]
 }

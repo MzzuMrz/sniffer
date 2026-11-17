@@ -5,6 +5,7 @@ import vm from "node:vm";
 import { EventSource } from "eventsource";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { statusEventSchema, type StatusEvent } from "../contract/index.js";
+import { sessions } from "../db/schema.js";
 import { parseOrFail } from "../testing/expect-schema.js";
 import { createTestDatabase, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
 import { GRAIN_DIFFERENCES } from "../presenters/grain-differences.js";
@@ -207,5 +208,77 @@ describe("api/clients/http-api.js", () => {
     } finally {
       proxy.close();
     }
+  });
+});
+
+describe("api/clients/http-api.js, the routes about everyone's cases and the funnel (C31, C32)", () => {
+  const EVENTS = { visit: "abcdefghij012345", mode: "demo", events: [{ name: "gate_viewed" }, { name: "module_opened", props: { module: "holders" } }] };
+
+  /** The client in a context whose fetch and navigator the test watches. */
+  function spied(context: Record<string, unknown>): ClientApi {
+    const vmContext = vm.createContext({ THREADLINE_API_BASE: "https://threadline.test/api", setTimeout, clearTimeout, URLSearchParams, console, Blob, ...context });
+    new vm.Script(readFileSync(CLIENT, "utf8"), { filename: CLIENT.pathname }).runInContext(vmContext);
+    return vm.runInContext("api", vmContext) as ClientApi;
+  }
+
+  it("listRecentCases reads GET /recent-cases with its limit", async () => {
+    const answer = await call(loadClient(api.url), "listRecentCases", 5);
+    expect(answer).toMatchObject({ ok: true, meta: { route: "GET /recent-cases" } });
+    const list = (answer as { data: { case_id: string }[] }).data;
+    expect(list.length).toBeLessThanOrEqual(5);
+    expect(list.map(c => c.case_id)).toContain("0142");
+  });
+
+  it("recordEvents posts without cookies (credentials: omit) and keeps the request alive past the page", async () => {
+    const seen: { url: string; init: RequestInit }[] = [];
+    const client = spied({
+      fetch: async (url: string, init: RequestInit) => {
+        seen.push({ url, init });
+        return Response.json({ ok: true, data: { accepted: 2 }, error: null, meta: { read_at: "2026-11-17T10:00:00Z", sources: [], route: "POST /events" } }, { status: 202 });
+      },
+    });
+    expect(await call(client, "recordEvents", EVENTS)).toMatchObject({ ok: true, data: { accepted: 2 } });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.url).toBe("https://threadline.test/api/events");
+    expect(seen[0]?.init).toMatchObject({ method: "POST", credentials: "omit", keepalive: true });
+    expect(JSON.parse(String(seen[0]?.init.body))).toEqual(EVENTS);
+  });
+
+  it("with beacon, recordEvents hands a text/plain body to navigator.sendBeacon, which outlives the page", async () => {
+    const beacons: { url: string; type: string; text: string }[] = [];
+    let fetched = false;
+    const client = spied({
+      fetch: async () => {
+        fetched = true;
+        return new Response("{}");
+      },
+      navigator: {
+        sendBeacon: (url: string, data: Blob) => {
+          beacons.push({ url, type: data.type, text: "" });
+          void data.text().then(text => {
+            const last = beacons.at(-1);
+            if (last !== undefined) last.text = text;
+          });
+          return true;
+        },
+      },
+    });
+    expect(await call(client, "recordEvents", EVENTS, { beacon: true })).toEqual({ ok: true, data: { accepted: 2 }, error: null, meta: { route: "POST /events" } });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(fetched).toBe(false);
+    expect(beacons).toEqual([{ url: "https://threadline.test/api/events", type: "text/plain", text: JSON.stringify(EVENTS) }]);
+  });
+
+  it("recordEvents never throws: a network failure is the usual network envelope", async () => {
+    const client = spied({ fetch: async () => Promise.reject(new TypeError("Failed to fetch")) });
+    expect(await call(client, "recordEvents", EVENTS)).toMatchObject({ ok: false, data: null, error: { code: "network" }, meta: { route: "POST /events" } });
+  });
+
+  it("recordEvents stores the events against the real API, and opens no session", async () => {
+    const sessionsNow = async () => (await api.runtime.database.db.select({ id: sessions.id }).from(sessions)).length;
+    const before = await sessionsNow();
+    const answer = await call(loadClient(api.url), "recordEvents", EVENTS);
+    expect(answer).toMatchObject({ ok: true, data: { accepted: 2 }, meta: { route: "POST /events" } });
+    expect(await sessionsNow()).toBe(before);
   });
 });

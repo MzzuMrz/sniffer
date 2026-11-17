@@ -6,7 +6,8 @@ import { St, Ev, KV } from "../components/ui.jsx";
 
 const radius = n => (n.pct ? 7 + Math.sqrt(n.pct) * 8 : 8);
 
-function Graph({ d, selected, onSelect }) {
+/** The holder map (also drawn by the case in short, CaseSimple). */
+export function Graph({ d, selected, onSelect }) {
   const onKey = (e, id) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(id); }
   };

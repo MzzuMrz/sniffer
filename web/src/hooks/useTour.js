@@ -15,13 +15,14 @@ export const TOUR_CAPS = ["Read the token.", "Map the holders.", "Check the auth
  * @param {{ onStep: (moduleId: string) => void, appRef: { current: HTMLElement | null } }} options
  */
 export function useTour({ onStep, appRef }) {
-  const [ui, setUi] = useState({ on: false, paused: false, step: -1, playLabel: "[>] Play tour", muteLabel: "Sound: on" });
+  /* The tour starts muted: sound is something a reader turns on, never something a page starts. */
+  const [ui, setUi] = useState({ on: false, paused: false, step: -1, playLabel: "[>] Play tour", muteLabel: "Sound: off" });
   const progress = useRef([]);
   const hooks = useRef({ onStep, appRef });
   useEffect(() => { hooks.current = { onStep, appRef }; }, [onStep, appRef]);
 
   const [controls] = useState(() => {
-    const t = { on: false, paused: false, muted: false, acc: 0, t0: 0, step: -1, raf: 0, ctx: null, gain: null, src: null, buf: null };
+    const t = { on: false, paused: false, muted: true, acc: 0, t0: 0, step: -1, raf: 0, ctx: null, gain: null, src: null, buf: null };
     const patch = p => setUi(u => ({ ...u, ...p }));
     const clockNow = () => (t.ctx ? t.ctx.currentTime : performance.now() / 1000);
     const elapsed = () => t.acc + (t.on && !t.paused ? clockNow() - t.t0 : 0);

@@ -1,9 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { Controller, Get, Headers, Inject, NotFoundException, Param } from "@nestjs/common";
+import { BadRequestException, Controller, Get, Headers, Inject, NotFoundException, Param, Query } from "@nestjs/common";
 import { asc, eq } from "drizzle-orm";
 import { moduleIdSchema } from "../contract/index.js";
 import { buildEvents, evidenceRaw, rawResponses } from "../db/schema.js";
 import type { Runtime } from "../runtime.js";
+import { EventStore } from "../store/event-store.js";
 import { WatchStore } from "../watch/store.js";
 import { RUNTIME } from "./tokens.js";
 
@@ -43,6 +44,20 @@ export class DiagnosticsController {
       return { count: sorted.length, p50_ms: rank(0.5), p95_ms: rank(0.95), max_ms: sorted.at(-1) ?? null };
     };
     return { window_hours: 24, from_event: stats(fromEventMs), from_arrival: stats(fromReceivedMs), target_ms: 300_000 };
+  }
+
+  /**
+   * GET /internal/events/funnel?days=N (default 7, at most 90): the anonymous funnel (ADR 0030). Per
+   * step, how many events and how many distinct visits since N days ago. Admin only, like the rest.
+   */
+  @Get("events/funnel")
+  async funnel(@Headers("authorization") authorization: string | undefined, @Query("days") daysParam: string | undefined): Promise<unknown> {
+    this.guard(authorization);
+    const days = daysParam === undefined || daysParam === "" ? 7 : Number(daysParam);
+    if (!Number.isInteger(days) || days < 1 || days > 90) throw new BadRequestException("days is a whole number from 1 to 90.");
+    const since = new Date(Date.now() - days * 24 * 3600 * 1000);
+    const funnel = await new EventStore(this.runtime.database.db).funnel(since);
+    return { since: since.toISOString(), days, ...funnel };
   }
 
   @Get("cases/:id/diagnostics")

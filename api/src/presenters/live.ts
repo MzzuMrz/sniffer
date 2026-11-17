@@ -66,6 +66,9 @@ const NAMES: Record<ModuleId, string> = {
   cases: "Saved cases",
 };
 
+/** What an unread name or symbol says (the overview of a token that could not be read). */
+export const NOT_READ = T.notRead({});
+
 export type LivePresented = { payload: Record<string, unknown>; sources: string[]; partial: true; gaps: { tag: string; text: string }[] };
 
 /** A module without live data: partial, with the gap that says so, and an empty payload in contract shape. */

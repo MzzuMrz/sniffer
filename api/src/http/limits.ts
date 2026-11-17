@@ -109,6 +109,21 @@ export function originGuardHook(allowed: readonly string[]) {
   };
 }
 
+/**
+ * A cap on the declared size of a request's body for some paths (POST /events: a batch of 20 small
+ * events is a few KB): refused before it is read. A body without a length is bounded by the route.
+ */
+export function bodySizeHook(maxBytes: Readonly<Record<string, number>>) {
+  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    const max = maxBytes[request.url.split("?")[0] ?? ""];
+    if (max === undefined) return;
+    const declared = Number(request.headers["content-length"] ?? "0");
+    if (!Number.isFinite(declared) || declared <= max) return;
+    const { status, body } = earlyError("bad_request", routeOf(request), messages.bodyTooLarge(max));
+    await reply.code(status).send(body);
+  };
+}
+
 /** Whether an Origin header names the host the request came to. */
 function sameHost(origin: string, host: string | undefined): boolean {
   if (host === undefined) return false;

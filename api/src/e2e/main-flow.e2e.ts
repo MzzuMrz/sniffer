@@ -46,17 +46,14 @@ afterAll(async () => {
 });
 
 /**
- * Past the gate (the first screen) into the example case, the way a reader without a wallet goes. With the
- * API a wallet can sign in, so the gate offers that first and the example case is the link under it; on the
- * mock no wallet can sign in, and the gate's own button opens the example case.
+ * Past the gate (the first screen) into the example case, the way a reader without a wallet goes. The gate
+ * asks for the contract first (ADR 0031) and offers the example case next to it; with the API a wallet can
+ * also sign in from there, on the mock it cannot.
  */
 async function enterExample(page: Page, { canSignIn }: { canSignIn: boolean }): Promise<void> {
-  if (canSignIn) {
-    expect(await page.textContent("#gate-enter")).toBe("[ connect wallet ]");
-    await page.click("#enter-example");
-  } else {
-    await page.click("#gate-enter[data-enter='example']");
-  }
+  await page.locator("#gate-ca").waitFor();
+  expect(await page.locator("#gate-connect").count()).toBe(canSignIn ? 1 : 0);
+  await page.click("#enter-example");
   await page.locator("#app-nav button[data-mod='overview']").waitFor();
 }
 
@@ -138,7 +135,8 @@ describe("web/dist with http-api.js against the API", () => {
 
     /* Open a piece of evidence. */
     await page.locator("#why button.ev[data-ev='E-16']").first().click();
-    await page.locator("#drawer").waitFor();
+    /* The drawer opens at once and says it is reading; the citation comes with the evidence. */
+    await page.locator("#drawer #cite-text").waitFor();
     expect(await page.textContent("#drawer-title")).toBe("E-16");
     expect(await page.textContent("#drawer")).toContain("Holder connections");
     await page.click("#drawer-close");
@@ -177,6 +175,33 @@ describe("web/dist with http-api.js against the API", () => {
     await page.click("#app-nav button[data-mod='overview']");
     await expect.poll(() => page.textContent("#app-main")).toContain("Grain");
     expect(problems).toEqual([]);
+    await context.close();
+  });
+});
+
+describe("web/dist on a phone (375 px wide)", () => {
+  it("the gate and the case fit the screen: no sideways scroll, the contract field and the example in view", async () => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.addInitScript(base => {
+      (globalThis as { THREADLINE_API_BASE?: string }).THREADLINE_API_BASE = base;
+    }, api.url);
+    await page.goto(`${site.url}/`);
+    await page.locator("#gate-ca").waitFor();
+    const overflow = () => page.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+    expect(await overflow()).toBe(0);
+    /* The way in is on the first screen, not under the mark's animation. */
+    for (const id of ["#gate-ca", "#enter-example"]) {
+      const box = await page.locator(id).boundingBox();
+      expect(box, id).not.toBeNull();
+      expect((box?.y ?? 0) + (box?.height ?? 0), id).toBeLessThanOrEqual(812);
+    }
+    await page.click("#enter-example");
+    await page.locator("#app-nav button[data-mod='overview']").waitFor();
+    expect(await overflow()).toBe(0);
+    await page.click("#app-nav button[data-mod='holders']");
+    await page.locator("#edge-list").waitFor();
+    expect(await overflow()).toBe(0);
     await context.close();
   });
 });

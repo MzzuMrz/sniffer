@@ -4,7 +4,10 @@ import {
   authNonceInputSchema,
   authVerifyInputSchema,
   createWatchInputSchema,
+  eventsInputSchema,
   mintSchema,
+  RECENT_CASES_DEFAULT,
+  RECENT_CASES_MAX,
   statusEventSchema,
   type RouteName,
 } from "../contract/index.js";
@@ -19,7 +22,8 @@ import { errorStatus } from "../http/envelope.js";
  */
 
 type Method = "get" | "post" | "delete";
-type RouteDoc = { method: Method; path: string; summary: string; status?: number; body?: z.ZodType; tag: string };
+type QueryParam = { name: string; description: string; schema: Record<string, unknown> };
+type RouteDoc = { method: Method; path: string; summary: string; status?: number; body?: z.ZodType; tag: string; query?: QueryParam[]; bodyTypes?: string[] };
 
 const BODY_MINT = z.strictObject({ mint: mintSchema.describe("A Solana mint, base58. Extra spaces are trimmed.") });
 const BODY_NOTE = z.strictObject({ text: z.string().describe("Up to 1,000 characters.") });
@@ -46,6 +50,23 @@ export const ROUTE_DOCS: Record<RouteName, RouteDoc> = {
   authLogout: { method: "post", path: "/auth/logout", summary: "Sign out", tag: "auth" },
   getMe: { method: "get", path: "/auth/me", summary: "The signed-in wallet, if any", tag: "auth" },
   getQueue: { method: "get", path: "/queue", summary: "The free week: quota, used, left, closing time, waiting and building", tag: "queue" },
+  listRecentCases: {
+    method: "get",
+    path: "/recent-cases",
+    summary: "Cases anyone can open, newest first: finished public builds, with the token's own name and symbol",
+    tag: "cases",
+    query: [{ name: "limit", description: `How many, 1 to ${RECENT_CASES_MAX}.`, schema: { type: "integer", minimum: 1, maximum: RECENT_CASES_MAX, default: RECENT_CASES_DEFAULT } }],
+  },
+  recordEvents: {
+    method: "post",
+    path: "/events",
+    summary: "Anonymous funnel events of one page load: no session, no cookie, nothing that names a person (ADR 0030)",
+    status: 202,
+    body: eventsInputSchema,
+    /* navigator.sendBeacon sends its body as text/plain. */
+    bodyTypes: ["application/json", "text/plain"],
+    tag: "events",
+  },
 };
 
 const PARAMS: Record<string, string> = {
@@ -104,14 +125,22 @@ export function buildOpenApi(): Record<string, unknown> {
       responses[String(status)] = { description: `Error envelope: ${codes.join(", ")}`, content: { "application/json": { schema: errorEnvelope(codes) } } };
     }
     const params = [...doc.path.matchAll(/\{(\w+)\}/g)].map(m => m[1] ?? "");
+    const body = doc.body;
     paths[doc.path] = {
       ...paths[doc.path],
       [doc.method]: {
         operationId: name,
         summary: doc.summary,
         tags: [doc.tag],
-        ...(params.length === 0 ? {} : { parameters: params.map(p => ({ name: p, in: "path", required: true, description: PARAMS[p] ?? p, schema: { type: "string" } })) }),
-        ...(doc.body === undefined ? {} : { requestBody: { required: true, content: { "application/json": { schema: schemaOf(doc.body) } } } }),
+        ...(params.length === 0 && doc.query === undefined
+          ? {}
+          : {
+              parameters: [
+                ...params.map(p => ({ name: p, in: "path", required: true, description: PARAMS[p] ?? p, schema: { type: "string" } })),
+                ...(doc.query ?? []).map(q => ({ name: q.name, in: "query", required: false, description: q.description, schema: q.schema })),
+              ],
+            }),
+        ...(body === undefined ? {} : { requestBody: { required: true, content: Object.fromEntries((doc.bodyTypes ?? ["application/json"]).map(type => [type, { schema: schemaOf(body) }])) } }),
         responses,
       },
     };

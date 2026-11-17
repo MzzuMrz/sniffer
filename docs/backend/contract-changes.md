@@ -16,6 +16,9 @@ Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo:
   técnica** e implementados en OpenAPI 1.4.0. Son aditivos: un valor real donde había un marcador (C27),
   dos campos opcionales (C28, C30) y un código de error (C29).
 
+- C31 y C32 (etapa 2 "embudo"): **aprobados por la autoridad técnica** e implementados en OpenAPI 1.5.0.
+  Son dos rutas que el mock no tiene: `GET /recent-cases` y `POST /events`.
+
 **Quién aprueba (desde el 2026-11-17).** Los cambios del contrato son técnicos: los aprueba la autoridad
 técnica, no Thiago. Lo que más abajo dice "pendiente de ratificar por Thiago" o "Para Thiago" es histórico y
 pasa a decisión de la autoridad técnica.
@@ -679,6 +682,57 @@ pedirlo desde la web, y `POST /cases` con `Cache-Control: no-cache` no decía si
 armado en curso (`next_at` null, ese armado es la respuesta) o el último es muy reciente (`next_at`: desde
 cuándo se puede pedir, `REBUILD_MIN_INTERVAL_MS`). Sin el header, el campo no aparece. El cliente
 `api/clients/http-api.js` suma `rebuildCase(mint)` (el mock no lo tiene: la web lo ofrece solo en live).
+
+## C31 · `GET /recent-cases` · aprobado e implementado (1.5.0)
+
+**Problema.** Sin cupo o sin una wallet con historial, no quedaba nada para hacer: los casos ya armados
+eran públicos (se abren por id), pero no había forma de encontrarlos.
+
+**Cambio.** Ruta nueva, sin sesión. Responde los casos que cualquiera puede abrir, del más nuevo al más
+viejo: el último armado terminado y sin sesión de cada caso (ADR 0031). `limit` va de 1 a 50, con 20 por
+defecto; fuera de ese rango, `bad_request`.
+
+```jsonc
+{ "ok": true, "error": null, "meta": { "read_at": "…", "sources": ["case-store"], "route": "GET /recent-cases" },
+  "data": [ { "case_id": "k3j9x2m1q8zt", "mint": "9XUC…pump", "name": "Barbone Core", "symbol": "$BARCORE",
+              "read_at": "2026-11-17T10:12:09.120Z", "status": "complete" } ] }
+```
+
+- **`name` y `symbol`:** texto del creador del token. Llegan sin caracteres de control ni invisibles, en una
+  línea, con 40 caracteres como máximo, y `null` si el overview no los pudo leer.
+- **`status`:** `partial` cuando algún módulo de ese armado quedó parcial o falló.
+- **`read_at`:** la última lectura de sus módulos.
+
+Nunca trae dueño, wallet, sesión ni notas.
+
+**No rompe la UI.** Es una ruta nueva. El mock no la tiene: la web la usa solo si el cliente ofrece
+`listRecentCases`.
+
+## C32 · `POST /events` · aprobado e implementado (1.5.0)
+
+**Problema.** No había forma de medir el embudo (auditoría del 2026-11-17).
+
+**Cambio.** Ruta nueva para eventos anónimos (ADR 0030). No lee ni crea sesión, no pone cookie y no pide
+token CSRF. Sí pasa por el límite por IP y por la guardia de origen, y acepta `text/plain` para
+`navigator.sendBeacon`.
+
+```jsonc
+// cuerpo
+{ "visit": "a1b2c3d4e5f6a7b8", "mode": "live",
+  "events": [ { "name": "module_opened", "props": { "module": "holders" } } ] }
+// respuesta 202
+{ "ok": true, "data": { "accepted": 1 }, "error": null, "meta": { "read_at": "…", "sources": [], "route": "POST /events" } }
+```
+
+Reglas del cuerpo:
+- **`visit`:** de 16 a 32 caracteres `a-z0-9`.
+- **`events`:** de 1 a 20, con nombres de la lista cerrada del ADR 0030.
+- **`props`:** hasta 6 claves `a-z_`, cada una con texto de hasta 64 caracteres, un número o un booleano.
+- **Errores:** cualquier otra cosa responde `bad_request`, y un cuerpo de más de 16 KB, también.
+
+La lectura es solo para el admin, fuera del contrato: `GET /internal/events/funnel?days=N`.
+
+**No rompe la UI.** Es una ruta nueva. El cliente suma `recordEvents(body, { beacon })`.
 
 ## Lo que el dominio necesita y no es un campo
 

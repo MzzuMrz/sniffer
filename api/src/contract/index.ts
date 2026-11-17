@@ -13,6 +13,7 @@ export * from "./link.js";
 export * from "./modules/index.js";
 export * from "./notes.js";
 export * from "./primitives.js";
+export * from "./public.js";
 export * from "./routes.js";
 export * from "./share.js";
 export * from "./shared.js";

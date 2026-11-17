@@ -1,5 +1,5 @@
 /* The case file: app bar, tour bar, module nav with live status, the current module and the footer. */
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { LEVELS, MODULES } from "../contract.js";
 import { prefersReducedMotion } from "../lib/env.js";
 import { TOUR_CAPS } from "../hooks/useTour.js";
@@ -9,6 +9,7 @@ import { ErrorBoundary } from "./ErrorBoundary.jsx";
 import { WalletControl } from "./Wallet.jsx";
 import { BuildLog } from "./BuildLog.jsx";
 import { St } from "./ui.jsx";
+import { track } from "../lib/track.js";
 
 const SPIN = ["|", "/", "-", "\\"];
 const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
@@ -22,9 +23,21 @@ function statusText(mod, status, spin, reduce, demo) {
   return status;
 }
 
+/** The spinner of a building module: its own clock, so only the module list redraws, never the page. */
+function useSpin(active, reduce) {
+  const [spin, setSpin] = useState(0);
+  useEffect(() => {
+    if (!active || reduce) return undefined;
+    const timer = setInterval(() => setSpin(s => s + 1), 140);
+    return () => clearInterval(timer);
+  }, [active, reduce]);
+  return spin;
+}
+
 function ModuleNav({ app, onPick }) {
   const tabs = useRef({});
   const [reduce] = useState(prefersReducedMotion);
+  const spin = useSpin(Object.values(app.statuses).includes("building"), reduce);
   const booted = app.current !== null;
 
   function onKeyDown(e) {
@@ -48,7 +61,7 @@ function ModuleNav({ app, onPick }) {
             onClick={() => onPick(m.id)}>
             <span className="n">{`0${i + 1}`}</span>
             <span>{m.name}</span>
-            <span className="c" data-status={status}>{statusText(m, status, app.spin, reduce, app.demo)}</span>
+            <span className="c" data-status={status}>{statusText(m, status, spin, reduce, app.demo)}</span>
           </button>
         );
       })}
@@ -128,6 +141,9 @@ function CaseError({ app }) {
  */
 export function CaseApp({ app, tour, appRef, onPick }) {
   const cls = ["app", "bracketed", tour.on && "touring", tour.on && tour.paused && "paused"].filter(Boolean).join(" ");
+  const pick = id => { track("module_opened", { module: id }); onPick(id); };
+  /* What a screen reader hears when a module opens: its name, not the whole module again. */
+  const opened = app.view && !app.view.building ? `${app.view.mod.name} loaded` : app.view?.building ? `${app.view.mod.name}: ${app.view.building}` : "";
   return (
     <div className={cls} id="app" ref={appRef}>
       <div className="app-bar">
@@ -143,18 +159,20 @@ export function CaseApp({ app, tour, appRef, onPick }) {
           title="Download this case as a PDF, with its evidence">
           {app.report.busy ? "Preparing PDF…" : "Export PDF"}
         </button>
-        <button className="btn" type="button" id="tour-btn" onClick={tour.play}>{tour.playLabel}</button>
+        {/* The tour walks the example case; a real case is read, not toured. */}
+        {app.demo ? <button className="btn ghost" type="button" id="tour-btn" onClick={tour.play}>{tour.playLabel}</button> : null}
       </div>
       {app.report.error ? <p className="ca-error" id="export-error" role="alert">{app.report.error}</p> : null}
       <TourBar tour={tour} />
       <BuildLog build={app.build} statuses={app.statuses} />
       <div className="app-body">
-        <ModuleNav app={app} onPick={onPick} />
-        <div className="app-main" id="app-main" role="tabpanel" aria-live="polite" aria-labelledby={app.current ? `tab-${app.current}` : undefined}>
+        <ModuleNav app={app} onPick={pick} />
+        <div className="app-main" id="app-main" role="tabpanel" aria-labelledby={app.current ? `tab-${app.current}` : undefined}>
           <ErrorBoundary resetKey={`${app.caseId}:${app.view?.id ?? ""}`}>
-            <ModuleView view={app.view} app={app} onPick={onPick} />
+            <ModuleView view={app.view} app={app} onPick={pick} />
           </ErrorBoundary>
         </div>
+        <p className="sr-only" id="module-status" aria-live="polite">{opened}</p>
       </div>
       <div className="app-foot">
         <span id="app-status">{app.statusLine}</span>

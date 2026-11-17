@@ -108,6 +108,25 @@ export class CasesController {
   }
 }
 
+/** Routes about everyone's cases and the funnel, not one visitor's: no session behind them (C31, C32). */
+@Controller()
+export class PublicController {
+  constructor(
+    @Inject(ApiService) private readonly api: ApiService,
+    @Inject(RUNTIME) private readonly runtime: Runtime,
+  ) {}
+
+  @Get("recent-cases")
+  async listRecentCases(@Res() reply: FastifyReply, @Query("limit") limit: string | undefined): Promise<void> {
+    await send(reply, this.runtime, this.api.listRecentCases(limit));
+  }
+
+  @Post("events")
+  async recordEvents(@Res() reply: FastifyReply, @Body() body: unknown): Promise<void> {
+    await send(reply, this.runtime, this.api.recordEvents(body));
+  }
+}
+
 @Controller()
 export class WatchesController {
   constructor(

@@ -15,8 +15,9 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Runtime } from "../runtime.js";
 import { ApiService } from "./api-service.js";
 import { AuthController } from "./auth.js";
-import { CasesController, HealthController, WatchesController } from "./controllers.js";
-import { ipLimitHook, originGuardHook, RateLimiter, userLimitHook } from "./limits.js";
+import { CasesController, HealthController, PublicController, WatchesController } from "./controllers.js";
+import { bodySizeHook, ipLimitHook, originGuardHook, RateLimiter, userLimitHook } from "./limits.js";
+import { EVENTS_MAX_BYTES } from "./api-service.js";
 import { DiagnosticsController } from "./diagnostics.js";
 import { internalError } from "./envelope.js";
 import { csrfHook, sessionHook } from "./session.js";
@@ -27,7 +28,7 @@ class ApiModule {
   static forRuntime(runtime: Runtime): DynamicModule {
     return {
       module: ApiModule,
-      controllers: [CasesController, WatchesController, HealthController, DiagnosticsController, AuthController],
+      controllers: [CasesController, WatchesController, PublicController, HealthController, DiagnosticsController, AuthController],
       providers: [
         { provide: RUNTIME, useValue: runtime },
         { provide: ApiService, useValue: new ApiService(runtime) },
@@ -94,6 +95,7 @@ export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplic
   const limiter = new RateLimiter(runtime.fastRedis, config.queuePrefix, log);
   /* In order: limits per IP (before a session is created for a cookieless request), the session, limits per user, the origin of a write, its CSRF token. */
   if (config.rateLimits.enabled) fastify.addHook("onRequest", ipLimitHook(limiter, config.rateLimits, metrics));
+  fastify.addHook("onRequest", bodySizeHook({ "/events": EVENTS_MAX_BYTES }));
   fastify.addHook("onRequest", sessionHook(runtime.users, runtime.auth, { secure: config.cookieSecure }));
   if (config.rateLimits.enabled) fastify.addHook("onRequest", userLimitHook(limiter, config.rateLimits, metrics, config.adminWallets));
   fastify.addHook("onRequest", originGuardHook(config.corsOrigins));
