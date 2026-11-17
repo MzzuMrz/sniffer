@@ -12,6 +12,7 @@ Estado: **propuesta, sin aprobar**. Nada de esto está implementado, salvo:
   funcionaban sin aprobación. Siguen como están hasta que responda; cada sección lo dice.
 - C23, implementado en la etapa de hardening (OpenAPI 1.1.0 y 1.2.0): códigos de error nuevos y el token CSRF.
 - C24 (análisis pagos, ADR 0027): **sin aprobar**, sin código.
+- C26 (señales del caso, ADR 0029): **aprobado por la autoridad técnica** e implementado en OpenAPI 1.6.0.
 - C27 a C30 (auditoría de producto del 2026-11-17, etapa 1 "confianza"): **aprobados por la autoridad
   técnica** e implementados en OpenAPI 1.4.0. Son aditivos: un valor real donde había un marcador (C27),
   dos campos opcionales (C28, C30) y un código de error (C29).
@@ -733,6 +734,27 @@ Reglas del cuerpo:
 La lectura es solo para el admin, fuera del contrato: `GET /internal/events/funnel?days=N`.
 
 **No rompe la UI.** Es una ruta nueva. El cliente suma `recordEvents(body, { beacon })`.
+
+## C26 · El caso en corto: `GET /cases/{id}/signals` · aprobado e implementado (1.6.0)
+
+**Problema.** La vista del caso pone primero qué llama la atención, qué da tranquilidad y qué no se pudo
+chequear (`web/mockups/case-simple.html`, variante 3; `docs/signals/prompt.md`). La web lo derivaba de los
+payloads, pero sin el análisis del motor no puede leer una regla.
+
+**Cambio.** Ruta nueva `GET /cases/{id}/signals` (ADR 0029):
+
+```
+{ gist, counts: { off, ok, na }, complete, items: [{ id, kind: "off"|"ok"|"na", title, why, level|null, ev: [alias], module }], more }
+```
+
+- Las líneas se calculan con el resumen y se guardan con él.
+- Un módulo que falló aparece como línea `na`.
+- `complete: false` mientras algo se arma.
+- Hasta 15 líneas, el resto en `more`.
+- Responde `not_found` si el caso no existe.
+- El cliente expone `getSignals(id)`. El mock no la tiene: la web deriva.
+
+**No rompe la UI.** Ruta nueva; la web la usa solo si existe y el caso está completo.
 
 ## Lo que el dominio necesita y no es un campo
 
