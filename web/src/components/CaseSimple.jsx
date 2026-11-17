@@ -33,8 +33,9 @@ function useSignals(app) {
       if (!alive) return;
       const payloads = Object.fromEntries(read.filter(([, d]) => d));
       const derived = deriveSignals(payloads, statuses);
-      /* The API's lines (C26) where it has the whole case; the map, the timeline and the findings come from the modules. */
-      const signals = fromApi && fromApi.ok && fromApi.data.complete
+      /* The API's lines (C26) where it has the whole case; the map, the timeline and the findings come from the modules.
+         A case built before the API computed lines answers none: then the page derives them, as on the mock. */
+      const signals = fromApi && fromApi.ok && fromApi.data.complete && fromApi.data.items.length > 0
         ? { ...derived, gist: fromApi.data.gist, counts: fromApi.data.counts, complete: true, items: fromApi.data.items, more: fromApi.data.more, findings: [], derived: false }
         : derived;
       setState({ caseId, signals, holders: payloads.holders || null });

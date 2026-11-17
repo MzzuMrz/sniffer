@@ -132,3 +132,27 @@ describe("cases anyone can open", () => {
     expect((await listed()).find(c => c.case_id === "rcffffffffff")).toMatchObject({ name: null, symbol: null });
   });
 });
+
+describe("cases anyone can open, live mode", () => {
+  it("never lists the fictional example case as a token someone analyzed (it has its own button)", async () => {
+    const liveDb = await createTestDatabase();
+    const live = await startTestApi({ databaseUrl: liveDb.url, workers: false, env: { DATA_MODE: "live", HELIUS_API_KEY: "fake-helius-key-0123456789abcdef" } });
+    try {
+      const { db: orm } = live.runtime.database;
+      /* A database that once ran in demo mode keeps the seeded case 0142 as a public build. */
+      for (const [id, minutes] of [["0142", 1], ["k3j9x2m1q8zt", 2]] as const) {
+        const mint = testWallet().address;
+        const at = minutesAgo(minutes);
+        await orm.insert(cases).values({ id, mint, openedAt: at });
+        const [build] = await orm.insert(builds).values({ caseId: id, sessionId: null, input: mint, readAt: at, createdAt: at }).returning({ id: builds.id });
+        await orm.insert(moduleRuns).values(MODULES.map(module => ({ buildId: build?.id ?? "", module, status: "ready" })));
+      }
+      const answer = await new HttpSession(live.url).call("GET", "/recent-cases?limit=1");
+      const list = parseOrFail(recentCasesDataSchema, parseOrFail(envelope, answer.body, "envelope").data, "recent cases");
+      expect(list.map(c => c.case_id)).toEqual(["k3j9x2m1q8zt"]);
+    } finally {
+      await live.close();
+      await liveDb.drop();
+    }
+  });
+});

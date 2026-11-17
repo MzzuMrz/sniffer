@@ -464,6 +464,16 @@ describe("the case in short on the API", () => {
   });
 });
 
+describe("the case in short, a case built before the API had lines", () => {
+  it("answers no lines: the page derives them from the modules instead of showing an empty case", async () => {
+    state.signals = { gist: "We couldn't read enough of this token to say anything. Try again in a few minutes.", counts: { off: 0, ok: 0, na: 0 }, complete: true, items: [], more: 0 };
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    render(<App />);
+    await waitFor(() => expect(document.querySelector('#simple-signals [data-kind="off"]')?.textContent).toContain("Linked wallets hold 18.4% of the supply"));
+    expect(document.getElementById("simple-signals").textContent).not.toContain("We couldn't read enough");
+  });
+});
+
 describe("a real case", () => {
   it("is remembered in this browser: the desk offers to go back to it from another case", async () => {
     history.replaceState(null, "", `/?case=${NEW_CASE}`);
