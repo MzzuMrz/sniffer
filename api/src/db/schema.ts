@@ -481,3 +481,33 @@ export const events = pgTable(
     index("events_at_idx").on(table.at),
   ],
 );
+
+/**
+ * Cross-case memory (ADR 0032): what an address was in a case Threadline analyzed, with the
+ * transaction that shows it. Facts with their signature, never conclusions: "this address created
+ * that token", "this address funded the creator of that token". A later case that meets the address
+ * cites the earlier transaction. Labeled accounts (services, pools, programs) are never recorded.
+ */
+export const OBSERVATION_ROLES = ["creator", "creator_funder", "group_member", "group_funder"] as const;
+export type ObservationRole = (typeof OBSERVATION_ROLES)[number];
+export const addressObservations = pgTable(
+  "address_observations",
+  {
+    address: text("address").notNull(),
+    caseId: text("case_id").notNull(),
+    role: text("role").$type<ObservationRole>().notNull(),
+    mint: text("mint").notNull(),
+    /* The token's own symbol at the time: third-party text, as the case showed it. */
+    symbol: text("symbol").notNull(),
+    signature: text("signature").notNull(),
+    at: instant("at").notNull(),
+    source: text("source").notNull(),
+    readAt: instant("read_at").notNull(),
+    recordedAt: instant("recorded_at").notNull().defaultNow(),
+  },
+  table => [
+    primaryKey({ columns: [table.address, table.caseId, table.role] }),
+    check("address_observations_role_check", sql.raw(`${table.role.name} in (${OBSERVATION_ROLES.map(r => `'${r}'`).join(",")})`)),
+    index("address_observations_address_idx").on(table.address),
+  ],
+);

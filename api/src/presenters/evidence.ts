@@ -101,6 +101,12 @@ const T = {
     (p: { index?: number; total: number }) => (p.index === undefined ? "archive capture" : `archive capture ${p.index} of ${p.total}`),
     [{ index: 1, total: 23 }, { total: 23 }],
   ),
+  priorCase: template(
+    "present.evidence.prior_case",
+    (p: { role: string; symbol: string }) =>
+      `in an earlier Threadline case, ${p.symbol}: the transaction that shows this address as ${p.role === "creator" ? "its creator" : p.role === "creator_funder" ? "its creator's funder" : p.role === "group_funder" ? "the funder of a group of linked wallets" : "a member of a group of linked wallets"}`,
+    [{ role: "creator", symbol: "$MOSS" }, { role: "creator_funder", symbol: "$MOSS" }, { role: "group_funder", symbol: "$TALLOW" }, { role: "group_member", symbol: "$TALLOW" }],
+  ),
   span: template("present.evidence.span", (p: { from: string; to: string }) => `${p.from} to ${p.to}`, [{ from: "2026-03-12 17:07", to: "17:10" }]),
 };
 
@@ -116,6 +122,16 @@ export function presentEvidence(p: Presenting): Record<string, ContractEvidence>
 }
 
 function txEvidence(p: Presenting, e: Extract<Evidence, { kind: "tx" }>): ContractEvidence {
+  /* A transaction of an earlier case (cross-case memory, ADR 0032): what that case saw, not a move of this token. */
+  if (e.subject["kind"] === "prior_case") {
+    const signature = e.signatures[0] ?? "";
+    return {
+      kind: "tx",
+      at: screenDateTime(e.at),
+      text: T.priorCase({ role: String(e.subject["role"] ?? ""), symbol: String(e.subject["symbol"] ?? "") }),
+      ref: T.oneTx({ signature: short(signature) }),
+    };
+  }
   const txs = e.signatures.map(signature => {
     const tx = p.facts.transactions.find(t => t.signature === signature);
     if (tx === undefined) throw new Error(`evidence ${e.alias} cites ${signature}, which is not in the facts`);

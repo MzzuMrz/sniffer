@@ -83,6 +83,9 @@ por qué falta. La capa de persistencia lo rechaza.
   `TRUST_PROXY_HOPS` es la cantidad real de proxies; `/internal/*` pide `ADMIN_TOKEN`; el tope diario de
   créditos es `DAILY_CREDIT_CAP`. Las pruebas de ataque del informe viven en `test/adversarial/` y no se
   tocan para que pasen. Solo se lee `api/.env`; el `.env` de la raíz es de otro proyecto.
+- Memoria entre casos (ADR 0032): cada caso live deja sus direcciones clave en `address_observations` y lee lo
+  que vieron los anteriores. `pnpm cases:replay --case <id> | --all` rearma casos offline desde sus respuestas
+  crudas (0 créditos) y así también rellena la memoria; reemplaza el armado actual de cada caso que toca.
 - El watch service (ADR 0021) es otro proceso: `pnpm watcher`, con `WATCH_WEBHOOK_AUTH` y, para
   registrar el webhook de Helius, `WATCH_PUBLIC_URL`. Solo escribe alertas.
 - Acceso con wallet (ADR 0022), cola de la semana gratis (ADR 0023) y límites (ADR 0024): en live, un mint
