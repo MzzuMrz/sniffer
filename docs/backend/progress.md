@@ -1027,3 +1027,21 @@ Tests nuevos:
 - `live.test.jsx`: sin líneas de la API, la web deriva.
 
 Verificado: `pnpm verify` en `api/` (643) y en `web/` (66), `pnpm test:e2e` (4).
+
+Producción, después de mergear #8 (túnel en `https://managing-spotlight-immediate-lawyers.trycloudflare.com`,
+que se mantiene en los redeploys sin `tunnel:stop`):
+
+- **Watches demo.** Se borraron los 4 watches y las 4 alertas de la sesión que recibió el contenido demo
+  cuando el túnel corrió en modo demo. Las notas y el snapshot de esa sesión, privados e inertes, quedaron.
+  Sin nada vigilado, el watcher borró el webhook de Helius que apuntaba a direcciones ficticias.
+- **Rearmado.** Los dos casos reales se rearmaron offline (`cases:replay`, 0 créditos), probado antes sobre
+  una copia de la base:
+  - `1t4u23ao7xsz` ($mihao) quedó igual, ahora con señales;
+  - `alzhodnqqzw5` ($FUD) estaba colgado desde el día anterior y ahora tiene todos sus módulos cerrados.
+    Con datos reales, la ventana de lanzamiento detectó compradores en el bloque de la creación.
+
+  La memoria quedó con 6 observaciones.
+- **Script del túnel.** `scripts/tunnel.sh` rearmaba los servicios del perfil por defecto, pero levantaba el
+  watcher (perfil `watch`) sin `--build`, con su imagen vieja. Ahora lo construye.
+- **Sin hacer: OpenShift.** El deploy de CI sigue sin cluster. Para activarlo hacen falta `OPENSHIFT_SERVER` y
+  `OPENSHIFT_TOKEN` en el entorno `production` de GitHub, y el Secret de `api/deploy/` con valores.

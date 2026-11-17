@@ -59,7 +59,8 @@ case "${1:-up}" in
     if curl -fs "$url/api/ready" >/dev/null 2>&1; then
       # Alerts: the watch service, with this start's URL and a secret made now (never written to a file).
       secret=$(openssl rand -hex 24 2>/dev/null || head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
-      if WATCH_PUBLIC_URL="$url/hooks" WATCH_WEBHOOK_AUTH="$secret" "${COMPOSE[@]}" --profile watch up -d watcher; then
+      # --build: the watcher is in its own profile, so the build above did not rebuild it.
+      if WATCH_PUBLIC_URL="$url/hooks" WATCH_WEBHOOK_AUTH="$secret" "${COMPOSE[@]}" --profile watch up -d --build watcher; then
         echo "Alerts: the watch service is up; Helius webhooks arrive at $url/hooks/webhooks/helius"
       else
         echo "Note: the watch service did not start, so no alerts are written (pnpm tunnel:logs, or docker compose logs watcher)." >&2
