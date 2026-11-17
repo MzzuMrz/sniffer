@@ -4,10 +4,16 @@
 
 const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
 
-/** What a signed-in wallet may do, in a few words. */
-function allowance(me) {
+/**
+ * What a signed-in wallet may do, in a few words, as the API says it: never a free analysis the API
+ * would refuse (a wallet without history, a free week that is over or taken; C28).
+ */
+export function allowance(me, quota) {
   if (me.admin) return "admin · no limits";
-  return me.freeUsed ? "free analysis used" : "1 free analysis";
+  if (me.freeUsed) return "free analysis used";
+  if (me.eligible === false) return "new wallet · no free analysis";
+  if (quota && (!quota.open || quota.left === 0)) return "no free analyses left";
+  return "1 free analysis";
 }
 
 /**
@@ -24,7 +30,7 @@ export function WalletControl({ app, where }) {
         <span className="wallet-who" title={me.wallet}>
           <span className="dot" aria-hidden="true" />
           <span><span className="wide-only">Signed in </span><b>{short(me.wallet)}</b></span>
-          <span className={`pill${me.admin ? " solid" : ""}`}>{allowance(me)}</span>
+          <span className={`pill${me.admin ? " solid" : ""}`}>{allowance(me, app.quota)}</span>
         </span>
         <button className="btn ghost small" type="button" data-action="sign-out" onClick={app.signOut}>Sign out</button>
       </div>

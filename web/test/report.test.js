@@ -39,6 +39,14 @@ describe("the case report", () => {
     expect(pdf).toMatch(/\(E-0\d 2026-03-\d\d \d\d:\d\d UTC/);
   }, 20000);
 
+  it("prints where the case opens, on the cover and in every footer, not only in the metadata", async () => {
+    const { bytes } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true, url: "https://example.trycloudflare.com/" });
+    const pdf = text(bytes);
+    const pages = Number(/\/Count (\d+)/.exec(pdf)?.[1]);
+    expect(pdf).toContain("Open the case, with every piece of evidence: https://example.trycloudflare.com/?case=0142");
+    expect((pdf.match(/\(Generated with Threadline \u00b7 https:\/\/example\.trycloudflare\.com\/\?case=0142\) Tj/g) || []).length).toBe(pages);
+  }, 20000);
+
   it("writes text the PDF fonts can show: escapes, WinAnsi, plain stand-ins, and wraps long words", () => {
     expect(pdfText("a (b) \\ c")).toBe("a \\(b\\) \\\\ c");
     expect(pdfText("5Lf1…a9F3 → 8eZ1")).toBe("5Lf1\u0085a9F3 -> 8eZ1");

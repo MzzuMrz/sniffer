@@ -1,13 +1,18 @@
 import { St, GapList, Evs } from "../components/ui.jsx";
 
-/** A module that is still building, or failed: its name, its status and, while it builds, a dotted skeleton. */
-export function BuildingView({ mod, status, message }) {
+/**
+ * A module that is still building, or failed: its name, its status and, while it builds, a dotted
+ * skeleton. A failed one offers to read the case again where the API can (`onRebuild`, C30).
+ */
+export function BuildingView({ mod, status, message, onRebuild, note }) {
   if (status === "failed") {
     return (
       <>
         <div className="mod-head"><h3>{mod.name}</h3><St kind="unverified">failed</St></div>
-        <p className="mod-sub">This module could not be read on this attempt. The other modules are not affected; rebuilding the case reads it again.</p>
+        <p className="mod-sub">This module could not be read on this attempt. The other modules are not affected; reading the case again retries it.</p>
         {message ? <p className="mod-sub">{message}</p> : null}
+        {onRebuild ? <button className="btn ghost small" type="button" id="rebuild-btn" onClick={onRebuild}>Read this case again</button> : null}
+        {note ? <p className="mod-sub" id="rebuild-note" role="status">{note}</p> : null}
       </>
     );
   }
@@ -23,15 +28,19 @@ export function BuildingView({ mod, status, message }) {
   );
 }
 
-/** When the module was read, from which sources, its status and the route that served it. */
-export function ReadAtFooter({ meta, status }) {
+/**
+ * When the module was read, from which sources, and its status. The route that served it is shown in
+ * the example case, which demonstrates the contract; in a real case it stays out of sight
+ * (`data-route`): it is the API's business, not the reader's.
+ */
+export function ReadAtFooter({ meta, status, showRoute }) {
   const when = meta.read_at.slice(0, 16).replace("T", " ") + " UTC";
   return (
-    <div className="read-at">
+    <div className="read-at" data-route={meta.route}>
       <span>read {when}</span>
       {meta.sources.length ? <span>sources: {meta.sources.join(", ")}</span> : null}
       <span>status: {status}</span>
-      <code>{meta.route}</code>
+      {showRoute ? <code>{meta.route}</code> : null}
     </div>
   );
 }
