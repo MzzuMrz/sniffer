@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath } from "vite";
 import react from "@vitejs/plugin-react";
 
 /* The API contract (js/data.js + js/mock-api.js) stays as two classic scripts that declare globals:
@@ -8,10 +8,13 @@ import react from "@vitejs/plugin-react";
    turns them into ES modules on the fly: every top-level declaration is exported, and mock-api.js
    imports what data.js declares. Imports and exports are appended (imports hoist), so line numbers
    in the browser match the files on disk. */
-const DATA = fileURLToPath(new URL("js/data.js", import.meta.url));
-const API = fileURLToPath(new URL("js/mock-api.js", import.meta.url));
+/* normalizePath: Vite hands transform() ids with forward slashes, while fileURLToPath gives backslashes
+   on Windows; without it the comparisons below never match there. */
+const local = rel => normalizePath(fileURLToPath(new URL(rel, import.meta.url)));
+const DATA = local("js/data.js");
+const API = local("js/mock-api.js");
 /* The real API's browser client: a classic script too (api/clients/http-api.js, tested by the backend). */
-const HTTP_CLIENT = fileURLToPath(new URL("../api/clients/http-api.js", import.meta.url));
+const HTTP_CLIENT = local("../api/clients/http-api.js");
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const TOP_LEVEL = /^(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm;
 const declared = code => [...code.matchAll(TOP_LEVEL)].map(m => m[1]);
@@ -21,7 +24,7 @@ function contractModules() {
     name: "threadline-contract-modules",
     enforce: "pre",
     transform(code, id) {
-      const file = id.split("?")[0];
+      const file = normalizePath(id.split("?")[0]);
       if (file === DATA) {
         return { code: `${code}\nexport { ${declared(code).join(", ")} };\n`, map: null };
       }
