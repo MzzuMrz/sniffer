@@ -7,6 +7,7 @@ import { evidenceDataSchema } from "./evidence.js";
 import { linkSchema } from "./link.js";
 import { moduleDataSchema } from "./modules/index.js";
 import { noteSchema, notesDataSchema } from "./notes.js";
+import { eventsAcceptedSchema, recentCasesDataSchema } from "./public.js";
 import { shareDataSchema } from "./share.js";
 import { snapshotSchema, snapshotsDataSchema } from "./snapshots.js";
 import { deletedWatchDataSchema, watchSchema, watchesDataSchema } from "./watches.js";
@@ -51,13 +52,18 @@ export const routes = {
   markAlertsSeen: defineRoute(/^POST \/alerts\/seen$/, alertsSeenDataSchema, []),
 } as const;
 
-/** Routes only the real API has (contract-changes.md C20, C21): sign-in and the free week's queue. */
+/**
+ * Routes only the real API has: sign-in and the free week's queue (contract-changes.md C20, C21),
+ * the cases anyone can open (C31) and anonymous funnel events (C32).
+ */
 export const serverRoutes = {
   authNonce: defineRoute(/^POST \/auth\/nonce$/, authNonceDataSchema, ["bad_request"]),
   authVerify: defineRoute(/^POST \/auth\/verify$/, meDataSchema, ["bad_request", "nonce_invalid", "bad_signature"]),
   authLogout: defineRoute(/^POST \/auth\/logout$/, logoutDataSchema, []),
   getMe: defineRoute(/^GET \/auth\/me$/, meDataSchema, []),
   getQueue: defineRoute(/^GET \/queue$/, queueSummarySchema, []),
+  listRecentCases: defineRoute(/^GET \/recent-cases$/, recentCasesDataSchema, ["bad_request"]),
+  recordEvents: defineRoute(/^POST \/events$/, eventsAcceptedSchema, ["bad_request"]),
 } as const;
 
 /** Every route of the real API: the mock's and the server's own. */

@@ -4,6 +4,10 @@ import { moduleExplainSchema } from "../presenters/index.js";
 import {
   BASE58_ADDRESS,
   displayValuesSchema,
+  eventsInputSchema,
+  RECENT_CASES_DEFAULT,
+  RECENT_CASES_MAX,
+  RECENT_TEXT_MAX,
   NOTE_MAX_LENGTH,
   linkSchema,
   moduleIdSchema,
@@ -15,10 +19,12 @@ import { parseDemoFaults } from "../demo/demo-source.js";
 import { walletEligible } from "../auth/eligibility.js";
 import type { Principal } from "../auth/store.js";
 import { isMintAccount } from "../live/readers.js";
+import { NOT_READ } from "../presenters/live.js";
 import { dayKey } from "../providers/budget.js";
 import { isDayCapRefusal } from "../providers/errors.js";
 import type { Runtime } from "../runtime.js";
 import type { BuildRow } from "../store/build-store.js";
+import { EventStore } from "../store/event-store.js";
 import { isoInstant } from "../store/time.js";
 import { fail, messages, ok, type RouteResult } from "./envelope.js";
 import { shareLink, type Site } from "./site.js";
@@ -27,6 +33,27 @@ import { shareLink, type Site } from "./site.js";
 const CLUSTER_RULE = "token.cluster_change_over";
 
 const SERVED = new Set(["ready", "partial"]);
+
+/** Largest body POST /events reads (20 small events take a few KB). */
+export const EVENTS_MAX_BYTES = 16_384;
+
+/**
+ * A token's own name or symbol for a list (C31): third-party text, so control and format characters
+ * (line breaks, zero-width, direction overrides) go, spaces fold, and it is cut to 40 UTF-16 units
+ * on a whole character. Null when there is nothing left, or when the overview could not read it.
+ */
+export function listText(value: unknown, unread: readonly string[] = []): string | null {
+  if (typeof value !== "string") return null;
+  const flat = value.replace(/[\p{Cc}\p{Cf}]+/gu, " ").replace(/\s+/g, " ").trim();
+  if (flat === "" || unread.includes(flat)) return null;
+  if (flat.length <= RECENT_TEXT_MAX) return flat;
+  let cut = "";
+  for (const char of flat) {
+    if (cut.length + char.length > RECENT_TEXT_MAX - 1) break;
+    cut += char;
+  }
+  return `${cut.trimEnd()}…`;
+}
 
 /** `String(value || "")`: how the mock reads every input, falsy values included. */
 const asText = (value: unknown): string => String(value || "");
@@ -43,7 +70,11 @@ const explainFieldsSchema = z.strictObject({ explain: z.strictObject({ module: z
  * HTTP into these calls; the contract check happens on the way out.
  */
 export class ApiService {
-  constructor(private readonly rt: Runtime) {}
+  private readonly events: EventStore;
+
+  constructor(private readonly rt: Runtime) {
+    this.events = new EventStore(rt.database.db);
+  }
 
   /**
    * POST /cases. Demo: any valid mint opens the demo case; `demo` says so. Live (ADR 0023): a mint
@@ -334,6 +365,49 @@ export class ApiService {
       sources,
     };
     return ok("getShare", route, data, { sources, readAt: found.build.readAt });
+  }
+
+  /**
+   * GET /recent-cases (C31): cases anyone can open, newest first. Public builds only (a live analysis
+   * belongs to no session; the demo case is seeded without one): never an owner, a wallet or a note.
+   */
+  async listRecentCases(limitParam: unknown): Promise<RouteResult> {
+    const route = "GET /recent-cases";
+    const limit = limitParam === undefined || limitParam === "" ? RECENT_CASES_DEFAULT : Number(limitParam);
+    if (!Number.isInteger(limit) || limit < 1 || limit > RECENT_CASES_MAX) return fail("listRecentCases", route, "bad_request", messages.badLimit(RECENT_CASES_MAX));
+    const rows = await this.rt.builds.recentPublicCases(limit);
+    const data = rows.map(row => ({
+      case_id: row.caseId,
+      mint: row.mint,
+      /* An overview that could not read the token names it by its mint and says "not read". */
+      name: listText(row.name, [row.mint, NOT_READ]),
+      symbol: listText(row.symbol, [NOT_READ]),
+      read_at: isoInstant(row.readAt),
+      status: row.partial ? ("partial" as const) : ("complete" as const),
+    }));
+    const newest = rows.reduce<Date | undefined>((latest, row) => (latest === undefined || row.readAt > latest ? row.readAt : latest), undefined);
+    return ok("listRecentCases", route, data, { sources: ["case-store"], ...(newest === undefined ? {} : { readAt: newest }) });
+  }
+
+  /**
+   * POST /events (C32, ADR 0030): anonymous funnel events of one page load. The session hook gives this
+   * route no session (COOKIELESS_WRITES). A text/plain body (navigator.sendBeacon) is read as JSON.
+   */
+  async recordEvents(body: unknown, now = new Date()): Promise<RouteResult> {
+    const route = "POST /events";
+    let value: unknown = body;
+    if (typeof body === "string") {
+      if (body.length > EVENTS_MAX_BYTES) return fail("recordEvents", route, "bad_request", messages.bodyTooLarge(EVENTS_MAX_BYTES));
+      try {
+        value = JSON.parse(body);
+      } catch {
+        return fail("recordEvents", route, "bad_request", messages.badEvents);
+      }
+    }
+    const input = eventsInputSchema.safeParse(value);
+    if (!input.success) return fail("recordEvents", route, "bad_request", messages.badEvents);
+    const accepted = await this.events.record(input.data, now);
+    return ok("recordEvents", route, { accepted }, { status: 202 });
   }
 
   async listWatches(sessionId: string): Promise<RouteResult> {

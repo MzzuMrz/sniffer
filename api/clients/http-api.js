@@ -307,6 +307,44 @@ const api = (() => {
       return request("GET", "/queue", "/queue");
     },
 
+    /* ---- only in the real API: what anyone can open, and the anonymous funnel (C31, C32) -------- */
+
+    /** GET /recent-cases — cases anyone can open, newest first (finished public builds).
+     *  @param {number} [limit] 1 to 50; 20 when left out */
+    listRecentCases(limit) {
+      const query = limit === undefined ? "" : `?limit=${enc(String(limit))}`;
+      return request("GET", `/recent-cases${query}`, "/recent-cases");
+    },
+
+    /** POST /events — anonymous funnel events of one page load (ADR 0030): no session, no cookie.
+     *  With `beacon` (the page is going away) it uses navigator.sendBeacon, which survives the unload.
+     *  Never throws: a failure answers the usual network envelope.
+     *  @param {{ visit: string, mode: "demo" | "live", events: { name: string, props?: Object }[] }} body
+     *  @param {{ beacon?: boolean }} [options] */
+    async recordEvents(body, options) {
+      const route = "POST /events";
+      const nav = typeof navigator === "object" && navigator ? navigator : null;
+      if (options && options.beacon && nav && typeof nav.sendBeacon === "function") {
+        const queued = nav.sendBeacon(`${BASE}/events`, new Blob([JSON.stringify(body)], { type: "text/plain" }));
+        return queued
+          ? { ok: true, data: { accepted: body.events.length }, error: null, meta: { route } }
+          : networkError(route, "the browser did not queue the events");
+      }
+      try {
+        const response = await fetch(`${BASE}/events`, {
+          method: "POST",
+          credentials: "omit",
+          keepalive: true,
+          headers: { accept: "application/json", "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const parsed = await response.json().catch(() => null);
+        return isEnvelope(parsed) ? parsed : networkError(route, `HTTP ${response.status}`);
+      } catch (error) {
+        return networkError(route, error instanceof Error ? error.message : String(error));
+      }
+    },
+
     DEMO_CASE,
   };
 })();

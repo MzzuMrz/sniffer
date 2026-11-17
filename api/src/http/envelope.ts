@@ -35,6 +35,10 @@ export const messages = {
   originRefused: "This origin may not call the API.",
   caseRequired: "Open this token's case first: its clusters are watched only once it has been analyzed.",
   csrfInvalid: "This request is missing its session token. Reload the page and try again.",
+  /* C31, C32. */
+  badLimit: (max: number) => `limit is a whole number from 1 to ${max}.`,
+  badEvents: "Send a visit id, the mode and 1 to 20 events of the known names, each with at most 6 small props.",
+  bodyTooLarge: (max: number) => `This request is too large: at most ${max.toLocaleString("en-US")} bytes.`,
   /* Hardening B12. */
   notAMint: "There is no token mint at that address on Solana.",
   chainUnavailable: "The chain could not be read right now to check this mint. Try again in a minute.",

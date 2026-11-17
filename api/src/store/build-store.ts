@@ -158,6 +158,43 @@ export class BuildStore {
     return this.cachedBuild(caseId);
   }
 
+  /**
+   * Cases anyone can open (contract-changes.md C31): for each case, its latest finished public build
+   * (no session: a live analysis, or the seeded demo case), newest first. A build still queued or
+   * building is skipped for the one before it. One query, no provider call. `name` and `symbol` are
+   * the overview's, as stored (third-party text the caller cleans); `partial` when a module of that
+   * build ended partial or failed; `readAt`, its latest module read (or the build's). The overview's
+   * payload comes whole and is read here: Postgres refuses to extract a string holding a NUL character
+   * as text, and one token named that way would fail the whole list.
+   */
+  async recentPublicCases(limit: number): Promise<{ caseId: string; mint: string; readAt: Date; name: unknown; symbol: unknown; partial: boolean }[]> {
+    const result = await this.db.execute<{ case_id: string; mint: string; read_at: Date | string; overview: unknown; partial: boolean }>(sql`
+      select l.case_id, c.mint,
+        coalesce((select max(m.read_at) from ${moduleResults} m where m.build_id = l.id), l.read_at) as read_at,
+        o.payload as overview,
+        exists (select 1 from ${moduleRuns} r where r.build_id = l.id and r.status in ('partial', 'failed')) as partial
+      from (
+        select distinct on (b.case_id) b.id, b.case_id, b.read_at, b.created_at
+        from ${builds} b
+        where b.session_id is null
+          and exists (select 1 from ${moduleRuns} r where r.build_id = b.id)
+          and not exists (select 1 from ${moduleRuns} r where r.build_id = b.id and r.status in ('queued', 'building'))
+        order by b.case_id, b.created_at desc
+      ) l
+      join ${cases} c on c.id = l.case_id
+      left join ${moduleResults} o on o.build_id = l.id and o.module = 'overview'
+      order by l.created_at desc
+      limit ${limit}`);
+    return result.rows.map(row => ({
+      caseId: row.case_id,
+      mint: row.mint,
+      readAt: row.read_at instanceof Date ? row.read_at : new Date(row.read_at),
+      name: fieldOf(row.overview, "name"),
+      symbol: fieldOf(row.overview, "symbol"),
+      partial: row.partial,
+    }));
+  }
+
   /** The build served before a session builds its own (the mock's "reopened case served from cache"). */
   async cachedBuild(caseId: string): Promise<BuildRow | undefined> {
     const [cached] = await this.db
@@ -295,4 +332,9 @@ function toStatusMap(runs: { module: string; status: string }[]): ModuleStatusMa
       return [id, status];
     }),
   ) as ModuleStatusMap;
+}
+
+/** A field of a stored JSON payload, as it was stored (no type assumed). */
+function fieldOf(payload: unknown, key: string): unknown {
+  return typeof payload === "object" && payload !== null && !Array.isArray(payload) ? (payload as Record<string, unknown>)[key] : undefined;
 }

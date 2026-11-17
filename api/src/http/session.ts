@@ -17,6 +17,13 @@ const principals = new WeakMap<object, Principal>();
 export const SESSIONLESS = new Set(["/health", "/ready", "/metrics"]);
 
 /**
+ * Writes that never touch a session (POST /events, ADR 0030): no cookie read or set and no CSRF token,
+ * so an event names nobody. Unlike SESSIONLESS, they still go through the per-IP limit and the origin
+ * guard.
+ */
+export const COOKIELESS_WRITES = new Set(["/events"]);
+
+/**
  * Reads that are about the caller's own rows (and the route the web asks its CSRF token from): they
  * open a session. Every other read without a cookie is answered without one (hardening B11): a
  * crawler or a flood of cookieless GETs stores nothing.
@@ -52,6 +59,10 @@ export function sessionHook(users: UserStore, auth: AuthStore, options: CookieOp
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const path = request.url.split("?")[0] ?? "";
     if (request.method === "OPTIONS" || SESSIONLESS.has(path)) return;
+    if (COOKIELESS_WRITES.has(path)) {
+      principals.set(request, NO_SESSION);
+      return;
+    }
     const cookie = request.cookies[SESSION_COOKIE];
     /* One query: the session and, if signed in, its user (an unknown, expired or malformed cookie is no session). */
     let principal = cookie === undefined ? undefined : await auth.principal(cookie);
@@ -84,7 +95,8 @@ const sameToken = (a: string, b: string): boolean => {
  */
 export function csrfHook() {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    if (!writes(request.method) || SESSIONLESS.has(request.url.split("?")[0] ?? "")) return;
+    const path = request.url.split("?")[0] ?? "";
+    if (!writes(request.method) || SESSIONLESS.has(path) || COOKIELESS_WRITES.has(path)) return;
     const expected = principals.get(request)?.csrf ?? null;
     const sent = request.headers[CSRF_HEADER];
     if (expected !== null && typeof sent === "string" && sameToken(sent, expected)) return;
