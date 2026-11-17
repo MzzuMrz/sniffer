@@ -165,16 +165,22 @@ export class AnalysisQueue {
    * the others skip the pass). `start` queues the build's module jobs; if it throws, the build
    * stays waiting and the next pass retries it.
    */
-  async dispatch(hooks: { isDone(buildId: string): Promise<boolean>; start(build: { id: string; caseId: string }): Promise<void> }, now: Date): Promise<{ finished: number; started: number }> {
-    return this.db.transaction(async tx => {
+  async dispatch(
+    hooks: { isDone(buildId: string): Promise<boolean>; start(build: { id: string; caseId: string }): Promise<void>; abandon?(buildId: string): Promise<void> },
+    now: Date,
+  ): Promise<{ finished: number; started: number }> {
+    const abandoned: string[] = [];
+    const result = await this.db.transaction(async tx => {
       const [lock] = await tx.execute<{ locked: boolean }>(sql`select pg_try_advisory_xact_lock(${DISPATCH_LOCK}) as locked`).then(r => r.rows);
       if (lock?.locked !== true) return { finished: 0, started: 0 };
       const running = await tx.select().from(analysisQueue).where(eq(analysisQueue.state, "building"));
       let finished = 0;
       for (const entry of running) {
         const stale = entry.startedAt !== null && now.getTime() - entry.startedAt.getTime() > this.config.buildTimeoutMs;
-        if (stale || (await hooks.isDone(entry.buildId))) {
+        const done = await hooks.isDone(entry.buildId);
+        if (stale || done) {
           await tx.update(analysisQueue).set({ state: "done", finishedAt: now }).where(eq(analysisQueue.id, entry.id));
+          if (!done) abandoned.push(entry.buildId);
           finished += 1;
         }
       }
@@ -187,6 +193,13 @@ export class AnalysisQueue {
       }
       return { finished, started: next.length };
     });
+    /*
+     * A build past its time limit that never finished (a process stopped mid-build): its slot is freed
+     * above, and its unfinished modules end failed with a gap that says why (rule 4), so the case never
+     * shows "building" forever.
+     */
+    for (const buildId of abandoned) await hooks.abandon?.(buildId);
+    return result;
   }
 }
 

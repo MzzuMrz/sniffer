@@ -37,6 +37,9 @@ import { RedisRateGate } from "./providers/rate-gate.js";
 import type { Connect, Resolve } from "./providers/safe-fetch.js";
 import { AnalysisQueue, QueueDispatcher } from "./queue/analysis-queue.js";
 import { isTerminal } from "./store/build-store.js";
+
+/** A module that ended, one way or the other. */
+const TERMINAL_STATUSES: readonly string[] = ["ready", "partial", "failed"];
 import { Retention } from "./store/retention.js";
 
 export type { Log } from "./observability/log.js";
@@ -258,6 +261,15 @@ export async function createRuntime(
         queue,
         {
           isDone: async buildId => isTerminal((await builds.status(buildId)).modules),
+          abandon: async buildId => {
+            const { modules } = await builds.status(buildId);
+            for (const module of moduleIdSchema.options) {
+              if (TERMINAL_STATUSES.includes(modules[module])) continue;
+              await builds.recordGap(buildId, module, { tag: "build_timeout", text: "this module did not finish within the build's time limit (the process reading it stopped); reading the case again retries it" });
+              await bus.publish(await builds.setStatus(buildId, module, "failed")).catch(() => undefined);
+            }
+            log.info("stale build closed", { build_id: buildId });
+          },
           start: async build => {
             await queues.enqueueBuild(build, {}, Date.now());
             log.info("build started", { case_id: build.caseId, build_id: build.id });

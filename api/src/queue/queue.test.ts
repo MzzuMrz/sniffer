@@ -223,3 +223,24 @@ describe("free queue", () => {
     expect(s.source.started.has(mints[3] ?? "")).toBe(false);
   });
 });
+
+describe("a build that never finishes", () => {
+  it("past the build's time limit: its slot is freed and its unfinished modules end failed, with the gap that says why", async () => {
+    /* The module timeout is long and the build's limit short: only the queue's limit can end it. */
+    const s = await setup({ QUEUE_BUILD_TIMEOUT_MS: "300", QUEUE_TICK_MS: "50" });
+    const session = await user(s);
+    const asked = await session.call("POST", "/cases", { mint: mint() });
+    const caseId = created(asked.body).case_id;
+    const ended = await until(
+      async () => parseOrFail(caseDataSchema, parseOrFail(envelope, (await session.call("GET", `/cases/${caseId}`)).body, "e").data, "case").modules,
+      modules => Object.values(modules).every(m => m === "failed" || m === "ready" || m === "partial"),
+      10_000,
+    );
+    expect(Object.values(ended).every(m => m === "failed" || m === "ready" || m === "partial"), JSON.stringify(ended)).toBe(true);
+    expect(Object.values(ended)).toContain("failed");
+    expect((await queueOf(s)).building).toBe(0);
+    const latest = await s.api.runtime.database.pool.query<{ id: string }>("select id from builds where case_id = $1 order by created_at desc limit 1", [caseId]);
+    const gaps = await s.api.runtime.builds.gaps(latest.rows[0]?.id ?? "");
+    expect(gaps.some(g => g.tag === "build_timeout")).toBe(true);
+  });
+});

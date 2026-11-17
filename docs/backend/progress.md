@@ -1013,8 +1013,15 @@ La prueba de humo contra la URL pública encontró tres problemas, arreglados en
   cada mint va aislado (se registra en el log y sigue). Sin direcciones vigiladas, el webhook se borra en
   lugar de editarse vacío. Los watches y alertas demo se limpian de la base de producción.
 
+- **Armado colgado.** En la base de producción, un caso (`alzhodnqqzw5`) tenía tres módulos en `building`
+  desde el día anterior: el proceso se cortó en medio del armado. La cola liberó el lugar al vencer el tiempo,
+  pero nunca cerró los módulos, así que el caso mostraba "building" para siempre. Ahora la cola, al
+  abandonar un armado vencido, cierra cada módulo pendiente como `failed` con un gap (`build_timeout`) que
+  dice por qué (regla 4).
+
 Tests nuevos:
 
+- `queue.test.ts`: un armado que pasa su tiempo límite libera el lugar y cierra sus módulos con el gap;
 - `watch.test.ts`: un mint que falla no frena a los otros; sin nada vigilado, el webhook se borra;
 - `recent-cases.test.ts`: en live el ejemplo no se lista;
 - `live.test.jsx`: sin líneas de la API, la web deriva.
