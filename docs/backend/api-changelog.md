@@ -9,6 +9,21 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.4.0 · 2026-11-17 · confianza (aditiva)
+
+Lo que pidió la auditoría de producto del 2026-11-17 (C27 a C30). Nada se rompe.
+
+- **`GET /cases/{id}/share`**: en live, `link` es la URL real del caso, `<sitio>/?case={id}&view=findings`
+  (C27). En demo no cambia.
+- **`POST /auth/verify` y `GET /auth/me`** suman `eligible` (C28), solo en live y con alguien firmado:
+  `true`, `false` (la wallet no tiene transacciones anteriores: no puede usar el análisis gratis) o `null`
+  (no se pudo leer ahora). Qué hacer en la UI: no prometer el análisis gratis cuando es `false`.
+- **`POST /cases`** suma el código **`daily_limit_reached`** (503, con `Retry-After`) cuando el tope diario
+  de créditos no alcanza para un armado más (C29). Qué hacer en la UI: mostrar el mensaje (dice a qué hora
+  vuelve) y no ofrecer reintentar.
+- **`POST /cases` con `Cache-Control: no-cache`** suma `refresh: { state, next_at }` (C30): `queued` o
+  `skipped`, con desde cuándo se puede pedir otra vez. `http-api.js` lo expone como `rebuildCase(mint)`.
+
 ## 1.3.0 · 2026-11-16 · wallets admin (aditiva)
 
 `GET /auth/me` y `POST /auth/verify` suman `admin: true` cuando la wallet está en `ADMIN_WALLETS` (ADR

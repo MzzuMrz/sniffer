@@ -207,6 +207,17 @@ Se comparan nivel, evidencia y gaps, no la redacción.
   que se apruebe C15 de `contract-changes.md`.
 - Los presenters de pool y curva toman el nombre del venue de su etiqueta ("PumpSwap", "pump.fun bonding
   curve"); una etiqueta con otro formato se muestra tal cual.
+- **El demo muestra más de lo que entrega live** (medido el 2026-11-17 sobre `threadline_labels`, último
+  armado de cada caso): `finding.sibling_launcher` dispara en GRAIN (caso 0142, módulos deployer y summary)
+  y en **0 de los 20 casos live**. La regla solo mira destinatarios que ya están en los hechos del caso
+  (`finding-sibling-launcher.ts:36-39`), y live no lee los otros clientes del servicio donde empieza la
+  cadena. Hasta que exista la memoria entre casos (etapa 3 del plan de producto), el ejemplo no debería
+  prometerlo como algo que todo caso trae.
+- **Cobertura de holders**: links y fondeo se leen para los 20 mayores holders (`TOP_HOLDERS`). Desde el
+  2026-11-17 un holder list más largo deja un gap abierto en holders que dice cuántos quedaron afuera y qué
+  % del supply tienen (`beyondTopHolders`, `live/live-source.ts`). El fondeo de cada holder sale de sus
+  primeras transacciones (`firstTransactions`): falta confirmar qué dice el motor cuando ahí no hay
+  ninguna entrada de SOL antes de escribir un gap propio.
 
 ## Modo live (fase 1)
 

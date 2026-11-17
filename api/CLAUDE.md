@@ -10,6 +10,9 @@ Solo lectura, sin wallet, sin veredictos de compra.
 - `web/`, `src/`, `films/` y `out/` son de Thiago: no se tocan sin pedido explícito. Se leen, no se editan.
   Excepción pedida por la autoridad técnica (2026-11-13, rama `ux/end-to-end`): el front en React se
   conecta a la API real. `web/js/data.js` y `web/js/mock-api.js` siguen sin editarse.
+  Excepción pedida por la autoridad técnica (2026-11-17, auditoría de producto): `web/src`, `web/test`,
+  `web/index.html` y `web/public` se editan para las tres etapas del plan (confianza, recorrido e interfaz,
+  foso). El copy nuevo va a Thiago en el resumen del PR; `data.js` y `mock-api.js` siguen sin editarse.
 - `scripts/dev.sh` (raíz) levanta Postgres, Redis, la API y la web con recarga en un solo origen.
 - `pnpm tunnel` (raíz) publica todo por un túnel rápido de Cloudflare (`deploy/tunnel/`, ADR 0028).
   `ADMIN_WALLETS` en `api/.env`: wallets que prueban sin cupo ni límites; el tope diario de créditos sigue.

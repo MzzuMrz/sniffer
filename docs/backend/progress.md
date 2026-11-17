@@ -754,3 +754,74 @@ Lo que quedó abierto:
 - Un `web/dist` armado en Windows puede volver a romper el chequeo del CI. Un `.gitattributes` con `eol=lf`
   para `web/` lo evita.
 - Sin probar: el login con Phantom real en `DATA_MODE=live` (pendiente en el PR).
+
+## Sesión 2026-11-17 · auditoría de producto y etapa 1 (confianza)
+
+Pedido: auditar la interfaz, el recorrido (qué hace que alguien se vaya o se quede) y si Threadline es más que
+un wrapper de Helius. Tres auditores en paralelo; hallazgos consolidados y verificados en
+`docs/backend/research/auditoria-producto-2026-11-17.md`. La autoridad técnica decidió tres etapas
+(confianza, recorrido e interfaz, foso), el gate con el contrato primero y medición con eventos propios.
+
+Etapa 0:
+
+- `RAW_RETENTION_DAYS=180` en `api/.env` (no se commitea): los raws de la fase 3 se iban a borrar alrededor
+  del 2026-12-13 y son lo que rellena la memoria entre casos sin créditos. El túnel lo toma al reiniciarse.
+- Excepción de territorio registrada en `api/CLAUDE.md`: `web/` se edita para las tres etapas.
+
+Etapa 1, rama `feat/stage1-trust` (contrato 1.4.0, publicado; C27 a C30 pendientes de ratificar):
+
+- **C27, share real.** En live, `link` es `<sitio>/?case={id}&view=findings` (`http/site.ts`, el mismo
+  sitio que nombra el mensaje de la wallet). La web abre `?view=findings` en la vista compartida, sin gate.
+  El PDF imprime el link del caso en la portada y en cada pie. `index.html` suma `og:*`/`twitter:*`; nginx
+  del túnel agrega `og:image` y `og:url` absolutos (`web/public/og.png`).
+- **Casos guardados en live.** `cases` entra en `LIVE_MODULES`. Lee de las lecturas compartidas de holders
+  y social (sin créditos extra): el snapshot congela holders, market cap, grupos y saldo del deployer, no
+  `{}`. La lista de casos del usuario sigue vacía y la web lo dice.
+- **Watcher en el túnel.** Servicio `watcher` (perfil `watch`) que `scripts/tunnel.sh` levanta cuando ya hay
+  URL, con un secreto generado en ese arranque; nginx publica solo `/hooks/webhooks/helius`. Arreglado en el
+  camino: `syncWebhook` solo editaba el webhook cuando cambiaban las direcciones, así que con una URL nueva
+  Helius seguía mandando a la vieja. Ahora guarda un hash de URL y secreto y edita si cambian.
+- **C28, `eligible`** en `/auth/verify` y `/auth/me` (live). `walletEligible` pasa a `auth/eligibility.ts`,
+  compartido con `POST /cases`. La web ya no promete "1 free analysis" a una wallet sin historial ni con la
+  semana agotada (`GET /queue`), y relee `me` después de analizar.
+- **C29, `daily_limit_reached`** (503 + `Retry-After` hasta las 00:00 UTC) en dos casos:
+  - el tope del día ya está gastado: se chequea antes del chequeo del mint, del historial y del cupo;
+  - el tope rechaza una de esas lecturas: el error del proveedor dice que fue el tope del día
+    (`ProviderError.scope`, `isDayCapRefusal`).
+
+  El primer diseño rechazaba cuando no alcanzaba para un armado completo. Con el tope del test adversarial
+  de inundación (20 créditos) frenaba todo en la puerta, y ese test, que no se toca, exige que el tope lo
+  haga cumplir la capa de proveedores. Por eso se cambió el código y no el test.
+- **C30, `refresh {state, next_at}`** en `POST /cases` con `no-cache`; `rebuildCase` en `http-api.js`; botón
+  "Read this case again" en un módulo `failed` (pide la wallet si hace falta y dice desde cuándo se puede).
+- **Cobertura visible.** Más de 20 holders dejan un gap abierto en holders con cuántos quedaron afuera y qué
+  % del supply tienen (`beyondTopHolders`); el módulo sigue `ready`.
+- **Salidas.** `errorAction` (`web/src/lib/errors.js`): "Try again" para fallas pasajeras, nada para las que
+  no se arreglan reintentando. "Open the example case" abre `?case=0142` en vez del gate. En un caso real,
+  las rutas de la API quedan en `data-route` y no en pantalla. El caso de ejemplo las sigue mostrando, porque
+  enseña el contrato, y así la e2e que exige el mismo markup con el mock y con la API sigue igual.
+- **Medido:** `finding.sibling_launcher` dispara en GRAIN y en 0 de los 20 casos live de
+  `threadline_labels` (anotado en `engine.md`, "Límites conocidos").
+
+Tests que cambiaron, y por qué:
+
+- `http/live.test.ts`: "saved cases… partial" pasa a "saved cases shows this token's own values, which a
+  snapshot freezes": el módulo ahora es live a propósito. En "Helius down", el filtro de llamadas deja
+  afuera el chequeo del mint por no tener caso (`caseId`), no por su módulo, porque ahora `cases` también
+  lee la chain.
+- `web/test/live.test.jsx` y `src/e2e/main-flow.e2e.ts`: los helpers que esperan un módulo leen la ruta de
+  `data-route`, porque un caso real ya no la muestra. La comprobación es la misma.
+- `web/test/live.test.jsx`: "Open the demo case" pasa a "Open the example case" con `?case=0142`.
+
+Tests nuevos: `http/access-live.test.ts` (C28, C29, C30), `http/site.test.ts`, `live/coverage.test.ts`, el
+webhook que se mueve en `watch/watch.test.ts`, share y casos guardados en `http/live.test.ts`;
+`web/test/errors.test.js`; y en `live.test.jsx`: link compartido, elegibilidad, cupo, reintento, errores y
+rutas ocultas. `report.test.js`: el link en el PDF.
+
+Lo que quedó abierto:
+
+- El gap propio para "fondeo leído de las primeras transacciones" queda sin escribir hasta confirmar qué
+  dice hoy el motor (`engine.md`).
+- `parity.test.ts › getCase answers like the mock` corta por tiempo (10 s) cuando la máquina está cargada.
+  Solo pasa. Es preexistente.
+- Etapas 2 y 3, según el plan.
