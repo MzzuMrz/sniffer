@@ -46,44 +46,37 @@ export function FootMark() {
   return <pre id="foot-mark" aria-hidden="true">{MARK.join("\n")}</pre>;
 }
 
-/* Hero mark: real ASCII text on an integer pixel grid. Characters resolve from noise, then the brackets
-   fill with the case's addresses, streaming row by row; the square stays solid because it is the evidence.
-   It redraws at 15 fps straight into the <pre>, outside React: the text is built from constants only. */
-const NOISE = "+/:.#=*%";
-const TAPE = "5Lf1qK8vR3mXwT7pZcN2hJ6bYdE4sGa9F3D3a9WkP7tQ2xVn5RbM8cL4yH6jZu7e2c9cTe3NqB5vK8wX2mR7pL4hY6dZs4b7W7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump";
-const SQ = { r0: 11, r1: 19, c0: 15, c1: 26 };
+/* Gate mark: real ASCII text on an integer pixel grid, built only from the logo's own characters. Each
+   cell starts empty, flickers through the logo's ramp and lands on its glyph, top rows first. It draws
+   straight into the <pre> at 24 fps, outside React: the text comes from constants only. */
+const RAMP = ".:/+";
+const ASSEMBLE_S = 1.9;
 const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-const CELLS = [];
-for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-  const ch = MARK[r][c] || " ";
-  const inSq = r >= SQ.r0 && r <= SQ.r1 && c >= SQ.c0 && c <= SQ.c1;
-  CELLS.push({ r, c, ch, i: r * COLS + c, solid: ch === "#" && !inSq });
+const tone = ch => (ch === "#" || ch === " " ? "" : ch === "+" ? "g" : "d");
+const finalChar = (r, c) => MARK[r][c] || " ";
+const blank = () => " ";
+
+/** The glyph of each cell t seconds into the entrance. */
+function assembling(t) {
+  return (r, c) => {
+    const ch = finalChar(r, c);
+    if (ch === " ") return " ";
+    const at = 0.1 + (r / ROWS) * 0.7 + hash(r, c) * 0.6;
+    if (t < at - 0.35) return " ";
+    if (t < at) return RAMP[Math.floor(hash(c, r + Math.floor(t * 18)) * RAMP.length)];
+    return ch;
+  };
 }
 
-function ledger(cell, t) {
-  if (!cell.solid) return [cell.ch, ""];
-  const dir = cell.r % 2 ? 1 : -1, speed = 3 + (cell.r % 3), step = Math.floor(t * speed);
-  const k = cell.c + cell.r * 11 + step * dir;
-  return [TAPE[((k % TAPE.length) + TAPE.length) % TAPE.length], hash(cell.r, step + cell.c * dir) < 0.12 ? "g" : ""];
-}
-
-function glyph(cell, t, reduce) {
-  if (cell.ch === " ") return [" ", ""];
-  if (reduce) return [cell.ch, ""];
-  const at = 0.15 + hash(cell.i, 1) * 1.1;
-  if (t >= at) return ledger(cell, t);
-  return [NOISE[Math.floor(hash(cell.i, Math.floor(t * 18)) * NOISE.length)], t > at - 0.35 ? "g" : "d"];
-}
-
-function frameHTML(t, reduce) {
+function frameHTML(charAt) {
   let html = "";
   for (let r = 0; r < ROWS; r++) {
-    let tone = null, run = "";
-    const flush = () => { if (run) html += tone ? `<span class="${tone}">${run}</span>` : run; run = ""; };
+    let cur = null, run = "";
+    const flush = () => { if (run) html += cur ? `<span class="${cur}">${run}</span>` : run; run = ""; };
     for (let c = 0; c < COLS; c++) {
-      const [g, tn] = glyph(CELLS[r * COLS + c], t, reduce);
-      if (tn !== tone) { flush(); tone = tn; }
-      run += g;
+      const ch = charAt(r, c), t = tone(ch);
+      if (t !== cur) { flush(); cur = t; }
+      run += ch;
     }
     flush();
     if (r < ROWS - 1) html += "\n";
@@ -91,48 +84,71 @@ function frameHTML(t, reduce) {
   return html;
 }
 
-export function HeroMark() {
+/**
+ * @param {{ max?: number, onReady?: () => void }} props  max: largest font size in px (a multiple of 5);
+ *   onReady: called once the mark has landed (at once with reduced motion)
+ */
+export function GateMark({ max = 20, onReady }) {
   const ref = useRef(null);
+  const ready = useRef(onReady);
+  useEffect(() => { ready.current = onReady; }, [onReady]);
 
   useEffect(() => {
     const pre = ref.current;
-    const reduce = prefersReducedMotion();
-    let start = performance.now(), last = 0, raf = 0, alive = true;
-    const render = now => { pre.innerHTML = frameHTML((now - start) / 1000, reduce); };
+    const still = prefersReducedMotion() || typeof requestAnimationFrame !== "function";
+    let start = 0, last = 0, raf = 0, done = false, alive = true;
 
     /* JetBrains Mono advances 0.6em, so font sizes in steps of 5px give whole-pixel cells. */
     function fit() {
       const box = pre.parentElement, cs = getComputedStyle(box);
-      const avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      let fs = 20;
-      while (fs > 5 && COLS * fs * 0.6 > avail) fs -= 5;
+      const inner = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const avail = Math.min(inner, window.innerWidth - 32);
+      const lineOf = fs => Math.round(fs * 0.6 / 0.6875);
+      /* Wide enough for the viewport, and at most half its height, so the way in stays on the first screen. */
+      let fs = max;
+      while (fs > 5 && (COLS * fs * 0.6 > avail || ROWS * lineOf(fs) > window.innerHeight * 0.5)) fs -= 5;
       pre.style.fontSize = fs + "px";
-      pre.style.lineHeight = Math.round(fs * 0.6 / 0.6875) + "px";
+      pre.style.lineHeight = lineOf(fs) + "px";
+    }
+    function land() {
+      done = true;
+      pre.innerHTML = frameHTML(finalChar);
+      ready.current?.();
     }
     function loop(now) {
-      if (now - last > 1000 / 15) { render(now); last = now; }   // 15 fps reads as typed text, not video
+      const t = (now - start) / 1000;
+      if (t >= ASSEMBLE_S) { land(); return; }
+      if (now - last > 1000 / 24) { pre.innerHTML = frameHTML(assembling(t)); last = now; }
       raf = requestAnimationFrame(loop);
     }
-    const replay = () => { start = performance.now(); };
-    const onResize = () => { fit(); render(performance.now()); };
-
-    pre.addEventListener("click", replay);
-    window.addEventListener("resize", onResize);
-    fit(); render(performance.now() + 99999);
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => {
-      if (!alive) return;
-      fit();
+    function play() {
+      cancelAnimationFrame(raf);
+      done = false;
       start = performance.now();
-      if (reduce) render(start); else raf = requestAnimationFrame(loop);
-    });
+      raf = requestAnimationFrame(loop);
+    }
+    const onResize = () => { fit(); if (done) pre.innerHTML = frameHTML(finalChar); };
 
+    window.addEventListener("resize", onResize);
+    fit();
+    if (still) {
+      land();
+    } else {
+      pre.innerHTML = frameHTML(blank);
+      pre.addEventListener("click", play);
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => {
+        if (!alive) return;
+        fit();
+        play();
+      });
+    }
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
-      pre.removeEventListener("click", replay);
+      pre.removeEventListener("click", play);
       window.removeEventListener("resize", onResize);
     };
-  }, []);
+  }, [max]);
 
   return <pre id="mark" ref={ref} role="img" aria-label="Threadline mark: two interlocking brackets around a square, drawn in ASCII characters" />;
 }

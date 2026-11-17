@@ -1,33 +1,162 @@
-/* The static parts of the landing: nav, hero, strip, module table, principles and footer. */
+/* The two stages of the page. The gate: the mark assembling, connect a wallet or open the example case,
+   then three findings of the example case and the rules. The workspace header and desk: who is signed in,
+   what they may do, and the contract prompt. */
 import { useRef, useState } from "react";
-import { A, LIVE, MODULES } from "../contract.js";
-import { FootMark, HeroMark, MarkIcon, Wordmark } from "./Brand.jsx";
+import { A, LIVE } from "../contract.js";
+import { FootMark, GateMark, MarkIcon, Wordmark } from "./Brand.jsx";
 import { WalletControl } from "./Wallet.jsx";
+import { Evs, St } from "./ui.jsx";
 
 const SR_ONLY = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" };
+const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
 
+/** Three findings of the example case, worded as the fixture words them (js/data.js). */
+const FINDINGS = [
+  { level: "fact", text: "Created on pump.fun on 2026-03-12 at 17:05 UTC, migrated to PumpSwap the next day with its LP burned.", ev: ["E-04", "E-09"] },
+  { level: "fact", text: `${A.funder} sent the deployer 24.00 SOL, 18 minutes before launch.`, ev: ["E-03"] },
+  { level: "fact", text: "The same wallet funded three wallets that bought 18.4% of supply in the first four minutes.", ev: ["E-05", "E-06", "E-07"] }
+];
+
+/**
+ * The connect button, or, where no wallet can sign in (the mock), the way into the example case.
+ * @param {{ app: { canSignIn: boolean, me: { signing?: boolean, error: string }, signIn: () => Promise<{ ok: boolean }> },
+ *           onEnter: () => void, id: string }} props
+ */
+function EnterButton({ app, onEnter, id }) {
+  if (!app.canSignIn) {
+    return <button className="btn big" type="button" id={id} data-enter="example" onClick={onEnter}>[ open the example case ]</button>;
+  }
+  async function connect() {
+    const res = await app.signIn();
+    if (res.ok) onEnter();
+  }
+  return (
+    <button className="btn big" type="button" id={id} data-enter="wallet" disabled={app.me.signing} onClick={connect}>
+      {app.me.signing ? "[ check your wallet ]" : "[ connect wallet ]"}
+    </button>
+  );
+}
+
+/** What went wrong with the wallet, under the button that asked for it. */
+function WalletError({ app }) {
+  if (!app.me.error) return null;
+  return (
+    <p className="gate-error" role="alert">
+      {app.me.error}
+      {app.me.error.startsWith("No Solana wallet") ? <> <a href="https://phantom.app/download" target="_blank" rel="noreferrer">Get Phantom</a></> : null}
+    </p>
+  );
+}
+
+/**
+ * The first screen: the mark, the wordmark, one line, and the way in.
+ * @param {{ app: object, onEnter: () => void }} props
+ */
+export function Gate({ app, onEnter }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <section className={ready ? "gate ready" : "gate"} aria-label="Threadline">
+      <div className="gate-in">
+        <GateMark onReady={() => setReady(true)} />
+        <h1 className="gate-word reveal"><Wordmark /></h1>
+        <p className="gate-line reveal">Onchain research, in one place.</p>
+        <div className="reveal gate-act">
+          <EnterButton app={app} onEnter={onEnter} id="gate-enter" />
+          <WalletError app={app} />
+          <p className="fine">{app.canSignIn
+            ? "Signs a message to identify you. Never a transaction."
+            : "This page runs on one fictional token, with no live data."}</p>
+          {app.canSignIn ? <button className="link" type="button" id="enter-example" onClick={onEnter}>or open the example case without a wallet</button> : null}
+        </div>
+      </div>
+      <a className="gate-down reveal" href="#findings">what it does<span aria-hidden="true">↓</span></a>
+    </section>
+  );
+}
+
+/** Three findings of the example case, each with its level and the evidence behind it. */
+export function Findings({ onEnter }) {
+  return (
+    <section className="quiet" id="findings">
+      <div className="wrap">
+        <p className="label">Example · case 0142 · $GRAIN (fictional)</p>
+        <h2>Three findings, each with the transaction behind it.</h2>
+        <ol className="findings">
+          {FINDINGS.map((f, i) => (
+            <li key={f.text}>
+              <span className="n">{`0${i + 1}`}</span>
+              <p>{f.text}</p>
+              <span className="lv"><St kind={f.level} /><Evs ids={f.ev} /></span>
+            </li>
+          ))}
+        </ol>
+        <button className="link more" type="button" onClick={onEnter}>Open the full case file →</button>
+      </div>
+    </section>
+  );
+}
+
+export function Principles() {
+  return (
+    <section className="quiet" id="principles">
+      <div className="wrap">
+        <p className="label">Rules</p>
+        <h2>Research tools are easy to over-read. These four hold everywhere.</h2>
+        <div className="principles">
+          <div><b>Every link has a reason.</b><p>A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</p></div>
+          <div><b>Facts, indications, hypotheses.</b><p>Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</p></div>
+          <div><b>Gaps stay visible.</b><p>Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</p></div>
+          <div><b>No verdicts, no buy signals.</b><p>No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</p></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The last call on the gate page: the small mark and the same way in. */
+export function Closing({ app, onEnter }) {
+  return (
+    <section className="closing">
+      <div className="wrap">
+        <FootMark />
+        <p>Paste a contract, get the case file.</p>
+        <EnterButton app={app} onEnter={onEnter} id="closing-enter" />
+      </div>
+    </section>
+  );
+}
+
+/** The workspace header: the brand, where things are, and the wallet. */
 export function SiteHeader({ app }) {
   return (
     <header className="nav">
       <div className="wrap">
         <a href="#top" className="brand" aria-label="Threadline home"><MarkIcon /><Wordmark /></a>
         <nav aria-label="Sections">
-          <a href="#modules">Modules</a>
+          <a href="#demo">Case</a>
           <a href="#spot">Spot the cluster</a>
-          <a href="#demo">Demo</a>
-          <a href="#principles">Principles</a>
         </nav>
-        {app && app.canSignIn ? <WalletControl app={app} where="header" /> : <a className="btn" href="#demo">Open the demo</a>}
+        {app.canSignIn ? <WalletControl app={app} where="header" /> : <span className="pill">Demo data</span>}
       </div>
     </header>
   );
 }
 
+/** What the signed-in wallet may do, or what works without one. */
+function allowanceLine(app) {
+  if (!LIVE) return "No wallet connection. Public data only. This page is a mockup that runs on one fictional token.";
+  if (app.me.wallet) {
+    const may = app.me.admin ? "admin, no limits" : app.me.freeUsed ? "free analysis used; reopening an analyzed token is still free" : "1 free analysis";
+    return `Signed in as ${short(app.me.wallet)} · ${may}. A wallet signs a message, never a transaction.`;
+  }
+  return "Public data only. Reopening an analyzed token is free; a new analysis needs a wallet that signs a message, never a transaction.";
+}
+
 /**
- * @param {{ onInvestigate: (mint: string) => Promise<{ ok: boolean, error: { code: string, message: string } | null }>,
- *           wallet?: { canSignIn: boolean, signIn: () => Promise<{ ok: boolean, message?: string }> } }} props
+ * The workspace desk: the contract prompt inside the mark's brackets.
+ * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: { code: string, message: string } | null }> }} props
  */
-export function Hero({ onInvestigate, wallet }) {
+export function Desk({ app, onInvestigate }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -47,19 +176,17 @@ export function Hero({ onInvestigate, wallet }) {
   }
   /* A new token needs a signed-in wallet (live API): sign in, then ask again with the same contract. */
   async function signInAndRetry() {
-    const res = await wallet.signIn();
+    const res = await app.signIn();
     if (res.ok) run();
     else setError({ code: "wallet", message: res.message });
   }
-  const needsWallet = error && error.code === "unauthenticated" && wallet && wallet.canSignIn;
+  const needsWallet = error && error.code === "unauthenticated" && app.canSignIn;
 
   return (
-    <section className="hero">
+    <section className="desk">
       <div className="wrap">
-        <div>
-          <span className="label">Solana · pump.fun · research, not trading</span>
-          <h1>Onchain research, in one place.</h1>
-          <p className="lede">Paste a contract. Threadline puts the token, its holders, its deployer and the public accounts linked to it into one case file, with the evidence behind every connection.</p>
+        <h2>Which token are we reading?</h2>
+        <div className="desk-box bracketed">
           <form className="ca-form" id="ca-form" autoComplete="off" onSubmit={submit}>
             <span className="prompt" aria-hidden="true">&gt;</span>
             <label htmlFor="ca" className="sr" style={SR_ONLY}>Contract address</label>
@@ -68,77 +195,10 @@ export function Hero({ onInvestigate, wallet }) {
               placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
             <button className="btn" type="submit" disabled={busy}>{busy ? "Starting…" : "Investigate"}</button>
           </form>
-          <p className="ca-error" id="ca-error" role="alert" hidden={!error}>{error ? error.message : ""}</p>
-          {needsWallet ? <button className="btn ghost small" type="button" id="ca-signin" onClick={signInAndRetry}>Connect wallet and continue</button> : null}
-          <p className="fine">{LIVE
-            ? "Public data only. Reopening an analyzed token is free; a new analysis needs a wallet that signs a message, never a transaction."
-            : "No wallet connection. Public data only. This page is a mockup that runs on one fictional token."}</p>
         </div>
-        <div className="mark-stage bracketed">
-          <HeroMark />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function Strip() {
-  return (
-    <div className="strip" aria-label="What Threadline replaces">
-      <div className="wrap">
-        <div className="cell"><b>Holder maps</b><span>who holds, who is linked</span></div>
-        <div className="cell"><b>Security scanners</b><span>authorities, fees, liquidity</span></div>
-        <div className="cell"><b>Explorers</b><span>transactions, one by one</span></div>
-        <div className="cell"><b>Social archives</b><span>renames, deleted posts</span></div>
-        <div className="cell into"><b>One case file</b><span>cross-checked, with sources</span></div>
-      </div>
-    </div>
-  );
-}
-
-/** The nine modules; a row opens that module in the demo. */
-export function ModulesSection({ onPick }) {
-  const onKey = (e, id) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(id); }
-  };
-  return (
-    <section className="block" id="modules">
-      <div className="wrap">
-        <div className="sec-head">
-          <h2>Nine modules that tell one story.</h2>
-          <p>Every module reads the same addresses, amounts and dates, so a finding in one is a lead in the next. Unknown and incomplete data stays on screen, marked as such.</p>
-        </div>
-        <div className="table-scroll">
-          <table className="term modules" id="module-table">
-            <thead><tr><th>#</th><th>Module</th><th>Answers</th><th>In the demo</th></tr></thead>
-            <tbody>
-              {MODULES.map((m, i) => (
-                <tr key={m.id} className="go" data-mod={m.id} tabIndex={0} onClick={() => onPick(m.id)} onKeyDown={e => onKey(e, m.id)}>
-                  <td>{`0${i + 1}`}</td><td>{m.name}</td><td>{m.answers}</td><td>{m.count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function Principles() {
-  return (
-    <section className="block" id="principles">
-      <div className="wrap">
-        <div className="sec-head">
-          <h2>How Threadline handles evidence.</h2>
-          <p>Research tools are easy to over-read. These rules hold in every module.</p>
-        </div>
-        <div className="principles">
-          <div><b>Every link has a reason.</b><p>A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</p></div>
-          <div><b>Facts, indications, hypotheses.</b><p>Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</p></div>
-          <div><b>Gaps stay visible.</b><p>Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</p></div>
-          <div><b>No verdicts, no buy signals.</b><p>No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</p></div>
-        </div>
+        <p className="ca-error" id="ca-error" role="alert" hidden={!error}>{error ? error.message : ""}</p>
+        {needsWallet ? <button className="btn ghost small" type="button" id="ca-signin" onClick={signInAndRetry}>Connect wallet and continue</button> : null}
+        <p className="fine">{allowanceLine(app)}</p>
       </div>
     </section>
   );
@@ -148,9 +208,8 @@ export function SiteFooter() {
   return (
     <footer>
       <div className="wrap">
-        <FootMark />
-        <Wordmark />
-        <p className="tag-line">Onchain research, in one place.</p>
+        <MarkIcon />
+        <p className="tag-line">threadline · onchain research, in one place</p>
         <p className="legal">{LIVE
           ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Threadline does not give financial advice or trading recommendations."
           : "Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Threadline does not give financial advice or trading recommendations."}</p>

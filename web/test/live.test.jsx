@@ -77,6 +77,12 @@ const opened = (caseId, module) =>
     expect(main().querySelector(".read-at code")?.textContent).toBe(`GET /cases/0142/modules/${module}`);
   }, { timeout: 3000 });
 
+/** Renders the page and goes past the gate the way a reader without a wallet does. */
+function renderInside() {
+  render(<App />);
+  fireEvent.click(document.getElementById("enter-example"));
+}
+
 beforeEach(() => {
   state.calls.length = 0;
   state.breakModule = null;
@@ -92,7 +98,7 @@ beforeEach(() => {
 
 describe("a case the API opened", () => {
   it("uses the case id POST /cases answered for every later call, and stops describing case 0142", async () => {
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("ca-form"));
@@ -125,7 +131,7 @@ describe("a case the API opened", () => {
 
 describe("live landing", () => {
   it("leaves the contract field empty, and labels the demo case as a fictional example", async () => {
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     expect(document.getElementById("ca").value).toBe("");
     expect(document.getElementById("ca").getAttribute("placeholder")).toContain("pump.fun contract");
@@ -135,7 +141,7 @@ describe("live landing", () => {
 
 describe("holder links", () => {
   it("show the evidence the API returns, with the link's level, not the fixture's", async () => {
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     fireEvent.click(document.getElementById("tab-holders"));
     await opened("0142", "holders");
@@ -153,7 +159,7 @@ describe("failures", () => {
   it("a view that breaks shows a message; the other modules still open", async () => {
     state.breakModule = "security";
     vi.spyOn(console, "error").mockImplementation(() => {});
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     fireEvent.click(document.getElementById("tab-security"));
     await waitFor(() => expect(main().textContent).toContain("This part could not be shown."));
@@ -165,7 +171,7 @@ describe("failures", () => {
 
 describe("open gaps", () => {
   it("social lists what it could not verify, not only its partial gaps", async () => {
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     fireEvent.click(document.getElementById("tab-social"));
     await opened("0142", "social");
@@ -181,7 +187,7 @@ describe("the wallet", () => {
       connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
       signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
     } };
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("ca-form"));
@@ -204,7 +210,7 @@ describe("the wallet", () => {
       connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
       signMessage: async () => { await signed; return { signature: new Uint8Array(64).fill(7) }; },
     } };
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     const header = () => document.getElementById("wallet-header");
     const button = within(header()).getByText("Sign in with wallet");
@@ -219,7 +225,7 @@ describe("the wallet", () => {
   });
 
   it("without a wallet in the browser, says how to get one", async () => {
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     fireEvent.click(within(document.getElementById("wallet-header")).getByText("Sign in with wallet"));
     await waitFor(() => expect(document.querySelector("#wallet-header .wallet-error").textContent).toContain("No Solana wallet in this browser"));
@@ -227,11 +233,43 @@ describe("the wallet", () => {
   });
 });
 
+describe("the gate", () => {
+  it("opens on the gate, and connecting a wallet goes straight to the workspace", async () => {
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
+    } };
+    render(<App />);
+    expect(main()).toBeNull();
+    expect(document.getElementById("ca-form")).toBeNull();
+    fireEvent.click(document.getElementById("gate-enter"));
+    await opened("0142", "overview");
+    expect(state.calls).toContain(`authVerify ${WALLET} signed`);
+    expect(document.getElementById("wallet-header").textContent).toContain("Signed in FQbv…5Lzo");
+    expect(document.getElementById("ca-form")).toBeTruthy();
+  });
+
+  it("a session from an earlier visit skips the gate", async () => {
+    state.signedIn = true;
+    render(<App />);
+    await opened("0142", "overview");
+    expect(document.getElementById("gate-enter")).toBeNull();
+  });
+
+  it("without a wallet in the browser, the gate says how to get one and stays", async () => {
+    render(<App />);
+    fireEvent.click(document.getElementById("gate-enter"));
+    await waitFor(() => expect(document.querySelector(".gate-error").textContent).toContain("No Solana wallet in this browser"));
+    expect(within(document.querySelector(".gate-error")).getByText("Get Phantom").getAttribute("href")).toBe("https://phantom.app/download");
+    expect(main()).toBeNull();
+  });
+});
+
 describe("the build log", () => {
   it("says the case is in line, logs each module with its time, keeps a clock, and folds when done", async () => {
     const queued = Object.fromEntries(["overview", "holders", "security", "deployer", "funding", "social", "summary", "watchlists", "cases"].map(m => [m, "queued"]));
     state.newCase = { modules: queued, queue: { state: "waiting", position: 2, free: true } };
-    render(<App />);
+    renderInside();
     await opened("0142", "overview");
     fireEvent.change(document.getElementById("ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("ca-form"));
