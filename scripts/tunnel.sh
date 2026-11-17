@@ -6,6 +6,9 @@
 #   scripts/tunnel.sh logs     follow the API's logs                    (pnpm tunnel:logs)
 #   scripts/tunnel.sh down     stop everything; the database is kept    (pnpm tunnel:stop)
 #
+# Once the tunnel has its URL, the watch service starts with WATCH_PUBLIC_URL=<url>/hooks and a webhook
+# secret made for this start: it moves the Helius webhook of the watched addresses there (ADR 0021).
+#
 # Needs Docker, and in api/.env: HELIUS_API_KEY (live data) and ADMIN_WALLETS (the wallets that test
 # without limits). The URL changes every time the tunnel starts.
 set -euo pipefail
@@ -29,7 +32,7 @@ case "${1:-up}" in
     "${COMPOSE[@]}" logs -f api
     ;;
   down)
-    "${COMPOSE[@]}" down
+    "${COMPOSE[@]}" --profile watch down
     ;;
   up)
     if ! docker info >/dev/null 2>&1; then echo "Docker is not running: open Docker Desktop and try again." >&2; exit 1; fi
@@ -54,6 +57,13 @@ case "${1:-up}" in
       sleep 2
     done
     if curl -fs "$url/api/ready" >/dev/null 2>&1; then
+      # Alerts: the watch service, with this start's URL and a secret made now (never written to a file).
+      secret=$(openssl rand -hex 24 2>/dev/null || head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+      if WATCH_PUBLIC_URL="$url/hooks" WATCH_WEBHOOK_AUTH="$secret" "${COMPOSE[@]}" --profile watch up -d watcher; then
+        echo "Alerts: the watch service is up; Helius webhooks arrive at $url/hooks/webhooks/helius"
+      else
+        echo "Note: the watch service did not start, so no alerts are written (pnpm tunnel:logs, or docker compose logs watcher)." >&2
+      fi
       echo
       echo "Threadline is online: $url"
       echo "Stop it with: pnpm tunnel:stop"
