@@ -311,7 +311,7 @@ export class BuildStore {
     if (bare.length > 0) throw new GoldenRuleError(`${module}: ${bare.map(c => `${c.kind} ${c.id}`).join(", ")} has neither evidence nor gap`);
     await tx
       .insert(moduleResults)
-      .values({ buildId, module, payload: reading.payload, sources: reading.sources, readAt: reading.readAt, explain: reading.explain ?? [], claims: reading.claims ?? [] });
+      .values({ buildId, module, payload: reading.payload, sources: reading.sources, readAt: reading.readAt, explain: reading.explain ?? [], claims: reading.claims ?? [], signals: reading.signals ?? [] });
     if (reading.cites.length > 0) {
       await tx.insert(evidenceCitations).values(reading.cites.map(alias => ({ buildId, module, alias })));
     }

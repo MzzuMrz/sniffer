@@ -12,6 +12,7 @@ import { presentOverview } from "./overview.js";
 import { presentSecurity } from "./security.js";
 import { presentSocial } from "./social.js";
 import { presentSummary } from "./summary.js";
+import { signalsOf, type Signal } from "../signals/derive.js";
 
 export type { PresentInput, SavedCase } from "./context.js";
 export type { ContractEvidence } from "./evidence.js";
@@ -31,6 +32,8 @@ export type PresentedModule = {
   explain: ExplainItem[];
   /** Every link and finding the module shows, with its evidence and gaps: what the golden rule checks on write (R0). */
   claims: Claim[];
+  /** The case in short (C26): computed with the summary, which reads every module's analysis; empty elsewhere. */
+  signals: Signal[];
 };
 
 export type PresentedCase = { modules: Record<ModuleId, PresentedModule>; evidence: Record<string, ContractEvidence> };
@@ -78,7 +81,7 @@ function presentWith(p: Presenting, module: ModuleId, evidence: Record<string, C
     ? p.analysis.gaps.filter(g => g.module === module && leavesIncomplete(g)).map(g => ({ tag: "partial", text: g.module_text ?? g.text }))
     : [];
   const explain = presentExplain(p, module);
-  return { payload, sources, partial, gaps, cites, explain, claims: claimsOf(p, explain) };
+  return { payload, sources, partial, gaps, cites, explain, claims: claimsOf(p, explain), signals: module === "summary" ? signalsOf(p) : [] };
 }
 
 /** The links and findings a module shows (its explain items), with what backs each one. */

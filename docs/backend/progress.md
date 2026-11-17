@@ -906,3 +906,49 @@ Lo que quedó abierto:
 - Link a Solscan y firma completa en el drawer: dependen de C02.
 - El tour sigue avanzando solo con reduced motion; es un play explícito y se puede pausar.
 - La forma de `fact`/`detected` es una marca de texto (`!`, `~`), no un rediseño del chip.
+
+## Sesión 2026-11-17 · etapa 3, parte A (señales, ventana de lanzamiento, rearmado offline)
+
+PR #5 (etapa 2) mergeado con CI en verde, con el fix del test inestable de social adentro. Causa:
+`late()` comparaba contra el reloj de pared y el corte por tiempo usa un timer monotónico.
+
+Rama `feat/stage3-moat`, contrato 1.6.0 (publicado; C26 aprobado; ADR 0029 y 0033 aceptados):
+
+- **Rearmado offline** (`tools/replay-case.ts`, `pnpm cases:replay --case <id> | --all [--db <url>]`):
+  reconstruye un caso live desde `raw_responses`, con un fetch que nunca sale a la red, TTLs de un siglo,
+  ledgers propios y 0 créditos. Lo que no estaba guardado queda como gap. Es la base para rellenar la
+  memoria entre casos (parte B). Reemplaza el armado actual de cada caso que toca.
+- **C26, señales** (`signals/derive.ts`, `GET /cases/{id}/signals`):
+  - reglas sobre el análisis del motor, calculadas con el resumen y guardadas en `module_results.signals`
+    (migración 0011);
+  - títulos con plantillas fijas bajo la política; el "por qué" es la frase del motor;
+  - el puntaje de terceros y las hipótesis nunca son líneas;
+  - gist de hasta tres líneas off, orden estable, hasta 15 líneas;
+  - la web usa las de la API con el caso completo y deriva mientras tanto.
+  - Detalle de GRAIN: el grupo sale `indication`, porque el motor lee como indicio dos de sus transferencias
+    de token (`data.js` las muestra como hecho).
+- **Ventana de lanzamiento v0** (`live/launch-window.ts`, ADR 0033): la página de la curva que ya se lee
+  para el create se guarda como `launch_window`, sin pedidos nuevos. Tres reglas:
+  - `finding.launch_cosigned` (fact);
+  - `finding.launch_fee_payer` (fact);
+  - `finding.launch_same_block` (indication, con la alternativa de un bot de sniping).
+
+  En 9XUC: create en el slot 372193177, posición 432; nueve compradores en los dos slots siguientes y
+  ninguno en el bloque del create; ninguna compra co-firmada ni pagada por el creador; página llena.
+
+Tests nuevos:
+
+- `signals/derive.test.ts` (10), `http/signals.test.ts` (3);
+- `live/launch-window.test.ts` (9), `tools/replay-case.test.ts` (3);
+- una variante de B con ventana en `engine/thresholds.test.ts`;
+- el camino de la API en `web/test/live.test.jsx`.
+
+Test que cambió: `thresholds.test.ts` cuenta 38 reglas (eran 35; se sumaron las tres de la ventana).
+
+Verificado: `pnpm verify` en `api/` (635 tests, OpenAPI 1.6.0) y en `web/` (65), `pnpm test:e2e` (4).
+
+Lo que quedó abierto:
+
+- Parte B: memoria entre casos (ADR 0032, C33), con relleno por `cases:replay`.
+- Ventana v1: segunda página y primer fondeo de compradores, a +10 créditos.
+- Tip accounts de Jito: pendientes de revisar términos.

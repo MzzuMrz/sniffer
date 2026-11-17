@@ -25,19 +25,19 @@ function useSignals(app) {
     if (Object.keys(statuses).length === 0) return undefined;
     let alive = true;
     (async () => {
-      if (typeof api.getSignals === "function") {
-        const res = await api.getSignals(caseId);
-        if (!alive) return;
-        if (res.ok) {
-          setState({ caseId, signals: res.data, holders: null });
-          return;
-        }
-      }
       const open = SIGNAL_MODULES.filter(m => readable(statuses[m]));
-      const read = await Promise.all(open.map(m => api.getModule(caseId, m).then(r => [m, r.ok ? r.data : null], () => [m, null])));
+      const [read, fromApi] = await Promise.all([
+        Promise.all(open.map(m => api.getModule(caseId, m).then(r => [m, r.ok ? r.data : null], () => [m, null]))),
+        typeof api.getSignals === "function" ? api.getSignals(caseId).then(r => r, () => null) : Promise.resolve(null),
+      ]);
       if (!alive) return;
       const payloads = Object.fromEntries(read.filter(([, d]) => d));
-      setState({ caseId, signals: deriveSignals(payloads, statuses), holders: payloads.holders || null });
+      const derived = deriveSignals(payloads, statuses);
+      /* The API's lines (C26) where it has the whole case; the map, the timeline and the findings come from the modules. */
+      const signals = fromApi && fromApi.ok && fromApi.data.complete
+        ? { ...derived, gist: fromApi.data.gist, counts: fromApi.data.counts, complete: true, items: fromApi.data.items, more: fromApi.data.more, findings: [], derived: false }
+        : derived;
+      setState({ caseId, signals, holders: payloads.holders || null });
     })();
     return () => { alive = false; };
     /* Read again when one of the modules it reads changes status (`key`); `statuses` itself is a new object on every event. */

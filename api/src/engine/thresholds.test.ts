@@ -215,8 +215,25 @@ describe("every rule runs on at least one of GRAIN, B and C and explains what it
     });
     for (const entry of contrast.explain) produced.add(entry.rule);
     for (const finding of contrast.findings) produced.add(finding.rule);
+    /* B with a launch window (ADR 0033, live only) that flags a co-signed buy, a paid fee and a buyer in the creation's block. */
+    const [t1, t2, t3] = B.transactions;
+    const launch = variant(B, f => {
+      f.launch_window = {
+        create_slot: 1,
+        complete: false,
+        cosigned_buys: [t1?.signature ?? ""],
+        creator_paid_fee_for: [t2?.signature ?? ""],
+        same_slot_buyers: [B.holdings[0]?.owner ?? ""],
+        same_slot_signatures: [t3?.signature ?? ""],
+        next_slot_buyers: [],
+        read_at: f.cutoff,
+        source: "helius-history",
+      };
+    });
+    for (const finding of launch.findings) produced.add(finding.rule);
+    expect(launch.findings.find(f => f.rule === "finding.launch_same_block")).toMatchObject({ level: "indication", alternatives: [expect.stringContaining("sniping bot")] });
     const ruleIds = RULES.map(rule => rule.id);
-    expect(ruleIds).toHaveLength(35);
+    expect(ruleIds).toHaveLength(38);
     for (const rule of ruleIds) expect(produced.has(rule), rule).toBe(true);
   });
 

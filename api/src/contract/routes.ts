@@ -9,6 +9,7 @@ import { moduleDataSchema } from "./modules/index.js";
 import { noteSchema, notesDataSchema } from "./notes.js";
 import { eventsAcceptedSchema, recentCasesDataSchema } from "./public.js";
 import { shareDataSchema } from "./share.js";
+import { signalsDataSchema } from "./signals.js";
 import { snapshotSchema, snapshotsDataSchema } from "./snapshots.js";
 import { deletedWatchDataSchema, watchSchema, watchesDataSchema } from "./watches.js";
 
@@ -62,6 +63,7 @@ export const serverRoutes = {
   authLogout: defineRoute(/^POST \/auth\/logout$/, logoutDataSchema, []),
   getMe: defineRoute(/^GET \/auth\/me$/, meDataSchema, []),
   getQueue: defineRoute(/^GET \/queue$/, queueSummarySchema, []),
+  getSignals: defineRoute(/^GET \/cases\/[^/]+\/signals$/, signalsDataSchema, ["not_found"]),
   listRecentCases: defineRoute(/^GET \/recent-cases$/, recentCasesDataSchema, ["bad_request"]),
   recordEvents: defineRoute(/^POST \/events$/, eventsAcceptedSchema, ["bad_request"]),
 } as const;

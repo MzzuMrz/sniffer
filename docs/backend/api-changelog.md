@@ -9,6 +9,14 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.6.0 · 2026-11-17 · el caso en corto (aditiva)
+
+`GET /cases/{id}/signals` (C26, ADR 0029): qué llama la atención, qué da tranquilidad y qué no se pudo
+chequear, cada línea con su nivel, su evidencia y el módulo donde está el detalle; un gist de hasta tres líneas.
+`counts` cuenta líneas, no es un puntaje. Qué hacer en la UI: usarla cuando `complete` es `true` (antes,
+derivar o esperar), mostrar los conteos como rótulos y llevar cada línea a su módulo. `http-api.js` suma
+`getSignals(id)`.
+
 ## 1.5.0 · 2026-11-17 · embudo (aditiva)
 
 Dos rutas que el mock no tiene (C31, C32). Nada se rompe.

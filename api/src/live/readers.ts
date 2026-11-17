@@ -2,7 +2,7 @@ import { getAddressDecoder } from "@solana/kit";
 import { z } from "zod";
 import { isDayCapRefusal } from "../providers/errors.js";
 import type { ModuleId } from "../contract/index.js";
-import type { AccountRead, HistoryRead, HoldingFact, LabelFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
+import type { AccountRead, HistoryRead, HoldingFact, LabelFact, LaunchWindowFact, MarketReading, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
 import type { DexPair } from "../providers/dexscreener.js";
 import type { FullTransaction, HeliusClient, RpcAccount } from "../providers/helius.js";
@@ -25,6 +25,7 @@ import {
 } from "./pump.js";
 import { readHistory } from "./history.js";
 import { isPumpMigration, lpBurned, pumpCreate, toTransactionFact } from "./transactions.js";
+import { readLaunchWindow } from "./launch-window.js";
 
 export { SOURCE, failedRead, type ReadContext } from "./read-context.js";
 import { SOURCE, failedRead, type ReadContext } from "./read-context.js";
@@ -55,6 +56,9 @@ const tokenMetadataState = z
   .loose();
 const metadataPointerState = z.object({ authority: z.string().nullable().optional(), metadataAddress: z.string().nullable().optional() }).loose();
 
+/** The curve's first transactions, read to find the create: also the launch window (ADR 0033). */
+const LAUNCH_PAGE = 10;
+
 export type TokenRead =
   | {
       ok: true;
@@ -67,6 +71,8 @@ export type TokenRead =
       wallets: WalletFact[];
       sourceReads: SourceRead[];
       curveComplete: boolean;
+      /** What the curve's first page shows around the create (ADR 0033), from the read above: no extra request. */
+      launchWindow: LaunchWindowFact | null;
     }
   | { ok: false; reason: "not_found" | "not_pump" | "unavailable"; detail: string; sourceReads: SourceRead[] };
 
@@ -197,7 +203,7 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   let createTx: FullTransaction | undefined;
   let createPage;
   try {
-    createPage = await r.helius.transactions(pump.bondingCurve, { sortOrder: "asc", limit: 10, succeededOnly: true }, r.ctx, r.signal);
+    createPage = await r.helius.transactions(pump.bondingCurve, { sortOrder: "asc", limit: LAUNCH_PAGE, succeededOnly: true }, r.ctx, r.signal);
     createTx = createPage.data.data.find(tx => pumpCreate(tx, mint) !== null);
   } catch (error) {
     sourceReads.push(failedRead(r, module, "the create transaction", error));
@@ -271,7 +277,40 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     { address: pump.bondingCurve, labels: [label(`pump.fun bonding curve (${token.symbol})`, "launchpad", "pump-program-pda")] },
     ...(migrated ? [{ address: pool.pool, labels: [label(`PumpSwap ${token.symbol}/${quoteSymbol} pool`, "pool", "pump-amm-pool-account")] }] : []),
   ];
-  return { ok: true, token, metadataUri, pump: pool, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete };
+  /*
+   * The launch window, from the page read to find the create (the same request: recorded answers keep
+   * working). The transactions behind what it flags join the facts, so the findings can cite them.
+   */
+  const windowRead = readLaunchWindow(createPage.data.data, {
+    mint,
+    creator: create.user,
+    bondingCurve: pump.bondingCurve,
+    createSignature: createFact.signature,
+    pageLimit: LAUNCH_PAGE,
+    readAt: iso(createPage.raw.fetchedAt),
+  });
+  let launchWindow: LaunchWindowFact | null = null;
+  if (windowRead !== null) {
+    const sameSlot = windowRead.txs.filter(t => t.role === "buy" && t.slot === windowRead.create.slot && t.buyer !== null && t.buyer !== create.user);
+    const flagged = new Set([...windowRead.findings.cosigned_buys, ...windowRead.findings.creator_paid_fee_for, ...sameSlot.map(t => t.signature)]);
+    for (const tx of createPage.data.data) {
+      if (!flagged.has(tx.transaction.signatures[0] ?? "") || transactions.some(t => t.signature === tx.transaction.signatures[0])) continue;
+      const fact = toTransactionFact(tx, { mint, isKnownAccount: known, source: SOURCE.history, readAt: iso(createPage.raw.fetchedAt) });
+      if (fact !== null) transactions.push(fact);
+    }
+    launchWindow = {
+      create_slot: windowRead.create.slot,
+      complete: windowRead.complete,
+      cosigned_buys: windowRead.findings.cosigned_buys,
+      creator_paid_fee_for: windowRead.findings.creator_paid_fee_for,
+      same_slot_buyers: windowRead.findings.same_slot_buyers,
+      same_slot_signatures: sameSlot.map(t => t.signature),
+      next_slot_buyers: windowRead.findings.next_slot_buyers,
+      read_at: windowRead.read_at,
+      source: SOURCE.history,
+    };
+  }
+  return { ok: true, token, metadataUri, pump: pool, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete, launchWindow };
 }
 
 /* ---- market --------------------------------------------------------------------------------- */

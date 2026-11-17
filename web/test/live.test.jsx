@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false, admin: false, listeners: [], newCase: null,
-  eligible: true, freeUsed: false, rebuild: null, createErrors: [] }));
+  eligible: true, freeUsed: false, rebuild: null, createErrors: [], signals: null }));
 const NEW_CASE = "abc123def456";
 const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const WALLET = "FQbvcke7yA7NKitW4eUHBmNGR2RHiU7jVsEHJakq5Lzo";
@@ -72,6 +72,11 @@ vi.mock("../src/contract.js", async importOriginal => {
       { case_id: NEW_CASE, mint: REAL_MINT, name: "Verified by Threadline", symbol: "BARCORE", read_at: "2026-11-17T10:00:00Z", status: "partial" },
     ], error: null, meta: { read_at: "2026-11-17T10:00:00Z", sources: [], route: "GET /recent-cases" } }),
     getQueue: async () => ({ ok: true, data: { free_total: 100, free_used: 37, free_left: 63, closes_at: null, open: true, waiting: 0, building: 0, concurrency: 5 }, error: null, meta: { route: "GET /queue" } }),
+    async getSignals(id) {
+      log("getSignals", id);
+      if (!state.signals) return { ok: false, data: null, error: { code: "not_found", message: "No signals." }, meta: { route: `GET /cases/${id}/signals` } };
+      return { ok: true, data: state.signals, error: null, meta: { read_at: "2026-11-17T10:00:00Z", sources: ["derived"], route: `GET /cases/${id}/signals` } };
+    },
     async rebuildCase(mint) {
       log("rebuildCase", mint);
       if (!state.signedIn) return { ok: false, data: null, error: { code: "unauthenticated", message: "Sign in with your wallet to rebuild a case with fresh data." }, meta: { route: "POST /cases" } };
@@ -111,6 +116,7 @@ beforeEach(() => {
   state.freeUsed = false;
   state.rebuild = null;
   state.createErrors = [];
+  state.signals = null;
   localStorage.clear();
   history.replaceState(null, "", "/");
   delete globalThis.phantom;
@@ -437,6 +443,24 @@ describe("the gate", () => {
     expect(first.textContent).toContain("$BARCORE");
     expect(first.textContent).toContain("“Verified by Threadline”");
     expect(first.textContent).toContain("with gaps");
+  });
+});
+
+describe("the case in short on the API", () => {
+  it("uses the API's lines and gist once the case is complete (C26); the map still comes from the modules", async () => {
+    state.signals = {
+      gist: "The creator signed other wallets' buys at launch.",
+      counts: { off: 1, ok: 0, na: 0 },
+      complete: true,
+      items: [{ id: "launch_cosigned-F-01", kind: "off", title: "The creator signed other wallets' buys at launch", why: "The creator signed 2 buys by other wallets among the first transactions after the launch.", level: "fact", ev: ["E-04"], module: "deployer" }],
+      more: 0,
+    };
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    render(<App />);
+    await waitFor(() => expect(document.querySelector("#simple-signals .gist")?.textContent).toBe("The creator signed other wallets' buys at launch."));
+    expect(document.querySelector('#simple-signals [data-kind="off"]').textContent).toContain("The creator signed other wallets' buys at launch");
+    fireEvent.click(document.getElementById("simple-tab-map"));
+    expect(document.querySelector("#simple-map svg.graph")).toBeTruthy();
   });
 });
 

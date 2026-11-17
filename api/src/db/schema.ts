@@ -1,4 +1,5 @@
 import type { ExplainItem } from "../presenters/explain.js";
+import type { Signal } from "../signals/derive.js";
 
 /** A link or a finding a module shows, with what backs it: evidence aliases and gap ids (R0). */
 export type Claim = { kind: "link" | "finding"; id: string; evidence: string[]; gaps: string[] };
@@ -165,6 +166,8 @@ export const moduleResults = pgTable(
      * CHECK if the repository is skipped.
      */
     claims: jsonb("claims").$type<Claim[]>().notNull().default([]),
+    /* The case in short (C26, ADR 0029), with the summary: every line with its evidence, or a line about what is missing. */
+    signals: jsonb("signals").$type<Signal[]>().notNull().default([]),
   },
   table => [
     check("module_results_golden_rule", sql`not jsonb_path_exists(${table.claims}, '$[*] ? (@.evidence.size() == 0 && @.gaps.size() == 0)')`),

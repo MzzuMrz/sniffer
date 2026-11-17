@@ -28,6 +28,7 @@ import { EventStore } from "../store/event-store.js";
 import { isoInstant } from "../store/time.js";
 import { fail, messages, ok, type RouteResult } from "./envelope.js";
 import { shareLink, type Site } from "./site.js";
+import { answerOf } from "../signals/derive.js";
 
 /** The watch rule that reads a token's groups of related wallets (ADR 0021). */
 const CLUSTER_RULE = "token.cluster_change_over";
@@ -408,6 +409,21 @@ export class ApiService {
     if (!input.success) return fail("recordEvents", route, "bad_request", messages.badEvents);
     const accepted = await this.events.record(input.data, now);
     return ok("recordEvents", route, { accepted }, { status: 202 });
+  }
+
+  /**
+   * GET /cases/{id}/signals (C26): the summary's lines (computed with it, from every module's
+   * analysis), the modules that failed as lines of what could not be checked, the gist, and whether
+   * a module is still on its way. While the summary is not built there are no lines yet.
+   */
+  async getSignals(sessionId: string, id: string): Promise<RouteResult> {
+    const route = `GET /cases/${id}/signals`;
+    const found = await this.currentBuild(sessionId, id);
+    if (found === undefined) return fail("getSignals", route, "not_found", messages.noCase(id));
+    const { modules } = await this.rt.builds.status(found.build.id);
+    const summary = SERVED.has(modules.summary) ? await this.rt.builds.result(found.build.id, "summary") : undefined;
+    const answer = answerOf(summary?.signals ?? [], modules);
+    return ok("getSignals", route, answer, { sources: ["derived"], readAt: summary?.readAt ?? found.build.readAt });
   }
 
   async listWatches(sessionId: string): Promise<RouteResult> {

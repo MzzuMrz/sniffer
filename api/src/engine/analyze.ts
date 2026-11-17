@@ -29,6 +29,7 @@ import * as findingSharedService from "./rules/finding-shared-service.js";
 import * as findingSiblingLauncher from "./rules/finding-sibling-launcher.js";
 import * as findingThirdPartyDiscrepancy from "./rules/finding-third-party-discrepancy.js";
 import * as findingTwoWayFlow from "./rules/finding-two-way-flow.js";
+import { cosignedId, feePayerId, runCosigned, runFeePayer, runSameBlock, sameBlockId } from "./rules/finding-launch-window.js";
 import * as findingUpstreamWallet from "./rules/finding-upstream-wallet.js";
 import * as groupComponents from "./rules/group-components.js";
 import * as linkFunding from "./rules/link-funding.js";
@@ -77,6 +78,9 @@ export const RULES: readonly Rule[] = [
   findingDeployerFunder,
   findingUpstreamWallet,
   findingGroupCoordination,
+  { id: cosignedId, run: runCosigned },
+  { id: feePayerId, run: runFeePayer },
+  { id: sameBlockId, run: runSameBlock },
   findingDeployerPattern,
   findingCommonSource,
   findingSiblingLauncher,

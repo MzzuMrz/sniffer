@@ -17,5 +17,6 @@ export * from "./public.js";
 export * from "./routes.js";
 export * from "./share.js";
 export * from "./shared.js";
+export * from "./signals.js";
 export * from "./snapshots.js";
 export * from "./watches.js";

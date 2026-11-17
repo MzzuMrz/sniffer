@@ -1,4 +1,5 @@
 import type { Claim } from "../db/schema.js";
+import type { Signal } from "../signals/derive.js";
 import { z } from "zod";
 import { moduleIdSchema, type ModuleId } from "../contract/index.js";
 import type { ExplainItem, PresentedCase } from "../presenters/index.js";
@@ -45,6 +46,8 @@ export type ModuleReading = {
   explain?: ExplainItem[];
   /** The links and findings it shows, with their evidence and gaps: checked on write (R0). */
   claims?: Claim[];
+  /** The case in short (C26), with the summary module only. */
+  signals?: Signal[];
 };
 
 /** A source that did not answer or answered with an error. Ends the module `failed`. */
@@ -118,6 +121,7 @@ export class DemoModuleSource implements ModuleSource {
       cites: [...presented.cites],
       explain: structuredClone(presented.explain),
       claims: structuredClone(presented.claims),
+      signals: structuredClone(presented.signals),
     };
   }
 }

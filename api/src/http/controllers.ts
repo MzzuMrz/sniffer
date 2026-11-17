@@ -102,6 +102,11 @@ export class CasesController {
     await send(reply, this.runtime, this.api.takeSnapshot(sessionOf(req), id));
   }
 
+  @Get("cases/:id/signals")
+  async getSignals(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
+    await send(reply, this.runtime, this.api.getSignals(sessionOf(req), id));
+  }
+
   @Get("cases/:id/share")
   async getShare(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
     await send(reply, this.runtime, this.api.getShare(sessionOf(req), id, siteOf(req, this.runtime.config)));
