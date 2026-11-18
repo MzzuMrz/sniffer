@@ -10,7 +10,7 @@ import { MODULES } from "./contract.js";
 import { useCaseApp } from "./hooks/useCaseApp.js";
 import { useTour } from "./hooks/useTour.js";
 import { EvidenceProvider } from "./components/Evidence.jsx";
-import { Closing, Findings, Gate, Principles, SiteFooter } from "./components/Landing.jsx";
+import { Findings, Gate, Principles, SiteFooter } from "./components/Landing.jsx";
 import { SpotSection } from "./components/SpotGame.jsx";
 import { CaseApp } from "./components/CaseApp.jsx";
 import { setTrackMode, track } from "./lib/track.js";
@@ -70,7 +70,6 @@ export default function App() {
           {/* The best interactive demo for someone who does not know the product yet: here, before any case. */}
           <SpotSection onSeeMap={() => { setStage("work"); pickByHand("holders"); }} />
           <Principles />
-          <Closing onEnter={enter} />
         </main>
         <SiteFooter />
       </EvidenceProvider>

@@ -4,7 +4,7 @@
    field's error and the recent cases are shared with the stage's prompt (CaseBar). */
 import { useEffect, useRef, useState } from "react";
 import { A, LIVE, api } from "../contract.js";
-import { FootMark, GateMark, MarkIcon, Wordmark } from "./Brand.jsx";
+import { GateMark, MarkIcon, MudHead, PixelCat, Wordmark } from "./Brand.jsx";
 import { Evs, St } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
 import { coarsePointer, walletDeepLinks } from "../lib/wallet.js";
@@ -99,7 +99,7 @@ export function RecentCases({ where, limit }) {
   if (!items || items.length === 0) return null;
   return (
     <div className={`recent recent-${where}`} id={`recent-${where}`}>
-      <span className="label">Analyzed recently · open for free</span>
+      <MudHead>analyzed recently · open for free</MudHead>
       <ul>
         {items.map(c => (
           <li key={c.case_id}>
@@ -116,11 +116,18 @@ export function RecentCases({ where, limit }) {
   );
 }
 
-/** What a new analysis needs, said on the gate before anyone asks. */
-function gateFine(app) {
-  if (!app.canSignIn) return "This page runs on one fictional token, with no live data: any address opens the example case.";
-  const left = app.quota ? ` Free week: ${app.quota.open ? `${app.quota.left} of ${app.quota.total} analyses left` : "over"}.` : "";
-  return `A token already analyzed opens for free. A new one needs a wallet that signs a message, never a transaction.${left}`;
+/** The system's lines under the art, as a MUD prints who is on and how to connect: what is true now. */
+function systemLines(app) {
+  if (!app.canSignIn) {
+    return ["Reading: one fictional token, no live data.", "Any address opens the example case, 0142 · $GRAIN."];
+  }
+  const week = app.quota ? (app.quota.open ? `Free week: ${app.quota.left} of ${app.quota.total} analyses left.` : "Free week: over.") : null;
+  return [
+    "Reading: Solana mainnet · pump.fun launches.",
+    "A token already analyzed opens for free.",
+    "A new one needs a wallet that signs a message, never a transaction.",
+    ...(week ? [week] : [])
+  ];
 }
 
 /**
@@ -134,6 +141,18 @@ export function Gate({ app, onInvestigate, onEnter, onConnect }) {
   const inv = useInvestigate({ app, onInvestigate });
   useEffect(() => { track("gate_viewed"); }, []);
 
+  /* One prompt, and two keys for the other ways in: e the example, c a wallet. Never while typing. */
+  useEffect(() => {
+    const onKey = e => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select")) return;
+      if (e.key === "e") { e.preventDefault(); onEnter(); }
+      else if (e.key === "c" && app.canSignIn && !app.me.wallet && !app.me.signing) { e.preventDefault(); onConnect(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onEnter, onConnect, app.canSignIn, app.me.wallet, app.me.signing]);
+
   function submit(e) {
     e.preventDefault();
     track("contract_submitted", { from: "gate" });
@@ -145,12 +164,13 @@ export function Gate({ app, onInvestigate, onEnter, onConnect }) {
       <div className="gate-in">
         <GateMark onReady={() => setReady(true)} />
         <h1 className="gate-word"><Wordmark /></h1>
-        <p className="label gate-kicker">Solana · pump.fun · research, not trading</p>
+        <MudHead>Solana · pump.fun · research, not trading</MudHead>
         <p className="gate-line">Paste a contract. Threadline puts the token, its holders, its deployer and the accounts linked to it into one case file, with the evidence behind every connection.</p>
+        {/* What is true now, as a MUD's login screen says who is on and how to connect. */}
+        <ul className="gate-sys" id="gate-sys">{systemLines(app).map(l => <li key={l}>{l}</li>)}</ul>
         <div className="gate-act">
           <form className="ca-form gate-form" id="gate-form" autoComplete="off" onSubmit={submit}>
-            <span className="prompt" aria-hidden="true">&gt;</span>
-            <label htmlFor="gate-ca" style={SR_ONLY}>Contract address</label>
+            <label htmlFor="gate-ca" className="gate-ask">Paste a contract:</label>
             {/* Live: empty (or the contract a wallet app reopened the page with). The mockup keeps the example filled in. */}
             <input id="gate-ca" name="ca" spellCheck={false} ref={input} defaultValue={LIVE ? mintFromUrl() : A.mint}
               placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
@@ -158,16 +178,23 @@ export function Gate({ app, onInvestigate, onEnter, onConnect }) {
           </form>
           <InvestigateError inv={inv} id="gate-ca" />
           <div className="gate-alt">
-            <button className="btn ghost" type="button" id="enter-example" onClick={onEnter}>[ see an example case ]</button>
+            <button className="cmd" type="button" id="enter-example" onClick={onEnter}>[e] see the example case</button>
             {app.canSignIn && !app.me.wallet ? (
-              <button className="link" type="button" id="gate-connect" disabled={app.me.signing} onClick={onConnect}>
-                {app.me.signing ? "check your wallet…" : "or connect a wallet first"}
+              <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={onConnect}>
+                {app.me.signing ? "check your wallet…" : "[c] connect a wallet first"}
               </button>
             ) : null}
           </div>
           <WalletError app={app} />
-          <p className="fine">{gateFine(app)}</p>
           <RecentCases where="gate" limit={5} />
+          {/* The terminal's cat, as in the case: its prompt, one line, the cat holding the thread. */}
+          <figure className="room-cat gate-cat">
+            <p className="ps1" aria-hidden="true"><span className="who">threadline</span>:<span className="where">~</span>$ cat cat.ans</p>
+            <div className="cat-say">
+              <figcaption>Paste a contract and I'll pull the threads. Every line comes with the transaction behind it.</figcaption>
+              <PixelCat size={4} />
+            </div>
+          </figure>
         </div>
       </div>
       <a className="gate-down reveal" href="#findings">what it does<span aria-hidden="true">↓</span></a>
@@ -180,7 +207,7 @@ export function Findings({ onEnter }) {
   return (
     <section className="quiet" id="findings">
       <div className="wrap">
-        <p className="label">Example · case 0142 · $GRAIN (fictional)</p>
+        <MudHead>example · case 0142 · $GRAIN (fictional)</MudHead>
         <h2>Three findings, each with the transaction behind it.</h2>
         <ol className="findings">
           {FINDINGS.map((f, i) => (
@@ -191,7 +218,6 @@ export function Findings({ onEnter }) {
             </li>
           ))}
         </ol>
-        <button className="link more" type="button" onClick={onEnter}>Open the full case file →</button>
       </div>
     </section>
   );
@@ -201,7 +227,7 @@ export function Principles() {
   return (
     <section className="quiet" id="principles">
       <div className="wrap">
-        <p className="label">Rules</p>
+        <MudHead>rules</MudHead>
         <h2>Research tools are easy to over-read. These four hold everywhere.</h2>
         <div className="principles">
           <div><b>Every link has a reason.</b><p>A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</p></div>
@@ -209,20 +235,6 @@ export function Principles() {
           <div><b>Gaps stay visible.</b><p>Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</p></div>
           <div><b>No verdicts, no buy signals.</b><p>No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</p></div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** The last call on the gate page: the small mark, back to the contract field, or the example. */
-export function Closing({ onEnter }) {
-  return (
-    <section className="closing">
-      <div className="wrap">
-        <FootMark />
-        <p>Paste a contract, get the case file.</p>
-        <a className="btn big" href="#top" id="closing-enter" onClick={() => setTimeout(() => document.getElementById("gate-ca")?.focus(), 0)}>[ paste a contract ]</a>
-        <button className="link" type="button" id="closing-example" onClick={onEnter}>or see an example case</button>
       </div>
     </section>
   );

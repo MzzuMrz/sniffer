@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { A } from "../contract.js";
 import { St } from "./ui.jsx";
+import { MudHead } from "./Brand.jsx";
 
 export const SPOT = [
   { id: "b7", addr: A.b7, pct: 5.5, linked: false, kind: "weak",
@@ -48,7 +49,7 @@ function Card({ w, picked, checked, onToggle }) {
       <ul>{w.clues.map(c => <li key={c}>{c}</li>)}</ul>
       {checked ? (
         <div className="verdict">
-          <St kind={kind}>{label}</St><p>{w.why}</p>{w.ev ? <span className="ev">{w.ev.join("] [")}</span> : null}
+          <St kind={kind}>{label}</St><p>{w.why}</p>{w.ev ? <span className="ev-ref">{`[${w.ev.join("] [")}]`}</span> : null}
         </div>
       ) : null}
     </button>
@@ -88,6 +89,7 @@ export function SpotSection({ onSeeMap }) {
     <section className="block" id="spot">
       <div className="wrap">
         <div className="sec-head">
+          <MudHead>try it</MudHead>
           <h2>Spot the cluster.</h2>
           <p>One lead, eight holders of $GRAIN. Pick the wallets you think are linked to the funder, then check your picks against the evidence. This is the reasoning Holder connections does on every case.</p>
         </div>

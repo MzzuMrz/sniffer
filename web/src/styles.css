@@ -197,7 +197,7 @@ table.term tr.go:hover td { background: var(--faint); }
 @media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } }
 @container (max-width: 900px) { .grid-g, .grid2 { grid-template-columns: 1fr; } }
 /* A block of a tool's screen: one task, its label and its commands on one line. */
-.block { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-6); max-width: 96ch; }
+.tool-block { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-6); max-width: 96ch; }
 .block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
 .block-head .label { margin: 0; }
 .fold > summary { list-style: none; justify-self: start; text-align: left; }
@@ -906,3 +906,47 @@ hr.dots { background-image: none; border-top: 1px dashed var(--line); height: 0;
 .graph .hit:focus-visible + .edge { stroke: var(--fg); stroke-dasharray: 2 3; }
 .grid-main { display: grid; gap: var(--sp-4); min-width: 0; align-content: start; }
 .why { margin-top: 0; }
+
+/* ---- the gate, as a MUD's login screen (board p.3): the art, a head, what is true now, one prompt ---- */
+.gate-page { background: #0c0c0c; }
+.gate { min-height: calc(100svh - 14px); margin: 7px; border-radius: 18px / 22px; position: relative; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #050807 0%, #000 70%); box-shadow: 0 0 0 1px #1d1d1d;
+  text-align: left; padding: 40px 32px 64px; text-shadow: var(--glow); }
+.gate::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.12) 50%); background-size: 100% 3px; }
+.gate::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(ellipse at 50% 50%, transparent 74%, rgb(0 0 0 / 0.28) 93%, rgb(0 0 0 / 0.55) 100%); }
+.gate-in { max-width: 720px; align-items: flex-start; text-align: left; }
+#mark { align-self: flex-start; }
+.gate-word { margin: 18px 0 0; }
+.gate-word .wm { height: 16px; color: var(--gray); }
+.gate .mud { margin: 14px 0 0; text-align: left; color: var(--fg); }
+.gate-line { margin: 12px 0 0; max-width: 62ch; color: var(--gray); font-size: 16px; text-align: left; }
+.gate-sys { list-style: none; margin: 14px 0 0; padding: 0; font: 20px/1.15 var(--f-term); color: var(--dim); }
+.gate-act { justify-items: start; margin-top: 22px; width: 100%; }
+.gate-form { display: flex; align-items: baseline; gap: 10px; width: 100%; border: 0; border-bottom: 1px solid var(--fg); padding: 0 0 4px; }
+.gate-ask { flex: none; font: 22px/1 var(--f-term); color: var(--fg); }
+.gate-form input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--fg); font: 17px var(--f-read); padding: 2px 0; }
+.gate-form input:focus-visible { outline: none; }
+.gate-form:focus-within { border-bottom-color: var(--c-pulled); }
+.gate-form .btn { font: 20px/1 var(--f-term); background: none; color: var(--c-thread); border: 0; padding: 0; }
+.gate-form .btn:hover { color: var(--c-pulled); background: none; }
+.gate-alt { justify-content: flex-start; gap: 6px 22px; margin-top: 14px; }
+.gate-alt .cmd { font: 20px/1 var(--f-term); color: var(--fg); }
+.gate-alt .cmd::first-letter { color: var(--c-thread); }
+.gate .recent { margin-top: 22px; }
+.gate .recent .mud { margin: 0 0 8px; }
+.gate .recent a { border: 0; border-left: 1px solid var(--line); padding: 4px 10px; }
+.gate .recent a:hover { border-left-color: var(--c-pulled); }
+.gate-cat { margin-top: 26px; max-width: 520px; }
+.gate-cat .cat-say { justify-content: flex-start; gap: 22px; }
+.gate-cat figcaption { max-width: 28ch; }
+.gate-down { font: 20px/1 var(--f-term); color: var(--dim); }
+section.quiet h2, .closing p { font-family: var(--f-read); }
+section.quiet .mud, #spot .mud { text-align: left; color: var(--gray); margin: 0 0 10px; }
+@media (max-width: 719px) { .gate { margin: 0; border-radius: 0; padding: 28px 16px 56px; } }
+#spot .wrap { padding-top: 96px; }
+#spot .sec-head { display: grid; gap: 8px; margin-bottom: 18px; max-width: 80ch; }
+#spot .sec-head h2 { font-size: var(--step-2); }
+#spot .sec-head p { color: var(--gray); }
+.ev-ref { color: var(--dim); font-size: 14px; }

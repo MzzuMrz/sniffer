@@ -74,7 +74,7 @@ export function Cases({ d, ctx, app }) {
     <>
       <p className="mod-sub">Each case keeps its notes, its evidence and the date every figure was read, so what was true then never mixes with what is true now.</p>
 
-      <section className="block" aria-label="Notes">
+      <section className="tool-block" aria-label="Notes">
         <div className="block-head">
           <span className="label">{`Notes · case ${app.caseId} · only you see them`}</span>
           <button className="cmd" type="button" id="share-btn" onClick={app.openShare}>preview what a shared link shows</button>
@@ -93,7 +93,7 @@ export function Cases({ d, ctx, app }) {
         {error ? <p className="ca-error" role="alert">{error}</p> : null}
       </section>
 
-      <section className="block" aria-label="Snapshot">
+      <section className="tool-block" aria-label="Snapshot">
         <div className="block-head">
           {/* The current values are those of the case's latest read (a rebuild reads them again), not a live feed. */}
           <span className="label">{`Snapshot vs ${app.demo ? "live" : "latest read"}`}</span>
@@ -123,7 +123,7 @@ export function Cases({ d, ctx, app }) {
         </> : <p className="dim" id="no-snapshots">No snapshot yet. Take one to freeze today's values and compare them later.</p>}
       </section>
 
-      <section className="block" aria-label="Saved cases">
+      <section className="tool-block" aria-label="Saved cases">
         <span className="label">Saved cases</span>
         {table}
       </section>

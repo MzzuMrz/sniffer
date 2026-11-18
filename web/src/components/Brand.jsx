@@ -97,6 +97,11 @@ export function PixelCat({ size = 4 }) {
   );
 }
 
+/** A section's head as a MUD prints it: -=( RULES )=-. The marks are drawn, the word is read. */
+export function MudHead({ children, as: Tag = "p", id }) {
+  return <Tag className="mud" id={id}>{children}</Tag>;
+}
+
 /** The static mark in the footer. */
 export function FootMark() {
   return <pre id="foot-mark" aria-hidden="true">{MARK.join("\n")}</pre>;
@@ -160,9 +165,10 @@ export function GateMark({ max = 20, onReady }) {
       const inner = box.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
       const avail = Math.min(inner, window.innerWidth - 32);
       const lineOf = fs => Math.round(fs * 0.6 / 0.6875);
-      /* Wide enough for the viewport, and at most half its height, so the way in stays on the first screen. */
+      /* Wide enough for the viewport, and at most a third of its height: on a MUD's login screen the art
+         sits over the prompt, and the prompt (and the cat) stay on the first screen. */
       let fs = max;
-      while (fs > 5 && (COLS * fs * 0.6 > avail || ROWS * lineOf(fs) > window.innerHeight * 0.5)) fs -= 5;
+      while (fs > 5 && (COLS * fs * 0.6 > avail || ROWS * lineOf(fs) > window.innerHeight * 0.32)) fs -= 5;
       pre.style.fontSize = fs + "px";
       pre.style.lineHeight = lineOf(fs) + "px";
     }

@@ -58,8 +58,11 @@ describe("gate", () => {
     expect(gate.textContent).toContain("Solana · pump.fun · research, not trading");
     expect(document.getElementById("gate-ca")).toBeTruthy();
     expect(gate.querySelector(".gate-act").classList.contains("reveal")).toBe(false);
-    expect(document.getElementById("enter-example").textContent).toBe("[ see an example case ]");
-    fireEvent.click(document.getElementById("enter-example"));
+    expect(document.getElementById("enter-example").textContent).toBe("[e] see the example case");
+    /* One prompt, and the other way in is one key: e opens the example, never while typing in the field. */
+    fireEvent.keyDown(document.getElementById("gate-ca"), { key: "e" });
+    expect(document.querySelector(".gate")).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "e" });
     /* The case opens on its answer, and the stage says which node it is on. */
     await opened("summary");
     expect(head().textContent).toBe("01. Research summary");

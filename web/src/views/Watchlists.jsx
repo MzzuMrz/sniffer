@@ -26,7 +26,7 @@ export function Watchlists({ ctx, app }) {
       <div className="mod-head">{unseen ? <Tag on>{`${unseen} new`}</Tag> : <Tag>all seen</Tag>}</div>
       <p className="mod-sub">Tokens, wallets and accounts saved from this case, and the changes that fired an alert.</p>
 
-      <section className="block" aria-label="Alerts">
+      <section className="tool-block" aria-label="Alerts">
         <div className="block-head">
           <span className="label">Alerts · UTC</span>
           {unseen ? <button className="cmd" type="button" id="alerts-seen" onClick={app.markAlertsSeen}>mark all seen</button> : null}
@@ -43,7 +43,7 @@ export function Watchlists({ ctx, app }) {
         ) : <p className="dim">No alert has fired yet.</p>}
       </section>
 
-      <section className="block" aria-label="Watching">
+      <section className="tool-block" aria-label="Watching">
         <span className="label">Watching</span>
         <div className="table-scroll">
           <table className="term">
@@ -65,7 +65,7 @@ export function Watchlists({ ctx, app }) {
       </section>
 
       {/* Adding is the rarer task: folded, and open by itself while nothing is watched. */}
-      <details className="block fold" open={watches.length === 0 || Boolean(error) || undefined}>
+      <details className="tool-block fold" open={watches.length === 0 || Boolean(error) || undefined}>
         <summary className="cmd">[+] watch something else</summary>
         <form className="row-form" id="watch-form" autoComplete="off" onSubmit={submit}>
           <select className="field" id="watch-kind" aria-label="What to watch" value={kind} onChange={e => app.setWatchKind(e.target.value)}>
