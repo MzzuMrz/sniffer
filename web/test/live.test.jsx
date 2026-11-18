@@ -447,11 +447,13 @@ describe("the gate", () => {
     expect(openPrompt()).toBeTruthy();
   });
 
-  it("a session from an earlier visit skips the gate", async () => {
+  it("a session from an earlier visit still opens on the gate: the bare address is the home", async () => {
     state.signedIn = true;
     render(<App />);
-    await opened("0142", "summary");
-    expect(document.getElementById("gate-ca")).toBeNull();
+    /* The session is read (the gate knows the wallet), and the page stays on the gate. */
+    await waitFor(() => expect(state.calls.some(c => c.startsWith("getMe"))).toBe(true));
+    expect(document.getElementById("gate-ca")).toBeTruthy();
+    expect(main()).toBeNull();
   });
 
   it("without a wallet in the browser, the gate says how to get one and stays", async () => {
