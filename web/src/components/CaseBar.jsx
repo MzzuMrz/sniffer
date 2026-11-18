@@ -50,7 +50,10 @@ export function CaseBar({ app, tour, reading, watchLabel, actions }) {
       <div className="bar-line">
         {/* Nothing to watch, export or tour in a case that could not be opened. */}
         {app.caseError ? null : <div className="bar-acts" role="group" aria-label="Case actions">
-          <button className="cmd" id="watch-btn" type="button" aria-pressed={app.watching} disabled={!app.watchTarget} onClick={actions.watch}>
+          <button className="cmd" id="watch-btn" type="button" aria-pressed={app.watching} disabled={!app.watchTarget} onClick={actions.watch}
+            title={app.watching
+              ? "Watching this token: an alert lands in Watchlists when its linked wallets' share of the supply moves by more than 0.5%. Click (or w) to stop."
+              : "Watch this token: get an alert in Watchlists when its linked wallets' share of the supply moves by more than 0.5%."}>
             <Key>w</Key><span className="word"> watch<span className="sr-only">{` ${watchLabel}`}</span></span><span className="short" aria-hidden="true">watch</span>
             <span className="state" aria-hidden="true">{app.watching ? " · on" : " · off"}</span>
           </button>
