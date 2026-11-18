@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { servedModuleStatusSchema, type ModuleId } from "../primitives.js";
+import { BASE58_ADDRESS, servedModuleStatusSchema, type ModuleId } from "../primitives.js";
+
+/**
+ * C01, additive: the payload's address book, every short form it shows (`5Lf1…a9F3`) with the whole
+ * address, so the reader can copy it. Optional: payloads stored before it have none.
+ */
+export const addressBookSchema = z.record(z.string().regex(/^\S+…\S+$/, "expected a short address like 5Lf1…a9F3"), z.string().regex(BASE58_ADDRESS));
 
 /**
  * A module payload exists in two forms:
@@ -8,7 +14,7 @@ import { servedModuleStatusSchema, type ModuleId } from "../primitives.js";
  *    with `sources` moved to `meta.sources`.
  */
 export const defineModule = <const Id extends ModuleId, Shape extends z.ZodRawShape>(id: Id, shape: Shape) => {
-  const payload = z.strictObject(shape);
+  const payload = z.strictObject({ ...shape, addresses: addressBookSchema.optional() });
   return {
     id,
     payload,

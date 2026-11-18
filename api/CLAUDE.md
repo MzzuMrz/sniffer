@@ -1,6 +1,6 @@
-# Threadline · backend (`api/`)
+# Sniffer · backend (`api/`)
 
-Threadline arma el expediente de investigación de un token de Solana (pump.fun) a partir de su mint:
+Sniffer arma el expediente de investigación de un token de Solana (pump.fun) a partir de su mint:
 token, holders, deployer, flujo de fondos y cuentas sociales, con la evidencia detrás de cada vínculo.
 Solo lectura, sin wallet, sin veredictos de compra.
 
@@ -90,6 +90,8 @@ por qué falta. La capa de persistencia lo rechaza.
   registrar el webhook de Helius, `WATCH_PUBLIC_URL`. Solo escribe alertas.
 - Acceso con wallet (ADR 0022), cola de la semana gratis (ADR 0023) y límites (ADR 0024): en live, un mint
   nuevo pide una wallet firmada con historial y gasta cupo. Los tests firman con `testing/wallet.ts`.
+  Contra muchas wallets (ADR 0035): `FREE_WALLET_FIRST_TX_BEFORE` pide que la wallet existiera antes de la
+  semana, y `FREE_PER_IP` (3) topa los gratis por conexión (IPv6 por `/64`), guardada como HMAC, nunca la IP.
 - El contrato se publica como OpenAPI (ADR 0026): un cambio en `src/contract` pide `pnpm openapi`, subir
   `CONTRACT_VERSION` (la mayor si rompe) y una entrada en `docs/backend/api-changelog.md`; `pnpm verify`
   corre `openapi:check` y falla si falta algo de eso.

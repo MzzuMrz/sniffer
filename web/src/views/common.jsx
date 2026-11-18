@@ -1,14 +1,16 @@
+import { T } from "../components/Addr.jsx";
+import { useState } from "react";
 import { St, GapList, Evs } from "../components/ui.jsx";
 
 /**
- * A module that is still building, or failed: its name, its status and, while it builds, a dotted
- * skeleton. A failed one offers to read the case again where the API can (`onRebuild`, C30).
+ * A module that is still building, or failed. The region's head and meta line already say which
+ * module and in what state; this says what that means and, while it builds, draws a dotted skeleton.
+ * A failed one offers to read the case again where the API can (`onRebuild`, C30).
  */
-export function BuildingView({ mod, status, message, onRebuild, note }) {
+export function BuildingView({ status, message, onRebuild, note }) {
   if (status === "failed") {
     return (
       <>
-        <div className="mod-head"><h3>{mod.name}</h3><St kind="unverified">failed</St></div>
         <p className="mod-sub">This module could not be read on this attempt. The other modules are not affected; reading the case again retries it.</p>
         {message ? <p className="mod-sub">{message}</p> : null}
         {onRebuild ? <button className="btn ghost small" type="button" id="rebuild-btn" onClick={onRebuild}>Read this case again</button> : null}
@@ -19,75 +21,82 @@ export function BuildingView({ mod, status, message, onRebuild, note }) {
   const what = status === "queued" ? "is waiting for a worker" : "is reading its sources";
   return (
     <>
-      <div className="mod-head"><h3>{mod.name}</h3><St kind="unverified">{status}</St></div>
       <p className="mod-sub">This module {what}. The other modules keep loading, and this one opens on its own when it is ready.</p>
-      <div className="skel" aria-hidden="true">
-        {["72%", "54%", "80%", "38%", "66%"].map(width => <i key={width} style={{ width }} />)}
-      </div>
+      <Skeleton />
     </>
   );
 }
 
-/**
- * When the module was read, from which sources, and its status. The route that served it is shown in
- * the example case, which demonstrates the contract; in a real case it stays out of sight
- * (`data-route`): it is the API's business, not the reader's.
- */
-export function ReadAtFooter({ meta, status, showRoute }) {
-  const when = meta.read_at.slice(0, 16).replace("T", " ") + " UTC";
+/** Dotted lines where a module's content will be. */
+export function Skeleton() {
   return (
-    <div className="read-at" data-route={meta.route}>
-      <span>read {when}</span>
-      {meta.sources.length ? <span>sources: {meta.sources.join(", ")}</span> : null}
-      <span>status: {status}</span>
-      {showRoute ? <code>{meta.route}</code> : null}
+    <div className="skel" aria-hidden="true">
+      {["72%", "54%", "80%", "38%", "66%"].map(width => <i key={width} style={{ width }} />)}
     </div>
   );
 }
 
-/** A partial module says so up front and lists what it could not read (or where that list is). */
-export function PartialBanner({ d, moduleId, onPick }) {
-  const gaps = (d.gaps || []).filter(g => g.tag === "partial");
-  /* Only overview, social and summary carry their gaps in the contract; the summary lists every module's. */
-  const elsewhere = !Array.isArray(d.gaps) && moduleId !== "summary";
-  return (
-    <div className="partial">
-      <St kind="unverified">partial</St>
-      <span>Part of this module could not be read. What is shown is complete as far as it goes; the missing part is listed{elsewhere ? " in the summary, under Still to check" : ""}.</span>
-      {elsewhere && onPick ? <button className="btn ghost small" type="button" onClick={() => onPick("summary")}>See what is missing</button> : <GapList items={gaps} />}
-    </div>
-  );
-}
-
-/* Views that already list their gaps. */
+/* Views that already list their gaps, partial ones included. */
 const LISTS_OWN_GAPS = new Set(["overview", "summary"]);
 
-/** What a module could not verify, when its view does not list it already: open gaps never stay hidden. */
-export function OpenGaps({ d, moduleId }) {
-  if (LISTS_OWN_GAPS.has(moduleId)) return null;
-  const open = (d.gaps || []).filter(g => g.tag !== "partial");
-  if (!open.length) return null;
+/**
+ * What a loaded module could not read or check, said once. `notRead`: how many parts a partial read
+ * left out; `elsewhere`: the contract keeps them in the summary; `block`: whether the end of the module
+ * lists them (the meta line's ↓ goes there).
+ */
+export function gapsOf({ id, status, data }) {
+  const all = Array.isArray(data?.gaps) ? data.gaps : [];
+  const partial = status === "partial" ? all.filter(g => g.tag === "partial") : [];
+  const elsewhere = status === "partial" && !Array.isArray(data?.gaps) && id !== "summary";
+  const own = LISTS_OWN_GAPS.has(id);
+  const items = own ? [] : [...partial.map(g => ({ ...g, tag: "not read" })), ...all.filter(g => g.tag !== "partial")];
+  return { notRead: partial.length, elsewhere, items, block: items.length > 0 || elsewhere };
+}
+
+/** The end of a module: what it could not read or check, or where the contract lists it. Never hidden. */
+export function ModuleGaps({ view, onPick }) {
+  const { items, elsewhere, block } = gapsOf(view);
+  if (!block) return null;
   return (
-    <div className="panel" style={{ marginTop: "22px" }}>
+    <div className="panel gaps" id="module-gaps" tabIndex={-1}>
       <span className="label">Still to check</span>
-      <GapList items={open} />
+      {items.length ? <GapList items={items} /> : null}
+      {elsewhere ? (
+        <p className="mod-sub">
+          {"What this module could not read is listed in the summary, under Still to check: "}
+          <button className="link" type="button" onClick={() => onPick("summary")}>01. summary</button>
+        </p>
+      ) : null}
     </div>
   );
 }
 
-/** Verified / indications / hypotheses columns, shared by the summary and the shared view. */
+const LEVEL_WORD = { fact: "Facts", indication: "Indications", hypothesis: "Hypotheses", weak: "Weak links" };
+
+/** One finding: its line and its evidence. What it means, or what else could explain it, on demand: the
+    answer reads as its findings first (step 8, second pass). */
+function SumItem({ item, withWhy }) {
+  const [open, setOpen] = useState(false);
+  const why = withWhy && item.why;
+  return (
+    <div className="sum-item">
+      <T>{item.text}</T><Evs ids={item.ev} />
+      {why ? <>{" "}<button className="link sum-why" type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? "hide" : "why"}</button></> : null}
+      {why && open ? <p className="why2"><T>{item.why}</T></p> : null}
+    </div>
+  );
+}
+
+/** Facts / indications / hypotheses, shared by the summary and the shared view. */
 export function SummaryBlocks({ blocks, withWhy }) {
   return (
     <div className="sum-cols">
       {blocks.map(b => (
-        <div className="panel" key={b.title}>
-          <span className="label"><St kind={b.level} /> {b.title}</span>
-          {b.items.map(i => (
-            <div className="sum-item" key={i.text}>
-              {i.text}<Evs ids={i.ev} />
-              {withWhy && i.why ? <p className="why2">{i.why}</p> : null}
-            </div>
-          ))}
+        <div className="panel" key={b.title} data-level={b.level}>
+          {/* The level's line and color say it; the word is said once, with how many lines it holds. */}
+          {/* One name per mark: the level's own word ("facts"), whatever title the contract gives the block. */}
+          <span className="label"><St kind={b.level}>{`${LEVEL_WORD[b.level] || b.title} · ${b.items.length}`}</St></span>
+          {b.items.map(i => <SumItem key={i.text} item={i} withWhy={withWhy} />)}
         </div>
       ))}
     </div>

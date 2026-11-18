@@ -1,12 +1,16 @@
-/* The two stages of the page. The gate: the mark assembling, what Threadline is in one line, the contract
-   field (a token already analyzed opens without a wallet; a new one asks for it), the example case, and
-   cases analyzed recently; below, three findings of the example case, the cluster game and the rules.
-   The workspace header and desk: who is signed in, what they may do, and the contract prompt. */
+/* The gate: the logotype assembling, what Sniffer is in one line, the contract field (a token already
+   analyzed opens without a wallet; a new one asks for it), the example case, and cases analyzed
+   recently; below, three findings of the example case, the cluster game and the rules. The contract
+   field's error and the recent cases are shared with the stage's prompt (Prompt.jsx). Each thing is said
+   once and nothing explains the page to its reader (step 8, docs/design/step-8-clean.md). */
 import { useEffect, useRef, useState } from "react";
 import { A, LIVE, api } from "../contract.js";
-import { FootMark, GateMark, MarkIcon, Wordmark } from "./Brand.jsx";
-import { WalletControl } from "./Wallet.jsx";
-import { Evs, St } from "./ui.jsx";
+import { MarkIcon, MudHead } from "./Brand.jsx";
+import { GateLogotype } from "./Logotype.jsx";
+import { SceneCat } from "./SceneCat.jsx";
+import { Crop } from "./ui.jsx";
+import { SceneArt, SceneGround } from "./GateScene.jsx";
+import { Evs, Key, St } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
 import { coarsePointer, walletDeepLinks } from "../lib/wallet.js";
 import { track } from "../lib/track.js";
@@ -74,7 +78,7 @@ function WalletError({ app }) {
  * What a contract field answered: the error, and the one action that can help.
  * @param {{ inv: ReturnType<typeof useInvestigate>, id: string }} props
  */
-function InvestigateError({ inv, id }) {
+export function InvestigateError({ inv, id }) {
   const { error, action, busy } = inv;
   return (
     <>
@@ -100,13 +104,13 @@ export function RecentCases({ where, limit }) {
   if (!items || items.length === 0) return null;
   return (
     <div className={`recent recent-${where}`} id={`recent-${where}`}>
-      <span className="label">Analyzed recently · open for free</span>
+      <MudHead>analyzed recently · open for free</MudHead>
       <ul>
         {items.map(c => (
           <li key={c.case_id}>
             <a href={`?case=${encodeURIComponent(c.case_id)}`} onClick={() => track("recent_case_opened", { from: where })}>
               <b>{c.symbol ? `$${c.symbol.replace(/^\$/, "")}` : short(c.mint)}</b>
-              {/* The token's own name: third-party text, quoted, never Threadline's words. */}
+              {/* The token's own name: third-party text, quoted, never Sniffer's words. */}
               {c.name ? <span className="muted">{` “${c.name}”`}</span> : null}
               <span className="dim">{` · read ${c.read_at.slice(0, 10)}${c.status === "partial" ? " · with gaps" : ""}`}</span>
             </a>
@@ -117,23 +121,40 @@ export function RecentCases({ where, limit }) {
   );
 }
 
-/** What a new analysis needs, said on the gate before anyone asks. */
-function gateFine(app) {
-  if (!app.canSignIn) return "This page runs on one fictional token, with no live data: any address opens the example case.";
-  const left = app.quota ? ` Free week: ${app.quota.open ? `${app.quota.left} of ${app.quota.total} analyses left` : "over"}.` : "";
-  return `A token already analyzed opens for free. A new one needs a wallet that signs a message, never a transaction.${left}`;
+/** What is true now, in one line beside the other ways in: the demo's data, or what a live gate reads. */
+function gateNote(app) {
+  if (!app.canSignIn) return "demo · fictional data";
+  const week = app.quota ? (app.quota.open ? ` · ${app.quota.left} of ${app.quota.total} free this week` : " · free week over") : "";
+  return `Solana · pump.fun${week}`;
 }
 
 /**
- * The first screen: the mark, what Threadline is, the contract field, the example case.
+ * The first screen, as a MUD's login screen (board p.3): the scene across the tube (the mark, the cat with
+ * the one instruction, the sky, the ground), what Sniffer is in one sentence, and one prompt that asks for
+ * the contract, with the only filled button on the page. Then the example case and the other ways in.
+ * While a case asked for here is being read, the gate is its loader: the cat hunts, a line says how far the
+ * reading is, and the case opens on its summary once that is ready (App.jsx), or at once on "open it now".
  * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }>,
- *           onEnter: () => void, onConnect: () => void }} props
+ *           onEnter: () => void, onConnect: () => void,
+ *           hunt?: { label: string, done: number, total: number } | null, onOpenNow?: () => void }} props
  */
-export function Gate({ app, onInvestigate, onEnter, onConnect }) {
+export function Gate({ app, onInvestigate, onEnter, onConnect, hunt = null, onOpenNow }) {
   const [ready, setReady] = useState(false);
   const input = useRef(null);
   const inv = useInvestigate({ app, onInvestigate });
   useEffect(() => { track("gate_viewed"); }, []);
+
+  /* One prompt, and two keys for the other ways in: e the example, c a wallet. Never while typing. */
+  useEffect(() => {
+    const onKey = e => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, select")) return;
+      if (e.key === "e") { e.preventDefault(); onEnter(); }
+      else if (e.key === "c" && app.canSignIn && !app.me.wallet && !app.me.signing) { e.preventDefault(); onConnect(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onEnter, onConnect, app.canSignIn, app.me.wallet, app.me.signing]);
 
   function submit(e) {
     e.preventDefault();
@@ -142,32 +163,47 @@ export function Gate({ app, onInvestigate, onEnter, onConnect }) {
   }
 
   return (
-    <section className={ready ? "gate ready" : "gate"} aria-label="Threadline">
-      <div className="gate-in">
-        <GateMark onReady={() => setReady(true)} />
-        <h1 className="gate-word"><Wordmark /></h1>
-        <p className="label gate-kicker">Solana · pump.fun · research, not trading</p>
-        <p className="gate-line">Paste a contract. Threadline puts the token, its holders, its deployer and the accounts linked to it into one case file, with the evidence behind every connection.</p>
+    <section className={ready ? "gate ready" : "gate"} aria-label="Sniffer">
+      <Crop />
+      <div className="scene">
+        <SceneArt>
+          {/* The name, as the art the scene opens with: the logotype assembling. */}
+          <h1 className="gate-name"><GateLogotype id="mark" onReady={() => setReady(true)} /></h1>
+          {/* The cat, in the logotype's blocks. While a case is read it is the loader: the bait is gone and
+              it sniffs for it (SceneCat.jsx). */}
+          <SceneCat mode={hunt ? "hunt" : "idle"} id="gate-cat"
+            says={hunt ? "it ran off. I'll sniff it out." : undefined} />
+        </SceneArt>
+        <SceneGround />
+        <p className="gate-pitch" id="gate-pitch">Holders, deployer and linked wallets, with the transaction behind every link.</p>
         <div className="gate-act">
+          {hunt ? (
+            <p className="hunt-line" id="gate-hunt" role="status">
+              Reading <b>{hunt.label}</b> · {hunt.done} of {hunt.total} modules read
+              <button className="cmd" type="button" id="gate-open-now" onClick={onOpenNow}>open it now</button>
+            </p>
+          ) : null}
           <form className="ca-form gate-form" id="gate-form" autoComplete="off" onSubmit={submit}>
-            <span className="prompt" aria-hidden="true">&gt;</span>
-            <label htmlFor="gate-ca" style={SR_ONLY}>Contract address</label>
+            <label htmlFor="gate-ca" className="gate-ask">What is your contract:</label>
             {/* Live: empty (or the contract a wallet app reopened the page with). The mockup keeps the example filled in. */}
             <input id="gate-ca" name="ca" spellCheck={false} ref={input} defaultValue={LIVE ? mintFromUrl() : A.mint}
-              placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
-            <button className="btn" type="submit" disabled={inv.busy}>{inv.busy ? "Starting…" : "Investigate"}</button>
+              disabled={!!hunt} placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
+            <button className="btn" type="submit" disabled={inv.busy || !!hunt}>
+              {inv.busy ? "Starting…" : hunt ? "Reading…" : <>Investigate<span aria-hidden="true">{"  →"}</span></>}
+            </button>
           </form>
           <InvestigateError inv={inv} id="gate-ca" />
           <div className="gate-alt">
-            <button className="btn ghost" type="button" id="enter-example" onClick={onEnter}>[ see an example case ]</button>
+            <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {app.canSignIn && !app.me.wallet ? (
-              <button className="link" type="button" id="gate-connect" disabled={app.me.signing} onClick={onConnect}>
-                {app.me.signing ? "check your wallet…" : "or connect a wallet first"}
+              <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={onConnect}
+                title="The wallet signs a message, never a transaction">
+                {app.me.signing ? "check your wallet…" : <><Key>c</Key> connect a wallet first</>}
               </button>
             ) : null}
+            <p className="gate-note" id="gate-note">{gateNote(app)}</p>
           </div>
           <WalletError app={app} />
-          <p className="fine">{gateFine(app)}</p>
           <RecentCases where="gate" limit={5} />
         </div>
       </div>
@@ -181,7 +217,7 @@ export function Findings({ onEnter }) {
   return (
     <section className="quiet" id="findings">
       <div className="wrap">
-        <p className="label">Example · case 0142 · $GRAIN (fictional)</p>
+        <MudHead>example · case 0142 · $GRAIN (fictional)</MudHead>
         <h2>Three findings, each with the transaction behind it.</h2>
         <ol className="findings">
           {FINDINGS.map((f, i) => (
@@ -192,7 +228,6 @@ export function Findings({ onEnter }) {
             </li>
           ))}
         </ol>
-        <button className="link more" type="button" onClick={onEnter}>Open the full case file →</button>
       </div>
     </section>
   );
@@ -202,101 +237,14 @@ export function Principles() {
   return (
     <section className="quiet" id="principles">
       <div className="wrap">
-        <p className="label">Rules</p>
-        <h2>Research tools are easy to over-read. These four hold everywhere.</h2>
-        <div className="principles">
-          <div><b>Every link has a reason.</b><p>A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</p></div>
-          <div><b>Facts, indications, hypotheses.</b><p>Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</p></div>
-          <div><b>Gaps stay visible.</b><p>Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</p></div>
-          <div><b>No verdicts, no buy signals.</b><p>No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</p></div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** The last call on the gate page: the small mark, back to the contract field, or the example. */
-export function Closing({ onEnter }) {
-  return (
-    <section className="closing">
-      <div className="wrap">
-        <FootMark />
-        <p>Paste a contract, get the case file.</p>
-        <a className="btn big" href="#top" id="closing-enter" onClick={() => setTimeout(() => document.getElementById("gate-ca")?.focus(), 0)}>[ paste a contract ]</a>
-        <button className="link" type="button" id="closing-example" onClick={onEnter}>or see an example case</button>
-      </div>
-    </section>
-  );
-}
-
-/** The workspace header: the brand, where things are, and the wallet. */
-export function SiteHeader({ app }) {
-  return (
-    <header className="nav">
-      <div className="wrap">
-        <a href="#top" className="brand" aria-label="Threadline home"><MarkIcon /><Wordmark /></a>
-        <nav aria-label="Sections">
-          <a href="#demo">Case</a>
-        </nav>
-        {app.canSignIn ? <WalletControl app={app} where="header" /> : <span className="pill">Demo data</span>}
-      </div>
-    </header>
-  );
-}
-
-/** What the signed-in wallet may do, or what works without one, as the API says it (C28). */
-function allowanceLine(app) {
-  if (!LIVE) return "No wallet connection. Public data only. This page is a mockup that runs on one fictional token.";
-  const { me, quota } = app;
-  const over = quota && (!quota.open || quota.left === 0);
-  if (me.wallet) {
-    const may = me.admin
-      ? "admin, no limits"
-      : me.freeUsed
-        ? "free analysis used; reopening an analyzed token is still free"
-        : me.eligible === false
-          ? "this wallet has no earlier transaction, so it cannot take a free analysis; reopening an analyzed token is free"
-          : over
-            ? "the free analyses are taken; reopening an analyzed token is still free"
-            : `1 free analysis${quota ? ` (${quota.left} of ${quota.total} left this week)` : ""}`;
-    return `Signed in as ${short(me.wallet)} · ${may}. A wallet signs a message, never a transaction.`;
-  }
-  return "Public data only. Reopening an analyzed token is free; a new analysis needs a wallet that signs a message, never a transaction.";
-}
-
-/**
- * The workspace desk: the contract prompt inside the mark's brackets. With a real case open it is the
- * way to the next token; the cases analyzed recently are one click away.
- * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: { code: string, message: string } | null }> }} props
- */
-export function Desk({ app, onInvestigate }) {
-  const input = useRef(null);
-  const inv = useInvestigate({ app, onInvestigate });
-
-  function submit(e) {
-    e.preventDefault();
-    track("contract_submitted", { from: "desk" });
-    inv.run(input.current.value);
-  }
-
-  return (
-    <section className="desk">
-      <div className="wrap">
-        <h2>{app.demo ? "Which token are we reading?" : "Analyze another token"}</h2>
-        <div className="desk-box bracketed">
-          <form className="ca-form" id="ca-form" autoComplete="off" onSubmit={submit}>
-            <span className="prompt" aria-hidden="true">&gt;</span>
-            <label htmlFor="ca" className="sr" style={SR_ONLY}>Contract address</label>
-            {/* Live: empty, so nobody analyzes the fictional demo token by accident. The mockup keeps it filled in. */}
-            <input id="ca" name="ca" spellCheck={false} defaultValue={LIVE ? "" : A.mint} ref={input}
-              placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
-            <button className="btn" type="submit" disabled={inv.busy}>{inv.busy ? "Starting…" : "Investigate"}</button>
-          </form>
-        </div>
-        <InvestigateError inv={inv} id="ca" />
-        <p className="fine">{allowanceLine(app)}</p>
-        {app.lastCase ? <p className="fine" id="last-case"><a href={`?case=${encodeURIComponent(app.lastCase)}`}>{`Back to the last case you opened (${app.lastCase}) →`}</a></p> : null}
-        <RecentCases where="desk" limit={8} />
+        <MudHead>rules</MudHead>
+        {/* The rules as the system's lines: one each, in a line. The case shows each of them at work. */}
+        <ul className="principles rules">
+          <li>Every link has a reason.</li>
+          <li>Facts, indications, hypotheses.</li>
+          <li>Gaps stay visible.</li>
+          <li>No verdicts, no buy signals.</li>
+        </ul>
       </div>
     </section>
   );
@@ -307,10 +255,10 @@ export function SiteFooter() {
     <footer>
       <div className="wrap">
         <MarkIcon />
-        <p className="tag-line">threadline · onchain research, in one place</p>
+        <p className="tag-line">sniffer · onchain research, in one place</p>
         <p className="legal">{LIVE
-          ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Threadline does not give financial advice or trading recommendations."
-          : "Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Threadline does not give financial advice or trading recommendations."}</p>
+          ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Sniffer does not give financial advice or trading recommendations."
+          : "Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Sniffer does not give financial advice or trading recommendations."}</p>
       </div>
     </footer>
   );

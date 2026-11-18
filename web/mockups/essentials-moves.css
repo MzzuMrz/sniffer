@@ -1,0 +1,51 @@
+/* Maqueta «lo fundamental» (2026-11-18): por módulo, lo que contesta su pregunta queda en pantalla y el
+   resto pasa al PDF. Lo inyecta web/mockups/essentials.js; no es código de la app. */
+
+/* 1 · resumen */
+html.mk1 #module[data-node="summary"] .sig-group[data-kind="ok"],
+html.mk1 #module[data-node="summary"] .sig-group[aria-label="Timeline"],
+html.mk1 #module[data-node="summary"] .module-view > .note,
+html.mk1 #module[data-node="summary"] .sig-note { display: none; }
+
+/* 2 · overview */
+html.mk2 #module[data-node="overview"] .mod-head,
+html.mk2 #module[data-node="overview"] .mod-sub,
+html.mk2 #module[data-node="overview"] .grid2 > .panel:nth-child(2),
+html.mk2 #module[data-node="overview"] .kv > [data-row="Network"],
+html.mk2 #module[data-node="overview"] .kv > [data-row="Launchpad"],
+html.mk2 #module[data-node="overview"] .kv > [data-row="Volume 24h"],
+html.mk2 #module[data-node="overview"] .kv > [data-row="Public links"] { display: none; }
+html.mk2 #module[data-node="overview"] .grid2 { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+
+/* 3 · holders */
+html.mk3 #module[data-node="holders"] .mod-sub,
+html.mk3 #module[data-node="holders"] #edge-list { display: none; }
+
+/* 4 · security: each check in a line, its proof still one click away */
+html.mk4 #module[data-node="security"] .mod-sub,
+html.mk4 #module[data-node="security"] .legend,
+html.mk4 #module[data-node="security"] .check .exp { display: none; }
+html.mk4 #module[data-node="security"] .check .src { margin: 0; font-size: 0; }
+html.mk4 #module[data-node="security"] .check .src button.ev { font-size: 16px; }
+html.mk4 #module[data-node="security"] .check { padding-block: 6px; }
+
+/* 5 · deployer */
+html.mk5 #module[data-node="deployer"] .mod-sub,
+html.mk5 #module[data-node="deployer"] [data-panel="pattern across launches"] > p.muted,
+html.mk5 #module[data-node="deployer"] [data-panel="tokens created by this address"],
+html.mk5 #module[data-node="deployer"] [data-panel="documented connections"] { display: none; }
+
+/* 6 · funding: the trace, without its notes */
+html.mk6 #module[data-node="funding"] .mod-sub,
+html.mk6 #module[data-node="funding"] .legend,
+html.mk6 #module[data-node="funding"] .hop .path .dim,
+html.mk6 #module[data-node="funding"] .hop .meta > span:not(.hop-kind) { display: none; }
+
+/* 7 · social */
+html.mk7 #module[data-node="social"] .mod-sub,
+html.mk7 #module[data-node="social"] [data-panel="username history"] > p.muted,
+html.mk7 #module[data-node="social"] .module-view > .note { display: none; }
+
+/* 8 · the PDF is the detailed version */
+html.mk8 #export-btn .word { font-size: 0 !important; }
+html.mk8 #export-btn .word::after { content: " detailed pdf"; font-size: 20px; }

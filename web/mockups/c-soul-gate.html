@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en"><head>
+<!-- Maqueta: snapshot estático de la app (feat/ui-soul, 2026-11-18) + la propuesta en c-soul.css/js. Teclas 1–8 prenden/apagan cada movimiento, 0 = hoy, 9 = todo, m = panel. -->
+  
+
+  
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Threadline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;-3 -3 22 22&quot; shape-rendering=&quot;crispEdges&quot;%3E%3Crect x=&quot;-3&quot; y=&quot;-3&quot; width=&quot;22&quot; height=&quot;22&quot; rx=&quot;3&quot; fill=&quot;%23000&quot;/%3E%3Cpath fill=&quot;%23fff&quot; d=&quot;M0 0h11v1h-11zM0 1h10v1h-10zM0 2h9v1h-9zM0 3h3v1h-3zM0 4h3v1h-3zM15 4h1v1h-1zM0 5h3v1h-3zM14 5h2v1h-2zM0 6h3v1h-3zM6 6h4v1h-4zM13 6h3v1h-3zM0 7h3v1h-3zM6 7h4v1h-4zM13 7h3v1h-3zM0 8h3v1h-3zM6 8h4v1h-4zM13 8h3v1h-3zM0 9h3v1h-3zM6 9h4v1h-4zM13 9h3v1h-3zM0 10h2v1h-2zM13 10h3v1h-3zM0 11h1v1h-1zM13 11h3v1h-3zM13 12h3v1h-3zM7 13h9v1h-9zM6 14h10v1h-10zM6 15h10v1h-10z&quot;/%3E%3C/svg%3E">
+<meta name="description" content="Threadline: onchain research, in one place. Paste a Solana contract and get the token, its holders, its deployer and linked public accounts in one readable case file.">
+<!-- Link previews (X, Telegram). The image and the page's own URL need the site's address: the server
+     that publishes it adds og:image, twitter:image and og:url (deploy/tunnel/nginx.conf). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Threadline">
+<meta property="og:title" content="Threadline · onchain research, in one place">
+<meta property="og:description" content="Paste a pump.fun contract and get its case file: holders, the creator, where the money came from, with the transaction behind every link. No verdicts, no buy signals.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Threadline · onchain research, in one place">
+<meta name="twitter:description" content="Paste a pump.fun contract and get its case file, with the transaction behind every link.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<!-- The font loads without holding the first paint: the page shows in the system monospace and swaps
+     to JetBrains Mono when it arrives (a slow phone on a link from X or Telegram sees the gate at once). -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=VT323&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=VT323&amp;display=swap" media="all" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=VT323&display=swap"></noscript>
+<style type="text/css" data-vite-dev-id="/Users/maruzza/orca/threadline/web/src/styles.css">/* Layout: a terminal on a black field. One mono family, gray only for hierarchy,
+   the mark's two brackets frame whatever is evidence on the page. */
+
+/* The frame's glyphs (the index's tree, the status shapes, the meter, the thread's line styles, arrows)
+   from the app's own subset of JetBrains Mono (OFL, assets/fonts): the subset Google serves lacks them,
+   and a system fallback draws them at another size on every platform. Only those code points load it. */
+@font-face { font-family: "TL Glyphs"; src: url("../public/fonts/tl-glyphs-400.woff2") format("woff2"); font-weight: 400; font-display: swap;
+  unicode-range: U+00B7, U+00D7, U+2013-2014, U+2026, U+2039-203A, U+2190-21FF, U+2200-22FF, U+2500-25FF, U+2713; }
+@font-face { font-family: "TL Glyphs"; src: url("../public/fonts/tl-glyphs-500.woff2") format("woff2"); font-weight: 500 700; font-display: swap;
+  unicode-range: U+00B7, U+00D7, U+2013-2014, U+2026, U+2039-203A, U+2190-21FF, U+2200-22FF, U+2500-25FF, U+2713; }
+
+:root {
+  --bg: #000000;
+  --surface: #070808;
+  --fg: #f4f5f4;
+  --gray: #9a9e9c;
+  --dim: #7d817f;      /* 4.9:1 on black: the smallest text still reads (WCAG AA 4.5:1) */
+  --line: #262928;     /* separators and frames: decoration, not controls */
+  --edge: #5f6361;     /* the border of anything you can click or type in: 3.3:1 (WCAG 1.4.11 asks 3:1) */
+  --faint: #141615;
+  --mono: "TL Glyphs", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* One type scale: 12 labels, meta lines and heads in capitals; 13 and 15 to read; 18 a section;
+     24 the case's ticker, once on the stage. */
+  --fs-micro: 0.75rem;
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.125rem;
+  --step-2: 1.5rem;
+  --step-3: clamp(1.9rem, 1.2rem + 3vw, 3.4rem);
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --maxw: 1240px;
+  /* One tracking for every line in capitals. */
+  --track-caps: 0.08em;
+  /* Spacing on a scale of 4. */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  /* Color, one meaning each, and never alone (a glyph and a word always say it too). White is what is
+     established; everything else stays monochrome.
+       amber: a claim not proven yet (indication, hypothesis)
+       red:   something looks off (a check that detected an issue)
+       cyan:  a thread you can pull (an evidence id, a link that leaves for its source ↗)
+     A process that failed is not a finding: it gets no color. All three read above 7:1 on black. */
+  --c-unproven: #e2b04a;
+  --c-off: #ff6e61;
+  --c-thread: #6fd3c7;
+  /* The phosphor: a faint bloom around lit text, as on a vector monitor. Off where contrast matters more. */
+  --glow: 0 0 6px color-mix(in srgb, currentColor 22%, transparent);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--mono); font-size: var(--step-0);
+  line-height: 1.6; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+  text-shadow: var(--glow);
+}
+/* The CRT: scanlines barely there, over everything, touching nothing (no pointer, no layout). */
+body::after { content: ""; position: fixed; inset: 0; z-index: 100; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.022) 0 1px, transparent 1px 3px); }
+@media (prefers-contrast: more), print {
+  body { text-shadow: none; }
+  body::after { display: none; }
+}
+::selection { background: var(--fg); color: var(--bg); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.wrap {
+  max-width: var(--maxw); margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.label { font-size: var(--step--1); color: var(--gray); letter-spacing: var(--track-caps); text-transform: uppercase; }
+.muted { color: var(--gray); }
+.dim { color: var(--dim); }
+h1, h2, h3 { font-weight: 500; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+.dots { border: 0; height: 2px; margin: 0;
+  background-image: radial-gradient(circle, var(--dim) 1px, transparent 1.2px);
+  background-size: 8px 2px; background-repeat: repeat-x; }
+
+/* the mark's bracket pair, cut at the same diagonal as the logo */
+.bracketed { position: relative; }
+.bracketed::before, .bracketed::after {
+  content: ""; position: absolute; pointer-events: none; background: var(--fg);
+  width: min(28%, 200px); height: min(42%, 160px);
+  --t: 5px;
+}
+.bracketed::before { top: -12px; left: -12px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--t)) var(--t), var(--t) var(--t), var(--t) calc(100% - var(--t)), 0 100%); }
+.bracketed::after { bottom: -12px; right: -12px;
+  clip-path: polygon(100% 100%, 0 100%, var(--t) calc(100% - var(--t)), calc(100% - var(--t)) calc(100% - var(--t)), calc(100% - var(--t)) var(--t), 100% 0); }
+
+/* ---------- buttons ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.btn { font: inherit; font-size: var(--step--1); letter-spacing: 0.04em; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--fg);
+  background: var(--fg); color: var(--bg); border-radius: 0; white-space: nowrap; }
+.btn:hover { background: var(--bg); color: var(--fg); }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--edge); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.btn.ghost:hover { border-color: var(--fg); }
+
+/* ---------- the gate: the mark, the wordmark, one line, the way in ---------- */
+.gate { min-height: 100svh; display: grid; place-items: center; position: relative;
+  padding: 48px max(16px, env(safe-area-inset-left, 0px)) 72px; text-align: center; }
+.gate { grid-template-columns: minmax(0, 1fr); }
+/* min-width 0: a long line (a recent case's name) shortens with an ellipsis instead of widening the page. */
+.gate-in { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 560px; min-width: 0; justify-self: center; }
+#mark { margin: 0; font-family: "JetBrains Mono", monospace; font-weight: 500; letter-spacing: 0;
+  font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-kerning: none;
+  color: var(--fg); white-space: pre; user-select: none; text-align: left; cursor: pointer; }
+#mark .g { color: var(--gray); }
+#mark .d { color: var(--dim); }
+.gate-word { margin: 32px 0 0; line-height: 0; }
+.gate-word .wm { height: 22px; width: auto; display: inline-block; }
+.gate-kicker { margin-top: 18px; }
+.gate-line { color: var(--gray); margin-top: 10px; max-width: 54ch; }
+.gate-act { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; width: 100%; }
+.gate-in > *, .gate-act > * { max-width: 100%; min-width: 0; }
+/* The contract field is the way in: a framed prompt, full width of the column. */
+.gate-form { width: 100%; border: 1px solid var(--edge); padding: 4px 4px 4px 12px; text-align: left; }
+.gate-act .ca-error { text-align: left; justify-self: stretch; }
+.gate-act > .btn.small { margin-top: 10px; }
+.gate-alt { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
+.gate-alt .link { margin: 0; }
+.recent { margin-top: 26px; width: 100%; text-align: left; }
+.recent ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.recent a { display: block; padding: 8px 10px; border: 1px solid var(--faint); text-decoration: none; font-size: var(--step--1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent a:hover { border-color: var(--edge); }
+.no-wallet a { color: var(--fg); }
+.btn.big { padding: 12px 24px; font-size: var(--step-0); min-width: 260px; justify-content: center; }
+.gate-act .fine { margin-top: 14px; font-size: var(--step--1); color: var(--dim); max-width: 62ch; }
+.gate-error { margin-top: 12px; font-size: var(--step--1); border-left: 2px solid var(--fg); padding-left: 10px; text-align: left; }
+.link { all: unset; cursor: pointer; font-size: var(--step--1); color: var(--gray); border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.link:hover { color: var(--fg); border-color: var(--fg); }
+.link:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.gate-act > .link { margin-top: 26px; }
+.gate-down { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: grid; justify-items: center;
+  gap: 2px; font-size: 0.75rem; color: var(--dim); text-decoration: none; }
+.gate-down:hover { color: var(--fg); }
+.gate .reveal { opacity: 0; transition: opacity 0.6s ease; }
+.gate.ready .reveal { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .gate .reveal { transition: none; } }
+@media (max-width: 560px) { .btn.big { min-width: 0; width: 100%; } .gate-act { width: 100%; } }
+
+/* ---------- below the gate: findings, rules, the last call ---------- */
+section.quiet .wrap { padding-block: 112px 0; }
+section.quiet h2 { font-size: var(--step-2); line-height: 1.25; margin: 14px 0 40px; max-width: 32ch; }
+.findings li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 24px; padding: 20px 0;
+  border-top: 1px solid var(--faint); align-items: baseline; }
+.findings li:last-child { border-bottom: 1px solid var(--faint); }
+.findings { list-style: none; margin: 0; padding: 0; }
+.findings .n { color: var(--dim); font-size: var(--step--1); }
+.findings p { font-size: var(--step-1); max-width: 58ch; }
+.findings .lv { display: inline-flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+.link.more { margin-top: 34px; display: inline-block; font-size: var(--step-0); color: var(--fg); border-color: var(--dim); }
+.closing .wrap { padding-block: 120px 96px; display: grid; justify-items: center; gap: 26px; text-align: center; }
+.closing p { color: var(--gray); }
+@media (max-width: 880px) {
+  .findings li { grid-template-columns: 32px minmax(0, 1fr); gap: 8px 16px; }
+  .findings .lv { grid-column: 2; }
+  section.quiet .wrap { padding-block: 80px 0; }
+}
+
+/* ---------- the gate's contract field ---------- */
+.ca-form { display: flex; border: 0; }
+.ca-form .prompt { padding: 13px 0 13px 2px; color: var(--fg); font-size: var(--step-1); }
+.ca-form input { flex: 1; min-width: 0; font: inherit; font-size: var(--step-1); color: var(--fg);
+  background: transparent; border: 0; padding: 13px 12px; outline: none; }
+.ca-form input:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.ca-form input::placeholder { color: var(--dim); }
+.ca-form .btn { align-self: center; }
+@media (max-width: 560px) {
+  .ca-form { flex-wrap: wrap; }
+  .ca-form input { font-size: var(--step-0); }
+  .ca-form .btn { width: 100%; justify-content: center; }
+}
+
+/* ---------- inside the modules ---------- */
+.table-scroll { overflow-x: auto; }
+table.term { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+table.term th { text-align: left; font-weight: 400; color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-caps);
+  padding: 0 16px 10px 0; border-bottom: 1px dashed var(--line); white-space: nowrap; }
+table.term td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--faint); vertical-align: top; }
+table.term td.k { white-space: nowrap; }
+table.term tr.go { cursor: pointer; }
+table.term tr.go:hover td { background: var(--faint); }
+
+.mod-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; margin-bottom: 6px; }
+.mod-head h3 { font-size: var(--step-1); }
+.mod-sub { color: var(--gray); font-size: var(--step--1); max-width: 78ch; margin-bottom: 24px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.grid-g { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--sp-5); margin-top: var(--sp-5); align-items: start; }
+.grid-side { display: grid; gap: var(--sp-4); align-content: start; }
+@media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } }
+@container (max-width: 900px) { .grid-g, .grid2 { grid-template-columns: 1fr; } }
+/* A block of a tool's screen: one task, its label and its commands on one line. */
+.tool-block { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-6); max-width: 96ch; }
+.block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.block-head .label { margin: 0; }
+.fold > summary { list-style: none; justify-self: start; text-align: left; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold[open] > summary { color: var(--fg); margin-bottom: var(--sp-3); }
+.note-form { display: grid; gap: var(--sp-2); justify-items: start; }
+.note-form textarea { width: 100%; }
+.log.alerts li, .log.notes li { grid-template-columns: 12ch minmax(0, 1fr); color: var(--fg); font-size: var(--step--1); }
+.log.alerts li.seen { color: var(--gray); }
+table.term tr[data-changed] td { color: var(--fg); }
+.panel { border: 1px solid var(--line); padding: 18px; min-width: 0; }
+.panel > .label { display: block; margin-bottom: 12px; }
+.kv { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 9px 16px; font-size: var(--step--1); }
+.kv dt { color: var(--gray); }
+.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.kv dd small { display: block; color: var(--dim); font-size: 0.75rem; margin-top: 2px; }
+@media (max-width: 560px) { .kv { grid-template-columns: 1fr; gap: 2px 0; } .kv dd { margin-bottom: 10px; } }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: var(--step--1); }
+.list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; }
+/* A list of findings or gaps: the marker in a fixed column, so every line starts on the same edge. */
+.list li:has(> .st:first-child) { grid-template-columns: 18ch minmax(0, 1fr); }
+.list li:has(> .gap:first-child) { grid-template-columns: 13ch minmax(0, 1fr); }
+.ev { color: var(--c-thread); font-size: var(--fs-micro); white-space: nowrap; }
+.ev::before { content: "["; } .ev::after { content: "]"; }
+.addr { white-space: nowrap; }
+
+/* The grammar of the evidence. Each vocabulary has its own shape, so none reads as another at a glance,
+   and none uses inversion (that means "where you are"):
+   - an evidence level is the thread's line, as the holder map draws it: ━━ fact, ╍╍ indication,
+     ┈┈ hypothesis, ·· weak link;
+   - a check's result is a terminal's checkbox: [!] detected, [~] context, [·] clear, [?] unverified;
+   - a tag is plain gray text; what is still missing is a hollow ○.
+   The shapes are drawn, not read aloud: the word says it to a screen reader. */
+.st { display: inline-block; font-size: var(--fs-micro); letter-spacing: var(--track-caps); text-transform: uppercase;
+  line-height: 1.5; white-space: nowrap; color: var(--gray); }
+/* The mark is drawn a step larger than its word, in a fixed width, so the silhouettes (solid, dashed,
+   dotted, sparse) stay apart at 12px and every word after them starts on the same column. */
+.st::before { letter-spacing: 0; }
+.st.fact::before, .st.indication::before, .st.hypothesis::before, .st.weak::before {
+  display: inline-block; width: 4ch; font-size: var(--step-0); line-height: 1; text-transform: none; }
+.st.fact { color: var(--fg); }
+.st.fact::before { content: "━━━" / ""; }
+.st.indication { color: var(--c-unproven); }
+.st.indication::before { content: "━ ━" / ""; }
+.st.hypothesis { color: var(--c-unproven); }
+.st.hypothesis::before { content: "┅┅┅" / ""; }
+.st.weak { color: var(--dim); }
+.st.weak::before { content: "· ·" / ""; }
+.st.detected { color: var(--c-off); }
+.st.detected::before { content: "[!] " / ""; }
+.st.context { color: var(--fg); }
+.st.context::before { content: "[~] " / ""; }
+.st.clear { color: var(--gray); }
+.st.clear::before { content: "[·] " / ""; }
+/* Not checked is something to look at, not the faintest line on screen: it reads in the foreground. */
+.st.unverified { color: var(--fg); }
+.st.unverified::before { content: "[?] " / ""; }
+.tag.on { color: var(--fg); }
+/* Inverted surfaces carry no bloom: a glow around dark text on a lit bar only smudges it. */
+.region-head, .index-list a[aria-current="page"] .name, .index-cur .name, .btn { text-shadow: none; }
+.tag { font-size: var(--fs-micro); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--gray); white-space: nowrap; }
+.gap { font-size: var(--fs-micro); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.gap::before { content: "○ " / ""; letter-spacing: 0; }
+/* A link that leaves Threadline for its source says so, and is a thread like the evidence ids. */
+.module-view a[href^="http"], .drawer a[href^="http"] { color: var(--c-thread); text-underline-offset: 3px; }
+.module-view a[href^="http"]::after, .drawer a[href^="http"]::after { content: " ↗" / ", opens the source"; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.75rem; color: var(--gray); margin-bottom: 18px; }
+.legend span { display: inline-flex; gap: 8px; align-items: center; }
+
+/* supply bar */
+.supply { display: flex; height: 28px; border: 1px solid var(--line); margin: 6px 0 10px; }
+.supply i { display: block; height: 100%; border-right: 1px solid var(--bg); }
+.supply i.pool { background: repeating-linear-gradient(135deg, var(--gray) 0 2px, transparent 2px 6px); }
+.supply i.clu { background: var(--fg); }
+.supply i.oth { background: var(--dim); }
+.supply i.rest { background: var(--faint); }
+.supply i.faded { opacity: 0.6; }
+.supply-key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.75rem; color: var(--gray); }
+.supply-key b { font-weight: 500; color: var(--fg); }
+
+/* holder graph */
+/* The holder map: a hypertext map on a phosphor screen. The cursor is a sight: you are inspecting. */
+.graph { width: 100%; height: auto; display: block; cursor: crosshair; }
+.graph text { font-family: var(--mono); font-size: 11px; fill: var(--gray); }
+.graph text.hi { fill: var(--fg); }
+/* A holder is a window: a title bar with its label over its body. Windows sit over the wires. */
+.graph .win-bar { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.graph .win.clu .win-bar, .graph .win.fund .win-bar { stroke: var(--gray); }
+.graph .win-pct { fill: var(--dim); }
+/* A link's reason, written on it, with a halo of the background so it reads across other lines. */
+.graph .edge-reason { font-size: 10px; fill: var(--dim); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.graph .edge-reason.lvl-fact { fill: var(--gray); }
+.graph .edge-reason.lvl-indication, .graph .edge-reason.lvl-hypothesis { fill: var(--c-unproven); }
+.graph .edge-reason.on { fill: var(--c-thread); }
+.graph .arrow path { fill: var(--dim); }
+.graph .arrow.lvl-fact path { fill: var(--fg); }
+.graph .arrow.lvl-indication path, .graph .arrow.lvl-hypothesis path { fill: var(--c-unproven); }
+.graph .arrow.lvl-on path { fill: var(--c-thread); }
+.graph .edge { stroke: var(--dim); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 0 7; fill: none; }
+/* The line's color is its level's (white a fact, amber not proven, dim weak); its shape repeats it. */
+.graph .edge.lvl-fact { stroke: var(--fg); }
+.graph .edge.lvl-indication, .graph .edge.lvl-hypothesis { stroke: var(--c-unproven); }
+/* Evidence level as line shape (never color alone): fact solid, indication dashed, hypothesis dotted, weak faint dots. */
+.graph .edge.lvl-fact { stroke-dasharray: none; }
+.graph .edge.lvl-indication { stroke-dasharray: 9 5; }
+.graph .edge.lvl-hypothesis { stroke-dasharray: 1 6; }
+.graph .edge.on { stroke: var(--c-thread); stroke-width: 3.2; }
+.graph .hit { stroke: transparent; stroke-width: 16; cursor: pointer; }
+.graph .hit:hover + .edge, .graph .hit:focus + .edge { stroke-width: 3.2; }
+.graph .hit:focus-visible + .edge { stroke: var(--c-thread); }
+.graph .hit:focus { outline: none; }
+.graph .node { fill: var(--bg); stroke: var(--gray); stroke-width: 1.2; }
+.graph .node.clu { fill: var(--fg); stroke: var(--fg); }
+.graph .node.known { fill: url(#hatch); stroke: var(--gray); }
+.graph .node.zero { fill: none; stroke: var(--gray); stroke-dasharray: 2 3; }
+.graph .node.fund { fill: var(--bg); stroke: var(--fg); stroke-width: 2.2; }
+.why { margin-top: var(--sp-5); }
+.log.why-ev li { grid-template-columns: 12ch minmax(0, 1fr); font-size: var(--step--1); }
+.why-none { font-size: var(--step--1); }
+.why h4 { margin: 0 0 8px; font-weight: 500; font-size: var(--step-0); }
+.why .reason { color: var(--fg); margin: 10px 0; font-size: var(--step--1); }
+.why .caveat { color: var(--gray); font-size: var(--step--1); border-left: 2px dashed var(--dim); padding-left: 12px; margin-top: 10px; }
+.edge-list button { all: unset; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%;
+  box-sizing: border-box; padding: 8px 10px; border: 1px solid transparent; font-size: var(--step--1); }
+.edge-list button:hover { border-color: var(--line); }
+.edge-list { display: grid; gap: 2px; }
+.edge-list button[aria-pressed="true"] { border-color: var(--c-thread); }
+.edge-list button:focus-visible { outline: 2px solid var(--fg); }
+
+/* checks */
+.checks { display: grid; gap: 0; }
+.check { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 6px 22px; padding: 16px 0; border-bottom: 1px solid var(--faint); }
+.check h4 { margin: 0; font-weight: 500; font-size: var(--step-0); }
+.check .res { color: var(--fg); font-size: var(--step--1); }
+.check .exp { color: var(--gray); font-size: var(--step--1); margin-top: 6px; max-width: 72ch; }
+.check .src { color: var(--dim); font-size: 0.75rem; margin-top: 6px; }
+@media (max-width: 560px) { .check { grid-template-columns: 1fr; } }
+
+/* trace */
+.trace { display: grid; gap: 0; font-size: var(--step--1); }
+.hop { display: grid; grid-template-columns: 12ch minmax(0, 1fr) auto; gap: 4px 18px; padding: 12px 0; border-bottom: 1px solid var(--faint); align-items: start; }
+.hop .when { color: var(--dim); }
+.hop .path { min-width: 0; overflow-wrap: anywhere; }
+.hop .path .arrow { color: var(--dim); font-variant-ligatures: none; }
+.hop .amt { text-align: right; white-space: nowrap; }
+.hop .meta { grid-column: 2 / -1; color: var(--gray); font-size: 0.75rem; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.hop.end .path { color: var(--gray); }
+.trace-group { margin: 26px 0 6px; }
+.trace-group:first-child { margin-top: 0; }
+/* A hop's kind, as an arrow: → a transfer, ↔ a swap, ≈ liquidity, ⊣ where the trace can no longer follow. */
+.hop-kind { font-size: var(--fs-micro); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--gray); white-space: nowrap; }
+.hop-kind::before { letter-spacing: 0; }
+.hop-kind.transfer::before { content: "→ " / ""; }
+.hop-kind.swap::before { content: "↔ " / ""; }
+.hop-kind.liq::before { content: "≈ " / ""; }
+.hop-kind.end { color: var(--fg); }
+.hop-kind.end::before { content: "⊣ " / ""; }
+@media (max-width: 560px) { .hop { grid-template-columns: 1fr auto; } .hop .when { grid-column: 1 / -1; } .hop .meta { grid-column: 1 / -1; } }
+
+/* timeline */
+.tl { position: relative; display: grid; gap: 0; font-size: var(--step--1); }
+.tl-row { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--faint); }
+.tl-row .d { color: var(--dim); }
+.tl-row .on, .tl-row .so { min-width: 0; }
+.tl-row .so.gone { color: var(--gray); text-decoration: line-through; text-decoration-color: var(--dim); }
+.tl-head { color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-caps); font-size: var(--fs-micro); border-bottom: 1px dashed var(--line); padding-top: 0; }
+@media (max-width: 640px) { .tl-row { grid-template-columns: 1fr; gap: 4px; } .tl-head { display: none; } }
+
+/* summary */
+.sum-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+@container (max-width: 860px) { .sum-cols { grid-template-columns: 1fr; max-width: 62ch; } }
+/* In the module the findings are a section of the answer, not cards: a rule over each level. */
+.module-view .sum-cols { align-items: start; }
+.module-view .sum-cols > .panel { border: 0; border-top: 1px solid var(--line); padding: var(--sp-3) 0 0; }
+.sum-cols .panel .label { display: flex; align-items: center; gap: 10px; }
+.sum-item { padding: 12px 0; border-bottom: 1px solid var(--faint); font-size: var(--step--1); }
+.sum-item:last-child { border-bottom: 0; }
+.sum-item .why2 { color: var(--gray); margin-top: 6px; }
+.note { font-size: var(--step--1); color: var(--gray); border: 1px dashed var(--line); padding: var(--sp-3) var(--sp-4); margin-top: var(--sp-5); max-width: 90ch; }
+/* The summary's lines: the gist, then groups under a check's mark, each line with "why" on demand. */
+.gist { font-size: var(--step-0); color: var(--fg); margin: 0 0 var(--sp-5); }
+#case-signals, .sig-after { display: grid; gap: var(--sp-5); margin-bottom: var(--sp-5); }
+.sig-after { margin-top: var(--sp-5); }
+.sig-group > .label { margin: 0 0 var(--sp-2); }
+.sigs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); max-width: 82ch; }
+.sig-line { display: grid; grid-template-columns: 18ch minmax(0, 1fr) 5ch; align-items: baseline; gap: var(--sp-3);
+  padding: var(--sp-1) 0; font-size: var(--step--1); }
+.sig-title { min-width: 0; }
+.sig-more { font-size: var(--fs-micro); justify-self: end; }
+/* What looks off opens the answer: it reads a step larger than the rest of the lines. */
+.sig-group[data-kind="off"] .sig-title { font-size: var(--step-0); color: var(--fg); }
+@media (max-width: 560px) { .sig-line { grid-template-columns: minmax(0, 1fr) 5ch; } .sig-level { grid-column: 1 / -1; } }
+.sig-why { display: grid; gap: var(--sp-2); justify-items: start; margin: 0 0 var(--sp-3) calc(18ch + var(--sp-3)); padding-left: var(--sp-3);
+  border-left: 1px dotted var(--line); font-size: var(--step--1); color: var(--gray); max-width: 62ch; }
+.sig-note { font-size: var(--step--1); }
+.case-tl { max-width: 74ch; }
+.log.case-tl li { grid-template-columns: 12ch minmax(0, 1fr); color: var(--fg); font-size: var(--step--1); }
+.log.case-tl li small { display: block; color: var(--dim); }
+.log.case-tl li[data-kind="account"] { color: var(--gray); }
+.to-answer { margin-bottom: var(--sp-4); }
+.gaps-all .list { max-width: 82ch; }
+.to-answer .link { white-space: nowrap; }
+
+/* principles + footer */
+.principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 64px; }
+.principles div { display: grid; gap: 6px; align-content: start; }
+.principles b { font-weight: 500; }
+.principles p { color: var(--gray); font-size: var(--step--1); max-width: 46ch; }
+@media (max-width: 760px) { .principles { grid-template-columns: 1fr; } }
+/* The small mark of the last call: 5px type advances 3px, lines keep the mark's 0.6875 cell aspect. */
+#foot-mark { margin: 0; font-size: 5px; line-height: 4.36px; color: var(--fg); font-weight: 500; letter-spacing: 0;
+  font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-kerning: none; text-align: left; }
+footer .wrap { padding-block: 32px; border-top: 1px solid var(--faint); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 14px; }
+footer .mk { width: 16px; height: 16px; color: var(--fg); }
+footer .tag-line { color: var(--gray); font-size: var(--step--1); }
+footer .legal { color: var(--dim); font-size: 0.75rem; max-width: 90ch; grid-column: 1 / -1; }
+.copy-row { display: flex; gap: 0; border: 1px solid var(--line); max-width: 100%; }
+.copy-row code { padding: 8px 12px; font-size: var(--step--1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; color: var(--gray); }
+.copy-row button { border: 0; border-left: 1px solid var(--line); }
+/* ---------- spot the cluster ---------- */
+.spot { display: grid; gap: 22px; }
+.spot-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: end; }
+.spot-lead p { font-size: var(--step-1); max-width: 62ch; }
+.spot-lead .addr { border-bottom: 1px solid var(--fg); }
+.spot-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+.wcard { all: unset; box-sizing: border-box; display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; min-width: 0;
+  padding: 16px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: var(--step--1); }
+.wcard:hover { border-color: var(--gray); }
+.wcard:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.wcard[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.wcard .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.wcard .who { font-weight: 500; font-size: var(--step-0); white-space: nowrap; }
+.wcard .pick { color: var(--dim); white-space: nowrap; }
+.wcard[aria-pressed="true"] .pick { color: var(--fg); }
+.wcard .pct { color: var(--gray); }
+.wcard ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; color: var(--gray); }
+.wcard ul li::before { content: "· "; color: var(--dim); }
+.wcard .verdict { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.wcard .verdict p { color: var(--fg); }
+.spot.checked .wcard { cursor: default; }
+.spot.checked .wcard.out { opacity: 0.62; }
+.spot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.spot-bar .count { color: var(--gray); font-size: var(--step--1); margin-right: auto; }
+.spot-result { display: grid; gap: 10px; border: 1px solid var(--line); padding: 18px; }
+.spot-result .score { font-size: var(--step-1); font-weight: 500; }
+.spot-result p { color: var(--gray); font-size: var(--step--1); max-width: 80ch; }
+.spot-result .btn { justify-self: start; }
+
+/* ---------- a module still building: a dotted skeleton; a view that failed to render ---------- */
+.skel { display: grid; gap: 16px; margin-top: 26px; }
+.skel i { display: block; height: 2px; background-image: radial-gradient(circle, var(--line) 1px, transparent 1.2px);
+  background-size: 8px 2px; background-repeat: repeat-x; }
+.boundary { display: grid; gap: var(--sp-2); border: 1px dashed var(--gray); padding: var(--sp-3) var(--sp-4); font-size: var(--step--1); }
+
+/* ---------- evidence ids open the drawer ---------- */
+/* The evidence is the point: a target of about 32 px for a finger, without moving the text around it. */
+button.ev { all: unset; cursor: pointer; color: var(--c-thread); font-size: var(--fs-micro); white-space: nowrap; padding: 7px 3px; margin: -7px -1px; }
+button.ev:hover { text-decoration: underline; text-underline-offset: 3px; }
+button.ev:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.drawer .cite { font-size: var(--step--1); color: var(--gray); border: 1px dashed var(--line); padding: 12px; overflow-wrap: anywhere; }
+
+/* ---------- forms inside the app ---------- */
+.field { font: inherit; font-size: var(--step--1); color: var(--fg); background: var(--bg); border: 1px solid var(--edge);
+  border-radius: 0; padding: 9px 10px; min-width: 0; }
+.field:focus { outline: none; border-color: var(--fg); }
+textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
+.row-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.row-form .field { flex: 1 1 160px; }
+.btn.small { padding: 7px 11px; }
+.ca-error { margin-top: 12px; font-size: var(--step--1); border-left: 2px solid var(--fg); padding-left: 10px; max-width: 560px; }
+.list li.seen { opacity: 0.6; }
+.share-banner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 18px;
+  border: 1px solid var(--fg); padding: 12px 14px; margin-bottom: 22px; font-size: var(--step--1); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
+.toolbar .grow { margin-right: auto; color: var(--gray); font-size: var(--step--1); }
+
+/* Wallet sign-in, once, at the right of the case bar: what state you are in, in words. */
+.wallet { position: relative; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--step--1); min-width: 0; flex: none; }
+.wallet-who { color: var(--fg); white-space: nowrap; }
+/* The error floats under the control, so the bar never reflows. */
+.wallet-error { position: absolute; top: calc(100% + var(--sp-2)); right: 0; z-index: 16; width: min(340px, 90vw);
+  background: var(--bg); border: 1px solid var(--line); padding: var(--sp-2) var(--sp-3); color: var(--fg); font-size: var(--fs-micro); line-height: 1.5; }
+.wallet-error a { color: var(--fg); }
+.narrow-only { display: none; }
+@media (max-width: 719px) { .narrow-only { display: block; } }
+
+/* ---------- small screens: what a phone can read and tap ---------- */
+@media (max-width: 560px) {
+  /* The holder map is too small to label or tap on a phone: the list of links does the job. */
+  #graph-wrap { display: none; }
+  .gate-form { padding-left: 8px; }
+}
+
+/* Links out to the explorer: plain, underlined, never a button. */
+.explorer { display: grid; gap: 6px; }
+.explorer a, .explorer-token a { color: var(--fg); text-underline-offset: 3px; font-size: var(--step--1); }
+.explorer-token { margin-top: 14px; }
+
+/* ---------- the stage: the case file on a fixed desk ---------- */
+/* It fills the viewport and never scrolls as a page: bar, index, module, evidence, MOTD. Only the
+   module column scrolls. Nothing here animates or transitions. */
+.stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+/* Cut marks: the bracket's corner as a hairline in --dim, at the four corners of the frame. */
+.bracketed.cut::before {
+  --hair: linear-gradient(var(--dim), var(--dim));
+  inset: var(--sp-1); width: auto; height: auto; clip-path: none; z-index: 25;
+  background: var(--hair) left top / var(--sp-3) 1px, var(--hair) left top / 1px var(--sp-3),
+    var(--hair) right top / var(--sp-3) 1px, var(--hair) right top / 1px var(--sp-3),
+    var(--hair) left bottom / var(--sp-3) 1px, var(--hair) left bottom / 1px var(--sp-3),
+    var(--hair) right bottom / var(--sp-3) 1px, var(--hair) right bottom / 1px var(--sp-3);
+  background-repeat: no-repeat;
+}
+.bracketed.cut::after { content: none; }
+.skip { position: absolute; z-index: 40; top: var(--sp-2); left: var(--sp-4); padding: var(--sp-1) var(--sp-2);
+  background: var(--bg); color: var(--fg); border: 1px solid var(--fg); font-size: var(--step--1); }
+.skip:not(:focus) { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A region declares itself with an inverted head. Inversion means "where you are": a region's head,
+   and the name of the open node in the index. Nothing else on the frame. */
+.region-head { margin: 0; padding: var(--sp-1) var(--sp-4); background: var(--fg); color: var(--bg); font-size: var(--fs-micro);
+  font-weight: 500; line-height: 1.5; letter-spacing: var(--track-caps); text-transform: uppercase; text-wrap: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+/* Focus on an inverted head: a ring inside it, in the background's color, so it reads on the bar itself. */
+.region-head:focus-visible { outline: 2px solid var(--bg); outline-offset: -4px; }
+.region-head .cmd { color: var(--bg); min-height: 0; font-size: inherit; line-height: inherit; }
+.region-head .cmd:focus-visible { outline-color: var(--bg); outline-offset: -2px; }
+
+/* A command: text with its key in brackets, no box. Gray at rest; the foreground on hover and when on. */
+.cmd { all: unset; box-sizing: border-box; display: inline-block; min-width: var(--sp-5); min-height: var(--sp-5);
+  padding: 0 var(--sp-1); line-height: var(--sp-5); text-align: center; cursor: pointer;
+  font-size: var(--step--1); color: var(--gray); white-space: nowrap; }
+.cmd:hover, .cmd[aria-pressed="true"] { color: var(--fg); }
+.cmd:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.cmd:disabled { cursor: default; color: var(--dim); }
+.cmd .state { color: var(--dim); }
+.cmd[aria-pressed="true"] .state { color: var(--fg); }
+
+/* The case bar: line 1, identity and the case's commands; line 2, the meta line. */
+.bar { position: relative; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar-line { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--sp-7); padding: 0 var(--sp-4); }
+.bar-line > .wm { flex: none; height: var(--sp-3); width: auto; color: var(--gray); }
+/* The identity takes the free width: a ticker that arrives mid-build never pushes the commands. */
+.ticker { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; flex: 1 1 auto;
+  font-size: var(--step-0); font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+.ticker b { font-size: var(--step-2); font-weight: 500; line-height: 1.2; }
+.bar-name { color: var(--gray); overflow: hidden; text-overflow: ellipsis; }
+/* The mint is a command like the others: gray at rest. Brightness on the bar means "on". */
+.cmd.mint { color: var(--gray); }
+.bar-acts { display: flex; align-items: center; gap: var(--sp-2); }
+/* The meta line: what is true of the whole case. Small, in capitals, over a dotted rule. */
+.bar-meta { margin: 0; padding: var(--sp-1) var(--sp-4); border-top: 1px dotted var(--line); font-size: var(--fs-micro);
+  line-height: 1.5; color: var(--dim); letter-spacing: var(--track-caps); text-transform: uppercase; }
+.bar-meta span { white-space: nowrap; }
+.bar-meta .read { display: inline-block; min-width: calc(25 * (1ch + var(--track-caps))); }
+/* The case's id as it was typed: capitals are the meta line's voice, not the id's. */
+.bar-meta .raw { text-transform: none; }
+/* The prompt, open: the contract is typed after the shell's $, on the stage's last line. */
+.prompt-form { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); }
+.prompt-form input { flex: 1; min-width: 0; padding: var(--sp-1) 0; font: inherit; font-size: var(--step--1); color: var(--fg);
+  background: transparent; border: 0; }
+.prompt-form input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.prompt-form input::placeholder { color: var(--dim); }
+
+/* A sheet: what a zone keeps one key away. It opens over the stage, so nothing under it moves. */
+.sheet { position: absolute; left: 0; right: 0; z-index: 15; display: grid; gap: var(--sp-3); align-content: start;
+  max-height: 60vh; overflow-y: auto; padding: var(--sp-4); background: var(--surface); border: 1px solid var(--edge);
+  font-size: var(--step--1); }
+.sheet:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.sheet .fine { color: var(--dim); max-width: 72ch; }
+.sheet .ca-error { margin-top: 0; }
+.sheet .recent { margin-top: 0; max-width: 72ch; }
+/* Both open above the stage's last line; a sheet opened while the prompt is open lies over its sheet. */
+.prompt-sheet { bottom: 100%; }
+.motd-sheet { bottom: 100%; z-index: 16; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+.keys-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+.keys-col { display: grid; gap: var(--sp-3); align-content: start; }
+@media (min-width: 1100px) { .keys-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.keys { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1) var(--sp-5); margin: 0; }
+.keys div { display: grid; grid-template-columns: 13ch minmax(0, 1fr); gap: var(--sp-3); }
+.keys dd { margin: 0; color: var(--gray); }
+kbd { font: inherit; color: var(--fg); }
+.swatch[data-c="fg"] { color: var(--fg); } .swatch[data-c="unproven"] { color: var(--c-unproven); }
+.swatch[data-c="pulled"] { color: var(--c-pulled); }
+.swatch[data-c="off"] { color: var(--c-off); } .swatch[data-c="thread"] { color: var(--c-thread); }
+.glyphs, .levels { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); color: var(--gray); }
+/* The build log: the time in a fixed column, each entry hanging from it. */
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.log li { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: var(--sp-3); color: var(--gray); }
+.log li:last-child { color: var(--fg); }
+.log time { color: var(--dim); }
+/* In the evidence the entry is the subject: its text reads in the foreground, the time hangs at its left. */
+.ev-entry li { grid-template-columns: 11ch minmax(0, 1fr); color: var(--fg); }
+.ev-entry time { white-space: nowrap; }
+@media (max-width: 560px) { .ev-entry li { grid-template-columns: 1fr; gap: 0; } }
+
+.stage-body { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 0; }
+.stage[data-evidence="open"] .stage-body { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+/* The index: one line per node, a glyph in a 1ch cell at its end. */
+.index { position: relative; width: 28ch; min-height: 0; overflow-y: auto; border-right: 1px solid var(--line); font-size: var(--step--1); }
+.index-line { display: none; }
+.index-list { list-style: none; margin: 0; padding: var(--sp-2) 0; }
+.index-list a { display: grid; grid-template-columns: 1ch 5ch 3ch minmax(0, 1fr) 1ch; column-gap: var(--sp-1); align-items: center;
+  padding: var(--sp-1) var(--sp-4); color: var(--gray); text-decoration: none; white-space: nowrap; }
+.index-list a:hover { color: var(--fg); }
+.index-list a:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.index .tree, .index .kind, .index .n, .index-guide { color: var(--dim); }
+.index .name { justify-self: start; max-width: 100%; padding: 0 var(--sp-1); overflow: hidden; text-overflow: ellipsis; }
+.index-guide { padding: 0 var(--sp-4); line-height: 1.2; }
+/* Where you are: the number stays plain, the name is the inverted label. */
+.index-list a[aria-current="page"], .index-list a[aria-current="page"] .n { color: var(--fg); }
+.index-list a[aria-current="page"] .name, .index-cur .name { background: var(--fg); color: var(--bg); }
+/* No case, no thread to walk: the index stays as a map, dimmed and still. */
+.stage[data-case-error] .index-list a { color: var(--dim); pointer-events: none; }
+.glyph { display: inline-block; width: 1ch; text-align: center; overflow: hidden; vertical-align: bottom; }
+
+/* The module: its head stays while the column scrolls under it. */
+.module { position: relative; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--sp-5) var(--sp-6); }
+/* One left edge per column: the module's head starts where its question and content start. */
+.module > .region-head { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--sp-5)); padding-inline: var(--sp-5); }
+.module-meta { margin: var(--sp-2) 0 var(--sp-4); padding: var(--sp-1) 0; min-height: calc(var(--fs-micro) * 1.5 + var(--sp-2) + 1px);
+  border-bottom: 1px dotted var(--line); font-size: var(--fs-micro); line-height: 1.5; color: var(--dim);
+  letter-spacing: var(--track-caps); text-transform: uppercase; }
+.meta-link { all: unset; cursor: pointer; color: var(--gray); text-decoration: underline; text-underline-offset: 3px; }
+.meta-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* The question the module answers, in reading type: it opens question, answer, proof. */
+.module-q { margin: 0 0 var(--sp-3); max-width: 62ch; font-size: var(--step-1); line-height: 1.35; font-weight: 500; color: var(--fg); }
+/* The module reads at a reading measure; its columns follow the width the module has (the evidence
+   column can take some), not the window's. */
+.module-view { min-width: 0; container-type: inline-size; }
+.module-view .mod-sub, .module-view .note, .module-view .gist { max-width: 62ch; }
+.module .gaps { margin-top: var(--sp-5); }
+.module .gaps:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* The line whose evidence is open: a hairline around it, never inversion. */
+[data-ev-origin] { outline: 1px solid var(--gray); outline-offset: var(--sp-1); }
+
+/* The evidence: a column of the stage while it is open, from 1100 px. */
+.evidence { display: none; min-height: 0; }
+.stage[data-evidence="open"] .evidence { display: block; width: 44ch; font-size: var(--step--1); border-left: 1px solid var(--line); }
+.drawer { display: grid; align-content: start; gap: var(--sp-4); padding: var(--sp-4); overflow-y: auto;
+  background: var(--surface); font-size: var(--step--1); }
+.evidence .drawer { height: 100%; }
+/* The mark's solid bracket: on the stage it frames the evidence and nothing else. */
+.drawer.bracketed::before, .drawer.bracketed::after { width: min(28%, 6rem); height: min(28%, 6rem); --t: var(--sp-1); z-index: 3; }
+.drawer.bracketed::before { top: calc(var(--fs-micro) * 1.5 + 2 * var(--sp-1)); left: 0; }
+.drawer.bracketed::after { bottom: 0; right: 0; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.drawer-head h2 { margin: 0; font: inherit; letter-spacing: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The evidence's head is a region's bar like the index's and the module's: edge to edge, on the same line. */
+.drawer > .drawer-head { margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4)) 0; }
+.drawer-route { font-size: var(--fs-micro); }
+/* Narrower, or on the gate: a dialog from the right, over a dimmed page. */
+.drawer-back { position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.6); }
+.drawer[aria-modal="true"] { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(44ch, 100%); border-left: 1px solid var(--line);
+  padding: calc(var(--sp-4) + env(safe-area-inset-top, 0px)) calc(var(--sp-4) + env(safe-area-inset-right, 0px))
+    calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)) var(--sp-4); }
+
+/* The MOTD: one line of process. */
+.motd { position: relative; z-index: 10; background: var(--bg); border-top: 1px solid var(--line); }
+.motd-line { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--sp-6); margin: 0; padding: 0 var(--sp-4);
+  font-size: var(--fs-micro); line-height: 1.5; color: var(--gray); letter-spacing: var(--track-caps); white-space: nowrap; }
+/* The text takes the free width, so the clock and the commands stay put at the right. */
+.motd-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.motd-clock { flex: none; color: var(--fg); }
+.motd-cmds { display: flex; gap: var(--sp-2); flex: none; }
+.motd-cmds .cmd { font-size: var(--fs-micro); }
+
+/* Narrower desks drop what the bar can lose: the wordmark and the name, then the commands' words. */
+@media (max-width: 1099px) {
+  .bar-line > .wm, .bar-name { display: none; }
+}
+/* The commands keep one short word (the full one stays for screen readers); a phone has no keys to
+   name, so it shows the word alone. */
+.cmd .short { display: none; }
+@media (max-width: 899px) {
+  .cmd .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cmd .state { display: none; }
+  .cmd .short { display: inline; margin-left: 1ch; }
+}
+/* A phone: bar, the index folded into one line, the module, the MOTD. The evidence is a full sheet. */
+@media (max-width: 719px) {
+  .bar-line { gap: var(--sp-2); }
+  .ticker b { font-size: var(--step-1); }
+  .cmd.mint, .wallet-who { display: none; }
+  .cmd .key { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cmd .short { margin-left: 0; }
+  .stage-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .index { width: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+  .index > .region-head { display: none; }
+  .index-line { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); }
+  .index-cur { display: flex; gap: var(--sp-2); min-width: 0; }
+  .index-cur .name { padding: 0 var(--sp-1); }
+  .index-steps { display: flex; gap: var(--sp-1); margin-left: auto; }
+  .index-list { display: none; }
+  .index.open .index-list { display: block; position: absolute; top: 100%; left: 0; right: 0; z-index: 12; max-height: 60vh;
+    overflow-y: auto; background: var(--surface); border-bottom: 1px solid var(--edge); }
+  .index-list a { padding: var(--sp-2) var(--sp-4); }
+  .module { padding: 0 var(--sp-4) var(--sp-6); }
+  .module > .region-head { margin: 0 calc(-1 * var(--sp-4)); padding-inline: var(--sp-4); }
+  .drawer[aria-modal="true"] { width: 100%; }
+}
+
+/* =====================================================================================================
+   Direction C · the MUD (chosen 2026-11-18, docs/design/direction-c.md). A case reads like a MUD's room
+   on a quiet tube: the 3Kingdoms login (entry line, -=( HEADS )=-, one live prompt), bokuwatetsuo's
+   reading column (border-left, the teal band under the title, teal meta over a dotted rule, bold dates
+   hanging in the log), ASCII banners as the only images, and the terminal's cat. The screen effect is a
+   whisper: scanlines barely there and a soft vignette, no flicker, no roll.
+   Color, one meaning each, never alone: teal a thread to pull, cyan the thread pulled, red [!] looks off,
+   amber [~] needs context or a partial read. Evidence levels are the thread's line, not a color.
+   ===================================================================================================== */
+:root {
+  --fg: #e9e9e9; --gray: #b9b9b9; --dim: #7d7d7d; --line: #3f3f3f; --faint: #1a1c1b; --surface: #050807;
+  --teal-band: #008080;
+  --c-thread: #10a3a3;
+  --c-pulled: #00ffff;
+  --c-off: #ff5b5b;
+  --c-unproven: #f5c542;
+  --c-cat: #b8a9ec;
+  --f-term: "VT323", "TL Glyphs", monospace;
+  --f-read: "TL Glyphs", "Inconsolata", Consolas, monospace;
+  --f-art: "TL Glyphs", "JetBrains Mono", Menlo, monospace;
+  --glow: 0 0 1px rgb(255 255 255 / 0.25), 0 0 6px rgb(150 255 255 / 0.07);
+}
+html { background: #0c0c0c; }
+body { font-family: var(--f-read); font-size: 16px; line-height: 1.35; text-shadow: none; background: #0c0c0c; }
+body::after { display: none; }
+a { color: var(--c-thread); text-decoration: none; }
+a:hover { color: var(--c-pulled); }
+
+/* ---- the tube: the stage is a screen with rounded glass; a whisper of scanlines and a vignette ---- */
+.stage.tube { position: fixed; inset: 7px; overflow: hidden; border-radius: 18px / 22px;
+  background: radial-gradient(ellipse at 50% 45%, #050807 0%, #000 70%);
+  box-shadow: 0 0 0 1px #1d1d1d, 0 0 0 7px #0c0c0c;
+  display: grid; grid-template-columns: 220px minmax(0, 700px) minmax(280px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "enter enter enter" "side col room" "sys sys sys";
+  padding: 12px 30px 8px 26px; text-shadow: var(--glow); }
+.stage.tube::before { content: ""; position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.12) 50%); background-size: 100% 3px; }
+.stage.tube::after { content: ""; position: absolute; inset: 0; z-index: 31; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 50%, transparent 74%, rgb(0 0 0 / 0.28) 93%, rgb(0 0 0 / 0.55) 100%); }
+@media (prefers-contrast: more), print { .stage.tube::before, .stage.tube::after { display: none; } .stage.tube { text-shadow: none; } }
+
+/* ---- the MUD's entry line ---- */
+.enter { grid-area: enter; margin: 0 0 10px; font: 20px/1 var(--f-term); color: var(--dim); white-space: nowrap; overflow: hidden; }
+.enter b { font-weight: 400; color: var(--fg); }
+
+/* A head as a MUD prints it: -=( WORD )=-. The marks are drawn; only the word is read. */
+.mud, .index > .region-head, .module > .region-head, .sig-group > .label, .sum-cols .panel > .label, .block-head .label {
+  font: 22px/1 var(--f-term); letter-spacing: 0.02em; text-transform: uppercase; }
+.mud::before, .index > .region-head::before, .module > .region-head::before, .sig-group > .label::before { content: "-=( " / ""; color: var(--gray); }
+.mud::after, .index > .region-head::after, .module > .region-head::after, .sig-group > .label::after { content: " )=-" / ""; color: var(--gray); }
+
+/* ---- left: the emblem, then the index hanging from it ---- */
+.side { grid-area: side; display: flex; flex-direction: column; min-height: 0; padding-right: 14px; }
+.brandmark { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.emblem { margin: 0; font: 4.6px/4.6px var(--f-art); color: var(--gray); white-space: pre; letter-spacing: 0; text-shadow: none; }
+.brandmark .wm { height: 12px; width: auto; color: var(--gray); }
+.side .index { width: auto; border: 0; overflow-y: auto; font: 20px/1 var(--f-term); }
+.index > .region-head { display: block; background: none; color: var(--fg); text-align: center; padding: 0 0 8px; }
+.index-list { padding: 0; }
+.index-list a { grid-template-columns: 2ch 5ch 3ch minmax(0, 1fr) 1.2ch; column-gap: 2px; padding: 0 2px; line-height: 21px;
+  font: 20px/21px var(--f-term); color: var(--gray); }
+.index .tree, .index-guide { color: var(--line); }
+.index .kind { color: var(--dim); }
+.index .n { color: var(--gray); }
+.index-list a[aria-current="page"] .name, .index-cur .name { background: var(--fg); color: #000; text-shadow: none; }
+.index-guide { height: 9px; overflow: hidden; color: transparent; }
+.index .glyph { font: 11px/21px var(--f-art); color: var(--dim); }
+.index .glyph[data-status="partial"] { color: var(--c-unproven); }
+.index .glyph[data-status="failed"] { color: var(--c-off); }
+
+/* ---- center: the reading column, after bokuwatetsuo ---- */
+.col { grid-area: col; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--fg); padding-left: 10px; }
+.col .bar { background: none; border: 0; z-index: 3; }
+.id-row { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.ticker { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin: 0 0 0 -10px; padding: 6px 0 0 10px;
+  font: 400 54px/.8 var(--f-term); letter-spacing: 0; color: var(--fg);
+  background: linear-gradient(to right, var(--teal-band), transparent 30%) no-repeat center / 100% 30px;
+  text-shadow: 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000, var(--glow); }
+.ticker b { font: inherit; }
+.bar-name { font: 700 15px/1 var(--f-read); color: var(--gray); text-shadow: 1px 1px #000, -1px -1px #000; }
+.col .cmd.mint { font: 700 15px/1 var(--f-read); color: var(--c-thread); }
+.col .bar-line { min-height: 0; padding: 4px 0 2px; gap: 6px 18px; flex-wrap: wrap; }
+.col .bar-line .cmd, .col .bar-line .wallet .cmd { font: 700 18px/1.15 var(--f-read); color: var(--fg); min-height: 0; padding: 0; }
+.col .bar-line .cmd .key { color: var(--c-thread); }
+.col .bar-line .cmd:hover { text-decoration: underline dotted var(--c-pulled); text-underline-offset: 4px; }
+.col .bar-line .cmd[aria-pressed="true"] .state { color: var(--c-thread); }
+.col .bar-meta { margin: 2px 0 0 -10px; padding: 2px 0 2px 10px; border-top: 1px dotted var(--c-thread);
+  font: 17px/1.2 var(--f-term); letter-spacing: 0.03em; color: var(--c-thread); }
+.col .bar-meta .raw { color: var(--fg); }
+
+.col .module { flex: 1; container-type: inline-size; padding: 4px 14px 36px 0; scrollbar-color: var(--teal-band) #000; scrollbar-width: thin; }
+.col .module > .region-head { position: sticky; top: 0; z-index: 2; margin: 0; padding: 6px 0 8px; background: #000;
+  color: var(--fg); text-align: center; text-shadow: var(--glow); }
+.col .module > .region-head:focus-visible { outline: 1px dotted var(--c-pulled); outline-offset: -2px; }
+.banner { margin: 2px 0 8px; font: min(11.6px, calc(100cqw / 84 / 0.6)) / 1.08 var(--f-art); white-space: pre; overflow: hidden;
+  color: var(--fg); letter-spacing: 0; }
+.col .module-meta { margin: 0 0 10px; padding: 2px 0; border-bottom: 1px dashed var(--line); min-height: 0;
+  font: 17px/1.2 var(--f-term); letter-spacing: 0.03em; color: var(--dim); }
+.col .module-q { margin: 14px 0 4px; font: 700 19px/1.3 var(--f-read); color: var(--fg); }
+.module-view .mod-sub { color: var(--dim); font-size: 15px; }
+
+/* ---- right: the room. The pulled thread reads here; while none is, the cat sits in it ---- */
+.room { grid-area: room; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 0 0 0 24px; }
+.room-head { margin: 0 0 10px; color: var(--fg); text-align: center; }
+.room .evidence { display: block; width: auto; border: 0; min-height: 0; font-size: 15px; }
+.room-cat { margin: 0; }
+.ps1 { font: 19px/1 var(--f-term); color: var(--gray); white-space: nowrap; }
+.ps1 .who { color: var(--c-thread); }
+.ps1 .where { color: var(--gray); }
+.cat-say { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.cat-say figcaption { font: 20px/1.05 var(--f-term); color: var(--c-cat); max-width: 15ch; }
+.pixel-cat { flex: none; filter: drop-shadow(0 0 3px rgb(200 190 255 / 0.25)); }
+.room .drawer { height: auto; padding: 8px 12px 12px; background: transparent; border: 1px solid var(--c-pulled);
+  box-shadow: 0 0 8px rgb(0 255 255 / 0.12), inset 0 0 12px rgb(0 255 255 / 0.05); font-size: 15px; }
+.room .drawer.bracketed::before, .room .drawer.bracketed::after { display: none; }
+.room .drawer > .drawer-head { margin: 0 0 8px; padding: 0; background: none; color: var(--c-pulled); font: 20px/1 var(--f-term);
+  letter-spacing: 0.02em; text-transform: none; text-shadow: var(--glow); }
+.room .drawer > .drawer-head .cmd { color: var(--gray); font: 18px/1 var(--f-term); }
+.room .drawer .label { font: 18px/1 var(--f-term); color: var(--dim); letter-spacing: 0.02em; }
+.room .drawer .cite { border: 1px dashed var(--line); }
+
+/* ---- bottom: the MUD's rule and its one live prompt (the MOTD lives on it) ---- */
+.stage.tube .motd { grid-area: sys; background: none; border: 0; position: relative; }
+.sys-sep { display: flex; margin: 6px 0 2px; font: 13px/1.3 var(--f-art); color: var(--line); white-space: nowrap; overflow: hidden; text-shadow: none; }
+.sys-sep .dash { flex: 1; overflow: hidden; }
+.sys-sep .dash::before { content: "--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"; }
+.stage.tube .motd-line { min-height: 26px; padding: 0; gap: 14px; font: 20px/1 var(--f-term); letter-spacing: 0.02em; color: var(--fg); }
+.motd-line .ps1 { flex: none; color: var(--fg); }
+.cur { display: inline-block; width: 10px; height: 17px; margin-left: 6px; vertical-align: -2px; background: var(--fg);
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.4); animation: cur-blink 1.05s steps(1) infinite; }
+@keyframes cur-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cur { animation: none; } }
+.stage.tube .motd-text { text-align: right; color: var(--fg); }
+.stage.tube .motd-clock { color: var(--c-thread); }
+.stage.tube .motd-cmds .cmd { font: 20px/1 var(--f-term); color: var(--c-thread); min-height: 0; }
+.stage.tube .motd-sheet, .stage.tube .prompt-sheet { background: #030505; border: 1px solid var(--line); }
+/* The prompt at rest: the whole shell line is its command, and it says what it does, so the cursor
+   keeps its promise. Open, it takes the line: the MOTD steps out of sight and keeps announcing. */
+.stage.tube .prompt-btn { display: inline-flex; align-items: baseline; gap: 14px; flex: none; min-width: 0; min-height: 0;
+  padding: 0; line-height: 1; color: var(--fg); }
+.prompt-hint { font: 700 15px/1 var(--f-read); color: var(--dim); }
+.prompt-hint .key { color: var(--c-thread); }
+.prompt-btn:hover .prompt-hint, .prompt-btn:focus-visible .prompt-hint { color: var(--fg); }
+.stage.tube .motd-line.prompting .motd-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stage.tube .prompt-form { gap: 14px; }
+.stage.tube .prompt-form input { padding: 2px 0; font: 20px/1 var(--f-term); letter-spacing: 0.02em; color: var(--fg); caret-color: var(--fg); }
+.stage.tube .prompt-form input:focus-visible { outline: 0; box-shadow: inset 0 -1px var(--c-thread); }
+.stage.tube .prompt-form .cmd { min-width: 0; min-height: 0; padding: 0; font: 700 15px/1 var(--f-read); color: var(--c-thread); }
+.stage.tube .prompt-form .cmd:hover { color: var(--fg); }
+/* Its sheet hangs from the line but reads like the other sheets: the reading face, wrapping. */
+.stage.tube .motd-line .prompt-sheet { font: var(--step--1)/1.35 var(--f-read); letter-spacing: normal; white-space: normal; }
+
+/* ---- the grammar in C's colors: levels by line, color for off / context / threads ---- */
+.st.indication, .st.hypothesis { color: var(--gray); }
+.st.context { color: var(--c-unproven); }
+.st.unverified { color: var(--gray); }
+.st.clear { color: var(--dim); }
+button.ev, .ev { color: var(--c-thread); font-size: 14px; }
+button.ev:hover { color: var(--c-pulled); }
+button.ev[data-pulled] { background: var(--c-pulled); color: #000; text-shadow: none; font-weight: 700; padding: 0 1px; margin: 0; }
+[data-ev-origin] { outline: 1px dotted var(--c-thread); outline-offset: 4px; }
+.swatch[data-c="unproven"] { color: var(--c-unproven); }
+
+/* the answer's sections: -=( HEADS )=- centered, lines left; the findings hang from their level's line */
+.sig-group > .label { display: block; margin: 8px 0 12px; text-align: center; color: var(--fg); }
+.sig-group > .label .st { font: inherit; letter-spacing: inherit; }
+.sig-group > .label .st::before { font: inherit; width: auto; }
+.module-view .sum-cols { grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: none; }
+.module-view .sum-cols > .panel { border: 0; border-left: 2px solid var(--fg); padding: 0 0 0 14px; }
+.module-view .sum-cols > .panel[data-level="indication"] { border-left: 2px dashed var(--gray); }
+.module-view .sum-cols > .panel[data-level="hypothesis"] { border-left: 2px dotted var(--gray); }
+.sum-cols .panel > .label { display: block; margin: 0 0 6px; color: var(--fg); }
+.sum-cols .panel > .label .st { font: inherit; }
+.sum-item { border-bottom: 0; padding: 8px 0; font-size: 16px; }
+.sum-item .why2 { color: var(--dim); font-size: 15px; }
+.log time { color: var(--fg); font-weight: 700; }
+.label { font: 18px/1.1 var(--f-term); letter-spacing: 0.02em; color: var(--gray); }
+.panel { border: 1px dashed var(--line); }
+hr.dots { background-image: none; border-top: 1px dashed var(--line); height: 0; }
+
+/* ---- narrower: the room leaves (the evidence opens over the stage), then a phone stacks ---- */
+@media (max-width: 1099px) {
+  .stage.tube { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "enter enter" "side col" "sys sys"; padding-right: 20px; }
+  .room { display: none; }
+}
+@media (max-width: 719px) {
+  .stage.tube { inset: 0; border-radius: 0; box-shadow: none; padding: 8px 12px 6px;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "side" "col" "sys"; }
+  .enter, .brandmark, .sys-sep { display: none; }
+  .side { padding: 0 0 6px; }
+  .col { border-left: 0; padding-left: 0; }
+  .ticker { font-size: 40px; }
+  .stage.tube .motd-line { font-size: 17px; }
+  .motd-line .ps1 .who, .motd-line .ps1 .where { display: none; }
+}
+/* C, fixes after the first look: an emblem that reads as the mark, level marks that never touch their
+   word, an evidence that stays inside the room, a meta line without a reserved hole. */
+.brandmark { flex-direction: column; align-items: flex-start; gap: 6px; }
+.emblem { font-size: 6.4px; line-height: 6.4px; }
+.st.fact::before, .st.indication::before, .st.hypothesis::before, .st.weak::before { width: auto; margin-right: 0.7em; }
+.room { overflow-x: hidden; }
+.room .evidence, .room .drawer { min-width: 0; max-width: 100%; }
+.room .drawer-head h2 { white-space: normal; }
+.room .drawer .kv { grid-template-columns: 9ch minmax(0, 1fr); }
+.col .bar-meta .read { min-width: 0; }
+/* The holder map in C: links take clicks on their line and their written reason; the line itself never
+   steals the click from its wide hit area. Focus is a dotted halo; cyan stays the one link pulled. */
+.graph .edge, .graph .win, .graph text.win-label, .graph text.win-pct { pointer-events: none; }
+.graph .edge-reason { cursor: pointer; font-size: 12.5px; fill: var(--gray); }
+.graph .edge-reason.lvl-fact { fill: var(--fg); }
+.graph .edge-reason.lvl-indication, .graph .edge-reason.lvl-hypothesis { fill: var(--gray); }
+.graph .edge.lvl-indication, .graph .edge.lvl-hypothesis { stroke: var(--gray); }
+.graph .arrow.lvl-indication path, .graph .arrow.lvl-hypothesis path { fill: var(--gray); }
+.graph text { font-size: 13px; }
+.graph .hit:focus-visible + .edge { stroke: var(--fg); stroke-dasharray: 2 3; }
+.grid-main { display: grid; gap: var(--sp-4); min-width: 0; align-content: start; }
+.why { margin-top: 0; }
+
+/* ---- the gate, as a MUD's login screen (board p.3): the art, a head, what is true now, one prompt ---- */
+.gate-page { background: #0c0c0c; }
+.gate { min-height: calc(100svh - 14px); margin: 7px; border-radius: 18px / 22px; position: relative; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #050807 0%, #000 70%); box-shadow: 0 0 0 1px #1d1d1d;
+  text-align: left; padding: 40px 32px 64px; text-shadow: var(--glow); }
+.gate::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.12) 50%); background-size: 100% 3px; }
+.gate::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(ellipse at 50% 50%, transparent 74%, rgb(0 0 0 / 0.28) 93%, rgb(0 0 0 / 0.55) 100%); }
+.gate-in { max-width: 720px; align-items: flex-start; text-align: left; }
+#mark { align-self: flex-start; }
+.gate-word { margin: 18px 0 0; }
+.gate-word .wm { height: 16px; color: var(--gray); }
+.gate .mud { margin: 14px 0 0; text-align: left; color: var(--fg); }
+.gate-line { margin: 12px 0 0; max-width: 62ch; color: var(--gray); font-size: 16px; text-align: left; }
+.gate-sys { list-style: none; margin: 14px 0 0; padding: 0; font: 20px/1.15 var(--f-term); color: var(--dim); }
+.gate-act { justify-items: start; margin-top: 22px; width: 100%; }
+.gate-form { display: flex; align-items: baseline; gap: 10px; width: 100%; border: 0; border-bottom: 1px solid var(--fg); padding: 0 0 4px; }
+.gate-ask { flex: none; font: 22px/1 var(--f-term); color: var(--fg); }
+.gate-form input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--fg); font: 17px var(--f-read); padding: 2px 0; }
+.gate-form input:focus-visible { outline: none; }
+.gate-form:focus-within { border-bottom-color: var(--c-pulled); }
+.gate-form .btn { font: 20px/1 var(--f-term); background: none; color: var(--c-thread); border: 0; padding: 0; }
+.gate-form .btn:hover { color: var(--c-pulled); background: none; }
+.gate-alt { justify-content: flex-start; gap: 6px 22px; margin-top: 14px; }
+.gate-alt .cmd { font: 20px/1 var(--f-term); color: var(--fg); }
+.gate-alt .cmd::first-letter { color: var(--c-thread); }
+.gate .recent { margin-top: 22px; }
+.gate .recent .mud { margin: 0 0 8px; }
+.gate .recent a { border: 0; border-left: 1px solid var(--line); padding: 4px 10px; }
+.gate .recent a:hover { border-left-color: var(--c-pulled); }
+.gate-cat { margin-top: 26px; max-width: 520px; }
+.gate-cat .cat-say { justify-content: flex-start; gap: 22px; }
+.gate-cat figcaption { max-width: 28ch; }
+.gate-down { font: 20px/1 var(--f-term); color: var(--dim); }
+section.quiet h2, .closing p { font-family: var(--f-read); }
+section.quiet .mud, #spot .mud { text-align: left; color: var(--gray); margin: 0 0 10px; }
+@media (max-width: 719px) { .gate { margin: 0; border-radius: 0; padding: 28px 16px 56px; } }
+#spot .wrap { padding-top: 96px; }
+#spot .sec-head { display: grid; gap: 8px; margin-bottom: 18px; max-width: 80ch; }
+#spot .sec-head h2 { font-size: var(--step-2); }
+#spot .sec-head p { color: var(--gray); }
+.ev-ref { color: var(--dim); font-size: 14px; }
+/* Step 6: a defined word is underlined with dots; the keys sheet lists the words. */
+dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-underline-offset: 3px; cursor: help; }
+.words { display: grid; gap: 4px; margin: 0; }
+.words div { display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: var(--sp-3); }
+.words dt { color: var(--fg); }
+.words dd { margin: 0; color: var(--gray); }
+/* The update log, after bokuwatetsuo: the date in bold, the line hanging from it. */
+.update-log { list-style: none; margin: 0; padding: 0 0 0 13ch; max-width: 96ch; }
+.update-log li { text-indent: -13ch; margin: 0 0 6px; color: var(--gray); }
+.update-log b { color: var(--fg); }
+#changelog .wrap { padding-block: 72px 48px; }
+@media (max-width: 560px) { .update-log { padding-left: 0; } .update-log li { text-indent: 0; } .update-log b { display: block; } }
+
+/* ---- after the user's look (2026-11-18): the whole width for reading, the room only while a thread is
+   pulled, and the cat in plain line art (board p.5), small, at the foot of the index ---- */
+.stage.tube { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "enter enter" "side col" "sys sys"; }
+.stage.tube[data-evidence="open"] { grid-template-columns: 210px minmax(0, 1fr) minmax(320px, 30%); grid-template-areas: "enter enter enter" "side col room" "sys sys sys"; }
+.stage.tube .room { display: none; }
+.stage.tube[data-evidence="open"] .room { display: flex; }
+.brandmark { flex-direction: row; align-items: center; gap: 10px; margin: 0 0 14px; }
+.brandmark .mk { width: 28px; height: 28px; color: var(--fg); }
+.brandmark .wm { height: 13px; color: var(--fg); }
+.ascii-cat { margin: auto 0 0; padding-top: 16px; }
+.ascii-cat pre { margin: 6px 0 0; font: 10px/1.12 var(--f-art); color: var(--fg); white-space: pre; letter-spacing: 0; }
+.ascii-cat figcaption { margin-top: 4px; font: 19px/1 var(--f-term); color: var(--gray); }
+.ascii-cat figcaption::before { content: "> " / ""; color: var(--c-thread); }
+.ascii-cat .ps1 { font-size: 17px; }
+.gate .ascii-cat { margin-top: 26px; padding-top: 0; }
+.gate .ascii-cat pre { font-size: 12px; }
+@media (max-width: 1099px) { .stage.tube, .stage.tube[data-evidence="open"] { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "enter enter" "side col" "sys sys"; } .stage.tube[data-evidence="open"] .room { display: none; } }
+@media (max-width: 719px) { .stage.tube, .stage.tube[data-evidence="open"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "col" "sys"; } .side .ascii-cat { display: none; } }
+
+/* ---- the console (board p.4): a record reads as a file in a diff view. A file bar, two gutters of line
+   numbers, a + before each line, a faint tint on the added lines, a rounded case ---- */
+.console, .console-log { border: 1px solid var(--line); border-radius: 6px; background: #060809; overflow: hidden; text-shadow: none; }
+.console-file { display: flex; align-items: center; gap: 10px; margin: 0; padding: 5px 10px; border-bottom: 1px solid var(--line);
+  background: #0b0e0f; font: 13px/1.2 var(--f-art); color: var(--gray); }
+.console-file b { font-weight: 400; color: var(--fg); }
+.console-file .meter { color: var(--c-thread); letter-spacing: -1px; }
+.console-lines, .console-log { list-style: none; margin: 0; padding: 4px 0; counter-reset: ln; font: 13.5px/1.55 var(--f-art); }
+.console-lines li, .log.console-log li { counter-increment: ln; display: grid; grid-template-columns: 8ch 10ch minmax(0, 1fr);
+  gap: 0; padding: 0 10px 0 0; background: rgb(16 163 163 / 0.05); color: var(--fg); }
+.console-lines li::before, .log.console-log li::before { content: counter(ln) "  " counter(ln) / ""; padding: 0 8px 0 0; text-align: right;
+  white-space: pre; color: var(--dim); background: #0b0e0f; border-right: 1px solid var(--line); margin-right: 8px; }
+.console-lines .k { color: var(--dim); }
+.console-lines .k::before, .log.console-log li > time::before { content: "+ " / ""; color: var(--c-thread); }
+.log.console-log li { grid-template-columns: 8ch 15ch minmax(0, 1fr); }
+.log.console-log li > time { color: var(--gray); font-weight: 400; white-space: nowrap; }
+.log.console-log li.seen { color: var(--gray); background: transparent; }
+.room .drawer-head h2 { white-space: nowrap; }
+.room .drawer .console { margin-top: 4px; }
+/* The answer's lines at a reading measure, the level close to its line and "why" right after it. */
+.sig-line { grid-template-columns: 12ch minmax(0, 72ch) auto; justify-content: start; }
+.sig-more { justify-self: start; }
+.sum-item { max-width: 92ch; }
+/* In the evidence the console has one gutter and one column: each line wraps under itself. */
+.console-lines li { grid-template-columns: 4ch minmax(0, 1fr); }
+.console-lines li::before { content: counter(ln) / ""; }
+.console-lines .k { display: inline-block; min-width: 9ch; }
+.stage.tube[data-evidence="open"] { grid-template-columns: 210px minmax(0, 1fr) minmax(360px, 34%); }
+.room .drawer-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stage.tube[data-evidence="open"] .room .evidence { width: auto; border: 0; }
+/* Keys on the prompt line read in the reading face: VT323's l looks like a 1, and 1 jumps to a node. */
+.stage.tube .motd-cmds .cmd { font: 700 15px/1 var(--f-read); }
+@media (max-width: 719px) {
+  .motd-line .ps1 { font-size: 15px; }
+  .motd-line .ps1 .who, .motd-line .ps1 .where { display: inline; }
+  .gate .mud { white-space: normal; font-size: 18px; }
+  .gate-form { flex-wrap: wrap; }
+  .gate-ask { flex-basis: 100%; }
+}
+
+/* ---- the whole gate in one tube and one column, at the MUD's rhythm (no landing below the prompt) ---- */
+.gate-page { position: relative; margin: 7px; border-radius: 18px / 22px; overflow: hidden; box-shadow: 0 0 0 1px #1d1d1d;
+  background: radial-gradient(ellipse at 50% 12%, #050807 0%, #000 55%); text-shadow: var(--glow); }
+.gate-page::before { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.12) 50%); background-size: 100% 3px; }
+.gate { margin: 0; border-radius: 0; box-shadow: none; background: none; min-height: calc(100svh - 14px); }
+.gate::before, .gate::after { display: none; }
+.gate-page section.quiet .wrap, .gate-page #spot .wrap, .gate-page footer .wrap { max-width: 720px; margin: 0 auto; padding: 44px 0 0; }
+.gate-page section.quiet h2, .gate-page #spot .sec-head h2 { font: 400 26px/1.1 var(--f-term); letter-spacing: 0.01em; max-width: none; margin: 4px 0 18px; }
+.gate-page .findings li { grid-template-columns: 4ch minmax(0, 1fr); gap: 4px 14px; padding: 12px 0; border-color: var(--faint); }
+.gate-page .findings p { font-size: 16px; }
+.gate-page .findings .lv { grid-column: 2; }
+.rules { list-style: none; margin: 0; padding: 0; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
+.rules li { color: var(--gray); font-size: 15px; padding-left: 4ch; text-indent: -4ch; }
+.rules li::before { content: "[·] " / ""; color: var(--dim); font-family: var(--f-art); }
+.rules b { color: var(--fg); font-weight: 700; }
+/* the game: rows, not cards; commands, not filled buttons */
+.gate-page .spot-lead { grid-template-columns: minmax(0, 1fr); }
+.gate-page .spot-lead p { font-size: 16px; }
+.gate-page .spot-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+.gate-page .wcard { border: 0; border-top: 1px dotted var(--line); padding: 10px 0; background: none; }
+.gate-page .wcard[aria-pressed="true"] { box-shadow: none; border-top-color: var(--c-pulled); }
+.gate-page .wcard[aria-pressed="true"] .pick { color: var(--c-pulled); }
+.gate-page .spot-bar .btn, .gate-page .spot-result .btn { font: 20px/1 var(--f-term); background: none; border: 0; padding: 0; color: var(--c-thread); }
+.gate-page .spot-bar .btn:hover, .gate-page .spot-result .btn:hover { color: var(--c-pulled); background: none; }
+/* the foot: the MUD's rule, the line, the fine print */
+.gate-page footer .wrap { padding: 40px 0 28px; border-top: 0; }
+.gate-page footer .wrap::before { content: "----<read-only>-<public data>-<no advice>-----------------------------------------------------------" / "";
+  grid-column: 1 / -1; font: 13px/1 var(--f-art); color: var(--line); white-space: nowrap; overflow: hidden; }
+.gate-page footer .tag-line { font: 19px/1 var(--f-term); }
+#changelog .wrap { padding-block: 44px 0; }
+@media (max-width: 760px) { .gate-page section.quiet .wrap, .gate-page #spot .wrap, .gate-page footer .wrap { padding-inline: 16px; } .gate-page .spot-cards { grid-template-columns: 1fr; } }
+@media (max-width: 719px) { .gate-page { margin: 0; border-radius: 0; } }
+@media (max-width: 719px) {
+  .sig-line { grid-template-columns: minmax(0, 1fr) auto; }
+  .sig-level { grid-column: 1 / -1; }
+  .gate .mud { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
+  .gate-form .btn { margin-left: auto; }
+}
+/* The citation: one dim line and its command. */
+.cite-line { display: grid; gap: 4px; }
+.room .drawer .cite, .drawer .cite { border: 0; padding: 0; color: var(--dim); font-size: 13px; }
+.cite-line .cmd { justify-self: start; font: 700 15px/1.2 var(--f-read); color: var(--fg); padding: 0; min-height: 0; }
+.cite-line .cmd::first-letter { color: var(--c-thread); }
+/* The link being read is the thread pulled: cyan from end to end, its reason and its arrowhead too. */
+.graph .edge.on { stroke: var(--c-pulled); stroke-width: 3.2; }
+.graph .edge-reason.on { fill: var(--c-pulled); }
+.graph .arrow.lvl-on path { fill: var(--c-pulled); }
+.edge-list button[aria-pressed="true"] { border-color: var(--c-pulled); }
+/* Security's legend stays on one line where it fits, wrapping between items, never inside one. */
+.legend { gap: 6px 18px; }
+.legend > span { white-space: nowrap; }
+
+/* The answer: its banner is the title while it shows; the sticky head lies over the content (it takes no
+   room, so nothing jumps) and only appears once the banner scrolls away, or when it takes focus. */
+.col .module[data-node="summary"] > .region-head { margin-bottom: -36px; transition: opacity 0.15s ease; }
+.col .module[data-node="summary"] > .banner { margin-top: 6px; }
+.col .module[data-banner-shown] > .region-head:not(:focus-visible) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .col .module[data-node="summary"] > .region-head { transition: none; } }
+</style><link rel="stylesheet" href="c-soul.css">
+<script src="c-soul.js" defer></script>
+</head>
+<body data-mock="gate">
+<div id="root"><main id="top" class="gate-page"><section class="gate ready" aria-label="Threadline"><div class="gate-in"><pre id="mark" role="img" aria-label="Threadline mark: two interlocking brackets around a square, drawn in ASCII characters" style="font-size: 10px; line-height: 9px;">############################<span class="g">+</span><span class="d">:</span>            
+###########################<span class="g">+</span><span class="d">:/</span>            
+##########################<span class="g">+</span><span class="d">:/.</span>            
+#########################<span class="g">+</span><span class="d">:/.</span>             
+########################<span class="g">++</span><span class="d">/.</span>              
+#######<span class="g">+</span>                              <span class="d">./:</span><span class="g">+</span>
+#######<span class="g">+</span><span class="d">:</span>                            <span class="d">./:</span><span class="g">+</span>#
+#######<span class="g">+</span><span class="d">:</span>                           <span class="d">./:</span><span class="g">+</span>##
+#######<span class="g">+</span><span class="d">:</span>                         <span class="d">./:</span><span class="g">++</span>###
+#######<span class="g">+</span><span class="d">:</span>                        <span class="d">./:</span><span class="g">+</span>#####
+#######<span class="g">+</span><span class="d">:</span>                        <span class="d">/</span><span class="g">++</span>######
+#######<span class="g">+</span><span class="d">:</span>      <span class="g">+</span><span class="d">::::::::::</span><span class="g">+</span>      <span class="d">::</span>#######
+#######<span class="g">+</span><span class="d">:</span>      <span class="d">:</span>##########<span class="d">:</span>      <span class="d">:</span><span class="g">+</span>#######
+#######<span class="g">+</span><span class="d">:</span>      <span class="d">:</span>##########<span class="d">:</span>      <span class="d">:</span><span class="g">+</span>#######
+#######<span class="g">+</span><span class="d">:</span>      <span class="d">:</span>##########<span class="d">:</span>      <span class="d">:</span><span class="g">+</span>#######
+#######<span class="g">+</span><span class="d">:</span>      <span class="d">:</span>##########<span class="d">:</span>      <span class="d">:</span><span class="g">+</span>#######
+#######<span class="g">+</span><span class="d">:</span>      <span class="d">:</span>##########<span class="d">:</span>      <span class="d">:</span><span class="g">+</span>#######
+#######<span class="g">+</span><span class="d">:</span>      <span class="d">:</span>##########<span class="d">:</span>      <span class="d">:</span><span class="g">+</span>#######
+#######<span class="g">+</span><span class="d">:</span>      <span class="d">:</span>##########<span class="d">:</span>      <span class="d">:</span><span class="g">+</span>#######
+######<span class="g">++</span><span class="d">/</span>      <span class="g">+</span><span class="d">::::::::::</span><span class="g">+</span>      <span class="d">:</span><span class="g">+</span>#######
+#####<span class="g">+</span><span class="d">:/.</span>                        <span class="d">:</span><span class="g">+</span>#######
+###<span class="g">++</span><span class="d">:/.</span>                         <span class="d">:</span><span class="g">+</span>#######
+##<span class="g">+</span><span class="d">:/.</span>                           <span class="d">:</span><span class="g">+</span>#######
+#<span class="g">+</span><span class="d">:/.</span>                            <span class="d">:</span><span class="g">+</span>#######
+<span class="g">+</span><span class="d">:/.</span>                              <span class="g">+</span>#######
+              <span class="d">./</span><span class="g">++</span>########################
+             <span class="d">./:</span><span class="g">+</span>#########################
+            <span class="d">./:</span><span class="g">+</span>##########################
+            <span class="d">/:</span><span class="g">+</span>###########################
+            <span class="d">:</span><span class="g">+</span>############################</pre><h1 class="gate-word"><svg class="wm" viewBox="0 0 68 10" fill="currentColor" role="img" aria-label="threadline"><rect x="1" y="1" width="0.9" height="0.9"></rect><rect x="1" y="2" width="0.9" height="0.9"></rect><rect x="0" y="3" width="0.9" height="0.9"></rect><rect x="1" y="3" width="0.9" height="0.9"></rect><rect x="2" y="3" width="0.9" height="0.9"></rect><rect x="3" y="3" width="0.9" height="0.9"></rect><rect x="1" y="4" width="0.9" height="0.9"></rect><rect x="1" y="5" width="0.9" height="0.9"></rect><rect x="1" y="6" width="0.9" height="0.9"></rect><rect x="1" y="7" width="0.9" height="0.9"></rect><rect x="1" y="8" width="0.9" height="0.9"></rect><rect x="4" y="8" width="0.9" height="0.9"></rect><rect x="2" y="9" width="0.9" height="0.9"></rect><rect x="3" y="9" width="0.9" height="0.9"></rect><rect x="7" y="0" width="0.9" height="0.9"></rect><rect x="7" y="1" width="0.9" height="0.9"></rect><rect x="7" y="2" width="0.9" height="0.9"></rect><rect x="7" y="3" width="0.9" height="0.9"></rect><rect x="9" y="3" width="0.9" height="0.9"></rect><rect x="10" y="3" width="0.9" height="0.9"></rect><rect x="7" y="4" width="0.9" height="0.9"></rect><rect x="8" y="4" width="0.9" height="0.9"></rect><rect x="11" y="4" width="0.9" height="0.9"></rect><rect x="7" y="5" width="0.9" height="0.9"></rect><rect x="11" y="5" width="0.9" height="0.9"></rect><rect x="7" y="6" width="0.9" height="0.9"></rect><rect x="11" y="6" width="0.9" height="0.9"></rect><rect x="7" y="7" width="0.9" height="0.9"></rect><rect x="11" y="7" width="0.9" height="0.9"></rect><rect x="7" y="8" width="0.9" height="0.9"></rect><rect x="11" y="8" width="0.9" height="0.9"></rect><rect x="7" y="9" width="0.9" height="0.9"></rect><rect x="11" y="9" width="0.9" height="0.9"></rect><rect x="14" y="3" width="0.9" height="0.9"></rect><rect x="16" y="3" width="0.9" height="0.9"></rect><rect x="17" y="3" width="0.9" height="0.9"></rect><rect x="14" y="4" width="0.9" height="0.9"></rect><rect x="15" y="4" width="0.9" height="0.9"></rect><rect x="18" y="4" width="0.9" height="0.9"></rect><rect x="14" y="5" width="0.9" height="0.9"></rect><rect x="14" y="6" width="0.9" height="0.9"></rect><rect x="14" y="7" width="0.9" height="0.9"></rect><rect x="14" y="8" width="0.9" height="0.9"></rect><rect x="14" y="9" width="0.9" height="0.9"></rect><rect x="22" y="3" width="0.9" height="0.9"></rect><rect x="23" y="3" width="0.9" height="0.9"></rect><rect x="24" y="3" width="0.9" height="0.9"></rect><rect x="21" y="4" width="0.9" height="0.9"></rect><rect x="25" y="4" width="0.9" height="0.9"></rect><rect x="21" y="5" width="0.9" height="0.9"></rect><rect x="25" y="5" width="0.9" height="0.9"></rect><rect x="21" y="6" width="0.9" height="0.9"></rect><rect x="22" y="6" width="0.9" height="0.9"></rect><rect x="23" y="6" width="0.9" height="0.9"></rect><rect x="24" y="6" width="0.9" height="0.9"></rect><rect x="25" y="6" width="0.9" height="0.9"></rect><rect x="21" y="7" width="0.9" height="0.9"></rect><rect x="21" y="8" width="0.9" height="0.9"></rect><rect x="25" y="8" width="0.9" height="0.9"></rect><rect x="22" y="9" width="0.9" height="0.9"></rect><rect x="23" y="9" width="0.9" height="0.9"></rect><rect x="24" y="9" width="0.9" height="0.9"></rect><rect x="29" y="3" width="0.9" height="0.9"></rect><rect x="30" y="3" width="0.9" height="0.9"></rect><rect x="31" y="3" width="0.9" height="0.9"></rect><rect x="32" y="4" width="0.9" height="0.9"></rect><rect x="29" y="5" width="0.9" height="0.9"></rect><rect x="30" y="5" width="0.9" height="0.9"></rect><rect x="31" y="5" width="0.9" height="0.9"></rect><rect x="32" y="5" width="0.9" height="0.9"></rect><rect x="28" y="6" width="0.9" height="0.9"></rect><rect x="32" y="6" width="0.9" height="0.9"></rect><rect x="28" y="7" width="0.9" height="0.9"></rect><rect x="32" y="7" width="0.9" height="0.9"></rect><rect x="28" y="8" width="0.9" height="0.9"></rect><rect x="31" y="8" width="0.9" height="0.9"></rect><rect x="32" y="8" width="0.9" height="0.9"></rect><rect x="29" y="9" width="0.9" height="0.9"></rect><rect x="30" y="9" width="0.9" height="0.9"></rect><rect x="32" y="9" width="0.9" height="0.9"></rect><rect x="39" y="0" width="0.9" height="0.9"></rect><rect x="39" y="1" width="0.9" height="0.9"></rect><rect x="39" y="2" width="0.9" height="0.9"></rect><rect x="36" y="3" width="0.9" height="0.9"></rect><rect x="37" y="3" width="0.9" height="0.9"></rect><rect x="39" y="3" width="0.9" height="0.9"></rect><rect x="35" y="4" width="0.9" height="0.9"></rect><rect x="38" y="4" width="0.9" height="0.9"></rect><rect x="39" y="4" width="0.9" height="0.9"></rect><rect x="35" y="5" width="0.9" height="0.9"></rect><rect x="39" y="5" width="0.9" height="0.9"></rect><rect x="35" y="6" width="0.9" height="0.9"></rect><rect x="39" y="6" width="0.9" height="0.9"></rect><rect x="35" y="7" width="0.9" height="0.9"></rect><rect x="39" y="7" width="0.9" height="0.9"></rect><rect x="35" y="8" width="0.9" height="0.9"></rect><rect x="38" y="8" width="0.9" height="0.9"></rect><rect x="39" y="8" width="0.9" height="0.9"></rect><rect x="36" y="9" width="0.9" height="0.9"></rect><rect x="37" y="9" width="0.9" height="0.9"></rect><rect x="39" y="9" width="0.9" height="0.9"></rect><rect x="43" y="0" width="0.9" height="0.9"></rect><rect x="44" y="0" width="0.9" height="0.9"></rect><rect x="44" y="1" width="0.9" height="0.9"></rect><rect x="44" y="2" width="0.9" height="0.9"></rect><rect x="44" y="3" width="0.9" height="0.9"></rect><rect x="44" y="4" width="0.9" height="0.9"></rect><rect x="44" y="5" width="0.9" height="0.9"></rect><rect x="44" y="6" width="0.9" height="0.9"></rect><rect x="44" y="7" width="0.9" height="0.9"></rect><rect x="44" y="8" width="0.9" height="0.9"></rect><rect x="45" y="9" width="0.9" height="0.9"></rect><rect x="46" y="9" width="0.9" height="0.9"></rect><rect x="51" y="0" width="0.9" height="0.9"></rect><rect x="50" y="3" width="0.9" height="0.9"></rect><rect x="51" y="3" width="0.9" height="0.9"></rect><rect x="51" y="4" width="0.9" height="0.9"></rect><rect x="51" y="5" width="0.9" height="0.9"></rect><rect x="51" y="6" width="0.9" height="0.9"></rect><rect x="51" y="7" width="0.9" height="0.9"></rect><rect x="51" y="8" width="0.9" height="0.9"></rect><rect x="50" y="9" width="0.9" height="0.9"></rect><rect x="51" y="9" width="0.9" height="0.9"></rect><rect x="52" y="9" width="0.9" height="0.9"></rect><rect x="56" y="3" width="0.9" height="0.9"></rect><rect x="58" y="3" width="0.9" height="0.9"></rect><rect x="59" y="3" width="0.9" height="0.9"></rect><rect x="56" y="4" width="0.9" height="0.9"></rect><rect x="57" y="4" width="0.9" height="0.9"></rect><rect x="60" y="4" width="0.9" height="0.9"></rect><rect x="56" y="5" width="0.9" height="0.9"></rect><rect x="60" y="5" width="0.9" height="0.9"></rect><rect x="56" y="6" width="0.9" height="0.9"></rect><rect x="60" y="6" width="0.9" height="0.9"></rect><rect x="56" y="7" width="0.9" height="0.9"></rect><rect x="60" y="7" width="0.9" height="0.9"></rect><rect x="56" y="8" width="0.9" height="0.9"></rect><rect x="60" y="8" width="0.9" height="0.9"></rect><rect x="56" y="9" width="0.9" height="0.9"></rect><rect x="60" y="9" width="0.9" height="0.9"></rect><rect x="64" y="3" width="0.9" height="0.9"></rect><rect x="65" y="3" width="0.9" height="0.9"></rect><rect x="66" y="3" width="0.9" height="0.9"></rect><rect x="63" y="4" width="0.9" height="0.9"></rect><rect x="67" y="4" width="0.9" height="0.9"></rect><rect x="63" y="5" width="0.9" height="0.9"></rect><rect x="67" y="5" width="0.9" height="0.9"></rect><rect x="63" y="6" width="0.9" height="0.9"></rect><rect x="64" y="6" width="0.9" height="0.9"></rect><rect x="65" y="6" width="0.9" height="0.9"></rect><rect x="66" y="6" width="0.9" height="0.9"></rect><rect x="67" y="6" width="0.9" height="0.9"></rect><rect x="63" y="7" width="0.9" height="0.9"></rect><rect x="63" y="8" width="0.9" height="0.9"></rect><rect x="67" y="8" width="0.9" height="0.9"></rect><rect x="64" y="9" width="0.9" height="0.9"></rect><rect x="65" y="9" width="0.9" height="0.9"></rect><rect x="66" y="9" width="0.9" height="0.9"></rect></svg></h1><p class="mud">Solana · pump.fun · research, not trading</p><p class="gate-line">Paste a contract. Threadline puts the token, its holders, its deployer and the accounts linked to it into one case file, with the evidence behind every connection.</p><ul class="gate-sys" id="gate-sys"><li>Reading: one fictional token, no live data.</li><li>Any address opens the example case, 0142 · $GRAIN.</li></ul><div class="gate-act"><form class="ca-form gate-form" id="gate-form" autocomplete="off"><label for="gate-ca" class="gate-ask">Paste a contract:</label><input id="gate-ca" spellcheck="false" value="7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump" name="ca"><button class="btn" type="submit">Investigate</button></form><p class="ca-error" id="gate-ca-error" role="alert" hidden=""></p><div class="gate-alt"><button class="cmd" type="button" id="enter-example">[e] see the example case</button></div><figure class="ascii-cat" id="gate-cat"><p class="ps1" aria-hidden="true"><span class="who">threadline</span>:<span class="where">~</span>$ cat cat.txt</p><pre aria-hidden="true">  /\         /\
+ /  '.     .'  \
+;     '---'     ;
+|   .       .   |
+|  (*)     (*)  |     .
+;      .w.      ;    / \
+ '.           .'    |   |
+   ;'-.,_,.-';      ;   ;
+  /    : :    \    /   /
+ ;     : :     ;  /   /
+ |     : :     | /   /
+ '.___.' '.___.'-'  '</pre><figcaption>paste a contract. I'll pull the threads.</figcaption></figure></div></div><a class="gate-down reveal" href="#findings">what it does<span aria-hidden="true">↓</span></a></section><section class="quiet" id="findings"><div class="wrap"><p class="mud">example · case 0142 · $GRAIN (fictional)</p><h2>Three findings, each with the transaction behind it.</h2><ol class="findings"><li><span class="n">01</span><p>Created on pump.fun on 2026-03-12 at 17:05 UTC, migrated to PumpSwap the next day with its LP burned.</p><span class="lv"><span class="st fact">fact</span> <button type="button" class="ev" data-ev="E-04" aria-label="Open evidence E-04">E-04</button> <button type="button" class="ev" data-ev="E-09" aria-label="Open evidence E-09">E-09</button></span></li><li><span class="n">02</span><p>5Lf1…a9F3 sent the deployer 24.00 SOL, 18 minutes before launch.</p><span class="lv"><span class="st fact">fact</span> <button type="button" class="ev" data-ev="E-03" aria-label="Open evidence E-03">E-03</button></span></li><li><span class="n">03</span><p>The same wallet funded three wallets that bought 18.4% of supply in the first four minutes.</p><span class="lv"><span class="st fact">fact</span> <button type="button" class="ev" data-ev="E-05" aria-label="Open evidence E-05">E-05</button> <button type="button" class="ev" data-ev="E-06" aria-label="Open evidence E-06">E-06</button> <button type="button" class="ev" data-ev="E-07" aria-label="Open evidence E-07">E-07</button></span></li></ol></div></section><section class="block" id="spot"><div class="wrap"><div class="sec-head"><p class="mud">try it</p><h2>Spot the cluster.</h2><p>One lead, eight holders of $GRAIN. Pick the wallets you think are linked to the funder, then check your picks against the evidence. This is the reasoning Holder connections does on every case.</p></div><div class="spot" id="spot-game"><div class="spot-lead"><p><span class="addr" id="spot-funder">5Lf1…a9F3</span> sent the deployer 24.00 SOL, 18 minutes before launch. Which of these holders belong to its group?</p><span class="label">Lead · E-03</span></div><div class="spot-cards" id="spot-cards"><button type="button" class="wcard" data-w="b7" aria-pressed="false"><span class="top"><span class="who">B7f3…5c8R</span><span class="pick">[ ] pick</span></span><span class="pct">holds 5.5% of supply</span><ul><li>funded by an exchange withdrawal</li><li>Exchange hot wallet 7, on 03-12</li><li>two minutes apart from 22c8…7f15</li></ul></button><button type="button" class="wcard" data-w="subj" aria-pressed="false"><span class="top"><span class="who">9cTe…4b7W</span><span class="pick">[ ] pick</span></span><span class="pct">holds 6.2% of supply</span><ul><li>funded by 5Lf1…a9F3, 18.00 SOL</li><li>03-12 17:06, a minute before its first buy</li><li>funded again on 03-14, 12.50 SOL</li></ul></button><button type="button" class="wcard" data-w="d6" aria-pressed="false"><span class="top"><span class="who">6dQ2…a9e7</span><span class="pick">[ ] pick</span></span><span class="pct">holds 2.7% of supply</span><ul><li>active since 2025-08</li><li>bought on PumpSwap on 03-16</li><li>no transfers with other holders</li></ul></button><button type="button" class="wcard" data-w="w2" aria-pressed="false"><span class="top"><span class="who">3a7F…91c2</span><span class="pick">[ ] pick</span></span><span class="pct">holds 3.6% of supply</span><ul><li>funded by 5Lf1…a9F3, 16.00 SOL</li><li>03-12 17:07, bought 6.9% at 17:08</li><li>sent 2.1% to Hq7m…c2Pv on 03-13</li></ul></button><button type="button" class="wcard" data-w="c22" aria-pressed="false"><span class="top"><span class="who">22c8…7f15</span><span class="pick">[ ] pick</span></span><span class="pct">holds 3.1% of supply</span><ul><li>funded by an exchange withdrawal</li><li>Exchange hot wallet 7, on 03-12</li><li>two minutes apart from B7f3…5c8R</li></ul></button><button type="button" class="wcard" data-w="w4" aria-pressed="false"><span class="top"><span class="who">Pz8w…1kLs</span><span class="pick">[ ] pick</span></span><span class="pct">holds 1.2% of supply</span><ul><li>never received SOL from the funder</li><li>received 1.2% GRAIN from 3a7F…91c2</li><li>on 10-18, without a swap</li></ul></button><button type="button" class="wcard" data-w="a48" aria-pressed="false"><span class="top"><span class="who">48aa…e1Hf</span><span class="pick">[ ] pick</span></span><span class="pct">holds 2.2% of supply</span><ul><li>active since 2025-11</li><li>bought on the curve 03-12 17:31</li><li>funded from its own exchange deposits</li></ul></button><button type="button" class="wcard" data-w="w3" aria-pressed="false"><span class="top"><span class="who">E41x…Zb3d</span><span class="pick">[ ] pick</span></span><span class="pct">holds 7.4% of supply</span><ul><li>funded by 5Lf1…a9F3, 22.00 SOL</li><li>03-12 17:09, bought 7.4% at 17:10</li><li>no activity before that day</li></ul></button></div><div class="spot-bar"><span class="count" id="spot-count">Pick at least one wallet.</span><button class="btn" type="button" id="spot-check" disabled="">Check my picks</button><button class="btn ghost" type="button" id="spot-reset">Reset</button></div><div class="spot-result" id="spot-result" aria-live="polite" hidden=""></div></div></div></section><section class="quiet" id="principles"><div class="wrap"><p class="mud">rules</p><h2>Research tools are easy to over-read. These four hold everywhere.</h2><ul class="principles rules"><li><b>Every link has a reason.</b> A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</li><li><b>Facts, indications, hypotheses.</b> Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</li><li><b>Gaps stay visible.</b> Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</li><li><b>No verdicts, no buy signals.</b> No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</li></ul></div></section><section class="quiet" id="changelog"><div class="wrap"><p class="mud">recent updates</p><ul class="update-log"><li><b>2026/11/18:</b> A case reads like a MUD's room: one prompt at its foot (/ or a click opens it), a banner for each node, the evidence beside the line it proves, and the terminal's cat.</li><li><b>2026/11/17:</b> Each finding carries its level as the thread's line, each check as [!] [~] [·] [?]. The summary is the case's answer.</li><li><b>2026/11/17:</b> Verify it yourself: every transaction of an evidence opens on Solscan.</li><li><b>2026/11/17:</b> Wallets seen in an earlier case are remembered: the summary says so, with that case's evidence.</li></ul></div></section><footer><div class="wrap"><svg class="mk" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h11v1h-11zM0 1h10v1h-10zM0 2h9v1h-9zM0 3h3v1h-3zM0 4h3v1h-3zM15 4h1v1h-1zM0 5h3v1h-3zM14 5h2v1h-2zM0 6h3v1h-3zM6 6h4v1h-4zM13 6h3v1h-3zM0 7h3v1h-3zM6 7h4v1h-4zM13 7h3v1h-3zM0 8h3v1h-3zM6 8h4v1h-4zM13 8h3v1h-3zM0 9h3v1h-3zM6 9h4v1h-4zM13 9h3v1h-3zM0 10h2v1h-2zM13 10h3v1h-3zM0 11h1v1h-1zM13 11h3v1h-3zM13 12h3v1h-3zM7 13h9v1h-9zM6 14h10v1h-10zM6 15h10v1h-10z"></path></svg><p class="tag-line">threadline · onchain research, in one place</p><p class="legal">Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Threadline does not give financial advice or trading recommendations.</p></div></footer></main></div>
+
+
+
+</body></html>

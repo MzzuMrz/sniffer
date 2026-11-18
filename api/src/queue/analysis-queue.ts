@@ -8,7 +8,8 @@ import { BuildStore, type BuildRow, type CaseRow, type StatusChange } from "../s
  * of `concurrency` slots, first come first served. A free analysis spends one of `freeTotal` for
  * the free week, at most one per user; a mint that already has a case never spends one (it answers
  * the existing case). Reserving the quota, opening the case and creating its build happen in one
- * transaction under one lock, so two requests can never both take the last place.
+ * transaction under one lock, so two requests can never both take the last place. At most
+ * `perIp` free analyses come from one connection (ADR 0035), counted under the same lock.
  */
 
 export type QueueConfig = {
@@ -16,6 +17,10 @@ export type QueueConfig = {
   freeTotal: number;
   /** When the free week ends; null: it does not end by date (only by quota). */
   closesAt: Date | null;
+  /** A free analysis needs a wallet whose first transaction came before this (ADR 0035); null: any earlier one. */
+  walletFirstTxBefore: Date | null;
+  /** Free analyses per connection (ADR 0035, `ip_key`); 0: no cap. */
+  perIp: number;
   /** Builds running at once (5). */
   concurrency: number;
   /** A build still running this long after it started frees its slot (a worker that died). */
@@ -27,7 +32,7 @@ export type QueueState = { state: "waiting" | "building"; position: number | nul
 export type FreeAdmission =
   | { ok: true; kase: CaseRow; build: BuildRow; change: StatusChange; queue: QueueState }
   | { ok: true; existing: CaseRow }
-  | { ok: false; reason: "week_over" | "quota_exhausted" | "free_used" };
+  | { ok: false; reason: "week_over" | "quota_exhausted" | "free_used" | "ip_used" };
 
 /** Arbitrary keys of the advisory locks: one for admissions, one for the dispatcher. */
 const ADMIT_LOCK = 4_201_500;
@@ -39,8 +44,8 @@ export class AnalysisQueue {
     readonly config: QueueConfig,
   ) {}
 
-  /** A free analysis of a mint nobody asked for yet, for `userId`. */
-  async admitFree(input: { mint: string; userId: string }, now: Date): Promise<FreeAdmission> {
+  /** A free analysis of a mint nobody asked for yet, for `userId`, from the connection `ipKey` (none: not counted). */
+  async admitFree(input: { mint: string; userId: string; ipKey?: string | null }, now: Date): Promise<FreeAdmission> {
     return this.db.transaction(async tx => {
       await tx.execute(sql`select pg_advisory_xact_lock(${ADMIT_LOCK})`);
       /* Asked for in the meantime (two people, same new mint): the existing case, no quota spent. */
@@ -55,9 +60,17 @@ export class AnalysisQueue {
         .where(and(eq(analysisQueue.free, true), eq(analysisQueue.userId, input.userId)))
         .limit(1);
       if (mine !== undefined) return { ok: false, reason: "free_used" };
+      const ipKey = input.ipKey ?? null;
+      if (ipKey !== null && this.config.perIp > 0) {
+        const [fromHere] = await tx
+          .select({ n: count() })
+          .from(analysisQueue)
+          .where(and(eq(analysisQueue.free, true), eq(analysisQueue.ipKey, ipKey)));
+        if ((fromHere?.n ?? 0) >= this.config.perIp) return { ok: false, reason: "ip_used" };
+      }
       const kase = await BuildStore.openLiveCaseIn(tx, input.mint);
       const { build, change } = await BuildStore.createBuildIn(tx, { caseId: kase.id, sessionId: null, mint: input.mint, faults: {} });
-      await tx.insert(analysisQueue).values({ caseId: kase.id, buildId: build.id, userId: input.userId, free: true, enqueuedAt: now });
+      await tx.insert(analysisQueue).values({ caseId: kase.id, buildId: build.id, userId: input.userId, free: true, ipKey, enqueuedAt: now });
       return { ok: true, kase, build, change, queue: await AnalysisQueue.stateIn(tx, build.id) ?? { state: "waiting", position: null, free: true } };
     });
   }

@@ -16,7 +16,7 @@ import {
   type ModuleId,
 } from "../contract/index.js";
 import { parseDemoFaults } from "../demo/demo-source.js";
-import { walletEligible } from "../auth/eligibility.js";
+import { type Eligibility, walletEligible } from "../auth/eligibility.js";
 import type { Principal } from "../auth/store.js";
 import { isMintAccount } from "../live/readers.js";
 import { NOT_READ } from "../presenters/live.js";
@@ -87,14 +87,14 @@ export class ApiService {
     principal: Principal,
     body: unknown,
     faultHeader: string | string[] | undefined,
-    options: { refresh?: boolean } = {},
+    options: { refresh?: boolean; ip?: string } = {},
   ): Promise<RouteResult> {
     const route = "POST /cases";
     const value = asText(field(body, "mint")).trim();
     if (!BASE58_ADDRESS.test(value)) return fail("createCase", route, "invalid_mint", messages.invalidMint);
     const { web, builds, queues, bus, log, config } = this.rt;
     /* Live first: x-demo-fault is never read there (hardening B9). */
-    if (config.dataMode === "live") return this.createLiveCase(principal, value, options.refresh === true);
+    if (config.dataMode === "live") return this.createLiveCase(principal, value, options.refresh === true, options.ip ?? null);
     const { faults, ignored } = parseDemoFaults(faultHeader);
     if (ignored.length > 0) log.info(`x-demo-fault entries ignored: ${ignored.join(", ")}`);
 
@@ -113,7 +113,7 @@ export class ApiService {
     return ok("createCase", route, { case_id: build.caseId, mint: value, demo: value !== web.mint, modules: change.modules }, { status: 201 });
   }
 
-  private async createLiveCase(principal: Principal, mint: string, refresh: boolean): Promise<RouteResult> {
+  private async createLiveCase(principal: Principal, mint: string, refresh: boolean, ip: string | null): Promise<RouteResult> {
     const route = "POST /cases";
     const { builds, bus, queue, log } = this.rt;
     const existing = await builds.findCaseByMint(mint);
@@ -178,18 +178,23 @@ export class ApiService {
       log.info("admin analysis queued", { case_id: admitted.kase.id, build_id: admitted.build.id, user_id: principal.user.id });
       return answer(admitted.kase.id, admitted.build.id);
     }
-    let eligible: boolean | null;
+    const firstTxBefore = queue.config.walletFirstTxBefore;
+    let eligible: Eligibility | null;
     try {
-      eligible = await walletEligible(this.rt, principal.user.id, principal.user.wallet);
+      eligible = await walletEligible(this.rt, principal.user.id, principal.user.wallet, firstTxBefore);
     } catch (error) {
       if (isDayCapRefusal(error)) return this.dailyLimit();
       throw error;
     }
     if (eligible === null) return fail("createCase", route, "history_unavailable", messages.historyUnavailable);
-    if (!eligible) return fail("createCase", route, "wallet_not_eligible", messages.walletNotEligible);
-    const admitted = await queue.admitFree({ mint, userId: principal.user.id }, new Date());
+    if (eligible === "no_history") return fail("createCase", route, "wallet_not_eligible", messages.walletNotEligible);
+    if (eligible === "too_new" && firstTxBefore !== null) return fail("createCase", route, "wallet_not_eligible", messages.walletTooNew(firstTxBefore));
+    /* ADR 0035: the free places taken from this connection count too, not only this wallet's. */
+    const ipKey = queue.config.perIp > 0 && ip !== null ? await this.rt.ipKeys.keyOf(ip) : null;
+    const admitted = await queue.admitFree({ mint, userId: principal.user.id, ipKey }, new Date());
     if (!admitted.ok) {
       if (admitted.reason === "free_used") return fail("createCase", route, "free_analysis_used", messages.freeAnalysisUsed);
+      if (admitted.reason === "ip_used") return fail("createCase", route, "free_analysis_used", messages.freeUsedOnConnection);
       return fail("createCase", route, "quota_exhausted", admitted.reason === "week_over" ? messages.weekOver : messages.quotaExhausted(queue.config.freeTotal));
     }
     if ("existing" in admitted) {
@@ -368,7 +373,7 @@ export class ApiService {
     const summary = results.find(r => r.module === "summary")?.payload;
     const data = {
       case_id: id,
-      link: this.rt.config.dataMode === "live" && site !== undefined ? shareLink(site, id) : `threadline.example/case/${id}?view=findings`,
+      link: this.rt.config.dataMode === "live" && site !== undefined ? shareLink(site, id) : `sniffer.example/case/${id}?view=findings`,
       blocks: summary?.["blocks"] ?? [],
       gaps: summary?.["gaps"] ?? [],
       sources,

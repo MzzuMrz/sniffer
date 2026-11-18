@@ -363,13 +363,13 @@ export const caseFactsSchema = z.strictObject({
   aliases: z.array(z.strictObject({ alias: aliasSchema, key: evidenceKeySchema })),
   /** Live: what the bonding curve's first page shows around the create (ADR 0033). Absent in fixtures. */
   launch_window: z.lazy(() => launchWindowFactSchema).optional(),
-  /** What addresses of this case were in earlier cases Threadline analyzed (ADR 0032), each with its transaction. */
+  /** What addresses of this case were in earlier cases Sniffer analyzed (ADR 0032), each with its transaction. */
   prior_observations: z.array(z.lazy(() => priorObservationSchema)).optional(),
 });
 
 /**
  * An address of this case as an earlier case saw it (cross-case memory, ADR 0032): its role there, the
- * token, and the transaction that shows it. It counts only what Threadline analyzed, not all of pump.fun.
+ * token, and the transaction that shows it. It counts only what Sniffer analyzed, not all of pump.fun.
  */
 export const priorObservationSchema = z.strictObject({
   address: addressSchema,

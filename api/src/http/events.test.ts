@@ -94,7 +94,7 @@ describe("anonymous funnel events", () => {
 
   it("stores nothing that names a person or a token, whatever the request carries", async () => {
     const v = visit();
-    const agent = "Mozilla/5.0 (Threadline-test-agent)";
+    const agent = "Mozilla/5.0 (Sniffer-test-agent)";
     await post({ visit: v, mode: "live", events: [{ name: "case_requested", props: { has_wallet: true } }] }, { "user-agent": agent, "x-forwarded-for": "203.0.113.7" });
     const stored = JSON.stringify(await rowsOf(v));
     for (const trace of [agent, "203.0.113.7", "127.0.0.1"]) expect(stored).not.toContain(trace);

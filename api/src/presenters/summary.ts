@@ -9,7 +9,7 @@ const T = {
   note: template(
     "present.summary.note",
     () =>
-      "Threadline explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety.",
+      "Sniffer explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety.",
     [{}],
   ),
 };

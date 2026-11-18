@@ -1,16 +1,17 @@
 /* The case shell's state. Talks only to `api` (the mock or the real API, contract.js): which case is
    open, module status from the status stream, loading the current module with whatever extra
    endpoints its view needs, the wallet, and the actions behind notes, snapshots, the shared view,
-   watches and alerts. Every call can fail: a failure becomes a message, never a blank page. */
+   watches and alerts. Every call can fail: a failure becomes a message, never a blank page.
+   The URL is the thread's address: ?case=…#node names what is on screen, once the stage is. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, A, LIVE, MODULES, WATCH_RULES } from "../contract.js";
-import { readStored, utcMinute, writeStored } from "../lib/env.js";
+import { readStored, writeStored } from "../lib/env.js";
+import { firstReadable } from "../lib/nodes.js";
 import { eligibleOf, signInWithWallet } from "../lib/wallet.js";
 import { buildCaseReport, download } from "../lib/report.js";
 import { track as count } from "../lib/track.js";
 
 const DEMO_CASE = api.DEMO_CASE;
-const STORAGE_KEY = "tl-mod";
 /** The last real case opened in this browser: the desk offers to go back to it (a convenience, never needed). */
 const LAST_CASE_KEY = "tl-case";
 const isModule = id => MODULES.some(m => m.id === id);
@@ -34,15 +35,6 @@ const caseFromUrl = () => {
   }
 };
 
-/** Whether the URL names a case (?case=…): opening it goes down to the case, not to the desk above it. */
-const caseInUrl = () => {
-  try {
-    return new URLSearchParams(location.search).has("case");
-  } catch {
-    return false;
-  }
-};
-
 /** ?view=findings: a shared link that opens on the case's findings (C27). */
 const viewFromUrl = () => {
   try {
@@ -52,22 +44,29 @@ const viewFromUrl = () => {
   }
 };
 
-/** Keeps ?case=… in the URL, so a reload or a shared link opens the same case. */
+/** Keeps ?case=… in the URL, so a reload or a shared link opens the same case: the example's too, so
+    the address names the case instead of leaning on which case is the default. */
 function rememberCase(id) {
   try {
     const url = new URL(location.href);
-    if (id === DEMO_CASE) url.searchParams.delete("case");
-    else url.searchParams.set("case", id);
+    if (url.searchParams.get("case") === id) return;
+    url.searchParams.set("case", id);
     history.replaceState(history.state, "", url);
   } catch { /* history unavailable: the case stays open for this visit */ }
 }
 
-/** "Case read …" or, while the case waits for a slot, its place in line (C21). */
-function statusLineOf(data, meta) {
-  const queue = data && data.queue;
-  if (queue && queue.state === "waiting") return `Waiting for a slot · #${queue.position ?? "?"} in line · modules open as they finish`;
-  if (queue && queue.state === "building") return "Building the case · modules open as they finish";
-  return meta && meta.read_at ? `Case read ${minute(meta.read_at)} UTC · Solana mainnet` : "Solana mainnet";
+/**
+ * Writes the open node into the hash: pushState for a decision (Back returns to it), replaceState for
+ * a walk (j/k, arrows, the tour), nothing when the hash already says it.
+ */
+function writeHash(id, mode) {
+  if (mode !== "push" && mode !== "replace") return;
+  try {
+    if (location.hash === `#${id}`) return;
+    const url = new URL(location.href);
+    url.hash = id;
+    history[mode === "push" ? "pushState" : "replaceState"](history.state, "", url);
+  } catch { /* history unavailable: the node still opens */ }
 }
 
 /* Extra state a view needs from its own endpoints. */
@@ -93,10 +92,13 @@ async function loadContext(caseId, id, d, linkId) {
   return {};
 }
 
+/** Module fetches wait this long: walking past a node with j/k never reads it. */
+const SETTLE_MS = 120;
+
 /**
- * @param {{ onDeepLink?: () => void }} options  called once the module named in the URL hash has rendered
+ * @param {{ inStage?: boolean }} options  whether the stage is on screen: only then does the hash follow the node
  */
-export function useCaseApp({ onDeepLink } = {}) {
+export function useCaseApp({ inStage = false } = {}) {
   const [caseId, setCaseId] = useState(caseFromUrl);
   const [caseInfo, setCaseInfo] = useState(null);
   const [caseError, setCaseError] = useState("");
@@ -108,16 +110,18 @@ export function useCaseApp({ onDeepLink } = {}) {
   const [cases, setCases] = useState({ compare: "", share: null, error: "", draftNote: "" });
   const [watch, setWatch] = useState({ kind: "token", rule: WATCH_RULES.token[0], draftTarget: "", error: "" });
   const [watching, setWatching] = useState(false);
-  const [mintLabel, setMintLabel] = useState(A.mint);
-  const [statusLine, setStatusLine] = useState("");
-  const [title, setTitle] = useState("");
+  /* The token's name and ticker, from the overview, whichever node opens first. */
+  const [token, setToken] = useState(null);
+  /* When the API read the case (meta.read_at of GET /cases/{id}): the case's one date. */
+  const [readAt, setReadAt] = useState(null);
   const [me, setMe] = useState({ wallet: null, freeUsed: false, admin: false, eligible: null, signing: false, error: "" });
   /* The free week as numbers (GET /queue, real API only): how many free analyses are left, and whether it is open. */
   const [quota, setQuota] = useState(null);
   /* The build log: when the case was asked for, every module that started or finished, the queue. */
   const [build, setBuild] = useState(null);
   const lastModules = useRef({});
-  const [report, setReport] = useState({ busy: false, error: "" });
+  /* Whether the PDF is being prepared; how it went is the answer of exportReport. */
+  const [report, setReport] = useState({ busy: false });
   /* What reading the case again answered (C30): queued, or skipped and from when it can be asked. */
   const [rebuildNote, setRebuildNote] = useState("");
 
@@ -129,17 +133,46 @@ export function useCaseApp({ onDeepLink } = {}) {
 
   const currentRef = useRef(null);
   const caseRef = useRef(caseId);
-  const deepLink = useRef({ pending: false, fn: onDeepLink });
-  useEffect(() => { deepLink.current.fn = onDeepLink; }, [onDeepLink]);
+  /* The case whose opening node is already decided. Once the reader is on a node of a case, nothing that
+     arrives later (a second read of the case, a status, the end of a build) moves them to another. */
+  const placedFor = useRef(null);
+  const inStageRef = useRef(inStage);
   useEffect(() => { caseRef.current = caseId; }, [caseId]);
 
-  /** Opens a module (unknown ids fall back to the overview) and reads it again from the API. */
-  const show = useCallback(id => {
+  /**
+   * Opens a module (unknown ids fall back to the overview) and reads it again from the API.
+   * `history`: "push" for a decision, "replace" for a walk, "none" when the URL already moved (Back).
+   */
+  const show = useCallback((id, { history: mode = "replace" } = {}) => {
     const next = isModule(id) ? id : "overview";
     currentRef.current = next;
     setCurrent(next);
     setNonce(n => n + 1);
+    if (inStageRef.current) writeHash(next, mode);
   }, []);
+
+  /* The stage comes on screen: from now on the URL is the thread's address, ?case=…#node (the gate
+     never writes one). */
+  useEffect(() => {
+    inStageRef.current = inStage;
+    if (!inStage) return;
+    rememberCase(caseRef.current);
+    if (currentRef.current) writeHash(currentRef.current, "replace");
+  }, [inStage]);
+
+  /* Back, Forward or an edited hash: the node follows the URL. */
+  useEffect(() => {
+    const follow = () => {
+      const id = location.hash.slice(1);
+      if (inStageRef.current && isModule(id) && id !== currentRef.current) show(id, { history: "none" });
+    };
+    window.addEventListener("hashchange", follow);
+    window.addEventListener("popstate", follow);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+      window.removeEventListener("popstate", follow);
+    };
+  }, [show]);
 
   /** Reads a module again after an action changed its data, unless the reader has moved on. */
   const refresh = useCallback(id => {
@@ -212,14 +245,37 @@ export function useCaseApp({ onDeepLink } = {}) {
     if (e.case_id && e.case_id !== caseRef.current) return;
     setStatuses(e.modules);
     track(caseRef.current, e.modules);
-    if (Object.values(e.modules).every(isOpen)) setStatusLine(`Case built ${utcMinute()} UTC · Solana mainnet`);
-    else if (Object.values(e.modules).includes("building")) setStatusLine("Building the case · modules open as they finish");
   }), [track]);
+
+  /* A build that ends: the case's date is the one the API gives it, read again now, never this browser's clock. */
+  const builtAt = build?.doneAt ?? null;
+  useEffect(() => {
+    if (!builtAt) return;
+    const id = caseRef.current;
+    api.getCase(id).then(res => {
+      if (res.ok && caseRef.current === id) setReadAt(res.meta.read_at ?? null);
+    });
+  }, [builtAt]);
+
+  /* The token's name and ticker for the case bar, as soon as the overview can be read, whichever node is
+     open: when the case opens, when a new case is asked for, or halfway through its build. */
+  const overviewOpen = isOpen(statuses.overview);
+  useEffect(() => {
+    if (token || !overviewOpen || caseError) return undefined;
+    let stale = false;
+    api.getModule(caseId, "overview").then(o => {
+      if (!stale && o.ok && o.data.name && caseRef.current === caseId) setToken({ name: o.data.name, symbol: o.data.symbol || "" });
+    });
+    return () => { stale = true; };
+  }, [caseId, caseError, token, overviewOpen]);
 
   /* ---- loading the current module -------------------------------------------------------------- */
   const status = current ? statuses[current] || "ready" : null;
   const holdersLink = current === "holders" ? linkId : null;
 
+  /* What each node showed last, per case, status and link: going back to a node already read paints it
+     in the same frame, then reads it again quietly (same key, so the view keeps its DOM and focus). */
+  const shownBefore = useRef(new Map());
   useEffect(() => {
     if (!current || caseError) return undefined;
     let stale = false;                                    // a newer pick wins the race
@@ -228,7 +284,11 @@ export function useCaseApp({ onDeepLink } = {}) {
       setView({ id: current, mod, building: status });
       return undefined;
     }
-    (async () => {
+    const key = `${caseId}:${current}:${status}:${holdersLink ?? ""}`;
+    const before = shownBefore.current.get(key);
+    if (before) setView(before);
+    /* A node the reader only walks past is never read: the fetch waits for the reader to stop. */
+    const settle = setTimeout(async () => {
       const res = await api.getModule(caseId, current);
       if (stale) return;
       if (!res.ok) {
@@ -238,20 +298,39 @@ export function useCaseApp({ onDeepLink } = {}) {
       }
       const ctx = await loadContext(caseId, current, res.data, holdersLink);
       if (stale) return;
-      if (current === "overview" && res.data.name) setTitle(`${res.data.name} ${res.data.symbol || ""}`.trim());
-      setView({ id: current, mod, status, data: res.data, meta: res.meta, ctx });
-    })();
-    return () => { stale = true; };
+      if (current === "overview" && res.data.name) setToken({ name: res.data.name, symbol: res.data.symbol || "" });
+      const next = { id: current, mod, status, data: res.data, meta: res.meta, ctx };
+      shownBefore.current.set(key, next);
+      setView(next);
+    }, SETTLE_MS);
+    return () => { stale = true; clearTimeout(settle); };
   }, [caseId, caseError, current, status, nonce, holdersLink]);
 
-  useEffect(() => { if (current) writeStored(STORAGE_KEY, current); }, [current]);
-
+  /* The other nodes, read ahead once the open one has painted: moving through the index then paints the
+     next node in the same frame, with no blank step between two nodes. One at a time, in index order,
+     only what can be read and is not cached yet; a newer case or status list starts over. */
+  const warmKey = MODULES.map(m => `${m.id}:${statuses[m.id] || ""}`).join(",");
   useEffect(() => {
-    if (view && deepLink.current.pending) {
-      deepLink.current.pending = false;
-      deepLink.current.fn?.();
-    }
-  }, [view]);
+    if (!caseId || caseError || !view || view.building) return undefined;
+    let stop = false;
+    const timer = setTimeout(async () => {
+      for (const m of MODULES) {
+        if (stop) return;
+        const st = statuses[m.id];
+        if (!isOpen(st) || m.id === current) continue;
+        const link = m.id === "holders" ? linkId : null;
+        const key = `${caseId}:${m.id}:${st}:${link ?? ""}`;
+        if (shownBefore.current.has(key)) continue;
+        const res = await api.getModule(caseId, m.id).catch(() => null);
+        if (stop || !res?.ok) continue;
+        const ctx = await loadContext(caseId, m.id, res.data, link).catch(() => ({}));
+        if (stop) return;
+        shownBefore.current.set(key, { id: m.id, mod: m, status: st, data: res.data, meta: res.meta, ctx });
+      }
+    }, 300);
+    return () => { stop = true; clearTimeout(timer); };
+    /* `statuses` is a new object on every event: warmKey says when a status changed. */
+  }, [caseId, caseError, Boolean(view && !view.building), warmKey, linkId]);
 
   /* ---- watch button in the app bar -------------------------------------------------------------- */
   const syncWatch = useCallback(async target => {
@@ -259,8 +338,9 @@ export function useCaseApp({ onDeepLink } = {}) {
     setWatching(listOf(res).some(w => w.kind === "token" && w.target === target));
   }, []);
 
+  /** Watches the case's token, or stops; answers what it did, for the line that reports it. */
   const toggleWatch = useCallback(async () => {
-    if (!watchTarget) return;
+    if (!watchTarget) return { ok: false, watching: false, error: "" };
     const res = await api.listWatches();
     const mine = listOf(res).filter(w => w.kind === "token" && w.target === watchTarget);
     const done = mine.length
@@ -271,6 +351,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     setWatch(w => ({ ...w, error: failed ? failed.error.message : "" }));
     await syncWatch(watchTarget);
     refresh("watchlists");
+    return { ok: !failed, watching: !mine.length, error: failed ? failed.error.message : "" };
   }, [watchTarget, syncWatch, refresh]);
 
   /* ---- the shared view: what people with the link see ------------------------------------------ */
@@ -280,7 +361,7 @@ export function useCaseApp({ onDeepLink } = {}) {
     if (res.ok) count("share_opened");
   }, []);
 
-  /* ---- open a case: its status, its mint, the module from #hash or the last one viewed ---------- */
+  /* ---- open a case: its status, its mint, the node from #hash or the first one it can show ------- */
   const openCase = useCallback(async (id, { firstOpen = false } = {}) => {
     const res = await api.getCase(id);
     if (caseRef.current !== id) return res;
@@ -288,39 +369,29 @@ export function useCaseApp({ onDeepLink } = {}) {
       setCaseError(res.error.message);
       setStatuses({});
       setView(null);
-      setStatusLine("");
+      setReadAt(null);
       return res;
     }
     setCaseError("");
     if (firstOpen) count("case_opened", { demo: id === DEMO_CASE });
     if (id !== DEMO_CASE) writeStored(LAST_CASE_KEY, id);
-    setCaseInfo({ id: res.data.id, mint: res.data.mint, openedAt: res.data.opened_at });
+    setCaseInfo({ id: res.data.id, mint: res.data.mint });
     setStatuses(res.data.modules);
+    setReadAt(res.meta?.read_at ?? null);
     if (!allDone(res.data.modules)) startBuild(id, res.data.mint, res.data, "opened");
-    setStatusLine(statusLineOf(res.data, res.meta));
-    if (id !== DEMO_CASE) {
-      setMintLabel(res.data.mint);
-      /* The token's name for the case title, whichever module opens first. */
-      if (res.data.modules?.overview && isOpen(res.data.modules.overview)) {
-        api.getModule(id, "overview").then(o => {
-          if (o.ok && o.data.name && caseRef.current === id) setTitle(`${o.data.name} ${o.data.symbol || ""}`.trim());
-        });
-      }
-    }
     syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
     if (firstOpen && viewFromUrl() === "findings") {
       /* A shared link (?case=…&view=findings, C27): the findings people with the link see. */
-      deepLink.current.pending = true;
       show("cases");
       openShare();
-    } else if (firstOpen) {
-      const fromHash = location.hash.slice(1);
-      const linked = isModule(fromHash);
-      /* A link to a module, or to a case: down to the case once it has rendered. */
-      deepLink.current.pending = linked || caseInUrl();
-      show(linked ? fromHash : readStored(STORAGE_KEY) || "overview");
     } else {
-      show("overview");
+      /* The node the URL names, else the first one the case can already show. Never one stored from an earlier
+         visit, and never a second time: once the reader is placed on this case, an async answer does not move them. */
+      if (placedFor.current !== id || !currentRef.current) {
+        const fromHash = firstOpen ? location.hash.slice(1) : "";
+        placedFor.current = id;
+        show(isModule(fromHash) ? fromHash : firstReadable(res.data.modules));
+      }
     }
     return res;
   }, [show, syncWatch, startBuild, openShare]);
@@ -381,7 +452,6 @@ export function useCaseApp({ onDeepLink } = {}) {
       return;
     }
     setStatuses(res.data.modules);
-    setStatusLine("Building the case · modules open as they finish");
     startBuild(caseRef.current, mint, res.data, "asked");
   }, [caseInfo, canRebuild, canSignIn, signIn, startBuild]);
 
@@ -392,8 +462,6 @@ export function useCaseApp({ onDeepLink } = {}) {
     const res = await api.createCase(mint);
     if (!res.ok) return res;
     const id = res.data.case_id;
-    setMintLabel(res.data.demo ? `${res.data.mint}  ·  demo builds case 0142 for any valid mint` : res.data.mint);
-    setStatusLine(res.data.queue?.state === "waiting" ? statusLineOf(res.data, null) : "Building the case · modules open as they finish");
     setStatuses(res.data.modules);
     setCaseError("");
     startBuild(id, res.data.mint, res.data, "asked");
@@ -402,20 +470,25 @@ export function useCaseApp({ onDeepLink } = {}) {
     if (id !== caseRef.current) {
       caseRef.current = id;
       setCaseId(id);
-      setTitle("");
+      setToken(null);
+      setReadAt(null);
       setView(null);
       rememberCase(id);
       if (id !== DEMO_CASE) writeStored(LAST_CASE_KEY, id);
-      setCaseInfo({ id, mint: res.data.mint, openedAt: null });
+      setCaseInfo({ id, mint: res.data.mint });
       syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
     }
-    show("overview");
+    /* Asking for a case is the reader's own move: it places them on the new case's first readable node. */
+    placedFor.current = id;
+    show(firstReadable(res.data.modules));
     return res;
   }, [show, syncWatch, startBuild, readMe]);
 
   /* ---- the report as a PDF ---------------------------------------------------------------------- */
+  const title = token ? `${token.name} ${token.symbol}`.trim() : "";
+  /** Builds and downloads the report; answers how it went, for the line that reports it. */
   const exportReport = useCallback(async () => {
-    setReport({ busy: true, error: "" });
+    setReport({ busy: true });
     try {
       const { bytes, file } = await buildCaseReport(api, {
         caseId: caseRef.current,
@@ -425,10 +498,13 @@ export function useCaseApp({ onDeepLink } = {}) {
         url: typeof location === "object" ? location.origin : undefined,
       });
       download(bytes, file);
-      setReport({ busy: false, error: "" });
+      setReport({ busy: false });
       count("pdf_exported");
+      return { ok: true, file, error: "" };
     } catch (error) {
-      setReport({ busy: false, error: `The report could not be prepared: ${error instanceof Error ? error.message : String(error)}` });
+      const message = `The report could not be prepared: ${error instanceof Error ? error.message : String(error)}`;
+      setReport({ busy: false });
+      return { ok: false, file: "", error: message };
     }
   }, [title, caseInfo]);
 
@@ -483,10 +559,13 @@ export function useCaseApp({ onDeepLink } = {}) {
   const stored = readStored(LAST_CASE_KEY);
   const lastCase = stored && stored !== caseId && stored !== DEMO_CASE ? stored : null;
 
+  /* The demo builds case 0142 for any valid address: its mint is the fixture's, whatever was pasted. */
+  const mint = demo ? A.mint : caseInfo?.mint ?? "";
+
   return {
     lastCase,
-    caseId, caseInfo, caseError, demo, live: LIVE, title, statuses, current, view, show, build,
-    mintLabel, statusLine, investigate,
+    caseId, caseInfo, caseError, demo, live: LIVE, title, token, mint, readAt, statuses, current, view, show, build,
+    investigate,
     me, quota, canSignIn, signIn, signOut,
     canRebuild, rebuild, rebuildNote,
     report, exportReport,

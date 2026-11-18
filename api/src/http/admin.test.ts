@@ -113,7 +113,7 @@ describe("behind a tunnel whose URL changes", () => {
   let api: TestApi;
   beforeAll(async () => {
     db = await createTestDatabase();
-    api = await startTestApi({ databaseUrl: db.url, workers: false, env: { AUTH_DOMAIN: "auto", CORS_ORIGINS: "https://threadline.example" } });
+    api = await startTestApi({ databaseUrl: db.url, workers: false, env: { AUTH_DOMAIN: "auto", CORS_ORIGINS: "https://sniffer.example" } });
   }, 30_000);
   afterAll(async () => {
     await api.close();

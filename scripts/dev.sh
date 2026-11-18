@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Threadline end to end on one machine, one command:
+# Sniffer end to end on one machine, one command:
 #   Postgres and Redis (docker), the API on :8787, and the web with live reload on
 #   http://127.0.0.1:5180. The web proxies /api to the API, so page and API share one origin
 #   (session cookie and CSRF token work with nothing else to configure).

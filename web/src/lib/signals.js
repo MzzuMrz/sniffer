@@ -11,14 +11,15 @@ export const SIGNAL_MODULES = ["security", "holders", "summary", "social", "fund
 const OPEN = ["ready", "partial"];
 const PENDING = ["queued", "building"];
 /** A group of linked wallets is worth a line from this share of supply (docs/signals/prompt.md, linked-share). */
-const LINKED_SHARE_MIN = 10;
+export const LINKED_SHARE_MIN = 10;
 /** Open gaps listed as "we can't check": the rest stay in the full case file. */
 const MAX_GAPS = 4;
 
 /** A third-party score is never a signal: it keeps its source and stays in Token security (rule 6). */
 const isThirdPartyScore = c => /\bscore\b/i.test(c.name || "") || /\bscore\b/i.test(c.result || "");
 
-const CHECK_KIND = { detected: "off", clear: "ok", context: "ok", unverified: "na" };
+/* A check that needs context is not "fine": it gets its own group, as security marks it [~]. */
+const CHECK_KIND = { detected: "off", clear: "ok", context: "ctx", unverified: "na" };
 
 function securitySignals(d) {
   return (d.checks || []).filter(c => CHECK_KIND[c.state] && !isThirdPartyScore(c)).map((c, i) => ({
@@ -106,9 +107,9 @@ export function deriveSignals(payloads, statuses = {}) {
       items.push({ id: `failed-${m}`, kind: "na", title: m === "security" ? "The token's security checks could not be read this time" : "The holder list could not be read this time", why: "", level: null, ev: [], module: m });
     }
   }
-  const order = { off: 0, ok: 1, na: 2 };
+  const order = { off: 0, ctx: 1, ok: 2, na: 3 };
   items.sort((a, b) => order[a.kind] - order[b.kind]);
-  const counts = { off: 0, ok: 0, na: 0 };
+  const counts = { off: 0, ctx: 0, ok: 0, na: 0 };
   for (const s of items) counts[s.kind] += 1;
   return {
     gist: null,

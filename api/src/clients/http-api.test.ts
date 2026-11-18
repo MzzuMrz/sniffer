@@ -216,7 +216,7 @@ describe("api/clients/http-api.js, the routes about everyone's cases and the fun
 
   /** The client in a context whose fetch and navigator the test watches. */
   function spied(context: Record<string, unknown>): ClientApi {
-    const vmContext = vm.createContext({ THREADLINE_API_BASE: "https://threadline.test/api", setTimeout, clearTimeout, URLSearchParams, console, Blob, ...context });
+    const vmContext = vm.createContext({ THREADLINE_API_BASE: "https://sniffer.test/api", setTimeout, clearTimeout, URLSearchParams, console, Blob, ...context });
     new vm.Script(readFileSync(CLIENT, "utf8"), { filename: CLIENT.pathname }).runInContext(vmContext);
     return vm.runInContext("api", vmContext) as ClientApi;
   }
@@ -239,7 +239,7 @@ describe("api/clients/http-api.js, the routes about everyone's cases and the fun
     });
     expect(await call(client, "recordEvents", EVENTS)).toMatchObject({ ok: true, data: { accepted: 2 } });
     expect(seen).toHaveLength(1);
-    expect(seen[0]?.url).toBe("https://threadline.test/api/events");
+    expect(seen[0]?.url).toBe("https://sniffer.test/api/events");
     expect(seen[0]?.init).toMatchObject({ method: "POST", credentials: "omit", keepalive: true });
     expect(JSON.parse(String(seen[0]?.init.body))).toEqual(EVENTS);
   });
@@ -266,7 +266,7 @@ describe("api/clients/http-api.js, the routes about everyone's cases and the fun
     expect(await call(client, "recordEvents", EVENTS, { beacon: true })).toEqual({ ok: true, data: { accepted: 2 }, error: null, meta: { route: "POST /events" } });
     await new Promise(resolve => setTimeout(resolve, 10));
     expect(fetched).toBe(false);
-    expect(beacons).toEqual([{ url: "https://threadline.test/api/events", type: "text/plain", text: JSON.stringify(EVENTS) }]);
+    expect(beacons).toEqual([{ url: "https://sniffer.test/api/events", type: "text/plain", text: JSON.stringify(EVENTS) }]);
   });
 
   it("recordEvents never throws: a network failure is the usual network envelope", async () => {

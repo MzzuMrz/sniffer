@@ -1,0 +1,29 @@
+/* Maqueta «color en los títulos» (2026-11-18). Sin colores nuevos: el teal de la línea meta (--c-thread)
+   y el de la banda del ticker (--teal-band). Lo inyecta web/mockups/colors.js. */
+
+/* 1 · marcas */
+html.mk1 .mud::before, html.mk1 .mud::after,
+html.mk1 .index > .region-head::before, html.mk1 .index > .region-head::after,
+html.mk1 .module > .region-head::before, html.mk1 .module > .region-head::after,
+html.mk1 .sig-group > .label::before, html.mk1 .sig-group > .label::after,
+html.mk1 .room-head::before, html.mk1 .room-head::after { color: var(--c-thread); }
+
+/* 2 · banda */
+html.mk2 .mud, html.mk2 .index > .region-head, html.mk2 .col .module > .region-head, html.mk2 .sig-group > .label,
+html.mk2 .sum-cols .panel > .label {
+  padding: 3px 10px 1px; margin-left: -10px;
+  background: linear-gradient(to right, color-mix(in srgb, var(--teal-band) 55%, transparent), transparent 70%) no-repeat; }
+html.mk2 .col .module > .region-head { background-color: #000; background-image: linear-gradient(to right, color-mix(in srgb, var(--teal-band) 55%, transparent), transparent 70%); }
+
+/* 3 · bloque */
+html.mk3 .panel > .label:not(.sum-cols .panel > .label)::before,
+html.mk3 .room .drawer .label::before { content: "▌" / ""; margin-right: 8px; color: var(--c-thread); }
+
+/* 4 · fósforo */
+html.mk4 .mud, html.mk4 .index > .region-head, html.mk4 .module > .region-head, html.mk4 .sig-group > .label,
+html.mk4 .sum-cols .panel > .label, html.mk4 .panel > .label {
+  text-shadow: 0 0 1px rgb(255 255 255 / 0.35), 0 0 10px color-mix(in srgb, var(--c-thread) 70%, transparent); }
+
+/* 5 · número */
+html.mk5 .index .n { color: var(--c-thread); }
+html.mk5 .index-list a[aria-current="page"] .n { color: var(--fg); }

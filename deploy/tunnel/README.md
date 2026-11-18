@@ -1,4 +1,4 @@
-# Publicar Threadline con un túnel de Cloudflare
+# Publicar Sniffer con un túnel de Cloudflare
 
 Un comando levanta todo en tu máquina y lo publica en una URL `https://….trycloudflare.com` (túnel rápido:
 no hace falta cuenta de Cloudflare). La URL cambia cada vez que se levanta.
@@ -36,7 +36,8 @@ wallet de `ADMIN_WALLETS`, y pegás contratos.
 workers en el mismo proceso, nginx con la web y `/api` en el mismo origen, y `cloudflared`.
 
 - Los visitantes tienen las reglas de la semana gratis: un análisis por wallet con historial, 100 en total
-  (`FREE_QUOTA_TOTAL`). Reabrir casos es gratis para todos.
+  (`FREE_QUOTA_TOTAL`), y como mucho 3 por conexión (`FREE_PER_IP`, ADR 0035). Reabrir casos es gratis para
+  todos. `FREE_WALLET_FIRST_TX_BEFORE` en `api/.env` pide además que la wallet existiera antes de esa fecha.
 - La cookie es `Secure` (el túnel es https) y la IP del visitante se toma a través de los dos proxies
   (`TRUST_PROXY_HOPS=2`), así los límites por IP funcionan.
 - Como la URL cambia, el mensaje que firma la wallet nombra el dominio desde el que se abrió la página

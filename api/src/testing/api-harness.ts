@@ -90,6 +90,8 @@ export async function startTestApi(options: TestApiOptions): Promise<TestApi> {
     PORT: "0",
     /* Rate limits are tested on their own (limits.test.ts); the other tests poll fast. */
     RATE_LIMITS: "false",
+    /* Every test client is 127.0.0.1: the cap per connection is tested on its own (anti-sybil.test.ts). */
+    FREE_PER_IP: "0",
     LOG_FORMAT: "text",
     QUEUE_TICK_MS: "200",
     ...(options.corsOrigins === undefined ? {} : { CORS_ORIGINS: options.corsOrigins.join(",") }),

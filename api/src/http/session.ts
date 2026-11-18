@@ -36,8 +36,8 @@ export type CookieOptions = { secure: boolean };
 
 /**
  * Sets the session cookie: httpOnly, SameSite=Lax (ADR 0011, hardening B11), and Secure behind
- * HTTPS. Lax needs the web and the API on the same site (threadline.example and
- * api.threadline.example); a cross-site request carries no cookie.
+ * HTTPS. Lax needs the web and the API on the same site (sniffer.example and
+ * api.sniffer.example); a cross-site request carries no cookie.
  */
 export function setSessionCookie(reply: FastifyReply, sessionId: string, options: CookieOptions, maxAgeS = THIRTY_DAYS_S): void {
   reply.setCookie(SESSION_COOKIE, sessionId, {

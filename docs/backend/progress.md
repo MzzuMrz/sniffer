@@ -1064,3 +1064,69 @@ No se integró la API. En su lugar:
   token. Ninguno de los dos aparece en el caso de ejemplo, que es ficticio.
 - **Tests.** `http/live.test.ts` (firmas completas, la corta en `ref` es una de ellas) y `web/test/live.test.jsx`
   (links en un caso real, ninguno en el ejemplo).
+
+## Sesión 2026-11-18 · el producto se llama Sniffer (ADR 0034)
+
+La autoridad técnica pidió migrar todo a "Sniffer".
+
+- **API (contrato 1.7.1, sin cambio de forma).** Cambian el título del OpenAPI y estos textos:
+  - el mensaje para firmar;
+  - la nota del resumen, demo y live;
+  - el hallazgo y la evidencia de la memoria entre casos;
+  - el link de ejemplo, que pasa a `sniffer.example`.
+
+  La regla de texto contra un puntaje propio ahora mira `sniffer`. También cambian los nombres de paquete y la
+  documentación vigente.
+- **Lo que no cambia.** Se quedan los identificadores del deploy: `THREADLINE_*`, la base, la cola, las
+  métricas, los logs, la imagen y los manifests. Los registros fechados también quedan como están.
+- **Abierto: las piezas de video, las cards y los logos exportados** (`src/`, `films/`, `cards/`, `out/`).
+  Siguen con la marca vieja hasta que se dibuje en ellas el logotipo nuevo y se vuelvan a exportar.
+
+## Sesión 2026-11-18 · las wallets se copian enteras (C01, el mapa `addresses`)
+
+La autoridad técnica aprobó la parte del mapa de C01: cada payload de módulo suma `addresses`, cada forma corta
+que muestra con su dirección completa (OpenAPI 1.8.0, aditiva). Se calcula en un solo lugar
+(`presenters/addresses.ts`, llamado desde `presentWith`): todas las direcciones base58 de los facts del caso,
+sus formas distintas (`distinctShorts`), y solo las que el payload muestra. Una forma que comparten dos
+direcciones (poisoning) nunca aparece. `web/js/data.js` suma los mismos mapas para el caso 0142, así que la
+paridad mock/API y la reconstrucción del motor siguen comparando campo por campo. La web junta los mapas de los
+módulos leídos y vuelve copiable cada forma corta (texto, mapa de holders, cajón de evidencia).
+
+**Verificado.** `src/presenters`, `src/contract`, `src/http/parity.test.ts`, `src/engine/grain-reconstruction.test.ts`
+y `src/clients`: 105 tests, verdes, más 3 nuevos (`presenters/addresses.test.ts`). `pnpm openapi:check`: 1.8.0,
+aditiva desde 1.7.0.
+
+**Abierto.** `pnpm verify` no quedó verde en esta sesión por trabajo de otra sesión que está a medias en el
+mismo árbol: `tsc` falla en `src/http/auth.ts` y `api-service.ts` (eligibility) y 26 tests de casos live caen en
+`createLiveCase` (`this.rt.ipKeys` sin cablear). Ninguno toca el mapa. 1.8.0 no se publicó
+(`openapi:publish`). Los campos por objeto de C01 (`address`, `from_address`, …) siguen sin aprobar.
+
+## Sesión 2026-11-18 · la semana gratis contra muchas wallets (ADR 0035)
+
+La autoridad técnica pidió frenar a quien arma muchas wallets para llevarse el cupo gratis. Contar solo por IP deja
+afuera a quien comparte IP sin culpa (VPN, redes móviles), así que la decisión es la antigüedad de la wallet como
+barrera y la IP como red secundaria, con tope holgado.
+
+- **Antigüedad.** Con `FREE_WALLET_FIRST_TX_BEFORE`, la primera transacción de la wallet tiene que ser anterior
+  al inicio de la semana.
+  - El chequeo lee la firma más vieja en lugar de la más nueva, al mismo costo (10 créditos).
+  - La fecha queda en `users.first_tx_at` y no se vuelve a leer.
+  - Una wallet posterior recibe `wallet_not_eligible` con la fecha, y `eligible: false` en `/auth/me`.
+- **Tope por conexión.** `FREE_PER_IP` (3) cuenta los gratis por IPv4, o por `/64` si es IPv6, bajo el lock de
+  admisión. Pasado el tope responde `free_analysis_used` con un mensaje que sugiere probar sin VPN y dice
+  "connection", no "network". La IP no se guarda: `analysis_queue.ip_key` es un HMAC con una clave propia
+  (`server_keys`). Las wallets admin no cuentan.
+- **Contrato 1.8.1, sin cambio de forma:** solo cambian mensajes. Migración `0014_free_anti_sybil`. El configmap
+  trae las dos variables y la web dice que hace falta una transacción anterior a la semana gratis.
+- **Tests.** `http/anti-sybil.test.ts` (11) y `test/adversarial/sybil-wallets.test.ts`: 20 wallets desde una IPv4
+  y rotando dentro de un `/64` se llevan 3 + 3 lugares, todos con wallets preparadas antes. El harness arranca con
+  `FREE_PER_IP=0`, como `RATE_LIMITS`, porque todos los clientes son 127.0.0.1. Ningún test existente se tocó.
+
+**Verificado.** `pnpm verify` en verde (659 tests, OpenAPI 1.8.1 aditiva desde 1.7.0). `web`: `pnpm test`
+(113) y `pnpm build`.
+
+**Abierto.**
+- Poner `FREE_WALLET_FIRST_TX_BEFORE` con la fecha real del lanzamiento: hoy el configmap trae 2026-12-01.
+- `docs/tokenomics.md` (de Thiago) sigue diciendo "una transacción previa".
+- Siguiente etapa: el fondeador común entre wallets que piden gratis.
+- 1.8.1 no se publicó (`openapi:publish`).

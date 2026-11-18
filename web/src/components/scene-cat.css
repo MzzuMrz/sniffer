@@ -1,0 +1,18 @@
+/* The gate's cat (SceneCat.jsx): the logotype's block art, the logotype's bloom. Its place in the scene is
+   the one the line-art cat had (styles.css, .gate .scene-art .ascii-cat). */
+.scene-cat svg { display: block; width: clamp(260px, 27vw, 372px); height: auto; color: var(--fg); overflow: visible;
+  filter: drop-shadow(0 0 1px rgb(244 245 244 / 0.5)) drop-shadow(0 0 8px rgb(244 245 244 / 0.18)); }
+.scene-cat svg .solid { shape-rendering: crispEdges; }
+/* Its line sits beside it, low: the cat's canvas is taller than the old cat (the bait's sky), and the
+   logotype holds the scene's upper half. */
+.gate .scene-art .ascii-cat.scene-cat figcaption { top: auto; bottom: 20%; }
+
+/* While the case is read: the loader's line, and the way past it. */
+.hunt-line { margin: 0 0 12px; color: var(--gray); }
+.hunt-line b { font-weight: 400; color: var(--fg); }
+.hunt-line .cmd { margin-left: 10px; }
+
+@media (max-width: 719px) {
+  .gate .scene-art .scene-cat svg { width: min(100%, 320px); }
+}
+@media (prefers-contrast: more), print { .scene-cat svg { filter: none; } }

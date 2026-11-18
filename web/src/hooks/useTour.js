@@ -1,25 +1,21 @@
 /* Guided tour: walks the nine modules on a 128 BPM loop made from the promo's sound kit, four bars
-   (7.5 s) per module. The clock is the audio clock when sound is on, so module changes stay on the
-   downbeat. Timing, audio nodes and the progress bars live outside React state: they change every
-   frame. React only hears about what the reader sees change (step, labels, paused). */
+   (7.5 s) per module, in the contract's order. The clock is the audio clock when sound is on, so
+   module changes stay on the downbeat. Timing and audio nodes live outside React state; React only
+   hears about what the reader sees change (step, paused, sound), which the case's status line says. */
 import { useEffect, useRef, useState } from "react";
-import { MODULES } from "../contract.js";
+import { NODES } from "../lib/nodes.js";
 import tourLoopUrl from "../../audio/tour_loop.mp3";
 
 const TOUR_STEP = 7.5, TOUR_LOOP = 15, VOLUME = 0.9;
 
-export const TOUR_CAPS = ["Read the token.", "Map the holders.", "Check the authorities.", "Trace the deployer.", "Follow the money.",
-  "Read the history.", "Separate fact from suspicion.", "Watch what changes.", "Save the case."];
-
 /**
- * @param {{ onStep: (moduleId: string) => void, appRef: { current: HTMLElement | null } }} options
+ * @param {{ onStep: (moduleId: string) => void }} options
  */
-export function useTour({ onStep, appRef }) {
+export function useTour({ onStep }) {
   /* The tour starts muted: sound is something a reader turns on, never something a page starts. */
-  const [ui, setUi] = useState({ on: false, paused: false, step: -1, playLabel: "[>] Play tour", muteLabel: "Sound: off" });
-  const progress = useRef([]);
-  const hooks = useRef({ onStep, appRef });
-  useEffect(() => { hooks.current = { onStep, appRef }; }, [onStep, appRef]);
+  const [ui, setUi] = useState({ on: false, paused: false, step: -1, sound: "off" });
+  const hooks = useRef({ onStep });
+  useEffect(() => { hooks.current = { onStep }; }, [onStep]);
 
   const [controls] = useState(() => {
     const t = { on: false, paused: false, muted: true, acc: 0, t0: 0, step: -1, raf: 0, ctx: null, gain: null, src: null, buf: null };
@@ -45,30 +41,25 @@ export function useTour({ onStep, appRef }) {
         t.gain.connect(t.ctx.destination);
       } catch {
         t.ctx = null;
-        patch({ muteLabel: "Sound: unavailable" });
+        patch({ sound: "unavailable" });
         return;
       }
       fetch(tourLoopUrl)
         .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
         .then(data => t.ctx.decodeAudioData(data))
         .then(buf => { t.buf = buf; if (t.on) startLoop(); })
-        .catch(() => patch({ muteLabel: "Sound: unavailable" }));
+        .catch(() => patch({ sound: "unavailable" }));
     }
 
     function frame() {
       const now = elapsed();
       const step = Math.floor(now / TOUR_STEP);
-      if (step >= MODULES.length) { stop(true); return; }
+      if (step >= NODES.length) { stop(); return; }
       if (step !== t.step) {
         t.step = step;
-        hooks.current.onStep(MODULES[step].id);
+        hooks.current.onStep(NODES[step].id);
         patch({ step });
       }
-      progress.current.forEach((bar, i) => {
-        if (!bar) return;
-        const k = i < step ? 1 : i > step ? 0 : (now - step * TOUR_STEP) / TOUR_STEP;
-        bar.style.transform = `scaleX(${k})`;
-      });
       t.raf = requestAnimationFrame(frame);
     }
 
@@ -76,11 +67,10 @@ export function useTour({ onStep, appRef }) {
       if (!t.ctx) loadSound();
       if (t.ctx && t.ctx.state === "suspended") t.ctx.resume();
       Object.assign(t, { on: true, paused: false, acc: 0, step: -1, t0: clockNow() });
-      patch({ on: true, paused: false, playLabel: "[>] Restart tour" });
+      patch({ on: true, paused: false });
       startLoop();
       cancelAnimationFrame(t.raf);
       frame();
-      hooks.current.appRef.current?.scrollIntoView({ block: "start" });
     }
 
     function pause() {
@@ -98,7 +88,7 @@ export function useTour({ onStep, appRef }) {
     }
 
     /** Ends the tour. A no-op when it is not running, so any manual pick can call it. */
-    function stop(finished = false) {
+    function stop() {
       if (!t.on) return;
       t.on = false;
       cancelAnimationFrame(t.raf);
@@ -108,14 +98,14 @@ export function useTour({ onStep, appRef }) {
         setTimeout(() => { src.stop(); g.cancelScheduledValues(0); g.value = t.muted ? 0 : VOLUME; }, 700);
         t.src = null;
       }
-      patch({ on: false, paused: false, playLabel: finished ? "[>] Replay tour" : "[>] Play tour" });
+      patch({ on: false, paused: false });
     }
 
     function toggleMute() {
       if (!t.ctx || !t.gain) return;
       t.muted = !t.muted;
       t.gain.gain.value = t.muted ? 0 : VOLUME;
-      patch({ muteLabel: t.muted ? "Sound: off" : "Sound: on" });
+      patch({ sound: t.muted ? "off" : "on" });
     }
 
     function dispose() {
@@ -130,5 +120,5 @@ export function useTour({ onStep, appRef }) {
 
   useEffect(() => controls.dispose, [controls]);
 
-  return { ...ui, ...controls, progress };
+  return { ...ui, ...controls };
 }

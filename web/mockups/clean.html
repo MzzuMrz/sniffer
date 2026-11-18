@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Maqueta «limpieza» (2026-11-18): la app real (pnpm dev, mock) en un iframe, con ocho movimientos que
+     se prenden y apagan. Alt+1–8 un movimiento, Alt+0 hoy, Alt+9 todo, Alt+G gate, Alt+C caso,
+     Alt+E caso con una prueba abierta, Alt+P teléfono. El estado queda en la URL (?m=…&p=…&d=…). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sniffer · limpieza</title>
+<style>
+  :root { color-scheme: dark; --fg: #e9e9e9; --gray: #a8a8a8; --line: #2c2c2c; --on: #6fd3c7; }
+  html, body { margin: 0; height: 100%; background: #0c0c0c; color: var(--fg); font: 13px/1.3 ui-monospace, "SF Mono", Menlo, monospace; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .bar { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 10px;
+    border-bottom: 1px solid var(--line); background: #121212; }
+  .bar b { font-weight: 600; letter-spacing: 0.02em; }
+  .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .grp > span { color: var(--gray); margin-right: 2px; }
+  button { font: inherit; font-size: 12px; color: var(--gray); background: #181818; border: 1px solid var(--line); border-radius: 3px; padding: 2px 7px; cursor: pointer; }
+  button:hover { color: var(--fg); border-color: #555; }
+  button[aria-pressed="true"] { color: #000; background: var(--on); border-color: var(--on); }
+  button kbd { font: inherit; opacity: 0.7; margin-right: 4px; }
+  .tip { position: absolute; left: 12px; top: calc(100% + 6px); max-width: 640px; padding: 10px 12px; border: 1px solid #444; border-radius: 4px;
+    background: #161616; color: var(--fg); font-size: 13px; line-height: 1.45; box-shadow: 0 8px 24px rgb(0 0 0 / 0.6); pointer-events: none; }
+  .tip[hidden] { display: none; }
+  .tip em { color: var(--gray); font-style: normal; display: block; margin-top: 6px; }
+  .all { position: absolute; right: 12px; top: calc(100% + 6px); width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow: auto;
+    padding: 12px 14px; border: 1px solid #444; border-radius: 4px; background: #161616; box-shadow: 0 8px 24px rgb(0 0 0 / 0.6); }
+  .all[hidden] { display: none; }
+  .all ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+  .all li { line-height: 1.45; }
+  .all li b { color: var(--on); }
+  .all p { margin: 12px 0 0; color: var(--gray); line-height: 1.45; }
+  .view { min-height: 0; display: grid; place-items: center; overflow: auto; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; background: #0c0c0c; }
+  body[data-d="phone"] iframe { width: 375px; height: 812px; max-height: 100%; outline: 1px solid #333; }
+</style>
+</head>
+<body>
+  <header class="bar">
+    <b>limpieza</b>
+    <div class="grp" id="pages"></div>
+    <div class="grp" id="moves"></div>
+    <div class="grp" id="presets"></div>
+    <div class="grp" id="devices"></div>
+    <div class="grp"><button type="button" id="all-btn" aria-expanded="false" title="qué hace cada movimiento">?</button></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="all" id="all" hidden></div>
+  </header>
+  <div class="view"><iframe id="app" title="Sniffer"></iframe></div>
+  <script type="module" src="./clean.js"></script>
+</body>
+</html>

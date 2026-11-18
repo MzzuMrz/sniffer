@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Threadline on the internet through a Cloudflare quick tunnel (deploy/tunnel/docker-compose.yml).
+# Sniffer on the internet through a Cloudflare quick tunnel (deploy/tunnel/docker-compose.yml).
 #
 #   scripts/tunnel.sh          build, start, and print the public URL   (pnpm tunnel)
 #   scripts/tunnel.sh url      print the current URL                    (pnpm tunnel:url)
@@ -66,7 +66,7 @@ case "${1:-up}" in
         echo "Note: the watch service did not start, so no alerts are written (pnpm tunnel:logs, or docker compose logs watcher)." >&2
       fi
       echo
-      echo "Threadline is online: $url"
+      echo "Sniffer is online: $url"
       echo "Stop it with: pnpm tunnel:stop"
     else
       echo "The tunnel is up but the API does not answer yet: $url (try again in a minute, or pnpm tunnel:logs)" >&2

@@ -74,15 +74,15 @@ describe("cross-case memory", () => {
     await new Promise(r => setTimeout(r, 300));
     await waitUntilBuilt(session, caseId, 20_000);
     const summary = JSON.stringify(data((await session.call("GET", `/cases/${caseId}/modules/summary`)).body));
-    expect(summary).toMatch(/the creator of this token, appears in 1 earlier Threadline case: the creator of \$MOSS\./);
+    expect(summary).toMatch(/the creator of this token, appears in 1 earlier Sniffer case: the creator of \$MOSS\./);
     const signals = parseOrFail(signalsDataSchema, data((await session.call("GET", `/cases/${caseId}/signals`)).body), "signals");
     const line = signals.items.find(i => i.title === "Wallets of this case appear in earlier cases");
     expect(line).toMatchObject({ kind: "off", level: "fact", module: "deployer" });
-    expect(line?.why).toContain("Counted over the tokens Threadline has analyzed");
+    expect(line?.why).toContain("Counted over the tokens Sniffer has analyzed");
     for (const text of [signals.gist, line?.title ?? "", line?.why ?? ""]) expect(violations(text), text).toEqual([]);
     /* The earlier transaction opens as evidence of this case, saying where it comes from. */
     const alias = line?.ev[0] ?? "";
     const evidence = data((await session.call("GET", `/cases/${caseId}/evidence/${alias}`)).body);
-    expect(String(evidence["text"])).toContain("in an earlier Threadline case, $MOSS");
+    expect(String(evidence["text"])).toContain("in an earlier Sniffer case, $MOSS");
   }, 90_000);
 });

@@ -13,12 +13,15 @@ describe("signals derived from the modules", () => {
     const s = deriveSignals(await payloadsOf(), ready);
     const titles = kind => s.items.filter(i => i.kind === kind).map(i => i.title);
     expect(titles("off")).toEqual(["Linked wallets hold 18.4% of the supply", "Holder concentration: 34.6% in the top 10"]);
-    expect(titles("ok")).toEqual(expect.arrayContaining(["Mint authority: Revoked", "Freeze authority: Revoked", "Metadata: Immutable", "Liquidity: $96.3K, LP burned"]));
+    expect(titles("ok")).toEqual(expect.arrayContaining(["Mint authority: Revoked", "Freeze authority: Revoked", "Metadata: Immutable"]));
+    /* A check that needs context is never "fine": security marks it [~], and so does the summary. */
+    expect(titles("ctx")).toEqual(["Liquidity: $96.3K, LP burned"]);
+    expect(titles("ok")).not.toContain("Liquidity: $96.3K, LP burned");
     expect(titles("na")).toContain("Off-chain allocations: Not verifiable");
-    expect(s.counts).toEqual({ off: 2, ok: titles("ok").length, na: titles("na").length });
+    expect(s.counts).toEqual({ off: 2, ctx: 1, ok: titles("ok").length, na: titles("na").length });
     expect(s.complete).toBe(true);
     /* Off first, then fine, then unchecked. */
-    expect(s.items.map(i => i.kind)).toEqual([...s.items.map(i => i.kind)].sort((a, b) => ["off", "ok", "na"].indexOf(a) - ["off", "ok", "na"].indexOf(b)));
+    expect(s.items.map(i => i.kind)).toEqual([...s.items.map(i => i.kind)].sort((a, b) => ["off", "ctx", "ok", "na"].indexOf(a) - ["off", "ctx", "ok", "na"].indexOf(b)));
   });
 
   it("a provider's score is never a signal; it stays in Token security with its source", async () => {

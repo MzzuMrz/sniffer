@@ -49,7 +49,7 @@ const T = {
   marketRow: template("present.live.market_row", (p: { value: string }) => p.value, [{ value: "$1.84M" }]),
   note: template(
     "present.live.summary_note",
-    () => "Threadline explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety.",
+    () => "Sniffer explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety.",
     [{}],
   ),
 };

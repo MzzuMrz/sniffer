@@ -256,7 +256,7 @@ FIXTURE.summary = {
     { tag: "social", text: "Profile captures for 03-13 to 04-01." },
     { tag: "off-chain", text: "Any team allocation outside the token's own wallets." }
   ],
-  note: "Threadline explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety."
+  note: "Sniffer explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety."
 };
 
 FIXTURE.watchlists = { sources: ["watch-service"] };
@@ -270,6 +270,32 @@ FIXTURE.cases = {
   ],
   live: { "Holders": "2,317", "Market cap": "$1.84M", "Cluster A": "4 wallets · 18.4%", "Deployer balance": "0%", "Account bio": "community token" }
 };
+
+/* Each payload's address book (contract-changes.md C01): every short form it shows, with the whole
+   address, so a wallet can be copied. Fictional addresses, as the engine's case 0142 has them. */
+const WALLETS = {
+  "D3a9…7e2c": "D3a9wPkQK9cb7ryHk3ZgUFDPsTqwhdfv9LmpfWEB7e2c",
+  "5Lf1…a9F3": "5Lf1zPi9HEy3ydBbc436WtnAFgHdLARCiUnBcTvJa9F3",
+  "8eZ1…44dQ": "8eZ1r96VHa2GNDF8MbzpCvJboJdzwdo2w4vfMcpg44dQ",
+  "Ua4r…Tx61": "Ua4rtiQ62ZErQfyveeRd6KQmx7t9K4i2ccwyZ41Tx61",
+  "B7f3…5c8R": "B7f31Qn5XcdKHmShwA2dAjMGzFSAtjxiLpVpNxJT5c8R",
+  "22c8…7f15": "22c8U462Wy8W63nD8Jk2snu5YoxySwfsHxQimDsb7f15",
+  "6dQ2…a9e7": "6dQ2mnbAq7Fsq9Ub3MwbJSEzYqaqRtqP2mXUqwaia9e7",
+  "48aa…e1Hf": "48aaor2yEaFoXhHeGJs9hBgaEcSv8Rn6ufDekJEVe1Hf",
+  "E41x…Zb3d": "E41xuFeu8wkoXTQEZMqxQqrgbwxd4ArVhwTdXqcGZb3d",
+  "9cTe…4b7W": "9cTe4Top8vDHtcorBuEUktUTy69mxSjV9JoBPr4E4b7W",
+  "3a7F…91c2": "3a7FKYa3xgmdgQWwwfLEErELL5bFYDyjnKNACBZ291c2",
+  "Pz8w…1kLs": "Pz8wdS9Xbr5U9wPYQ6DSfvRwxCsZoBZMsvCmTC51kLs",
+  "Hq7m…c2Pv": "Hq7mwX7NQhBX6Uikr4odVsBqFwYg6D14SabGGZFLc2Pv",
+  "Kp2v…9sTx": "Kp2vhYi9UWQdorwT2DGB5rgBPzZ1HqyLNwYFbHy9sTx"
+};
+const addressBook = (...shorts) => Object.fromEntries(shorts.map(s => [s, WALLETS[s]]));
+FIXTURE.overview.addresses = addressBook("D3a9…7e2c", "5Lf1…a9F3", "8eZ1…44dQ", "Ua4r…Tx61");
+FIXTURE.holders.addresses = addressBook("B7f3…5c8R", "22c8…7f15", "6dQ2…a9e7", "48aa…e1Hf", "E41x…Zb3d", "9cTe…4b7W", "3a7F…91c2", "Pz8w…1kLs", "5Lf1…a9F3", "D3a9…7e2c", "Hq7m…c2Pv");
+FIXTURE.deployer.addresses = addressBook("D3a9…7e2c", "5Lf1…a9F3", "Kp2v…9sTx");
+FIXTURE.funding.addresses = addressBook("8eZ1…44dQ", "5Lf1…a9F3", "Ua4r…Tx61", "D3a9…7e2c", "9cTe…4b7W", "3a7F…91c2", "E41x…Zb3d");
+FIXTURE.social.addresses = addressBook("D3a9…7e2c", "5Lf1…a9F3");
+FIXTURE.summary.addresses = addressBook("5Lf1…a9F3", "8eZ1…44dQ", "Kp2v…9sTx", "Ua4r…Tx61");
 
 /* Seed state the mock API serves through its own endpoints (notes, snapshots, watches, alerts). */
 const SEED = {

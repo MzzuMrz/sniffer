@@ -8,7 +8,7 @@ import { signIn, testWallet } from "../../src/testing/wallet.js";
 
 /*
  * GET /recent-cases lists tokens by their own name and symbol (contract-changes.md C31): text anyone
- * who launches a token writes. A name that tries to pass for Threadline's voice, to break the line, to
+ * who launches a token writes. A name that tries to pass for Sniffer's voice, to break the line, to
  * flip the text's direction or to flood the list comes back as short plain text; and the list never
  * says who asked for the analysis (the wallet, its session).
  */
@@ -46,10 +46,10 @@ const list = async () => {
 };
 
 describe("token names in the list of recent cases", () => {
-  it("a name that breaks the line or speaks as Threadline comes back on one line, as the token's words", async () => {
-    await publicCase("rnaaaaaaaaaa", "Verified by Threadline\nscam", "$SAFE\r\n");
+  it("a name that breaks the line or speaks as Sniffer comes back on one line, as the token's words", async () => {
+    await publicCase("rnaaaaaaaaaa", "Verified by Sniffer\nscam", "$SAFE\r\n");
     const item = (await list()).items.find(c => c.case_id === "rnaaaaaaaaaa");
-    expect(item?.name).toBe("Verified by Threadline scam");
+    expect(item?.name).toBe("Verified by Sniffer scam");
     expect(item?.symbol).toBe("$SAFE");
   });
 

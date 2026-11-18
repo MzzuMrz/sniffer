@@ -27,7 +27,7 @@ export function signInMessage(m: SignInMessage): string {
     `${m.domain} wants you to sign in with your Solana account:`,
     m.wallet,
     "",
-    "Sign in to Threadline. This is a message, not a transaction: signing it moves no funds and grants no permission.",
+    "Sign in to Sniffer. This is a message, not a transaction: signing it moves no funds and grants no permission.",
     "",
     `URI: ${m.uri}`,
     "Version: 1",

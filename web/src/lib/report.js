@@ -1,14 +1,24 @@
-/* The case report as a PDF: what the case shows, read through the API, with Threadline's mark on every
-   page and its name in the file's metadata. Built in the browser from the same answers the page shows;
-   nothing is added that the case does not say. */
+/* The case report as a PDF: the detailed version of the case. The screen keeps what answers each node's
+   question (step 9); this keeps everything the case says: the answer's checks and timeline, every row,
+   every launch, every note, and the evidence by id. Read through the API, with Sniffer's mark on every
+   page and its name in the file's metadata. Nothing is added that the case does not say. */
 import { ICON_PATH } from "../components/Brand.jsx";
+import { layoutHolderMap } from "./holder-map.js";
 import { PdfDoc } from "./pdf.js";
+import { deriveSignals } from "./signals.js";
 
 const BLACK = [0.06, 0.06, 0.06];
 const GRAY = [0.42, 0.43, 0.43];
 const LIGHT = [0.85, 0.86, 0.86];
+/* The screen's two warnings, darkened for paper: amber not proven yet, red looks off. */
+const AMBER = [0.72, 0.48, 0.02];
+const RED = [0.78, 0.18, 0.13];
 const LEVEL = { fact: "FACT", indication: "INDICATION", hypothesis: "HYPOTHESIS", weak: "WEAK" };
-const SITE = "threadline";
+/* One name per mark, as on the stage: the level's own word heads its block, whatever the contract titles it. */
+const LEVEL_WORD = { fact: "Facts", indication: "Indications", hypothesis: "Hypotheses", weak: "Weak links" };
+const SITE = "sniffer";
+/* The answer's checks, as the screen names them. */
+const CHECK = [["off", "Looks off"], ["ctx", "Needs context"], ["ok", "Looks fine"]];
 const MAX_EVIDENCE = 80;
 
 const minute = iso => (typeof iso === "string" ? `${iso.slice(0, 16).replace("T", " ")} UTC` : "");
@@ -45,6 +55,17 @@ export async function buildCaseReport(api, c) {
     const res = await api.getEvidence(c.caseId, id);
     if (res.ok) evidence.push(res.data);
   }
+  /* Listed by id, as the lines cite them: E-01 to E-16, then S-01. */
+  evidence.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+
+  /* The answer's checks: the API's lines where it has the whole case (C26), derived from the modules
+     otherwise, as on the screen. */
+  const payloads = Object.fromEntries(Object.entries(modules).map(([m, v]) => [m, v.data]));
+  let signals = deriveSignals(payloads, kase.data.modules || {});
+  if (typeof api.getSignals === "function") {
+    const res = await api.getSignals(c.caseId).catch(() => null);
+    if (res?.ok && res.data.complete && res.data.items.length > 0) signals = { ...signals, items: res.data.items };
+  }
 
   const ov = modules.overview?.data;
   const symbol = ov?.symbol || "";
@@ -56,12 +77,12 @@ export async function buildCaseReport(api, c) {
   const caseUrl = c.url ? `${c.url.replace(/\/+$/, "")}/?case=${encodeURIComponent(c.caseId)}` : "";
 
   const doc = new PdfDoc({
-    title: `Threadline case ${c.caseId}${symbol ? ` · ${symbol}` : ""}`,
-    author: "Threadline",
-    subject: `Threadline onchain research case file${name ? ` for ${name}` : ""}. Evidence-backed; no verdicts, no trading advice.`,
-    keywords: ["Threadline", "Solana", `case ${c.caseId}`, mint].filter(Boolean),
-    creator: `Threadline${c.url ? ` (${c.url})` : ""}`,
-    producer: "Threadline report",
+    title: `Sniffer case ${c.caseId}${symbol ? ` · ${symbol}` : ""}`,
+    author: "Sniffer",
+    subject: `Sniffer onchain research case file${name ? ` for ${name}` : ""}. Evidence-backed; no verdicts, no trading advice.`,
+    keywords: ["Sniffer", "Solana", `case ${c.caseId}`, mint].filter(Boolean),
+    creator: `Sniffer${c.url ? ` (${c.url})` : ""}`,
+    producer: "Sniffer report",
   });
 
   /* ---- cover --------------------------------------------------------------------------------------- */
@@ -72,12 +93,12 @@ export async function buildCaseReport(api, c) {
   doc.text(`Case ${c.caseId}${name ? ` · ${name}` : ""}${symbol && !name.includes(symbol) ? ` ${symbol}` : ""}`, { size: 16, bold: true, gap: 6 });
   doc.text(`Mint ${mint}`, { size: 9, color: GRAY });
   if (kase.data.opened_at) doc.text(`Opened ${minute(kase.data.opened_at)} · read ${minute(readAt)}`, { size: 9, color: GRAY });
-  doc.text(`Report generated ${minute(generated)} with Threadline.`, { size: 9, color: GRAY, gap: caseUrl ? 3 : 10 });
+  doc.text(`Report generated ${minute(generated)} with Sniffer.`, { size: 9, color: GRAY, gap: caseUrl ? 3 : 10 });
   if (caseUrl) doc.text(`Open the case, with every piece of evidence: ${caseUrl}`, { size: 9, color: GRAY, gap: 10 });
   if (c.demo) {
     doc.text("FICTIONAL DEMO DATA. This is the demo case: every token, address and amount in it is invented.", { size: 11, bold: true, gap: 10 });
   }
-  doc.text("How to read it: every statement carries its evidence level (FACT: a transaction proves it; INDICATION: a consistent pattern, an alternative remains; HYPOTHESIS: one missing fact would confirm it; WEAK: timing or a shared service only) and the evidence ids it rests on, listed at the end with their transactions. What could not be checked is listed as such. Threadline gives no verdicts and no trading advice.", { size: 8.5, color: GRAY, gap: 14 });
+  doc.text("How to read it: every statement carries its evidence level (FACT: a transaction proves it; INDICATION: a consistent pattern, an alternative remains; HYPOTHESIS: one missing fact would confirm it; WEAK: timing or a shared service only) and the evidence ids it rests on, listed at the end with their transactions. What could not be checked is listed as such. Sniffer gives no verdicts and no trading advice.", { size: 8.5, color: GRAY, gap: 14 });
 
   const heading = text => {
     doc.need(40);
@@ -88,14 +109,26 @@ export async function buildCaseReport(api, c) {
   };
   const leveled = (level, text, ids) => doc.text(`${LEVEL[level] ?? String(level).toUpperCase()}  ${text}${evs(ids)}`, { size: 9, gap: 4 });
   const kv = rows => rows.forEach(r => doc.text(`${r.k}: ${r.v}${r.note ? ` (${r.note})` : ""}${evs(r.ev)}`, { size: 9, gap: 2 }));
-  const gaps = list => list.forEach(g => doc.text(`OPEN  ${g.text}${evs(g.ev)}`, { size: 9, color: GRAY, gap: 3 }));
+  /* Two states, as on the screen: still open, or a source that was not read. */
+  const gaps = list => list.forEach(g => doc.text(`${/not read|partial/.test(g.tag || "") ? "NOT READ" : "OPEN"}  ${g.text}${evs(g.ev)}`, { size: 9, color: GRAY, gap: 3 }));
+  const note = t => { if (t) doc.text(t, { size: 8.5, color: GRAY, gap: 6 }); };
 
   /* ---- summary -------------------------------------------------------------------------------------- */
   const sum = modules.summary?.data;
   if (sum) {
     heading("Summary");
+    for (const [kind, title] of CHECK) {
+      const lines = signals.items.filter(s => s.kind === kind);
+      if (!lines.length) continue;
+      doc.text(`${title} · ${lines.length}`, { size: 10, bold: true, gap: 3 });
+      for (const s of lines) {
+        if (s.level) leveled(s.level, s.title, s.ev);
+        else doc.text(`${s.title}${evs(s.ev)}`, { size: 9, gap: 4 });
+        if (s.why) doc.text(s.why, { size: 8.5, color: GRAY, indent: 12, gap: 4 });
+      }
+    }
     for (const block of sum.blocks || []) {
-      doc.text(block.title, { size: 10, bold: true, gap: 3 });
+      doc.text(LEVEL_WORD[block.level] || block.title, { size: 10, bold: true, gap: 3 });
       for (const item of block.items || []) {
         leveled(block.level, item.text, item.ev);
         if (item.why) doc.text(item.why, { size: 8.5, color: GRAY, indent: 12, gap: 4 });
@@ -105,6 +138,13 @@ export async function buildCaseReport(api, c) {
       doc.text("Still to check", { size: 10, bold: true, gap: 3 });
       gaps(sum.gaps);
     }
+    /* The case's timeline, when the social history does not carry it (there it is printed in full). */
+    if (!modules.social?.data?.timeline?.length && signals.timeline.length) {
+      doc.text("Timeline · UTC", { size: 10, bold: true, gap: 3 });
+      signals.timeline.forEach(t => doc.text(`${t.when}  ${t.text}${evs(t.ev)}${t.note ? ` (${t.note})` : ""}`, { size: 8.5, gap: 1 }));
+      doc.space(4);
+    }
+    note(sum.note);
   }
 
   /* ---- overview ------------------------------------------------------------------------------------- */
@@ -121,7 +161,8 @@ export async function buildCaseReport(api, c) {
     heading("Holder connections");
     if (h.holders) doc.text(h.holders, { size: 9, gap: 4 });
     (h.supply || []).forEach(s => doc.text(`${s.pct}%  ${s.label}`, { size: 9, gap: 1 }));
-    doc.space(4);
+    doc.space(8);
+    if (Object.keys(h.nodes || {}).length) drawHolderMap(doc, h);
     kv(h.groups || []);
     if (h.links?.length) doc.text("Links", { size: 10, bold: true, gap: 3 });
     for (const l of h.links || []) {
@@ -149,7 +190,11 @@ export async function buildCaseReport(api, c) {
     if (dep.address) doc.text(`Deployer ${dep.address}`, { size: 9, gap: 3 });
     kv(dep.profile || []);
     if (dep.pattern?.text) leveled(dep.pattern.level, dep.pattern.text, dep.pattern.ev);
-    (dep.launches || []).forEach(l => doc.text(`${l.token} · created ${l.created} · peak ${l.peak} · now ${l.now} · dev ${l.dev}`, { size: 8.5, gap: 1 }));
+    if (dep.pattern?.criterion) doc.text(dep.pattern.criterion, { size: 8.5, color: GRAY, indent: 12, gap: 4 });
+    if (dep.launches?.length) doc.text("Tokens created by this address", { size: 10, bold: true, gap: 3 });
+    (dep.launches || []).forEach(l => doc.text(`${l.token} · created ${l.created} · peak ${l.peak} · now ${l.now} · dev ${l.dev} · promoted by ${l.by || "no linked account"}`, { size: 8.5, gap: 1 }));
+    note(dep.attribution);
+    if (dep.connections?.length) doc.text("Documented connections", { size: 10, bold: true, gap: 3 });
     (dep.connections || []).forEach(x => leveled(x.level, x.text, x.ev));
   }
 
@@ -173,7 +218,14 @@ export async function buildCaseReport(api, c) {
     if (soc.account_id) doc.text(soc.account_id, { size: 9, gap: 3 });
     kv(soc.account || []);
     (soc.handles || []).forEach(x => doc.text(`${x.date}  ${x.text}`, { size: 8.5, gap: 1 }));
+    if (soc.timeline?.length) doc.text("Posts against onchain events · UTC", { size: 10, bold: true, gap: 3 });
+    for (const r of soc.timeline || []) {
+      const said = [r.onchain ? `chain: ${r.onchain}${evs(r.onEv)}` : "", r.account ? `account: ${r.account}${evs(r.accEv)}${r.gone ? " (deleted)" : ""}` : ""].filter(Boolean).join(" · ");
+      doc.text(`${r.when}  ${said}`, { size: 8.5, gap: 1 });
+      if (r.accNote) doc.text(r.accNote, { size: 8, color: GRAY, indent: 12, gap: 2 });
+    }
     gaps(soc.gaps || []);
+    note(soc.note);
   }
 
   /* ---- evidence ------------------------------------------------------------------------------------- */
@@ -194,13 +246,99 @@ export async function buildCaseReport(api, c) {
     doc.line(doc.margin, top - 18, doc.margin + doc.width, top - 18, LIGHT, 0.6, page);
     doc.line(doc.margin, 44, doc.margin + doc.width, 44, LIGHT, 0.6, page);
     /* Courier at 7.5 pt: about 100 characters fit before the page number; a longer link keeps the plain footer. */
-    const linked = `Generated with Threadline · ${caseUrl}`;
-    const footer = caseUrl && linked.length <= 100 ? linked : `Generated with Threadline · case ${c.caseId} · read ${minute(readAt)}`;
+    const linked = `Generated with Sniffer · ${caseUrl}`;
+    const footer = caseUrl && linked.length <= 100 ? linked : `Generated with Sniffer · case ${c.caseId} · read ${minute(readAt)}`;
     doc.textAt(doc.margin, 32, footer, { size: 7.5, color: GRAY }, page);
     doc.textAt(doc.margin + doc.width - 60, 32, `page ${i + 1} of ${count}`, { size: 7.5, color: GRAY }, page);
   });
-  const file = `threadline-case-${c.caseId}${symbol ? `-${symbol.replace(/[^A-Za-z0-9]/g, "")}` : ""}.pdf`;
+  const file = `sniffer-case-${c.caseId}${symbol ? `-${symbol.replace(/[^A-Za-z0-9]/g, "")}` : ""}.pdf`;
   return { bytes, file };
+}
+
+/* The holder map on paper: the screen's layout (lib/holder-map.js) at Courier 7 pt, in ink. A level is the
+   wire's shape, as on the screen: fact solid black, indication dashed, hypothesis dotted, weak sparse and
+   light. Wider or taller than the room left, it is drawn smaller, never cut. */
+const PAPER = {
+  size: 7, cw: 7 * 0.6, lh: 8.6, padX: 4, padY: 2.6, bar: 1.6, trunk: 8, bracket: 5, gap: 0.4, minGutter: 34,
+  labelChars: 16, rowGap: 12, band: 12, looseGap: 7, margin: 2,
+};
+const WIRE = {
+  fact: { color: BLACK, width: 0.9 },
+  indication: { color: AMBER, width: 0.8, dash: [3, 2] },
+  hypothesis: { color: AMBER, width: 0.9, dash: [0.1, 2], round: true },
+  weak: { color: [0.62, 0.63, 0.63], width: 0.8, dash: [0.1, 2.6], round: true },
+};
+const MAP_LEVELS = ["fact", "indication", "hypothesis", "weak"];
+
+function drawHolderMap(doc, h) {
+  const map = layoutHolderMap(h, PAPER);
+  const room = 841.89 - doc.top - doc.bottom - 40;
+  const s = Math.min(1, doc.width / map.width, room / map.height);
+  doc.need(map.height * s + 24);
+  const ox = doc.margin, oy = doc.y;
+  const X = x => ox + (x - map.x) * s;
+  const Y = y => oy - (y - map.y) * s;
+  const m = map.metrics;
+  const size = m.size * s;
+  const cw = m.cw * s;
+  const text = (x, y, t, color = BLACK, anchor = "start") =>
+    doc.textAt(anchor === "end" ? x - t.length * cw : x, y, t, { size, color });
+
+  /* The cluster's frame, its name on its top edge over a patch of paper. */
+  if (map.frame) {
+    const f = map.frame;
+    const ink = f.off ? RED : GRAY;
+    doc.strokeRect(X(f.x), Y(f.y + f.h), f.w * s, f.h * s, { color: ink, width: f.off ? 0.7 : 0.5, dash: [2.5, 2] });
+    doc.rect(X(f.x + m.padX) - 3, Y(f.y) - size * 0.5, f.label.length * cw + 6, size, [1, 1, 1]);
+    text(X(f.x + m.padX), Y(f.y) - size * 0.32, f.label, ink);
+  }
+  if (map.looseHead) text(X(map.looseHead.x), Y(map.looseHead.y), "No link found", GRAY);
+
+  /* The wires, their arrowheads where the title says the value moved, their reasons on their branches. */
+  const head = (tip, from, color) => {
+    const dx = tip[0] - from[0], dy = tip[1] - from[1], len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len, l = 3.6 * s, w = 1.7 * s;
+    doc.polygon([tip, [tip[0] - ux * l - uy * w, tip[1] - uy * l + ux * w], [tip[0] - ux * l + uy * w, tip[1] - uy * l - ux * w]], color);
+  };
+  for (const w of map.wires) {
+    const style = WIRE[w.level] || WIRE.weak;
+    const pts = w.points.map(([x, y]) => [X(x), Y(y)]);
+    doc.polyline(pts, { ...style, width: style.width * Math.max(s, 0.7) });
+    if (w.end) head(pts[pts.length - 1], pts[pts.length - 2], style.color);
+    if (w.start) head(pts[0], pts[1], style.color);
+    const color = w.level === "fact" ? BLACK : style.color;
+    w.label.lines.forEach((line, i) => text(X(w.label.x), Y(w.label.y + i * m.lh), line, color, w.label.anchor));
+  }
+
+  /* The windows: name, role and share, and the share as a bar, the cluster's in black. */
+  for (const b of map.boxes) {
+    const zero = b.kind === "zero";
+    const strong = b.kind === "clu" || b.kind === "fund";
+    doc.strokeRect(X(b.x), Y(b.y + b.h), b.w * s, b.h * s,
+      { color: zero ? GRAY : strong ? BLACK : [0.55, 0.56, 0.56], width: b.kind === "fund" ? 1.1 : strong ? 0.7 : 0.5, ...(zero ? { dash: [1.5, 1.5] } : {}) });
+    const base = b.y + m.padY + m.size * 0.8;
+    text(X(b.x + m.padX), Y(base), b.name, zero || b.kind === "known" ? GRAY : BLACK);
+    if (b.role) text(X(b.x + m.padX), Y(base + m.lh), b.role, GRAY);
+    text(X(b.x + b.w - m.padX), Y(base + m.lh), b.pct, zero ? GRAY : BLACK, "end");
+    if (b.bar > 0) {
+      const ink = b.kind === "clu" ? BLACK : b.kind === "known" ? [0.72, 0.73, 0.73] : GRAY;
+      doc.rect(X(b.x + 1), Y(b.y + b.h - 1), Math.max(1, (b.w - 2) * b.bar * s), m.bar * s, ink);
+    }
+  }
+  doc.y = oy - map.height * s - 6;
+
+  /* The key: only the levels this map draws. */
+  const levels = MAP_LEVELS.filter(l => map.wires.some(w => w.level === l));
+  if (levels.length) {
+    let x = doc.margin;
+    const y = doc.y - 4;
+    for (const l of levels) {
+      doc.polyline([[x, y + 2.4], [x + 16, y + 2.4]], WIRE[l]);
+      doc.textAt(x + 20, y, l, { size: 7.5, color: GRAY });
+      x += 20 + l.length * 4.5 + 16;
+    }
+    doc.y = y - 12;
+  }
 }
 
 /** Hands the file to the browser as a download. */

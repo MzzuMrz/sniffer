@@ -1,0 +1,816 @@
+<!--
+
+############################+:                          +:/.          THREADLINE  ·  FORENSIC READER FOR SOLANA TOKENS
+###########################+:/                         ./:+          (C) CASE 0142   $GRAIN   7Gr4…pump
+##########################+:/.                        ./:+#
+#########################+:/.                         ./:++###      > DIRECTION  B · GLOBAL SYSTEM
+########################++/.                          /++######     > CONTRACT   β.1.7.0
+#######+                              ./:+          ::#######
+#######+:      +::::::::::+      ::#######                          every line is a thread.
+#######+:      :##########:      :+#######                          pull it to the transaction.
+#######+:      :##########:      :+#######
+######++/      +::::::::::+      :+#######
+#####+:/.                        :+#######
++:/.                              +#######
+              ./++########################
+            :+############################
+
+  What this direction takes from each reference (docs/design/references.md, board.pdf p.1):
+  · GLOBAL SYSTEM (board p.1, bottom): the whole screen is a vector phosphor monitor. Blue-white strokes
+    with real bloom, a raster smear (horizontal blur) on the big type, scanlines, and the funding of
+    cluster A drawn as its hub-and-spoke diagram: one bright hub, spokes ending in open circles, and the
+    big arc, which here is the moment of creation (before 17:05 on the left, after on the right).
+  · STORYSPACE (board p.1, top): the open evidence is a window with a title bar ("¶ E-05 · transaction").
+    Links are drawn straight across the empty field between regions, with Storyspace's double arrowheads
+    and their reason written on them ("answers", "proves · 17:06"). Open ends are links that stop in a circle.
+  · KRY.PT: body fixed to the viewport, crosshair, no text selection, 2 s fade-in; the index is its
+    typed directory tree (├[ANS] ┆ └[ACT], § and the β version line) flickering on like kry.pt/o; the
+    ticker is its h1 (wide display, SVG horizontal blur merged 3×, 0.1 s jitter, filter off + jiggle on
+    hover); the question is the Evangelion title card stretched with textLength/lengthAdjust; the title
+    sits inside the camera-viewfinder lens (dot grid, L corners via conic mask, rosy rim); the viewport
+    has the same corners and dot grid; #14004f vignette and the faint "sun" glare; one MOTD line.
+  · Kept grammar: level = stroke of the thread (fact solid, indication dashed, hypothesis dotted, weak
+    faint); checks as boxes [!] [~] [·] [?]; evidence ids are thread ends you pull. Amber means one thing:
+    not proven by a transaction (indications, hypotheses, open ends, a partial read).
+  Data: case 0142 ($GRAIN) from web/js/data.js. Static mockup: nothing here is wired.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Global System Case</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Shippori+Mincho+B1:wght@800&family=Unbounded:wght@800&display=swap">
+<style>
+:root {
+  --bg: #02040b;
+  --ph: #dbeaff;          /* phosphor: the protagonist */
+  --ph-2: #a8c0e8;        /* secondary text */
+  --ph-3: #6a82ab;        /* dim, still readable */
+  --ph-4: #2b3b5c;        /* hairlines, never text */
+  --amb: #ffbd5a;         /* amber phosphor: not proven by a transaction. Nothing else. */
+  --indigo: #14004f;
+  --glow-c: 110, 160, 255;
+  --bloom: 0 0 1px rgba(219,234,255,.85), 0 0 5px rgba(var(--glow-c),.75), 0 0 16px rgba(var(--glow-c),.45), 0 0 38px rgba(70,110,255,.25);
+  --bloom-soft: 0 0 3px rgba(var(--glow-c),.55), 0 0 12px rgba(var(--glow-c),.25);
+  --bloom-amb: 0 0 1px rgba(255,214,150,.8), 0 0 6px rgba(255,170,60,.6), 0 0 16px rgba(255,140,30,.3);
+  --line-glow: drop-shadow(0 0 1.5px rgba(219,234,255,.9)) drop-shadow(0 0 6px rgba(var(--glow-c),.6));
+  --amb-glow: drop-shadow(0 0 1.5px rgba(255,214,150,.85)) drop-shadow(0 0 6px rgba(255,160,50,.5));
+  --mono: "B612 Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --eva: "Shippori Mincho B1", "Noto Serif JP", "Times New Roman", serif;
+  --gas: "Unbounded", "Arial Black", sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { height: 100%; overflow: hidden; background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  position: fixed; inset: 0; overflow: hidden;
+  background:
+    radial-gradient(circle at 0% 18%, rgba(181,210,255,.07) 0, rgba(181,210,255,.025) 14%, transparent 34%) no-repeat,  /* kry.pt #sun, as glass glare */
+    radial-gradient(ellipse 80% 70% at 55% 42%, #071026 0%, #03081a 42%, var(--bg) 78%);
+  color: var(--ph); font-family: var(--mono); font-size: 12.5px; line-height: 1.62;
+  -webkit-font-smoothing: antialiased; font-variant-ligatures: none; font-variant-numeric: tabular-nums;
+  cursor: crosshair; user-select: none; -webkit-user-select: none;
+  opacity: 0; animation: fade-in 2s forwards .5s;
+}
+a, button { color: inherit; font: inherit; text-decoration: none; background: none; border: 0; cursor: pointer; }
+ol, ul { list-style: none; }
+:focus-visible { outline: 1px solid var(--ph); outline-offset: 2px; box-shadow: 0 0 10px rgba(var(--glow-c),.7); }
+
+/* ---------- the screen: four fixed regions, only the module scrolls ---------- */
+.screen {
+  position: fixed; inset: 0; z-index: 2;
+  filter: drop-shadow(0 0 4px rgba(110,160,255,.32));   /* phosphor halation over everything lit */
+  display: grid;
+  grid-template-columns: 200px 64px minmax(0, 1fr) 92px 318px;
+  grid-template-rows: auto minmax(0, 1fr) 30px;
+  padding: 18px 26px 10px 26px;
+}
+
+/* ---------- identity bar ---------- */
+.bar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 24px;
+  padding: 2px 6px 0; }
+.who { display: flex; align-items: baseline; gap: 18px; min-width: 0; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .14em; color: var(--ph-2);
+  text-shadow: var(--bloom-soft); align-self: center; }
+.brand svg { width: 15px; height: 15px; fill: var(--ph); filter: var(--line-glow); }
+.tk { font-family: var(--gas); font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: .02em;
+  color: #f2f7ff; mix-blend-mode: lighten; filter: url(#hblur-tk); padding: 0 10px; transform: skewX(-9deg);
+  animation: jitter .1s infinite; text-shadow: 0 0 12px rgba(var(--glow-c),.6); white-space: nowrap; }
+.tk:hover { filter: none; animation: jiggle .1s forwards; }
+.nm-eva { font-family: var(--eva); font-weight: 800; font-size: 22px; letter-spacing: .04em; color: var(--ph);
+  text-shadow: var(--bloom); }
+.mint { color: var(--ph-2); text-shadow: var(--bloom-soft); font-size: 12px; }
+.mint b { color: var(--ph-3); font-weight: 400; }
+.cmds { display: flex; gap: 18px; font-size: 12px; color: var(--ph-2); align-self: center; }
+.cmds a { white-space: nowrap; text-shadow: var(--bloom-soft); }
+.cmds kbd { font: inherit; color: var(--ph); text-shadow: var(--bloom); }
+.cmds a.on { color: var(--ph); }
+.meta { grid-column: 1 / -1; margin-top: 10px; padding: 0 0 7px; font-size: 10.5px; letter-spacing: .16em; color: var(--ph-3);
+  text-shadow: var(--bloom-soft); border-bottom: 1px dashed var(--ph-4); display: flex; justify-content: space-between; }
+.meta span:last-child { color: var(--ph-3); letter-spacing: .1em; }
+
+/* ---------- index: the kry.pt directory tree ---------- */
+.idx { grid-column: 1; grid-row: 2; padding-top: 20px; display: flex; flex-direction: column; min-height: 0; font-size: 12.5px; }
+.tree p, .tree li { white-space: nowrap; opacity: 0; animation: lcd-on .24s step-start forwards; }
+.tree .root { color: var(--ph); text-shadow: var(--bloom); letter-spacing: .04em; }
+.tree .ver { color: var(--ph-3); }
+.tree .slash { color: var(--ph-2); }
+.tree ol { margin-left: 2ch; position: relative; }
+.tree ol::before { content: "§"; position: absolute; left: -2ch; top: 3px; color: var(--ph-3); }
+.tree li { display: flex; align-items: center; height: 25px; color: var(--ph-2); text-shadow: var(--bloom-soft); }
+.tree li a { display: flex; align-items: center; height: 21px; padding: 0 5px 0 0; flex: 1; min-width: 0; }
+.tree li a:hover { color: var(--bg); background: var(--ph); text-shadow: none; box-shadow: 0 0 12px rgba(var(--glow-c),.6); }
+.tree .pfx { color: var(--ph-3); }
+.tree .n { margin-left: 1ch; }
+.tree .st { margin-left: auto; padding-left: 8px; font-size: 11px; color: var(--ph-3); }
+.tree .st.part { color: var(--amb); text-shadow: var(--bloom-amb); }
+.tree li.on a { color: #02040b; background: var(--ph); text-shadow: none;
+  box-shadow: 0 0 2px #fff, 0 0 12px rgba(var(--glow-c),.85), 0 0 34px rgba(var(--glow-c),.45); }
+.tree li.on .pfx { color: #1b2a48; }
+.tree li.on .st { color: #1b2a48; }
+.tree li.pipe { height: 14px; color: var(--ph-4); padding-left: 0; }
+.tree li:nth-child(1) { animation-delay: .9s; } .tree li:nth-child(2) { animation-delay: 1.0s; }
+.tree li:nth-child(3) { animation-delay: 1.1s; } .tree li:nth-child(4) { animation-delay: 1.2s; }
+.tree li:nth-child(5) { animation-delay: 1.3s; } .tree li:nth-child(6) { animation-delay: 1.4s; }
+.tree li:nth-child(7) { animation-delay: 1.5s; } .tree li:nth-child(8) { animation-delay: 1.6s; }
+.tree li:nth-child(9) { animation-delay: 1.7s; } .tree li:nth-child(10) { animation-delay: 1.8s; }
+.tree li:nth-child(11) { animation-delay: 1.9s; }
+.tree p:nth-child(1) { animation-delay: .6s; } .tree p:nth-child(2) { animation-delay: .7s; } .tree p:nth-child(3) { animation-delay: .8s; }
+.ask { margin: 14px 0 0 2ch; font-size: 11px; color: var(--ph-3); line-height: 1.5; white-space: normal; }
+.ask b { color: var(--ph-2); font-weight: 400; }
+
+.pull { margin: 28px 0 0 2ch; font-size: 11.5px; color: var(--ph-2); }
+.pull p { font-size: 10.5px; letter-spacing: .14em; color: var(--ph-3); margin-bottom: 4px; }
+.pull li { white-space: nowrap; line-height: 1.75; text-shadow: var(--bloom-soft); }
+.pull b { font-weight: 400; color: #02040b; background: var(--ph); padding: 0 3px; text-shadow: none; box-shadow: 0 0 10px rgba(var(--glow-c),.8); }
+.pull .end { color: var(--ph); }
+.key { margin-top: auto; padding: 12px 0 6px; border-top: 1px dashed var(--ph-4); font-size: 10.5px; color: var(--ph-3); }
+.key p { letter-spacing: .14em; margin-bottom: 6px; }
+.key li { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 8px; height: 18px; }
+.key li span:last-child { color: var(--ph-2); text-shadow: var(--bloom-soft); }
+
+/* strokes: the level of a line, drawn as the line itself */
+.sk { display: block; height: 2px; width: 100%; }
+.sk.fact { background: var(--ph); filter: var(--line-glow); }
+.sk.ind { background: repeating-linear-gradient(90deg, var(--amb) 0 7px, transparent 7px 11px); filter: var(--amb-glow); }
+.sk.hyp { background: repeating-linear-gradient(90deg, var(--amb) 0 2px, transparent 2px 5px); filter: var(--amb-glow); }
+.sk.weak { height: 1px; background: repeating-linear-gradient(90deg, var(--ph-3) 0 1px, transparent 1px 5px); opacity: .7; }
+
+/* ---------- the module ---------- */
+.mod { grid-column: 3; grid-row: 2; min-height: 0; position: relative; }
+.scroll { height: 100%; overflow-y: auto; overflow-x: hidden; padding: 18px 10px 40px 0; scrollbar-width: thin; scrollbar-color: var(--ph-3) transparent;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 34px), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 34px), transparent 100%); }
+
+.crumb { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .16em; color: var(--ph-3); text-shadow: var(--bloom-soft); margin-bottom: 8px; }
+.crumb b { color: var(--ph); font-weight: 400; text-shadow: var(--bloom); }
+
+/* the lens: kry.pt's camera viewfinder, around the title card */
+.lens { position: relative; padding: 16px 18px 12px; --s: 18px; --t: 3px;
+  background: radial-gradient(transparent 64%, rgba(255,226,226,.09) 100%) no-repeat; }   /* the rosy rim */
+.lens::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: lighten;
+  --dot-bg: #000; --dot-color: rgba(219,234,255,.55); --dot-size: 1.6px; --dot-space: 22px;
+  background:
+    linear-gradient(90deg, var(--dot-bg) calc(var(--dot-space) - var(--dot-size)), transparent 1%) center / var(--dot-space) var(--dot-space),
+    linear-gradient(var(--dot-bg) calc(var(--dot-space) - var(--dot-size)), transparent 1%) center / var(--dot-space) var(--dot-space),
+    var(--dot-color); opacity: .55; }
+.lens::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  border: var(--t) solid var(--ph);
+  -webkit-mask: conic-gradient(at var(--s) var(--s), #0000 75%, #000 0) 0 0 / calc(100% - var(--s)) calc(100% - var(--s));
+          mask: conic-gradient(at var(--s) var(--s), #0000 75%, #000 0) 0 0 / calc(100% - var(--s)) calc(100% - var(--s));
+  filter: var(--line-glow); }
+.tc { display: block; width: 100%; height: 168px; overflow: visible; filter: url(#bloom); }
+.tc text { font-family: var(--eva); font-weight: 800; fill: #eef5ff; }
+.tc .ep { font-size: 15px; letter-spacing: 0; }
+.lens:hover .tc { filter: none; animation: jiggle .1s forwards; }
+.sub { margin-top: 12px; max-width: 58ch; font-family: var(--eva); font-weight: 800; font-size: 14px; line-height: 1.5; color: #f3f7ff;
+  text-shadow: 0 0 1px #fff, 0 0 9px rgba(var(--glow-c),.75), 0 0 1.2vh #00154b; filter: blur(.35px); letter-spacing: .01em; }
+.sub span { color: var(--ph-3); font-family: var(--mono); font-weight: 400; font-size: 10.5px; letter-spacing: .14em; display: block; margin-top: 6px; filter: none; }
+
+/* section heads: a check box or a stroke, a spaced title, a rule that runs out */
+.sec { margin-top: 30px; }
+.hd { display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .18em; color: var(--ph); text-shadow: var(--bloom); margin-bottom: 10px; }
+.hd::after { content: ""; flex: 1; height: 1px; background: var(--ph-4); }
+.hd small { font-size: 10.5px; letter-spacing: .08em; color: var(--ph-3); text-shadow: none; }
+.hd.amb { color: var(--amb); text-shadow: var(--bloom-amb); }
+.hd .sk { width: 34px; flex: none; }
+
+/* check boxes [!] [~] [·] [?] */
+.bx { display: inline-block; width: 3ch; text-align: center; flex: none; font-weight: 700; }
+.bx.off { width: auto; padding: 0 3px; color: #02040b; background: var(--ph); box-shadow: 0 0 2px #fff, 0 0 10px rgba(var(--glow-c),.9), 0 0 26px rgba(var(--glow-c),.5); text-shadow: none; }
+.bx.ctx { color: var(--ph); text-shadow: var(--bloom); }
+.bx.ok { color: var(--ph-3); }
+.bx.na { color: var(--amb); text-shadow: var(--bloom-amb); }
+
+.rows li { display: grid; grid-template-columns: 4ch minmax(0, 1fr) 40px 9ch; align-items: baseline; column-gap: 10px; padding: 5px 0; }
+.rows li + li { border-top: 1px dotted rgba(43,59,92,.8); }
+.rows .t { color: var(--ph); text-shadow: var(--bloom-soft); }
+.rows .t em { display: block; font-style: normal; font-size: 11.5px; color: var(--ph-3); text-shadow: none; margin-top: 2px; }
+.rows .sk { align-self: start; margin-top: 9px; }
+.rows .go { font-size: 11px; color: var(--ph-3); text-align: right; white-space: nowrap; }
+.rows .go:hover { color: var(--ph); }
+.rows.ok li { padding: 2px 0; }
+.rows.ok .t { color: var(--ph-2); text-shadow: none; }
+
+/* findings: each level is a thread, and each line hangs from it */
+.lvl { position: relative; padding-left: 26px; margin-top: 2px; }
+.lvl::before { content: ""; position: absolute; left: 4px; top: 4px; bottom: 10px; width: 2px; }
+.lvl.fact::before { background: var(--ph); filter: var(--line-glow); }
+.lvl.ind::before { background: repeating-linear-gradient(180deg, var(--amb) 0 8px, transparent 8px 13px); filter: var(--amb-glow); }
+.lvl.hyp::before { background: repeating-linear-gradient(180deg, var(--amb) 0 2px, transparent 2px 6px); filter: var(--amb-glow); }
+.it { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 76px; column-gap: 16px; padding: 4px 0 14px; }
+.it::before { /* the node on the thread, and the stub that ties the line to it */
+  content: ""; position: absolute; left: -26px; top: 7px; width: 10px; height: 10px; border: 1.5px solid var(--ph); background: var(--ph);
+  box-shadow: 0 0 8px rgba(var(--glow-c),.8); }
+.it::after { content: ""; position: absolute; left: -16px; top: 12px; width: 10px; height: 1px; background: var(--ph-3); }
+.lvl.ind .it::before { border-color: var(--amb); background: linear-gradient(135deg, var(--amb) 50%, var(--bg) 50%); box-shadow: 0 0 8px rgba(255,160,50,.6); }
+.lvl.hyp .it::before { border-color: var(--amb); background: var(--bg); box-shadow: 0 0 8px rgba(255,160,50,.5); }
+.it p { color: var(--ph); text-shadow: var(--bloom-soft); font-size: 12.5px; }
+.it .why { margin-top: 4px; color: var(--ph-3); text-shadow: none; font-size: 11.5px; }
+.lvl.ind .it .why, .lvl.hyp .it .why { color: #b39467; }
+/* evidence ids hang at the right of each line: thread ends you pull */
+.ids { display: flex; flex-direction: column; gap: 2px; padding-top: 1px; }
+.ev { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ph-2); white-space: nowrap; height: 18px; text-shadow: var(--bloom-soft); }
+.ev::before { content: ""; width: 12px; height: 1px; background: var(--ph-3); }
+.ev:hover { color: var(--ph); }
+.ev.on { color: #02040b; text-shadow: none; }
+.ev.on span { background: var(--ph); padding: 0 3px; box-shadow: 0 0 2px #fff, 0 0 10px rgba(var(--glow-c),.9), 0 0 24px rgba(var(--glow-c),.5); }
+.ev.on::before { background: var(--ph); box-shadow: 0 0 6px rgba(var(--glow-c),.9); }
+.ev.open { color: var(--amb); text-shadow: var(--bloom-amb); }
+.ev.open::before { background: repeating-linear-gradient(90deg, var(--amb) 0 2px, transparent 2px 4px); }
+
+/* timeline: chain on the left, the account on the right, time down the spine */
+.tl li { display: grid; grid-template-columns: 82px minmax(0, 1fr) 22px minmax(0, .82fr); column-gap: 10px; font-size: 11.5px; }
+.tl li > * { padding: 4px 0 6px; }
+.tl .hdr { color: var(--ph-3); font-size: 10px; letter-spacing: .16em; }
+.tl time { color: var(--ph-3); white-space: nowrap; }
+.tl .ch { text-align: right; color: var(--ph); text-shadow: var(--bloom-soft); }
+.tl .ac { color: var(--ph-2); }
+.tl .ac q { color: var(--ph); text-shadow: var(--bloom-soft); }
+.tl .ac s { color: var(--ph-3); text-decoration-color: var(--amb); }
+.tl .ac small { display: block; font-size: 10.5px; color: #b39467; }
+.tl .sp { position: relative; }
+.tl .sp::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 1px; background: var(--ph-3); box-shadow: 0 0 5px rgba(var(--glow-c),.5); }
+.tl .hdr .sp::before { top: 50%; }
+.tl .sp i { position: absolute; top: 9px; width: 9px; height: 9px; left: 6px; }
+.tl .c .sp i { background: var(--ph); box-shadow: 0 0 8px rgba(var(--glow-c),.9); }
+.tl .a .sp i { border: 1.5px solid var(--ph); border-radius: 50%; background: var(--bg); }
+.tl .a.gone .sp i { border-style: dotted; border-color: var(--amb); }
+.tl .c .sp i::after { content: ""; position: absolute; right: 100%; top: 4px; width: 8px; height: 1px; background: var(--ph-3); }
+.tl .a .sp i::after { content: ""; position: absolute; left: 100%; top: 3px; width: 8px; height: 1px; background: var(--ph-3); }
+.tl .x { color: var(--ph-3); font-size: 10.5px; white-space: nowrap; }
+.tl li.hit time { color: var(--ph); text-shadow: var(--bloom); }
+
+/* still to check: threads that stop in an open circle, the reason written on the line */
+.gaps li { display: grid; grid-template-columns: 4ch minmax(0, 1fr) 128px; column-gap: 10px; align-items: start; padding: 4px 0; }
+.gaps .t { color: var(--ph); text-shadow: var(--bloom-soft); }
+.gaps .end { position: relative; height: 20px; }
+.gaps .end::before { content: ""; position: absolute; left: 0; right: 9px; top: 10px; height: 1px;
+  background: repeating-linear-gradient(90deg, var(--amb) 0 2px, transparent 2px 5px); filter: var(--amb-glow); }
+.gaps .end::after { content: ""; position: absolute; right: 0; top: 6px; width: 9px; height: 9px; border: 1.5px solid var(--amb); border-radius: 50%; filter: var(--amb-glow); }
+.gaps .end span { position: relative; z-index: 1; margin-left: 14px; padding: 0 5px; background: #040815; color: var(--amb); font-size: 10.5px; letter-spacing: .06em; text-shadow: var(--bloom-amb); line-height: 20px; }
+.note { margin-top: 30px; max-width: 60ch; font-family: var(--eva); font-weight: 800; font-size: 13px; line-height: 1.55; color: #e8f0ff;
+  text-shadow: 0 0 8px rgba(var(--glow-c),.55), 0 0 1.2vh #00154b; filter: blur(.3px); }
+
+/* ---------- the field: the funding drawn as a vector map, and the open window ---------- */
+.field { grid-column: 5; grid-row: 2; min-height: 0; position: relative; padding-top: 14px; display: flex; flex-direction: column; }
+.map { width: 100%; height: auto; display: block; overflow: visible; }
+.map .ln { stroke: var(--ph); stroke-width: 1.3; fill: none; filter: var(--line-glow); }
+.map .ln.dim { stroke: var(--ph-2); stroke-width: 1; }
+.map .ln.hot { stroke: #fff; stroke-width: 2.4; }
+.map .arc { stroke: var(--ph); stroke-width: 3.2; fill: none; filter: var(--line-glow); stroke-linecap: round; }
+.map .nd { fill: var(--bg); stroke: var(--ph); stroke-width: 1.6; filter: var(--line-glow); }
+.map .nd.hub { fill: var(--ph); }
+.map .nd.dim { stroke: var(--ph-2); }
+.map .o { fill: var(--bg); stroke: var(--ph); stroke-width: 1.6; filter: var(--line-glow); }
+.map .o.hot { fill: #fff; }
+.map text { font-family: var(--mono); font-size: 9.5px; fill: var(--ph-2); paint-order: stroke; stroke: #02040b; stroke-width: 3.5px; stroke-linejoin: round; }
+.map .lb { fill: var(--ph); }
+.map .id { font-size: 8.5px; fill: var(--ph-3); }
+.map .big { font-family: var(--eva); font-weight: 800; font-size: 19px; fill: #f2f7ff; letter-spacing: .02em; stroke: none; }
+.map .cap { font-family: var(--eva); font-weight: 800; font-size: 10px; fill: var(--ph); letter-spacing: .06em; }
+.map .tag { fill: var(--bg); }
+.map .tagt { fill: var(--bg); font-size: 9px; font-weight: 700; stroke: none; }
+.map .tagr { fill: #fff; filter: drop-shadow(0 0 6px rgba(var(--glow-c),.9)); }
+.map-glow { filter: url(#bloom-map); }
+
+/* the Storyspace window */
+.win { position: relative; margin-top: 14px; border: 1.5px solid var(--ph); background: rgba(3,6,16,.92);
+  box-shadow: 0 0 2px rgba(219,234,255,.6), 0 0 14px rgba(var(--glow-c),.45), inset 0 0 18px rgba(var(--glow-c),.08), 5px 5px 0 -1px rgba(219,234,255,.14); }
+.win-bar { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 6px; background: var(--ph); color: #02040b;
+  box-shadow: 0 0 14px rgba(var(--glow-c),.7); }
+.win-bar .box { width: 11px; height: 11px; border: 1.5px solid #02040b; flex: none; }
+.win-bar .stripes { flex: 1; height: 11px; background: repeating-linear-gradient(180deg, #02040b 0 1px, transparent 1px 3px); opacity: .7; }
+.win-bar h2 { font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: .02em; white-space: nowrap; padding: 0 4px; }
+.win-bar .esc { font-size: 10.5px; white-space: nowrap; }
+.win-body { padding: 10px 12px 12px; }
+.win .when { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--ph); text-shadow: var(--bloom-soft); }
+.win .when .lv { display: flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .14em; color: var(--ph-2); }
+.win .when .lv .sk { width: 26px; }
+.tx { display: block; width: 100%; height: 66px; margin: 8px 0 6px; overflow: visible; }
+.tx rect { fill: var(--bg); stroke: var(--ph); stroke-width: 1.5; filter: var(--line-glow); }
+.tx line, .tx path { stroke: #fff; stroke-width: 2; fill: none; filter: var(--line-glow); }
+.tx .head { fill: #fff; stroke: none; }
+.tx text { font-family: var(--mono); font-size: 10.5px; fill: var(--ph); }
+.tx .r { font-size: 9.5px; fill: var(--ph-3); }
+.tx .amt { font-size: 11.5px; font-weight: 700; fill: #fff; }
+.kv { display: grid; grid-template-columns: 8.5ch minmax(0, 1fr); column-gap: 8px; font-size: 11.5px; }
+.kv dt { color: var(--ph-3); }
+.kv dd { color: var(--ph); text-shadow: var(--bloom-soft); }
+.kv dd a { color: var(--ph); border-bottom: 1px dotted var(--ph-3); }
+.kv dd .cp { color: var(--ph-3); margin-left: 8px; border: 0; }
+.cav { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--ph-4); font-size: 11.5px; color: var(--ph-2); line-height: 1.55; }
+.cav b { font-weight: 400; color: var(--ph-3); letter-spacing: .12em; font-size: 10px; display: block; }
+.cited { margin-top: 8px; font-size: 11.5px; color: var(--ph-2); }
+.cited b { font-weight: 400; color: var(--ph-3); letter-spacing: .12em; font-size: 10px; display: block; }
+.cited li { white-space: nowrap; }
+.cited li span { color: var(--ph-3); }
+
+/* ---------- MOTD ---------- */
+.motd { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: center; gap: 14px; border-top: 1px dashed var(--ph-4);
+  font-size: 11px; color: var(--ph-2); padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.motd .lbl { color: var(--ph-3); letter-spacing: .14em; }
+.motd .read { color: var(--ph); text-shadow: var(--bloom); letter-spacing: .1em; }
+.motd .gl { letter-spacing: 1px; color: var(--ph); text-shadow: var(--bloom); }
+.motd .gl i { font-style: normal; color: var(--amb); text-shadow: var(--bloom-amb); }
+.motd .msg { color: var(--ph-3); overflow: hidden; text-overflow: ellipsis; }
+.motd .msg b { color: var(--amb); font-weight: 400; }
+.motd .keys { margin-left: auto; display: flex; gap: 16px; }
+.motd kbd { font: inherit; color: var(--ph); text-shadow: var(--bloom); }
+
+/* ---------- hypertext links across the field ---------- */
+.links { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; overflow: visible; }
+.links .lk { stroke: var(--ph); stroke-width: 1.3; fill: none; filter: var(--line-glow); }
+.links .lk.hot { stroke: #fff; stroke-width: 1.8; }
+.links .lk.out { opacity: .3; }
+.links .arrow { fill: var(--ph); filter: var(--line-glow); }
+.links .why { font-family: var(--mono); font-size: 11px; fill: var(--ph); paint-order: stroke; stroke: #02040b; stroke-width: 5px; stroke-linejoin: round; }
+.links .why.hot { fill: #fff; }
+.links .draw { stroke-dasharray: var(--len, 1200); stroke-dashoffset: var(--len, 1200); animation: draw .9s cubic-bezier(.3,.6,.2,1) forwards 2.2s; }
+.links .lbl-in { opacity: 0; animation: lcd-on .24s step-start forwards 2.9s; }
+
+/* ---------- the glass: dots, corners, scanlines, vignette ---------- */
+.fx { position: fixed; pointer-events: none; }
+.fx-dots { inset: 10px; z-index: 1; mix-blend-mode: lighten;
+  --dot-bg: #000; --dot-color: #5a72a0; --dot-size: 1.6px; --dot-space: 4vw;
+  background:
+    linear-gradient(90deg, var(--dot-bg) calc(var(--dot-space) - var(--dot-size)), transparent 1%) center / var(--dot-space) var(--dot-space),
+    linear-gradient(var(--dot-bg) calc(var(--dot-space) - var(--dot-size)), transparent 1%) center / var(--dot-space) var(--dot-space),
+    var(--dot-color); opacity: .5; }
+.fx-corners { inset: 8px; z-index: 6; --s: 34px; --t: 4px; border: var(--t) solid var(--ph);
+  -webkit-mask: conic-gradient(at var(--s) var(--s), #0000 75%, #000 0) 0 0 / calc(100% - var(--s)) calc(100% - var(--s));
+          mask: conic-gradient(at var(--s) var(--s), #0000 75%, #000 0) 0 0 / calc(100% - var(--s)) calc(100% - var(--s));
+  filter: var(--line-glow); }
+.fx-scan { inset: 0; z-index: 7;
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, rgba(0,1,8,.38) 2px 3px);
+  mix-blend-mode: multiply; }
+.fx-roll { left: 0; right: 0; top: -30vh; height: 30vh; z-index: 7;
+  background: linear-gradient(180deg, transparent, rgba(150,190,255,.035) 60%, transparent); animation: roll 9s linear infinite 3s; }
+.fx-vig { inset: 0; z-index: 8;
+  background:
+    radial-gradient(ellipse 75% 75% at 50% 48%, transparent 70%, rgba(0,0,0,.55) 118%),
+    radial-gradient(circle, transparent 80%, var(--indigo) 120%) no-repeat; }
+.fx-noise { inset: 0; z-index: 1; opacity: .07; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .7  0 0 0 0 .8  0 0 0 0 1  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes jitter { 0% { transform: skewX(-9deg) translateX(0); } 20% { transform: skewX(-9deg) translateX(-.1vh); } 40% { transform: skewX(-9deg) translateX(.1vh); }
+  60% { transform: skewX(-9deg) translateX(-.05vh); } 80% { transform: skewX(-9deg) translateX(.05vh); } 100% { transform: skewX(-9deg) translateX(0); } }
+@keyframes jiggle { 0% { translate: 1vh 0; } 33% { translate: -2vh 0; } 66% { translate: 2vh 0; } 100% { translate: -1vh 0; } }
+@keyframes lcd-on { 0%, 40%, 80% { opacity: 0; } 20%, 60%, 100% { opacity: 1; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes roll { to { transform: translateY(160vh); } }
+
+@media (prefers-reduced-motion: reduce) {
+  body { animation: none; opacity: 1; }
+  .tk, .fx-roll { animation: none; }
+  .tree p, .tree li, .links .lbl-in { animation: none; opacity: 1; }
+  .links .draw { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ---------- narrow: one column, the page scrolls, the links are not drawn ---------- */
+@media (max-width: 760px) {
+  html { overflow: auto; height: auto; }
+  body { position: static; overflow: visible; font-size: 13px; }
+  .screen { position: relative; display: block; padding: 16px 16px 24px; }
+  .bar { display: block; padding: 0; }
+  .who { flex-wrap: wrap; gap: 4px 12px; }
+  .brand { width: 100%; }
+  .tk { font-size: 34px; }
+  .cmds { flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; }
+  .meta { display: block; letter-spacing: .1em; }
+  .meta span { display: block; }
+  .idx { padding-top: 12px; }
+  .tree ol { display: flex; flex-wrap: wrap; gap: 0 14px; margin-left: 0; }
+  .tree ol::before, .tree li.pipe, .tree .pfx, .ask, .key { display: none; }
+  .tree .n { margin-left: 0; }
+  .tree li { height: 26px; }
+  .tree li a { padding: 0 4px; }
+  .tree .st { padding-left: 5px; }
+  .mod { margin-top: 18px; }
+  .scroll { height: auto; overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; }
+  .tc { height: 120px; }
+  .rows li { grid-template-columns: 4ch minmax(0, 1fr); }
+  .rows .sk, .rows .go { grid-column: 2; }
+  .rows .sk { width: 40px; margin: 4px 0 2px; }
+  .rows .go { text-align: left; }
+  .it { grid-template-columns: minmax(0, 1fr); }
+  .ids { flex-direction: row; flex-wrap: wrap; gap: 0 10px; margin-top: 4px; }
+  .tl li { grid-template-columns: 5.5ch minmax(0, 1fr) 22px minmax(0, 1fr); column-gap: 6px; font-size: 11px; }
+  .tl time { white-space: normal; font-size: 10.5px; line-height: 1.4; }
+  .gaps li { grid-template-columns: 4ch minmax(0, 1fr); }
+  .gaps .end { grid-column: 2; width: 140px; }
+  .field { margin-top: 26px; padding-top: 0; }
+  .motd { margin-top: 24px; flex-wrap: wrap; white-space: normal; padding: 10px 0 0; gap: 6px 12px; }
+  .motd .keys { margin-left: 0; }
+  .links { display: none; }
+  .fx-dots, .fx-corners { position: fixed; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- kry.pt's h1 filter, as is: a horizontal blur merged three times over the original -->
+    <filter id="hblur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="10 0" result="blur"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="blur"/></feMerge>
+    </filter>
+    <!-- the same filter scaled to the ticker's size: 13vw there, 44px here -->
+    <filter id="hblur-tk" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.2 0" result="blur"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="blur"/></feMerge>
+    </filter>
+    <!-- the title card on a vector monitor: a raster smear plus a blue bloom, both kept under the letters -->
+    <filter id="bloom" x="-6%" y="-25%" width="112%" height="150%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4 0" result="h"/>
+      <feColorMatrix in="h" type="matrix" values="0 0 0 0 .8  0 0 0 0 .88  0 0 0 0 1  0 0 0 .75 0" result="hh"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b"/>
+      <feColorMatrix in="b" type="matrix" values="0 0 0 0 .36  0 0 0 0 .56  0 0 0 0 1  0 0 0 .9 0" result="bb"/>
+      <feMerge><feMergeNode in="bb"/><feMergeNode in="hh"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bloom-map" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3 0" result="h"/>
+      <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<div class="fx fx-noise" aria-hidden="true"></div>
+<div class="fx fx-dots" aria-hidden="true"></div>
+
+<div class="screen">
+
+  <!-- identity -->
+  <header class="bar">
+    <div class="who">
+      <a class="brand" href="#" aria-label="threadline">
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h11v1h-11zM0 1h10v1h-10zM0 2h9v1h-9zM0 3h3v1h-3zM0 4h3v1h-3zM15 4h1v1h-1zM0 5h3v1h-3zM14 5h2v1h-2zM0 6h3v1h-3zM6 6h4v1h-4zM13 6h3v1h-3zM0 7h3v1h-3zM6 7h4v1h-4zM13 7h3v1h-3zM0 8h3v1h-3zM6 8h4v1h-4zM13 8h3v1h-3zM0 9h3v1h-3zM6 9h4v1h-4zM13 9h3v1h-3zM0 10h2v1h-2zM13 10h3v1h-3zM0 11h1v1h-1zM13 11h3v1h-3zM13 12h3v1h-3zM7 13h9v1h-9zM6 14h10v1h-10zM6 15h10v1h-10z"/></svg>
+        THREADLINE
+      </a>
+      <h1 class="tk">$GRAIN</h1>
+      <span class="nm-eva">Grain</span>
+      <span class="mint"><b>mint</b> 7Gr4…pump</span>
+    </div>
+    <nav class="cmds" aria-label="Commands">
+      <a href="#"><kbd>[/]</kbd> analyze another token</a>
+      <a href="#" class="on"><kbd>[w]</kbd> watch</a>
+      <a href="#"><kbd>[x]</kbd> export pdf</a>
+      <a href="#"><kbd>[t]</kbd> tour</a>
+    </nav>
+    <p class="meta"><span>CASE 0142 · READ 2026-10-19 14:22 UTC · SOLANA MAINNET · DEMO</span><span>pump.fun → PumpSwap</span></p>
+  </header>
+
+  <!-- index -->
+  <nav class="idx" aria-label="Case index">
+    <div class="tree">
+      <p class="root">[#] CASE/0142</p>
+      <p class="ver">│&nbsp;&nbsp;β.1.7.0 · 9 nodes</p>
+      <p class="slash">└[/]</p>
+      <ol>
+        <li class="on" id="idx-active"><a href="#" aria-current="page"><span class="pfx">├[ANS]</span><span class="n">01. summary</span><span class="st">▮</span></a></li>
+        <li class="pipe">│</li>
+        <li><a href="#"><span class="pfx">├[INV]</span><span class="n">02. overview</span><span class="st">▮</span></a></li>
+        <li><a href="#"><span class="pfx">├[INV]</span><span class="n">03. holders</span><span class="st">▮</span></a></li>
+        <li><a href="#"><span class="pfx">├[INV]</span><span class="n">04. security</span><span class="st">▮</span></a></li>
+        <li><a href="#"><span class="pfx">├[INV]</span><span class="n">05. deployer</span><span class="st">▮</span></a></li>
+        <li><a href="#"><span class="pfx">├[INV]</span><span class="n">06. funding</span><span class="st">▮</span></a></li>
+        <li><a href="#"><span class="pfx">├[INV]</span><span class="n">07. social</span><span class="st part">◧ partial</span></a></li>
+        <li class="pipe">│</li>
+        <li><a href="#"><span class="pfx">├[ACT]</span><span class="n">watchlists</span><span class="st">▮</span></a></li>
+        <li><a href="#"><span class="pfx">└[ACT]</span><span class="n">cases</span><span class="st">▮</span></a></li>
+      </ol>
+    </div>
+    <p class="ask"><b>▮</b> ready &nbsp; <b style="color:var(--amb)">◧</b> partial</p>
+    <div class="pull" aria-label="Pulled thread">
+      <p>PULLED THREAD</p>
+      <ol>
+        <li>01. summary</li>
+        <li style="padding-left:1ch">└ verified · line 1</li>
+        <li style="padding-left:3ch">└ <b>E-05</b> · 17:06</li>
+        <li style="padding-left:5ch">└ 5Lf1 → 9cTe</li>
+        <li style="padding-left:7ch" class="end">18.00 SOL</li>
+      </ol>
+    </div>
+    <div class="key" aria-label="Evidence levels">
+      <p>THE LINE IS THE LEVEL</p>
+      <ul>
+        <li><span class="sk fact"></span><span>fact · a transaction</span></li>
+        <li><span class="sk ind"></span><span>indication</span></li>
+        <li><span class="sk hyp"></span><span>hypothesis</span></li>
+        <li><span class="sk weak"></span><span>weak · timing only</span></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- the module -->
+  <main class="mod" id="mod">
+    <div class="scroll" id="scroll">
+      <p class="crumb"><span><b>[ANS] 01.</b> RESEARCH SUMMARY</span><span>5 TO CHECK</span></p>
+
+      <div class="lens" id="tc">
+        <svg class="tc" viewBox="0 0 520 172" preserveAspectRatio="none" role="img" aria-label="What is established, what is suspected, what is missing?">
+          <text x="0" y="50" font-size="58" textLength="520" lengthAdjust="spacingAndGlyphs">WHAT IS ESTABLISHED,</text>
+          <text x="0" y="104" font-size="58" textLength="520" lengthAdjust="spacingAndGlyphs">WHAT IS SUSPECTED,</text>
+          <text x="0" y="158" font-size="58" textLength="366" lengthAdjust="spacingAndGlyphs">WHAT IS MISSING?</text>
+          <text class="ep" x="394" y="136" textLength="126" lengthAdjust="spacingAndGlyphs">NODE:01</text>
+          <text class="ep" x="394" y="157" textLength="126" lengthAdjust="spacingAndGlyphs">SUMMARY</text>
+        </svg>
+      </div>
+      <p class="sub">What the modules add up to, sorted by how well each point is supported. No score and no recommendation.
+        <span>SOURCES · DERIVED FROM 02.–07.</span></p>
+
+      <section class="sec" aria-label="Looks off">
+        <h2 class="hd"><span class="bx off">[!]</span>LOOKS OFF · 2</h2>
+        <ul class="rows">
+          <li><span class="bx off">[!]</span><span class="t">Linked wallets hold 18.4% of the supply</span><span class="sk fact" title="fact"></span><a class="go" href="#">→ 03.</a></li>
+          <li><span class="bx off">[!]</span><span class="t">Holder concentration: 34.6% in the top 10</span><span class="sk fact" title="fact"></span><a class="go" href="#">→ 04.</a></li>
+        </ul>
+      </section>
+
+      <section class="sec" aria-label="Verified">
+        <h2 class="hd"><span class="sk fact"></span>VERIFIED · 3 <small>a transaction proves it</small></h2>
+        <div class="lvl fact">
+          <div class="it">
+            <div>
+              <p>5Lf1…a9F3 funded the deployer 18 min before launch, and three wallets that bought 18.4% within four minutes of it.</p>
+              <p class="why">Why it matters: a fifth of supply started in wallets with a common source.</p>
+            </div>
+            <div class="ids">
+              <a class="ev" href="#"><span>E-03</span></a>
+              <a class="ev on" href="#" id="ev-active" aria-pressed="true"><span>E-05</span></a>
+              <a class="ev" href="#"><span>E-06</span></a>
+              <a class="ev" href="#"><span>E-07</span></a>
+            </div>
+          </div>
+          <div class="it">
+            <div>
+              <p>The deployer sent 1.1% of supply to the funder after selling 2.0%.</p>
+              <p class="why">Value moved in both directions between deployer and funder.</p>
+            </div>
+            <div class="ids"><a class="ev" href="#"><span>E-10</span></a><a class="ev" href="#"><span>E-13</span></a></div>
+          </div>
+          <div class="it">
+            <div><p>The linked account promoted MOSS and TALLOW under earlier usernames, and posted "no team wallets" two minutes after the cluster finished buying.</p></div>
+            <div class="ids"><a class="ev" href="#"><span>S-01</span></a></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" aria-label="Indications">
+        <h2 class="hd amb"><span class="sk ind"></span>INDICATIONS · 2 <small>an alternative remains</small></h2>
+        <div class="lvl ind">
+          <div class="it">
+            <div>
+              <p>Cluster A acted in coordination: same funder, buys within four minutes, no earlier history, and one direct transfer between members.</p>
+              <p class="why">Alternative: a payout service or OTC desk funding unrelated clients who all followed the same launch.</p>
+            </div>
+            <div class="ids"><a class="ev" href="#"><span>→ 03.</span></a></div>
+          </div>
+          <div class="it">
+            <div>
+              <p>The deployer's earlier launches follow a pattern of fast, full exits (2 of 3).</p>
+              <p class="why">Alternative: GRAIN's slower sell-off may reflect a different plan for this token.</p>
+            </div>
+            <div class="ids"><a class="ev" href="#"><span>→ 05.</span></a></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" aria-label="Hypotheses">
+        <h2 class="hd amb"><span class="sk hyp"></span>HYPOTHESES · 2 <small>one missing fact would confirm it</small></h2>
+        <div class="lvl hyp">
+          <div class="it">
+            <div>
+              <p>The funder and the deployer are operated by the same person or team.</p>
+              <p class="why">Would be supported by: a shared funding source upstream of 8eZ1, or the 40 SOL inflow resolving to the deployer.</p>
+            </div>
+            <div class="ids"><span class="ev open"><span>open ○</span></span></div>
+          </div>
+          <div class="it">
+            <div>
+              <p>Kp2v…9sTx belongs to the same operator.</p>
+              <p class="why">Would be supported by: funding from 5Lf1 or 8eZ1.</p>
+            </div>
+            <div class="ids"><span class="ev open"><span>open ○</span></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" aria-label="Needs context">
+        <h2 class="hd"><span class="bx ctx">[~]</span>NEEDS CONTEXT · 2</h2>
+        <ul class="rows">
+          <li><span class="bx ctx">[~]</span><span class="t">Liquidity: $96.3K, LP burned <em>The pool is shallow against a $1.84M market cap: a 2% sell moves the price about 7%.</em></span><span class="sk fact" title="fact · E-09"></span><a class="go" href="#">E-09 → 04.</a></li>
+          <li><span class="bx ctx">[~]</span><span class="t">Provider score: 82 / 100 from a demo provider <em>It does not look at wallet relationships, deployer history or social accounts.</em></span><span></span><a class="go" href="#">→ 04.</a></li>
+        </ul>
+      </section>
+
+      <section class="sec" aria-label="Looks fine">
+        <h2 class="hd"><span class="bx ok">[·]</span>LOOKS FINE · 4</h2>
+        <ul class="rows ok">
+          <li><span class="bx ok">[·]</span><span class="t">Mint authority: Revoked</span><span class="sk fact"></span><a class="go" href="#">→ 04.</a></li>
+          <li><span class="bx ok">[·]</span><span class="t">Freeze authority: Revoked</span><span class="sk fact"></span><a class="go" href="#">→ 04.</a></li>
+          <li><span class="bx ok">[·]</span><span class="t">Metadata: Immutable</span><span class="sk fact"></span><a class="go" href="#">→ 04.</a></li>
+          <li><span class="bx ok">[·]</span><span class="t">Transfer fees: Not applicable</span><span class="sk fact"></span><a class="go" href="#">→ 04.</a></li>
+        </ul>
+      </section>
+
+      <section class="sec" aria-label="Timeline">
+        <h2 class="hd">TIMELINE · UTC <small>→ 07. social</small></h2>
+        <ol class="tl">
+          <li class="hdr"><span></span><span class="ch" style="color:var(--ph-3);text-shadow:none">CHAIN</span><span class="sp"></span><span>ACCOUNT</span></li>
+          <li class="c"><time>03-12 17:05</time><span class="ch">GRAIN created by D3a9…7e2c <span class="x">E-04</span></span><span class="sp"><i></i></span><span></span></li>
+          <li class="c hit"><time>03-12 17:06</time><span class="ch">5Lf1…a9F3 funds three fresh wallets; they buy 18.4% by 17:10 <span class="x">E-08</span></span><span class="sp"><i></i></span><span></span></li>
+          <li class="a"><time>03-12 17:12</time><span></span><span class="sp"><i></i></span><span class="ac"><q>fair launch. no team wallets.</q> <span class="x">S-01</span></span></li>
+          <li class="c"><time>03-13 21:55</time><span class="ch">deployer sells 2.0% <span class="x">E-10</span></span><span class="sp"><i></i></span><span></span></li>
+          <li class="a gone"><time>03-13 23:30</time><span></span><span class="sp"><i></i></span><span class="ac"><s>"dev wallet locked"</s> <span class="x">S-02</span><small>archived capture; deleted by 03-20</small></span></li>
+          <li class="c"><time>03-14 10:20</time><span class="ch">deployer sends 1.1% to the funder <span class="x">E-13</span></span><span class="sp"><i></i></span><span></span></li>
+        </ol>
+      </section>
+
+      <section class="sec" aria-label="Still to check">
+        <h2 class="hd amb"><span class="bx na">[?]</span>STILL TO CHECK · 6</h2>
+        <ul class="gaps">
+          <li><span class="bx na">[?]</span><span class="t">40 SOL into 8eZ1…44dQ from Ua4r…Tx61.</span><span class="end"><span>trace</span></span></li>
+          <li><span class="bx na">[?]</span><span class="t">Destination of the 91 SOL bridged out on 04-02.</span><span class="end"><span>trace</span></span></li>
+          <li><span class="bx na">[?]</span><span class="t">Whether Kp2v…9sTx shares a funding source with the deployer.</span><span class="end"><span>link</span></span></li>
+          <li><span class="bx na">[?]</span><span class="t">Profile captures for 03-13 to 04-01.</span><span class="end"><span>social</span></span></li>
+          <li><span class="bx na">[?]</span><span class="t">Any team allocation outside the token's own wallets.</span><span class="end"><span>off-chain</span></span></li>
+          <li><span class="bx na">[?]</span><span class="t">07. social: archive-today did not answer on this read: 2 captures from that source are not in the timeline. The next refresh retries it.</span><span class="end"><span>not read</span></span></li>
+        </ul>
+      </section>
+
+      <p class="note">Threadline explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety.</p>
+    </div>
+  </main>
+
+  <!-- the field: cluster A as a Global System diagram, and the open evidence -->
+  <aside class="field" aria-label="Open evidence">
+    <svg class="map" viewBox="0 0 318 236" role="img" aria-label="Funding of cluster A: 5Lf1…a9F3 funds the deployer before creation and three wallets after it">
+      <g class="map-glow">
+        <!-- the arc: the moment of creation. Left of it, before 17:05; right of it, after. -->
+        <path class="arc" d="M134 4 A 214 214 0 0 0 134 214"/>
+        <!-- upstream -->
+        <line class="ln dim" x1="20" y1="19" x2="20" y2="58"/>
+        <line class="ln dim" x1="26" y1="66" x2="150" y2="108"/>
+        <!-- the hub and its spokes -->
+        <line class="ln" x1="151" y1="118" x2="28" y2="168"/>
+        <line class="ln hot" x1="170" y1="106" x2="243" y2="44"/>
+        <line class="ln" x1="170" y1="112" x2="250" y2="104"/>
+        <line class="ln" x1="170" y1="117" x2="243" y2="161"/>
+        <rect class="nd dim" x="14" y="10" width="12" height="9"/>
+        <rect class="nd dim" x="14" y="58" width="12" height="9"/>
+        <rect class="nd hub" x="151" y="105" width="19" height="13"/>
+        <rect class="nd" x="14" y="164" width="14" height="10"/>
+        <circle class="o hot" cx="247" cy="41" r="4.5"/>
+        <circle class="o" cx="255" cy="104" r="4.5"/>
+        <circle class="o" cx="247" cy="164" r="4.5"/>
+      </g>
+      <text x="32" y="18">exchange 7</text>
+      <text x="32" y="66">8eZ1…44dQ</text>
+      <text class="id" x="25" y="42">E-01</text>
+      <text class="id" x="94" y="97" text-anchor="end">E-02 · 119.90</text>
+      <text class="lb" x="36" y="172">D3a9…7e2c</text>
+      <text x="36" y="183">deployer</text>
+      <text class="id" x="100" y="134" text-anchor="end">E-03 · 16:47</text>
+      <text class="lb" x="118" y="141">5Lf1…a9F3</text>
+      <text class="cap" x="118" y="153">FUNDER</text>
+      <text class="lb" x="256" y="35">9cTe…4b7W</text>
+      <text x="256" y="53">subject</text>
+      <text class="lb" x="263" y="100">3a7F…91c2</text>
+      <text class="id" x="263" y="113">E-06 · 16.00</text>
+      <text class="lb" x="256" y="162">E41x…Zb3d</text>
+      <text class="id" x="256" y="175">E-07 · 22.00</text>
+      <!-- the open thread, labelled on its edge -->
+      <rect class="tagr" x="186" y="66" width="34" height="13"/>
+      <text class="tagt" x="189" y="76">E-05</text>
+      <text class="id" x="224" y="78" style="fill:var(--ph-2)">18.00</text>
+      <g filter="url(#bloom)"><text class="big" x="170" y="200">CLUSTER A</text></g>
+      <text class="cap" x="171" y="213">18.4% OF SUPPLY</text>
+      <text class="cap" x="14" y="230" style="fill:var(--ph-3)">◂ BEFORE</text>
+      <text class="cap" x="134" y="230" text-anchor="middle">17:05 CREATE</text>
+    </svg>
+
+    <section class="win" id="win" aria-label="Evidence E-05">
+      <header class="win-bar"><span class="box" aria-hidden="true"></span><h2>¶ E-05 · transaction</h2><span class="stripes" aria-hidden="true"></span><span class="esc">[esc]</span></header>
+      <div class="win-body">
+        <p class="when"><span>2026-03-12 17:06 UTC</span><span class="lv"><span class="sk fact"></span>FACT</span></p>
+        <svg class="tx" viewBox="0 0 290 66" role="img" aria-label="5Lf1…a9F3 sends 18.00 SOL to 9cTe…4b7W">
+          <rect x="1" y="16" width="84" height="22"/>
+          <text x="9" y="31">5Lf1…a9F3</text>
+          <text class="r" x="1" y="54">funder</text>
+          <line x1="87" y1="27" x2="194" y2="27"/>
+          <path class="head" d="M190 22 L200 27 L190 32 Z M198 22 L208 27 L198 32 Z"/>
+          <text class="amt" x="112" y="20">18.00 SOL</text>
+          <rect x="205" y="16" width="84" height="22"/>
+          <text x="213" y="31">9cTe…4b7W</text>
+          <text class="r" x="250" y="54">subject</text>
+        </svg>
+        <dl class="kv">
+          <dt>signature</dt><dd>6sLd…p3Vn <a class="cp" href="#">[copy]</a></dd>
+          <dt>verify</dt><dd><a href="#">on Solscan ↗</a></dd>
+          <dt>source</dt><dd>solana-rpc · read 10-19 14:22</dd>
+        </dl>
+        <p class="cav"><b>CAVEAT</b>Funding shows a relationship between the two wallets. On its own it does not show that one person controls both.</p>
+        <div class="cited"><b>CITED IN</b>
+          <ul>
+            <li>├ 01. summary <span>· verified, line 1</span></li>
+            <li>├ 03. holders <span>· 5Lf1 → 9cTe</span></li>
+            <li>└ 06. funding <span>· 03-12 17:06</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- MOTD -->
+  <footer class="motd">
+    <span class="lbl">{ MOTD }</span>
+    <span class="gl" aria-hidden="true">▮▮▮▮▮▮▮▮<i>◧</i></span>
+    <span class="read">9/9 READ · 1 PARTIAL</span>
+    <span class="msg"><b>07. social</b> · archive-today did not answer; the next refresh retries it.</span>
+    <span class="keys"><span><kbd>[l]</kbd> log</span><span><kbd>[?]</kbd> keys</span></span>
+  </footer>
+</div>
+
+<!-- hypertext links, Storyspace style: straight, double-headed, with their reason written on them -->
+<svg class="links" id="links" aria-hidden="true">
+  <defs>
+    <marker id="dbl" viewBox="0 0 14 8" refX="13" refY="4" markerWidth="14" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path class="arrow" d="M0 0 L6 4 L0 8 Z M7 0 L13 4 L7 8 Z"/>
+    </marker>
+  </defs>
+  <path class="lk draw" id="lk-ans" marker-end="url(#dbl)"/>
+  <text class="why lbl-in" id="lb-ans">answers</text>
+  <path class="lk hot draw" id="lk-prove" marker-end="url(#dbl)"/>
+  <text class="why hot lbl-in" id="lb-prove">proves · 17:06</text>
+</svg>
+
+<div class="fx fx-roll" aria-hidden="true"></div>
+<div class="fx fx-scan" aria-hidden="true"></div>
+<div class="fx fx-vig" aria-hidden="true"></div>
+<div class="fx fx-corners" aria-hidden="true"></div>
+
+<script>
+/* Draws the three links from where the boxes really are, and again on resize and on module scroll. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const scroll = $("scroll");
+  const first = new Set();
+  function setPath(id, d, lbl, lx, ly, anchor) {
+    const p = $(id);
+    p.setAttribute("d", d);
+    if (!first.has(id)) { const len = Math.ceil(p.getTotalLength()) + 20; p.style.setProperty("--len", len); first.add(id); }
+    const t = $(lbl); t.setAttribute("x", lx); t.setAttribute("y", ly); t.setAttribute("text-anchor", anchor || "middle");
+  }
+  function layout() {
+    if (innerWidth <= 760) return;
+    const r = el => el.getBoundingClientRect();
+    /* 1. the active node of the index answers with the title card */
+    const a = r($("idx-active")), tc = r($("tc")), mm = r($("mod"));
+    const x1 = a.right + 4, y1 = a.top + a.height / 2, x2 = tc.left - 4, k1 = x1 + 14;
+    const raw = tc.top + 22, y2 = Math.max(mm.top + 8, Math.min(mm.bottom - 8, raw));
+    setPath("lk-ans", `M${x1} ${y1} L${k1} ${y1} L${x2} ${y2}`, "lb-ans", x1 + 2, y1 + 17, "start");
+    $("lk-ans").classList.toggle("out", raw !== y2);
+    /* 2. the pulled id proves the window: from the chip to the window's title bar */
+    const ev = r($("ev-active").firstElementChild), win = r($("win")), m = r($("mod"));
+    let ey = ev.top + ev.height / 2; const out = ey < m.top + 8 || ey > m.bottom - 8;
+    ey = Math.max(m.top + 8, Math.min(m.bottom - 8, ey));
+    const sx = Math.min(ev.right, m.right) + 4, tx = win.left - 4, ty = win.top + 12;
+    const kx = sx + 26;
+    setPath("lk-prove", `M${sx} ${ey} L${kx} ${ey} L${tx} ${ty}`, "lb-prove", sx + 8, ey + 17, "start");
+    $("lk-prove").classList.toggle("out", out);
+  }
+  addEventListener("resize", layout);
+  scroll.addEventListener("scroll", layout, { passive: true });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(layout);
+  layout();
+})();
+</script>
+</body>
+</html>

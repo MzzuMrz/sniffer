@@ -3,6 +3,7 @@ import { leavesIncomplete } from "../engine/analyze.js";
 import { presentCases, presentWatchlists } from "./cases.js";
 import { Presenting, type PresentInput } from "./context.js";
 import { presentDeployer } from "./deployer.js";
+import { addressBook } from "./addresses.js";
 import { presentEvidence, type ContractEvidence } from "./evidence.js";
 import type { Claim } from "../db/schema.js";
 import { presentExplain, type ExplainItem } from "./explain.js";
@@ -72,7 +73,11 @@ export function presentModule(input: PresentInput, module: ModuleId): { module: 
 }
 
 function presentWith(p: Presenting, module: ModuleId, evidence: Record<string, ContractEvidence>): PresentedModule {
-  const { payload, sources } = PRESENTERS[module](p);
+  const presented = PRESENTERS[module](p);
+  const { sources } = presented;
+  /* C01: the short forms the payload shows, with their whole addresses, last in key order. */
+  const addresses = addressBook(p.facts, presented.payload);
+  const payload = addresses === undefined ? presented.payload : { ...presented.payload, addresses };
   const checked = contractModules[module].fixture.safeParse({ sources, ...payload });
   if (!checked.success) throw new Error(`presenter ${module} produced a payload outside the contract: ${checked.error.message}`);
   const partial = p.analysis.modules[module] === "partial";

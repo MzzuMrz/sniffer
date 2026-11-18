@@ -18,6 +18,10 @@ data:
   # The free week (ADR 0023). Set FREE_WEEK_ENDS_AT to the launch date plus seven days.
   FREE_QUOTA_TOTAL: "100"
   FREE_WEEK_ENDS_AT: "2026-12-08T00:00:00Z"
+  # Against many wallets in one hand (ADR 0035): a wallet in use before the launch, and at most this many
+  # free analyses per connection (an IPv6 /64 is one). Set the instant to the launch.
+  FREE_WALLET_FIRST_TX_BEFORE: "2026-12-01T00:00:00Z"
+  FREE_PER_IP: "3"
   BUILD_CONCURRENCY: "5"
   # Limits per minute (ADR 0024). Provider rates are cluster-wide (turns through Redis).
   RATE_LIMIT_IP_PER_MIN: "600"
