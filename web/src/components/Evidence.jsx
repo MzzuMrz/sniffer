@@ -104,6 +104,11 @@ function Region({ shown, caseId, modal, ownEscape, onClose }) {
   useEffect(() => {
     const onKey = ev => {
       if (ownEscape && ev.key === "Escape") onClose();
+      /* On the stage, c copies the open evidence's citation (never while typing, never with a modifier). */
+      if (!ownEscape && ev.key === "c" && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !ev.repeat
+        && !(ev.target instanceof Element && ev.target.closest("input, textarea, select"))) {
+        document.getElementById("cite-copy")?.click();
+      }
       if (!modal || ev.key !== "Tab" || !boxRef.current) return;
       /* A dialog keeps focus inside: Tab from the last control goes to the first, and back. */
       const items = [...boxRef.current.querySelectorAll(FOCUSABLE)];
@@ -179,9 +184,11 @@ function Body({ e, meta, caseId }) {
         </ol>
       </div>
       <ExplorerLinks e={e} caseId={caseId} />
-      <span className="label">Citation</span>
-      <div className="cite" id="cite-text" ref={citeRef}>{citation}</div>
-      <CopyButton target={citeRef} className="btn ghost small" id="cite-copy" style={{ justifySelf: "start" }}>Copy citation</CopyButton>
+      {/* The citation, folded to one dim line and a command: what you paste into your notes or your piece. */}
+      <div className="cite-line">
+        <p className="cite" id="cite-text" ref={citeRef}>{citation}</p>
+        <CopyButton target={citeRef} className="cmd" id="cite-copy">[c] copy citation</CopyButton>
+      </div>
     </>
   );
 }

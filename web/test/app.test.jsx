@@ -851,6 +851,15 @@ describe("the URL is the thread's address", () => {
     expect(location.hash).toBe("#summary");
   });
 
+  it("a deep link stays where it points: nothing that arrives later moves the reader to another node", async () => {
+    history.replaceState(null, "", "/?case=0142#deployer");
+    render(<App />);
+    await opened("deployer");
+    await new Promise(r => setTimeout(r, 1500));
+    expect(location.hash).toBe("#deployer");
+    expect(head().textContent).toBe("05. Deployer research");
+  });
+
   it("a reload opens the same node", async () => {
     const page = await boot();
     press("j");

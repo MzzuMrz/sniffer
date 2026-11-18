@@ -121,7 +121,7 @@ export function CaseBar({ app, tour, reading, prompt, promptRef, onPrompt, onClo
         {prompt ? <Prompt app={app} onInvestigate={onInvestigate} onClose={onClosePrompt} onCopyMint={actions.copyMint} /> : (
           <>
             <button className="cmd" id="prompt-btn" type="button" ref={promptRef} onClick={onPrompt}>
-              <span className="key">[/]</span><span className="word"> analyze another token</span><span className="short" aria-hidden="true">new</span>
+              <span className="key">[/]</span><span className="word"> analyze another token</span><span className="short" aria-hidden="true">analyze</span>
             </button>
             {/* Nothing to watch, export or tour in a case that could not be opened. */}
             {app.caseError ? null : <div className="bar-acts" role="group" aria-label="Case actions">

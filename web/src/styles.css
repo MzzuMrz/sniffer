@@ -1061,3 +1061,16 @@ dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-und
   .gate .mud { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
   .gate-form .btn { margin-left: auto; }
 }
+/* The citation: one dim line and its command. */
+.cite-line { display: grid; gap: 4px; }
+.room .drawer .cite, .drawer .cite { border: 0; padding: 0; color: var(--dim); font-size: 13px; }
+.cite-line .cmd { justify-self: start; font: 700 15px/1.2 var(--f-read); color: var(--fg); padding: 0; min-height: 0; }
+.cite-line .cmd::first-letter { color: var(--c-thread); }
+/* The link being read is the thread pulled: cyan from end to end, its reason and its arrowhead too. */
+.graph .edge.on { stroke: var(--c-pulled); stroke-width: 3.2; }
+.graph .edge-reason.on { fill: var(--c-pulled); }
+.graph .arrow.lvl-on path { fill: var(--c-pulled); }
+.edge-list button[aria-pressed="true"] { border-color: var(--c-pulled); }
+/* Security's legend stays on one line where it fits, wrapping between items, never inside one. */
+.legend { gap: 6px 18px; }
+.legend > span { white-space: nowrap; }

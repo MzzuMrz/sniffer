@@ -65,4 +65,10 @@ Los niveles de evidencia **no llevan color**: son la línea del hilo (`━━━
   - las teclas del prompt van en la fuente de lectura (en VT323 la `l` parecía un `1`);
   - las razones de los vínculos del mapa van al costado de su línea y no encima de ventanas ni porcentajes.
 - **El PDF** titula cada bloque con la palabra del nivel, igual que la app.
-- **El salto de nodo** que reportó El Gordo (de `#deployer` a `#summary`) no se reproduce: en 6 cargas limpias, con registro de `hashchange`, `pushState` y `replaceState`, no hubo ningún cambio. Probablemente vino del entorno compartido de la revisión. Queda anotado.
+- **El salto de nodo** que reportó El Gordo (de `#deployer` a `#summary`) no se reproduce: en 6 cargas limpias, con registro de `hashchange`, `pushState` y `replaceState`, no hubo ningún cambio. Igual se aplicó la regla que él propuso: una vez que el lector está ubicado en un caso, ninguna respuesta asincrónica (una segunda lectura del caso, un estado, el fin de un build) lo mueve de nodo. Solo lo mueve su propia acción. Tiene un test de regresión.
+- **La caja de la evidencia:** la cita se pliega a una línea gris con el comando `[c] copy citation`, y la tecla `c` copia la cita de la evidencia abierta.
+- **Holders:**
+  - el vínculo elegido va en cian de punta a punta, con su razón y su flecha, y conserva la forma de su nivel;
+  - el «why» se trae solo a la vista;
+  - el texto ya no repite la pregunta.
+- **Detalles:** la leyenda de security parte entre ítems y nunca adentro de uno, y en el celular el comando de `/` dice «analyze».

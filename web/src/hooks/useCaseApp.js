@@ -133,6 +133,9 @@ export function useCaseApp({ inStage = false } = {}) {
 
   const currentRef = useRef(null);
   const caseRef = useRef(caseId);
+  /* The case whose opening node is already decided. Once the reader is on a node of a case, nothing that
+     arrives later (a second read of the case, a status, the end of a build) moves them to another. */
+  const placedFor = useRef(null);
   const inStageRef = useRef(inStage);
   useEffect(() => { caseRef.current = caseId; }, [caseId]);
 
@@ -356,9 +359,13 @@ export function useCaseApp({ inStage = false } = {}) {
       show("cases");
       openShare();
     } else {
-      /* The node the URL names, else the first one the case can already show. Never one stored from an earlier visit. */
-      const fromHash = firstOpen ? location.hash.slice(1) : "";
-      show(isModule(fromHash) ? fromHash : firstReadable(res.data.modules));
+      /* The node the URL names, else the first one the case can already show. Never one stored from an earlier
+         visit, and never a second time: once the reader is placed on this case, an async answer does not move them. */
+      if (placedFor.current !== id || !currentRef.current) {
+        const fromHash = firstOpen ? location.hash.slice(1) : "";
+        placedFor.current = id;
+        show(isModule(fromHash) ? fromHash : firstReadable(res.data.modules));
+      }
     }
     return res;
   }, [show, syncWatch, startBuild, openShare]);
@@ -445,6 +452,8 @@ export function useCaseApp({ inStage = false } = {}) {
       setCaseInfo({ id, mint: res.data.mint });
       syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
     }
+    /* Asking for a case is the reader's own move: it places them on the new case's first readable node. */
+    placedFor.current = id;
     show(firstReadable(res.data.modules));
     return res;
   }, [show, syncWatch, startBuild, readMe]);

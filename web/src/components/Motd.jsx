@@ -121,6 +121,7 @@ const KEYS = [
   ["enter", "from the index to the module"],
   ["e", "open the evidence of the line in focus"],
   ["[ / ]", "previous / next evidence in the module"],
+  ["c", "copy the open evidence's citation"],
   ["/", "analyze another token"],
   ["y", "copy the mint"],
   ["w · x · t", "watch the token · export pdf · tour"],

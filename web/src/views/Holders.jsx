@@ -4,7 +4,7 @@
    (solid, dashed, dotted, faint) and its color (white a fact, amber not proven yet, dim a weak link).
    The link being read is the thread pulled: cyan. Its evidence is read through the API, never from the
    fixture, and listed under "why this connection" as a dated log. */
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { St, Ev, KV, Tag } from "../components/ui.jsx";
 
 const side = n => (n.pct ? 7 + Math.sqrt(n.pct) * 8 : 8);
@@ -106,8 +106,11 @@ export function Graph({ d, selected, onSelect }) {
 
 /** The link being read: what ties the pair, its level, its evidence as a dated log, and its caveat. */
 function WhyPanel({ link, evidence, route }) {
+  /* A link just picked: its answer comes into view, so the reader never scrolls to find it. */
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: "nearest" }); }, [link.id]);
   return (
-    <section className="why panel" id="why" data-route={route || undefined} aria-label="Why this connection">
+    <section className="why panel" id="why" ref={ref} data-route={route || undefined} aria-label="Why this connection">
       <span className="label">Why this connection</span>
       <h4>{link.title}</h4>
       <div><St kind={link.level}>{`${link.level} · ${link.type}`}</St></div>
@@ -134,7 +137,7 @@ export function Holders({ d, ctx, app }) {
   return (
     <>
       <div className="mod-head"><Tag>{d.holders}</Tag></div>
-      <p className="mod-sub">Who holds the supply and which wallets are tied. Pick a link, on the map or in the list, to read why it exists: its line is its evidence level, a window's size its share of supply.</p>
+      <p className="mod-sub">Pick a link, on the map or in the list, to read why it exists: its line is its evidence level, a window's size its share of supply.</p>
       <span className="label">Supply by group</span>
       <div className="supply" aria-hidden="true">
         {d.supply.map(s => <i key={s.label} className={s.cls} style={{ width: `${s.pct}%` }} />)}
