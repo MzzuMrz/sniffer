@@ -1074,3 +1074,10 @@ dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-und
 /* Security's legend stays on one line where it fits, wrapping between items, never inside one. */
 .legend { gap: 6px 18px; }
 .legend > span { white-space: nowrap; }
+
+/* The answer: its banner is the title while it shows; the sticky head lies over the content (it takes no
+   room, so nothing jumps) and only appears once the banner scrolls away, or when it takes focus. */
+.col .module[data-node="summary"] > .region-head { margin-bottom: -36px; transition: opacity 0.15s ease; }
+.col .module[data-node="summary"] > .banner { margin-top: 6px; }
+.col .module[data-banner-shown] > .region-head:not(:focus-visible) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .col .module[data-node="summary"] > .region-head { transition: none; } }

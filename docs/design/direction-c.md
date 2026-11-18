@@ -51,7 +51,7 @@ Los niveles de evidencia **no llevan color**: son la línea del hilo (`━━━
 - **La consola** (board p. 4, la vista de diff donde aparece el retrato ASCII) es la forma de los registros:
   - **La evidencia** es un archivo (`▾ E-05.tx ■■■■ 4 lines`) con sus líneas numeradas y un `+` teal.
   - **Logs y notas:** el «why» de un vínculo, el log del build, las notas y las alertas llevan doble numeración, el `+` y un tinte de diff.
-- **El banner ASCII solo en la respuesta** (`01. summary`). Los demás nodos tienen su cabecera `-=( … )=-` de una línea, así la parte de arriba no se sobrecarga.
+- **El banner ASCII solo en la respuesta** (`01. summary`). Los demás nodos tienen su cabecera `-=( … )=-` de una línea, así la parte de arriba no se sobrecarga. En el summary, mientras el banner está a la vista, él es el título: la cabecera fija no se muestra (opacidad cero, así sigue disponible para el teclado y los lectores de pantalla) y aparece recién cuando el banner sale de pantalla. Se monta sobre el contenido sin ocupar lugar, así nada salta. Antes se leía el mismo nombre dos veces, con dos alineaciones distintas.
 - **El gate entero en un solo tubo y una sola columna.** Abajo del prompt ya no hay landing:
   - los hallazgos van numerados;
   - el juego va en filas con `[ ] pick` y comandos en teal;

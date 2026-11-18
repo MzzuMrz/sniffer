@@ -339,6 +339,21 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
   /* What a screen reader hears when a module opens: its name, not the whole module again. */
   const opened = view && !view.building ? `${view.mod.name} loaded` : view?.building ? `${view.mod.name}: ${view.building}` : "";
 
+  /* The answer's banner is its title while it is on screen: the head says the same name, so it steps
+     back until the banner scrolls away, then holds the place at the top. Never hidden from the keyboard
+     or a screen reader (opacity, not visibility). */
+  const bannerRef = useRef(null);
+  const [bannerShown, setBannerShown] = useState(false);
+  const withBanner = node?.id === "summary" && !app.caseError;
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!withBanner || !el || typeof IntersectionObserver !== "function") { setBannerShown(false); return undefined; }
+    const seen = new IntersectionObserver(([entry]) => setBannerShown(entry.intersectionRatio > 0.4),
+      { root: scrollRef.current, threshold: [0, 0.4, 1] });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [withBanner, app.current]);
+
   const docked = Boolean(evidence.docked && evidence.shownId);
   return (
     <div className="stage tube" id="app" data-evidence={docked ? "open" : undefined}
@@ -358,11 +373,12 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
       <div className="col">
         <CaseBar app={app} tour={tour} reading={reading} prompt={prompt} promptRef={promptRef} onPrompt={openPrompt} onClosePrompt={closePrompt}
           onInvestigate={onInvestigate} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
-        <main className="module" id="module" ref={scrollRef} aria-labelledby="module-title">
+        <main className="module" id="module" ref={scrollRef} aria-labelledby="module-title" data-node={node?.id}
+          data-banner-shown={bannerShown ? "" : undefined}>
           <h2 className="region-head" id="module-title" tabIndex={-1} ref={headRef}>{head}</h2>
           {/* The node's name as a MUD prints a room's: art, read by nobody (the head above says it). */}
           {/* The answer gets the room's name in art; the other nodes only their head, so nothing crowds the top. */}
-          {node?.id === "summary" && !app.caseError ? <pre className="banner" aria-hidden="true">{BANNER[node.id]}</pre> : null}
+          {withBanner ? <pre className="banner" aria-hidden="true" ref={bannerRef}>{BANNER[node.id]}</pre> : null}
           {/* No case: an empty meta line all the same, so what follows keeps the head's rhythm. */}
           {app.caseError ? <p className="module-meta" aria-hidden="true" /> : node ? <ModuleMeta app={app} node={node} view={view} /> : null}
           {node && !app.caseError ? <p className="module-q">{node.answers}</p> : null}
