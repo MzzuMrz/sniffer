@@ -1,11 +1,10 @@
-/* The two stages of the page. The gate: the mark assembling, what Threadline is in one line, the contract
-   field (a token already analyzed opens without a wallet; a new one asks for it), the example case, and
-   cases analyzed recently; below, three findings of the example case, the cluster game and the rules.
-   The workspace header and desk: who is signed in, what they may do, and the contract prompt. */
+/* The gate: the mark assembling, what Threadline is in one line, the contract field (a token already
+   analyzed opens without a wallet; a new one asks for it), the example case, and cases analyzed
+   recently; below, three findings of the example case, the cluster game and the rules. The contract
+   field's error and the recent cases are shared with the stage's prompt (CaseBar). */
 import { useEffect, useRef, useState } from "react";
 import { A, LIVE, api } from "../contract.js";
 import { FootMark, GateMark, MarkIcon, Wordmark } from "./Brand.jsx";
-import { WalletControl } from "./Wallet.jsx";
 import { Evs, St } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
 import { coarsePointer, walletDeepLinks } from "../lib/wallet.js";
@@ -74,7 +73,7 @@ function WalletError({ app }) {
  * What a contract field answered: the error, and the one action that can help.
  * @param {{ inv: ReturnType<typeof useInvestigate>, id: string }} props
  */
-function InvestigateError({ inv, id }) {
+export function InvestigateError({ inv, id }) {
   const { error, action, busy } = inv;
   return (
     <>
@@ -224,79 +223,6 @@ export function Closing({ onEnter }) {
         <p>Paste a contract, get the case file.</p>
         <a className="btn big" href="#top" id="closing-enter" onClick={() => setTimeout(() => document.getElementById("gate-ca")?.focus(), 0)}>[ paste a contract ]</a>
         <button className="link" type="button" id="closing-example" onClick={onEnter}>or see an example case</button>
-      </div>
-    </section>
-  );
-}
-
-/** The workspace header: the brand, where things are, and the wallet. */
-export function SiteHeader({ app }) {
-  return (
-    <header className="nav">
-      <div className="wrap">
-        <a href="#top" className="brand" aria-label="Threadline home"><MarkIcon /><Wordmark /></a>
-        <nav aria-label="Sections">
-          <a href="#demo">Case</a>
-        </nav>
-        {app.canSignIn ? <WalletControl app={app} where="header" /> : <span className="pill">Demo data</span>}
-      </div>
-    </header>
-  );
-}
-
-/** What the signed-in wallet may do, or what works without one, as the API says it (C28). */
-function allowanceLine(app) {
-  if (!LIVE) return "No wallet connection. Public data only. This page is a mockup that runs on one fictional token.";
-  const { me, quota } = app;
-  const over = quota && (!quota.open || quota.left === 0);
-  if (me.wallet) {
-    const may = me.admin
-      ? "admin, no limits"
-      : me.freeUsed
-        ? "free analysis used; reopening an analyzed token is still free"
-        : me.eligible === false
-          ? "this wallet has no earlier transaction, so it cannot take a free analysis; reopening an analyzed token is free"
-          : over
-            ? "the free analyses are taken; reopening an analyzed token is still free"
-            : `1 free analysis${quota ? ` (${quota.left} of ${quota.total} left this week)` : ""}`;
-    return `Signed in as ${short(me.wallet)} · ${may}. A wallet signs a message, never a transaction.`;
-  }
-  return "Public data only. Reopening an analyzed token is free; a new analysis needs a wallet that signs a message, never a transaction.";
-}
-
-/**
- * The workspace desk: the contract prompt inside the mark's brackets. With a real case open it is the
- * way to the next token; the cases analyzed recently are one click away.
- * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: { code: string, message: string } | null }> }} props
- */
-export function Desk({ app, onInvestigate }) {
-  const input = useRef(null);
-  const inv = useInvestigate({ app, onInvestigate });
-
-  function submit(e) {
-    e.preventDefault();
-    track("contract_submitted", { from: "desk" });
-    inv.run(input.current.value);
-  }
-
-  return (
-    <section className="desk">
-      <div className="wrap">
-        <h2>{app.demo ? "Which token are we reading?" : "Analyze another token"}</h2>
-        <div className="desk-box bracketed">
-          <form className="ca-form" id="ca-form" autoComplete="off" onSubmit={submit}>
-            <span className="prompt" aria-hidden="true">&gt;</span>
-            <label htmlFor="ca" className="sr" style={SR_ONLY}>Contract address</label>
-            {/* Live: empty, so nobody analyzes the fictional demo token by accident. The mockup keeps it filled in. */}
-            <input id="ca" name="ca" spellCheck={false} defaultValue={LIVE ? "" : A.mint} ref={input}
-              placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
-            <button className="btn" type="submit" disabled={inv.busy}>{inv.busy ? "Starting…" : "Investigate"}</button>
-          </form>
-        </div>
-        <InvestigateError inv={inv} id="ca" />
-        <p className="fine">{allowanceLine(app)}</p>
-        {app.lastCase ? <p className="fine" id="last-case"><a href={`?case=${encodeURIComponent(app.lastCase)}`}>{`Back to the last case you opened (${app.lastCase}) →`}</a></p> : null}
-        <RecentCases where="desk" limit={8} />
       </div>
     </section>
   );

@@ -3,21 +3,42 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "../src/App.jsx";
+import { MODULES } from "../src/contract.js";
 
 const main = () => document.getElementById("app-main");
-const tab = id => document.getElementById(`tab-${id}`);
+const node = id => document.getElementById(`node-${id}`);
+const head = () => document.getElementById("module-title");
+const motd = () => document.getElementById("motd-status");
+const caseMeta = () => document.getElementById("case-meta");
+/** A single-key shortcut, pressed where focus is (the page, when nothing has it). */
+const press = (key, init = {}) => fireEvent.keyDown(document.activeElement || document.body, { key, ...init });
 
-/** Waits until the module's own route shows in the read-at footer, i.e. its payload has rendered. */
+/** Waits until the node's own payload has rendered: the view carries the route that served it. */
 async function opened(id) {
-  await waitFor(() => expect(main().querySelector(".read-at code")?.textContent).toBe(`GET /cases/0142/modules/${id}`), { timeout: 2000 });
+  await waitFor(() => expect(main()?.dataset.route).toBe(`GET /cases/0142/modules/${id}`), { timeout: 2000 });
 }
 
-/** Renders the page, goes past the gate into the example case, and waits for its overview. */
+/** A wide screen, where the evidence is a zone of the stage instead of a dialog. */
+const wide = q => ({ matches: q === "(min-width: 1100px)", media: q, addEventListener() {}, removeEventListener() {} });
+
+/** A command's label as a wide screen shows it (the short word a narrow screen shows instead is left out). */
+const label = el => [...el.childNodes].filter(n => !n.classList?.contains("short")).map(n => n.textContent).join("");
+
+/** Renders the page, goes past the gate into the example case, and waits for the node it opens on: the answer, 01. summary. */
 async function boot() {
-  render(<App />);
+  const page = render(<App />);
   fireEvent.click(document.getElementById("enter-example"));
-  await opened("overview");
+  await opened("summary");
+  return page;
 }
+
+/** The stage's frame as text: everything but the module's own view and what only a screen reader hears. */
+function frameText() {
+  const clone = document.getElementById("app").cloneNode(true);
+  clone.querySelectorAll("#app-main, .sr-only").forEach(n => n.remove());
+  return clone.textContent;
+}
+const times = (text, re) => (text.match(new RegExp(re.source, `${re.flags.replace("g", "")}g`)) || []).length;
 
 beforeEach(() => {
   localStorage.clear();
@@ -38,60 +59,107 @@ describe("gate", () => {
     expect(gate.querySelector(".gate-act").classList.contains("reveal")).toBe(false);
     expect(document.getElementById("enter-example").textContent).toBe("[ see an example case ]");
     fireEvent.click(document.getElementById("enter-example"));
-    await opened("overview");
+    /* The case opens on its answer, and the stage says which node it is on. */
+    await opened("summary");
+    expect(head().textContent).toBe("01. Research summary");
+    expect(location.hash).toBe("#summary");
+    expect(document.querySelector(".gate")).toBeNull();
+    /* The way to another token: one command in the bar, a prompt that opens empty (no Enter rebuilds a case by accident). */
+    fireEvent.click(document.getElementById("prompt-btn"));
     expect(document.getElementById("ca-form")).toBeTruthy();
+    expect(document.getElementById("ca").value).toBe("");
   });
-
 
   it("a link to a case module skips the gate", async () => {
     history.replaceState(null, "", "/#security");
     render(<App />);
     await opened("security");
     expect(document.getElementById("gate-ca")).toBeNull();
+    expect(head().textContent).toBe("04. Token security");
   });
 });
 
 describe("case shell", () => {
-  it("boots on the overview with its read date, sources and status", async () => {
+  it("boots on the summary with the case's read date in the meta line, the module's sources and each node's status", async () => {
     await boot();
-    expect(within(main()).getByRole("heading", { level: 3 }).textContent).toBe("Grain $GRAIN");
-    expect(main().querySelector(".read-at").textContent).toContain("read 2026-10-19 14:22 UTC");
-    expect(main().querySelector(".read-at").textContent).toContain("sources: solana-rpc, metaplex, market-aggregator");
-    expect(tab("overview").getAttribute("aria-selected")).toBe("true");
-    expect(tab("holders").tabIndex).toBe(-1);
-    expect(tab("social").querySelector(".c").dataset.status).toBe("partial");
+    /* Identity, once: the ticker and the token's name, then the meta line. */
+    await waitFor(() => expect(document.querySelector("#case-bar h1").textContent).toBe("$GRAIN Grain"));
+    expect(caseMeta().textContent).toBe("Case 0142 · Read 2026-10-19 14:22 UTC · Solana mainnet · Demo");
+    /* The module's own meta: its sources; its date only where it differs from the case's (here it does not). */
+    /* The contract says "modules 01-06" in its own numbering; the frame says it in the index's. */
+    expect(document.getElementById("module-meta").textContent).toBe("Sources derived from 02.–07.");
+    /* Question, then answer: the module's question under its head. */
+    expect(document.querySelector(".module-q").textContent).toBe(MODULES.find(m => m.id === "summary").answers);
+    expect(node("summary").getAttribute("aria-current")).toBe("page");
+    expect(node("summary").tabIndex).toBe(0);
+    expect(node("holders").tabIndex).toBe(-1);
+    expect(node("social").querySelector(".glyph").dataset.status).toBe("partial");
+    expect(node("holders").querySelector(".glyph").dataset.status).toBe("ready");
+    /* At rest the MOTD says what was read, never the date. */
+    expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
   });
 
-  it("opens the module named in the URL hash, then remembers the last one", async () => {
+  it("lists the nodes in the index's order, typed and numbered, with no counters", async () => {
+    await boot();
+    const links = [...document.querySelectorAll("#case-index .index-list a")];
+    expect(links.map(a => a.id)).toEqual(["summary", "overview", "holders", "security", "deployer", "funding", "social", "watchlists", "cases"].map(id => `node-${id}`));
+    expect(links.map(a => a.querySelector(".kind").textContent)).toEqual(["[ANS]", "[INV]", "[INV]", "[INV]", "[INV]", "[INV]", "[INV]", "[ACT]", "[ACT]"]);
+    expect(links.map(a => a.querySelector(".n").textContent)).toEqual(["01.", "02.", "03.", "04.", "05.", "06.", "07.", "", ""]);
+    expect(links.map(a => a.getAttribute("href"))).toContain("?case=0142#holders");
+    /* The fixture's counters ("1 cluster", "4 alerts") and the word "ready" are not the frame's. */
+    const text = document.getElementById("case-index").textContent;
+    for (const m of MODULES) expect(text).not.toContain(m.count);
+    expect(text).not.toMatch(/ready/);
+  });
+
+  it("opens the node named in the URL hash, and keeps it there", async () => {
     history.replaceState(null, "", "/#funding");
     render(<App />);
     await opened("funding");
-    expect(localStorage.getItem("tl-mod")).toBe("funding");
+    expect(location.hash).toBe("#funding");
+    expect(head().textContent).toBe("06. Funding trace");
+    /* The node is the URL's business, not the browser's storage. */
+    expect(localStorage.getItem("tl-mod")).toBeNull();
   });
 
-  it("switches modules from the nav, by click and by arrow keys", async () => {
+  it("switches modules from the index, by click and by arrow keys", async () => {
     await boot();
-    fireEvent.click(tab("security"));
+    fireEvent.click(node("security"));
     await opened("security");
     expect(main().querySelectorAll(".check")).toHaveLength(8);
-    fireEvent.keyDown(tab("security"), { key: "ArrowDown" });
+    /* A pick by hand sends focus to the module's head. */
+    expect(document.activeElement).toBe(head());
+    node("security").focus();
+    fireEvent.keyDown(node("security"), { key: "ArrowDown" });
     await opened("deployer");
-    expect(document.activeElement).toBe(tab("deployer"));
+    expect(document.activeElement).toBe(node("deployer"));
+    expect(location.hash).toBe("#deployer");
   });
 
-  it("marks a partial module and lists what it could not read", async () => {
+  it("marks a partial module and lists what it could not read, once, after the content", async () => {
     await boot();
-    fireEvent.click(tab("social"));
+    fireEvent.click(node("social"));
     await opened("social");
-    const banner = main().querySelector(".partial");
-    expect(banner.textContent).toContain("archive-today did not answer on this read");
-    expect(main().querySelector(".read-at").textContent).toContain("status: partial");
+    const meta = document.getElementById("module-meta");
+    /* The index's glyph says "partial"; the meta line says how much is missing and points to it. */
+    expect(meta.textContent).toContain("1 not read ↓");
+    expect(meta.textContent).not.toMatch(/partial/i);
+    const gaps = document.getElementById("module-gaps");
+    expect(gaps.textContent).toContain("archive-today did not answer on this read");
+    /* After the view's content, never above it. */
+    expect(main().lastElementChild).toBe(gaps);
+    fireEvent.click(within(meta).getByText("1 not read ↓"));
+    expect(document.activeElement).toBe(gaps);
+    /* Said in the glyph, the meta line and the MOTD: no banner, no footer. */
+    expect(node("social").querySelector(".glyph").dataset.status).toBe("partial");
+    expect(times(document.getElementById("app").textContent, /partial/i)).toBeLessThanOrEqual(2);
   });
 
   it("explains a holder link and switches it from the edge list", async () => {
     await boot();
-    fireEvent.click(tab("holders"));
+    fireEvent.click(node("holders"));
     await opened("holders");
+    expect(head().textContent).toBe("03. Holder connections");
     await waitFor(() => expect(document.getElementById("why").textContent).toContain("GET /cases/0142/links/f-subj"));
     fireEvent.click(main().querySelector('#edge-list [data-link="b7-c22"]'));
     await waitFor(() => expect(document.getElementById("why").textContent).toContain("no transaction links this pair directly"));
@@ -101,67 +169,89 @@ describe("case shell", () => {
 });
 
 describe("the case in short", () => {
-  it("says what looks off, what looks fine and what cannot be checked, each line with its level and a way to the module", async () => {
+  /* CaseSimple left the stage (step 1): the case opens on 01. summary, the answer, with its levels and evidence.
+     The signals (looks off / fine / can't check) and the timeline move into the summary in step 3. */
+  it("opens on the answer: what is established, suspected and missing, each with its level, its evidence and a way to the module", async () => {
     await boot();
-    const simple = await waitFor(() => {
-      const el = document.getElementById("simple-signals");
-      expect(el).toBeTruthy();
-      return el;
-    });
-    const off = simple.querySelector('[data-kind="off"]');
-    expect(off.querySelector(".label").textContent).toBe("Looks off · 2");
-    expect(off.textContent).toContain("Linked wallets hold 18.4% of the supply");
-    expect(simple.querySelector('[data-kind="ok"]').textContent).toContain("Mint authority: Revoked");
-    expect(simple.querySelector('[data-kind="na"]').textContent).toContain("Off-chain allocations: Not verifiable");
-    expect(simple.textContent).not.toContain("Provider score");
-    /* The case's findings keep their level. */
-    expect(document.querySelectorAll("#simple-findings .st.hypothesis").length).toBe(2);
-    /* "why" opens the evidence and the way to the module. */
-    const line = simple.querySelector('[data-signal="group-0"]');
-    fireEvent.click(within(line).getByText("why"));
-    expect(line.querySelector(".sig-why button.ev")).toBeTruthy();
-    fireEvent.click(within(line).getByText("Go deeper: Holder connections →"));
+    expect(document.querySelector(".module-q").textContent).toBe("What is established, what is suspected, what is missing?");
+    const levels = [...main().querySelectorAll(".sum-cols .label .st")].map(s => s.textContent);
+    expect(levels.length).toBeGreaterThan(1);
+    expect(main().querySelector(".sum-item button.ev")).toBeTruthy();
+    /* The holder map is a node away, and the timeline of what the accounts said keeps its deleted capture. */
+    fireEvent.click(node("holders"));
     await opened("holders");
+    expect(main().querySelector("svg.graph")).toBeTruthy();
+    fireEvent.click(node("social"));
+    await opened("social");
+    expect(main().textContent).toContain("\"dev wallet locked\"");
   });
 
-  it("has the holder map and a timeline in tabs, by click and by arrow keys", async () => {
-    await boot();
-    await waitFor(() => expect(document.getElementById("simple-tab-map")).toBeTruthy());
-    fireEvent.click(document.getElementById("simple-tab-map"));
-    expect(document.querySelector("#simple-map svg.graph")).toBeTruthy();
-    fireEvent.keyDown(document.getElementById("simple-tab-map"), { key: "ArrowRight" });
-    expect(document.getElementById("simple-tab-timeline").getAttribute("aria-selected")).toBe("true");
-    const items = document.querySelectorAll("#simple-timeline li");
-    expect(items.length).toBe(6);
-    expect(document.querySelector("#simple-timeline s").textContent).toBe("\"dev wallet locked\"");
-  });
+  it.todo("step 3: the signals (looks off · looks fine · can't check) and the timeline live in the summary again");
 });
 
 describe("evidence drawer", () => {
   it("opens from an evidence id with a citation, and Escape returns focus", async () => {
     await boot();
+    fireEvent.click(node("overview"));
+    await opened("overview");
     const ev = main().querySelector('button.ev[data-ev="E-04"]');
     ev.focus();
     fireEvent.click(ev);
-    /* It opens at once and says it is reading; then the evidence. */
+    /* It opens at once and says it is reading; then the evidence. Narrow (jsdom has no media queries), a dialog. */
     expect((await screen.findByRole("dialog")).textContent).toContain("Reading the evidence…");
     await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("pump.fun create, creator D3a9…7e2c"));
     const drawer = screen.getByRole("dialog");
+    expect(drawer.getAttribute("aria-modal")).toBe("true");
+    expect(document.getElementById("drawer-title").textContent).toBe("Evidence E-04 · transaction");
     expect(document.getElementById("cite-text").textContent)
       .toBe("E-04 · 2026-03-12 17:05 UTC · pump.fun create, creator D3a9…7e2c · tx 4kTq…9hZa · case 0142, read 2026-10-19");
     expect(drawer.textContent).toContain("Token overview");
     expect(document.activeElement.id).toBe("drawer-close");
+    /* The line it proves keeps a mark while it is open. */
+    expect(ev.closest("[data-ev-origin]")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(ev);
+    expect(document.querySelector("[data-ev-origin]")).toBeNull();
+  });
+
+  it("on a wide screen is a zone of the stage, not a modal: no backdrop, the module stays, the solid bracket is only here", async () => {
+    const matchMedia = globalThis.matchMedia;
+    globalThis.matchMedia = q => ({ matches: q === "(min-width: 1100px)", media: q, addEventListener() {}, removeEventListener() {} });
+    try {
+      await boot();
+      fireEvent.click(node("overview"));
+      await opened("overview");
+      const ev = main().querySelector('button.ev[data-ev="E-04"]');
+      fireEvent.click(ev);
+      await waitFor(() => expect(document.getElementById("cite-text")).toBeTruthy());
+      const drawer = document.getElementById("drawer");
+      expect(drawer.closest(".stage-body > .evidence")).toBeTruthy();
+      expect(drawer.getAttribute("role")).toBeNull();
+      expect(drawer.getAttribute("aria-modal")).toBeNull();
+      expect(drawer.getAttribute("aria-labelledby")).toBe("drawer-title");
+      expect(document.getElementById("drawer-back")).toBeNull();
+      expect(document.getElementById("app").dataset.evidence).toBe("open");
+      expect(ev.closest("[data-ev-origin]")).toBeTruthy();
+      expect(main().contains(ev)).toBe(true);
+      /* The mark's solid bracket frames the evidence; the stage only carries cut marks. */
+      expect([...document.querySelectorAll(".bracketed:not(.cut)")]).toEqual([drawer]);
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(document.getElementById("drawer")).toBeNull();
+      expect(document.getElementById("app").dataset.evidence).toBeUndefined();
+      expect(document.activeElement).toBe(ev);
+    } finally {
+      globalThis.matchMedia = matchMedia;
+    }
   });
 });
 
 describe("saved investigations", () => {
   it("rejects an empty note, saves a typed one as text, snapshots and shares without notes", async () => {
     await boot();
-    fireEvent.click(tab("cases"));
+    fireEvent.click(node("cases"));
     await opened("cases");
+    expect(head().textContent).toBe("Saved investigations");
     await waitFor(() => expect(main().querySelector("#note-form")).not.toBeNull());
 
     fireEvent.submit(main().querySelector("#note-form"));
@@ -189,12 +279,14 @@ describe("saved investigations", () => {
 });
 
 describe("watchlists", () => {
-  it("adds, refuses duplicates, removes, and keeps the app bar button in step", async () => {
+  it("adds, refuses duplicates, removes, and keeps the case bar's watch command in step", async () => {
     await boot();
     const watchBtn = document.getElementById("watch-btn");
-    await waitFor(() => expect(watchBtn.textContent).toBe("[x] Watching"));
+    /* A stable label; the state is aria-pressed. */
+    await waitFor(() => expect(watchBtn.getAttribute("aria-pressed")).toBe("true"));
+    expect(label(watchBtn)).toBe("[w] watch $GRAIN · on");
 
-    fireEvent.click(tab("watchlists"));
+    fireEvent.click(node("watchlists"));
     await opened("watchlists");
     const rows = () => main().querySelectorAll("tbody tr");
     await waitFor(() => expect(rows()).toHaveLength(4));
@@ -215,17 +307,21 @@ describe("watchlists", () => {
 
     fireEvent.click(main().querySelector('[aria-label="Stop watching $GRAIN"]'));
     await waitFor(() => expect(rows()).toHaveLength(4));
-    await waitFor(() => expect(watchBtn.textContent).toBe("[+] Watch token"));
+    await waitFor(() => expect(watchBtn.getAttribute("aria-pressed")).toBe("false"));
+    expect(label(watchBtn)).toBe("[w] watch $GRAIN · off");
 
     fireEvent.click(watchBtn);
-    await waitFor(() => expect(watchBtn.textContent).toBe("[x] Watching"));
+    await waitFor(() => expect(watchBtn.getAttribute("aria-pressed")).toBe("true"));
+    /* The MOTD reports the action's result. */
+    await waitFor(() => expect(motd().textContent).toBe("WATCHING $GRAIN"));
     await waitFor(() => expect(rows()).toHaveLength(5));
   });
 
   it("marks alerts seen", async () => {
     await boot();
-    fireEvent.click(tab("watchlists"));
+    fireEvent.click(node("watchlists"));
     await opened("watchlists");
+    expect(head().textContent).toBe("Watchlists & alerts");
     await waitFor(() => expect(main().querySelector("#alerts-seen")).not.toBeNull());
     fireEvent.click(main().querySelector("#alerts-seen"));
     await waitFor(() => expect(main().querySelector(".mod-head").textContent).toContain("all seen"));
@@ -259,6 +355,9 @@ describe("spot the cluster", () => {
 
     fireEvent.click(document.getElementById("spot-map"));
     await opened("holders");
+    /* The stage paints on the node asked for, and the URL names it. */
+    expect(head().textContent).toBe("03. Holder connections");
+    expect(location.hash).toBe("#holders");
   });
 });
 
@@ -270,31 +369,46 @@ describe("the gate's contract field", () => {
     await opened("overview");
     expect(document.querySelector(".gate")).toBeNull();
     /* The mock builds it on its own clock: the next test starts once this build is over. */
-    await waitFor(() => expect(document.getElementById("app-status").textContent).toMatch(/^Case built .* UTC · Solana mainnet$/), { timeout: 5000 });
+    await waitFor(() => expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL"), { timeout: 5000 });
+    /* The case's date is the one the API gives the new read, read again once the build ends. */
+    await waitFor(() => expect(caseMeta().textContent).not.toContain("2026-10-19 14:22"));
+    expect(caseMeta().querySelector(".read").textContent).toMatch(/^Read \d{4}-\d\d-\d\d \d\d:\d\d UTC$/);
+    expect(document.getElementById("app").textContent).not.toMatch(/built/i);
   }, 10000);
 });
 
 describe("hero form", () => {
-  it("refuses a bad mint and builds the case for a good one", async () => {
+  it("refuses a bad mint and builds the case for a good one, without moving the frame", async () => {
     await boot();
+    press("/");
     const input = document.getElementById("ca");
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("");
+    /* What the mockup does with any address is said under the prompt. */
+    expect(document.querySelector("#prompt-sheet .fine").textContent).toContain("any valid address builds case 0142");
     const go = document.querySelector("#ca-form button[type=submit]");
 
     fireEvent.change(input, { target: { value: "0OIl" } });
     fireEvent.submit(document.getElementById("ca-form"));
-    expect(go.textContent).toBe("Starting…");
+    expect(go.textContent).toBe("starting…");
     await waitFor(() => expect(document.getElementById("ca-error").hidden).toBe(false));
     expect(document.getElementById("ca-error").textContent).toContain("That is not a Solana address");
 
     fireEvent.change(input, { target: { value: "So11111111111111111111111111111111111111112" } });
     fireEvent.submit(document.getElementById("ca-form"));
-    await waitFor(() => expect(document.getElementById("app-status").textContent).toBe("Building the case · modules open as they finish"));
-    expect(document.getElementById("ca-error").hidden).toBe(true);
-    expect(document.getElementById("app-ca").textContent).toContain("demo builds case 0142 for any valid mint");
-    await waitFor(() => expect(tab("social").querySelector(".c").textContent).toMatch(/queued|building/));
-    await waitFor(() => expect(document.getElementById("app-status").textContent).toMatch(/^Case built .* UTC · Solana mainnet$/), { timeout: 5000 });
-    expect(tab("social").querySelector(".c").textContent).toBe("partial");
+    /* The prompt closes on its own once the case is asked for; the MOTD and the glyphs say the rest. */
+    await waitFor(() => expect(motd().textContent).toMatch(/^READING · [■□]{9} \d\/9/));
+    expect(document.getElementById("ca-form")).toBeNull();
+    /* Dotted to the date's width: nothing after it moves when the date arrives. */
+    expect(caseMeta().querySelector(".read").textContent).toBe("Read ····-··-·· ··:·· UTC");
+    await waitFor(() => expect(node("social").querySelector(".glyph").dataset.status).toMatch(/queued|building/));
+    expect(document.getElementById("motd-clock").textContent).toMatch(/^\d+:\d\d$/);
+    await waitFor(() => expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL"), { timeout: 5000 });
+    expect(node("social").querySelector(".glyph").dataset.status).toBe("partial");
+    expect(document.getElementById("motd-clock")).toBeNull();
+    /* No node changed on its own during the build: the first one it could show, and it stayed there. */
     await opened("overview");
+    expect(location.hash).toBe("#overview");
   }, 10000);
 });
 
@@ -302,22 +416,377 @@ describe("guided tour", () => {
   it("plays, walks the modules, and stops when a module is picked by hand", async () => {
     await boot();
     const play = document.getElementById("tour-btn");
+    const entries = history.length;
     act(() => { fireEvent.click(play); });
-    expect(document.getElementById("tour").hidden).toBe(false);
-    expect(play.textContent).toBe("[>] Restart tour");
-    expect(document.getElementById("app").classList.contains("touring")).toBe(true);
-    expect(document.getElementById("tour-title").textContent).toBe("Read the token.");
+    expect(play.getAttribute("aria-pressed")).toBe("true");
+    expect(motd().textContent).toBe("TOUR 1/9 · 02. overview");
+    await opened("overview");
+    /* A walk, not a decision: the URL follows without adding to the history. */
+    expect(location.hash).toBe("#overview");
+    expect(history.length).toBe(entries);
+    const line = document.getElementById("motd");
     // jsdom has no Web Audio: the tour runs on the page clock and says so
-    await waitFor(() => expect(document.getElementById("tour-mute").textContent).toBe("Sound: unavailable"));
+    await waitFor(() => expect(within(line).getByText("[m] sound unavailable")).toBeTruthy());
 
-    fireEvent.click(document.getElementById("tour-pause"));
-    expect(document.getElementById("tour-pause").textContent).toBe("Resume");
-    expect(document.getElementById("app").classList.contains("paused")).toBe(true);
-    fireEvent.click(document.getElementById("tour-pause"));
+    fireEvent.click(within(line).getByText("[t] pause"));
+    expect(motd().textContent).toBe("TOUR 1/9 · 02. overview · PAUSED");
+    expect(play.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(within(line).getByText("[t] resume"));
+    expect(play.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(tab("summary"));
-    expect(document.getElementById("tour").hidden).toBe(true);
-    expect(play.textContent).toBe("[>] Play tour");
+    fireEvent.click(node("summary"));
+    expect(play.getAttribute("aria-pressed")).toBe("false");
+    expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
     await opened("summary");
+  });
+});
+
+describe("one of each in the frame", () => {
+  it("names the brand, the case, its date, network, mode and mint once, with no pills and none of the retired layers", async () => {
+    await boot();
+    await waitFor(() => expect(document.querySelector("#case-bar h1").textContent).toBe("$GRAIN Grain"));
+    const stage = document.getElementById("app");
+    const text = frameText();
+    expect(stage.querySelectorAll('[aria-label="threadline"]')).toHaveLength(1);
+    expect(times(text, /threadline/i)).toBe(0);
+    expect(times(text, /demo/i)).toBe(1);
+    expect(times(text, /solana/i)).toBe(1);
+    expect(times(text, /mainnet/i)).toBe(1);
+    expect(times(text, /7Gr4/)).toBe(1);
+    /* The case's read date (the mock moves it when an earlier test rebuilt the case). */
+    const date = caseMeta().querySelector(".read").textContent.match(/\d{4}-\d\d-\d\d/)[0];
+    expect(times(text, new RegExp(date))).toBe(1);
+    expect(times(text, /case 0142/i)).toBe(1);
+    expect(times(text, /\$GRAIN/)).toBe(2); /* the ticker, and the watch command that names what it watches */
+    expect(stage.querySelectorAll(".pill")).toHaveLength(0);
+    expect(document.querySelectorAll("#wallet-bar").length).toBeLessThanOrEqual(1);
+    for (const gone of ["#wallet-header", "header.nav", "footer", ".desk", ".sec-head", "#demo", "#case-simple", "#tour", "#build-log",
+      ".app-foot", "#app-status", ".read-at", ".partial", ".legend-side", ".mascot"]) {
+      expect(document.querySelector(gone), gone).toBeNull();
+    }
+    /* One live status line, one module announcement. */
+    expect(document.querySelectorAll('#app [role="status"]')).toHaveLength(1);
+    expect([...document.querySelectorAll("#app [aria-live]")].map(el => el.id)).toEqual(["module-status"]);
+    expect(document.getElementById("module-status").textContent).toBe("Research summary loaded");
+  });
+
+  it("the question is the module's title: a view heading that only repeats the name is left to screen readers", async () => {
+    await boot();
+    const echo = () => main().querySelector("h3[data-echo]");
+    await waitFor(() => expect(echo()?.textContent).toBe("Research summary"));
+    expect(document.querySelector(".module-q").textContent).toBe(MODULES.find(m => m.id === "summary").answers);
+    /* A heading that says more than the name (the deployer's address) stays as it is. */
+    fireEvent.click(node("deployer"));
+    await opened("deployer");
+    expect(main().querySelector(".mod-head h3").textContent).toMatch(/^Deployer /);
+    expect(echo()).toBeNull();
+  });
+
+  it("frames the module: an inverted head, the meta line and the question, on every node", async () => {
+    await boot();
+    for (const n of ["summary", "overview", "holders", "security", "deployer", "funding", "social", "watchlists", "cases"]) {
+      fireEvent.click(node(n));
+      await opened(n);
+      const mod = MODULES.find(m => m.id === n);
+      const num = ["summary", "overview", "holders", "security", "deployer", "funding", "social"].indexOf(n);
+      expect(head().textContent).toBe(num === -1 ? mod.name : `0${num + 1}. ${mod.name}`);
+      expect(head().tagName).toBe("H2");
+      expect(head().tabIndex).toBe(-1);
+      expect(document.getElementById("module-meta")).toBeTruthy();
+      expect(document.querySelector(".module-q").textContent).toBe(mod.answers);
+    }
+  });
+});
+
+describe("keyboard", () => {
+  it("j / k walk the nodes without adding history or wrapping; numbers and g / G jump and do", async () => {
+    await boot();
+    const entries = history.length;
+    press("j");
+    await opened("overview");
+    expect(location.hash).toBe("#overview");
+    expect(head().textContent).toBe("02. Token overview");
+    /* From outside the index, focus goes to the module's head. */
+    expect(document.activeElement).toBe(head());
+    press("j");
+    await opened("holders");
+    press("k");
+    await opened("overview");
+    expect(history.length).toBe(entries);
+
+    press("5");
+    await opened("deployer");
+    expect(history.length).toBe(entries + 1);
+    press("G");
+    await opened("cases");
+    expect(history.length).toBe(entries + 2);
+    /* No wrap from the last node to the first. */
+    press("j");
+    await new Promise(r => setTimeout(r, 300));
+    expect(location.hash).toBe("#cases");
+    press("g");
+    await opened("summary");
+    press("k");
+    await new Promise(r => setTimeout(r, 300));
+    expect(location.hash).toBe("#summary");
+  });
+
+  it("never acts inside a field or with a modifier, and arrows outside the index leave the node alone", async () => {
+    await boot();
+    fireEvent.keyDown(document.body, { key: "j", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "j", metaKey: true });
+    fireEvent.keyDown(document.body, { key: "j", altKey: true });
+    head().focus();
+    press("ArrowDown");
+    press("End");
+    press("/");
+    const input = document.getElementById("ca");
+    for (const key of ["j", "k", "3", "G", "e", "?", "l"]) fireEvent.keyDown(input, { key });
+    await new Promise(r => setTimeout(r, 300));
+    expect(location.hash).toBe("#summary");
+    expect(document.getElementById("drawer")).toBeNull();
+    expect(document.getElementById("sheet-keys")).toBeNull();
+    expect(document.getElementById("sheet-log")).toBeNull();
+    /* Escape still closes the prompt from inside it. */
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(document.getElementById("ca-form")).toBeNull();
+  });
+
+  it("arrows, Home and End walk the index while it has focus, one Tab stop", async () => {
+    await boot();
+    expect([...document.querySelectorAll("#case-index a")].filter(a => a.tabIndex === 0)).toEqual([node("summary")]);
+    node("summary").focus();
+    press("End");
+    await opened("cases");
+    expect(document.activeElement).toBe(node("cases"));
+    press("ArrowDown");
+    press("Home");
+    await opened("summary");
+    expect(document.activeElement).toBe(node("summary"));
+    press("ArrowUp");
+    expect(document.activeElement).toBe(node("summary"));
+    /* j inside the index keeps focus in the index. */
+    press("j");
+    await opened("overview");
+    expect(document.activeElement).toBe(node("overview"));
+    expect([...document.querySelectorAll("#case-index a")].filter(a => a.tabIndex === 0)).toEqual([node("overview")]);
+  });
+
+  it("e opens the evidence of the line in focus, [ and ] step through the module's, Escape returns to the line", async () => {
+    await boot();
+    press("2");
+    await opened("overview");
+    const ids = [...main().querySelectorAll("button.ev")];
+    expect(ids.length).toBeGreaterThan(2);
+    ids[1].focus();
+    press("e");
+    await waitFor(() => expect(document.getElementById("drawer-title").textContent).toMatch(new RegExp(`^Evidence ${ids[1].dataset.ev}`)));
+    expect(document.activeElement.id).toBe("drawer-close");
+    press("]");
+    await waitFor(() => expect(document.getElementById("drawer-title").textContent).toMatch(new RegExp(`^Evidence ${ids[2].dataset.ev}`)));
+    press("[");
+    press("[");
+    await waitFor(() => expect(document.getElementById("drawer-title").textContent).toMatch(new RegExp(`^Evidence ${ids[0].dataset.ev}`)));
+    press("Escape");
+    expect(document.getElementById("drawer")).toBeNull();
+    expect(document.activeElement).toBe(ids[0]);
+
+    /* With nothing in focus inside the module, e opens its first evidence. */
+    head().focus();
+    press("e");
+    await waitFor(() => expect(document.getElementById("drawer-title").textContent).toMatch(new RegExp(`^Evidence ${ids[0].dataset.ev}`)));
+    press("Escape");
+  });
+
+  it("Escape closes what is on top: the sheet, the prompt, the evidence, then the tour", async () => {
+    /* Wide, the evidence is a zone of the stage, so the prompt and a sheet can open over it. */
+    const matchMedia = globalThis.matchMedia;
+    globalThis.matchMedia = wide;
+    try {
+      await boot();
+      /* A sheet opened from the MOTD's command, over the prompt, over the evidence. */
+      press("e");
+      await waitFor(() => expect(document.getElementById("drawer")).toBeTruthy());
+      press("/");
+      expect(document.getElementById("ca-form")).toBeTruthy();
+      fireEvent.click(document.getElementById("keys-btn"));
+      expect(document.getElementById("sheet-keys")).toBeTruthy();
+      press("Escape");
+      expect(document.getElementById("sheet-keys")).toBeNull();
+      expect(document.getElementById("ca-form")).toBeTruthy();
+      press("Escape");
+      expect(document.getElementById("ca-form")).toBeNull();
+      expect(document.getElementById("drawer")).toBeTruthy();
+      press("Escape");
+      expect(document.getElementById("drawer")).toBeNull();
+
+      /* The prompt over the evidence, over the tour. */
+      press("t");
+      await opened("overview");
+      expect(motd().textContent).toMatch(/^TOUR 1\/9/);
+      press("e");
+      await waitFor(() => expect(document.getElementById("drawer")).toBeTruthy());
+      press("/");
+      expect(document.getElementById("ca-form")).toBeTruthy();
+      press("Escape");
+      expect(document.getElementById("ca-form")).toBeNull();
+      expect(document.getElementById("drawer")).toBeTruthy();
+      press("Escape");
+      expect(document.getElementById("drawer")).toBeNull();
+      expect(motd().textContent).toMatch(/^TOUR/);
+      press("Escape");
+      expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
+      expect(document.getElementById("tour-btn").getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      globalThis.matchMedia = matchMedia;
+    }
+  });
+
+  it("narrow, the evidence is a dialog: the stage under it keeps still, only [ ] and Escape act", async () => {
+    await boot();
+    press("e");
+    await waitFor(() => expect(document.getElementById("drawer").getAttribute("aria-modal")).toBe("true"));
+    const first = document.getElementById("drawer-title").textContent;
+    press("j");
+    press("/");
+    press("2");
+    expect(location.hash).toBe("#summary");
+    expect(document.getElementById("ca-form")).toBeNull();
+    expect(document.getElementById("drawer")).toBeTruthy();
+    press("]");
+    await waitFor(() => expect(document.getElementById("drawer-title").textContent).not.toBe(first));
+    press("Escape");
+    expect(document.getElementById("drawer")).toBeNull();
+  });
+
+  it("a held key repeats a walk, never an action; [ and ] typed with Option or AltGr still step", async () => {
+    const matchMedia = globalThis.matchMedia;
+    globalThis.matchMedia = wide;
+    try {
+      await boot();
+      const watchBtn = document.getElementById("watch-btn");
+      const before = watchBtn.getAttribute("aria-pressed");
+      press("w", { repeat: true });
+      press("w", { repeat: true });
+      expect(watchBtn.getAttribute("aria-pressed")).toBe(before);
+      press("j");
+      press("j", { repeat: true });
+      expect(location.hash).toBe("#holders");
+      await opened("holders");
+      press("e");
+      await waitFor(() => expect(document.getElementById("drawer")).toBeTruthy());
+      const first = document.getElementById("drawer-title").textContent;
+      press("]", { altKey: true });
+      await waitFor(() => expect(document.getElementById("drawer-title").textContent).not.toBe(first));
+      /* Ctrl and Meta still never reach a shortcut. */
+      press("j", { ctrlKey: true });
+      expect(location.hash).toBe("#holders");
+    } finally {
+      globalThis.matchMedia = matchMedia;
+    }
+  });
+
+  it("a key that cannot act says why on the MOTD's line", async () => {
+    await boot();
+    press("]");
+    expect(motd().textContent).toBe("] NEEDS AN OPEN EVIDENCE · E OPENS ONE");
+    press("m");
+    expect(motd().textContent).toBe("M IS THE TOUR'S SOUND · T STARTS THE TOUR");
+  });
+
+  it("? opens the keys, the glyphs and the evidence levels; the shortcuts can be turned off, and stay off", async () => {
+    await boot();
+    press("?");
+    const sheet = document.getElementById("sheet-keys");
+    expect(document.activeElement).toBe(sheet);
+    expect(sheet.textContent).toContain("next / previous node");
+    expect(sheet.querySelectorAll(".glyphs li")).toHaveLength(5);
+    expect(sheet.querySelectorAll(".levels li").length).toBeGreaterThan(0);
+    expect(sheet.textContent).toContain("Threadline does not give financial advice or trading recommendations.");
+    const toggle = document.getElementById("keys-switch");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(localStorage.getItem("tl-keys")).toBe("off");
+    /* Escape is not a character key: it still closes the sheet. */
+    press("Escape");
+    expect(document.getElementById("sheet-keys")).toBeNull();
+    press("j");
+    press("?");
+    await new Promise(r => setTimeout(r, 300));
+    expect(location.hash).toBe("#summary");
+    expect(document.getElementById("sheet-keys")).toBeNull();
+  });
+
+  it("y copies the mint and the MOTD says so; l opens the build log", async () => {
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const copied = [];
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async t => { copied.push(t); } } });
+    try {
+      await boot();
+      press("y");
+      await waitFor(() => expect(motd().textContent).toBe("COPIED · 7Gr4…pump"));
+      expect(copied).toEqual(["7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump"]);
+      /* The action's line stays until the next one: a new node clears it. */
+      press("j");
+      await opened("overview");
+      expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
+      press("l");
+      expect(document.getElementById("sheet-log").textContent).toContain("Nothing was built in this visit");
+      press("Escape");
+      expect(document.getElementById("sheet-log")).toBeNull();
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else delete navigator.clipboard;
+    }
+  });
+
+  it("the skip link is the first stop and goes to the module's head", async () => {
+    await boot();
+    const skip = document.querySelector("#app a.skip");
+    expect(document.getElementById("app").querySelector("a, button, input, [tabindex='0']")).toBe(skip);
+    expect(skip.textContent).toBe("Skip to module");
+    fireEvent.click(skip);
+    expect(document.activeElement).toBe(head());
+  });
+});
+
+describe("the URL is the thread's address", () => {
+  it("a click is a decision (Back returns to it), an edited hash moves the node, and the stage never stores one", async () => {
+    await boot();
+    const entries = history.length;
+    fireEvent.click(node("security"));
+    await opened("security");
+    expect(history.length).toBe(entries + 1);
+    expect(location.hash).toBe("#security");
+
+    location.hash = "#funding";
+    await opened("funding");
+    expect(head().textContent).toBe("06. Funding trace");
+    expect(document.activeElement).toBe(head());
+
+    history.back();
+    await opened("security");
+    expect(head().textContent).toBe("04. Token security");
+  });
+
+  it("without a hash the example opens on its answer, whatever an earlier visit stored", async () => {
+    localStorage.setItem("tl-mod", "cases");
+    history.replaceState(null, "", "/?case=0142");
+    render(<App />);
+    await opened("summary");
+    expect(location.hash).toBe("#summary");
+  });
+
+  it("a reload opens the same node", async () => {
+    const page = await boot();
+    press("j");
+    press("j");
+    await opened("holders");
+    expect(location.hash).toBe("#holders");
+    page.unmount();
+    render(<App />);
+    await opened("holders");
+    expect(head().textContent).toBe("03. Holder connections");
   });
 });

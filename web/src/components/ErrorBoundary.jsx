@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component {
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="partial" role="alert">
+      <div className="boundary" role="alert">
         <span className="st unverified">error</span>
         <span>This part could not be shown. The rest of the case still works.</span>
         <button className="btn ghost small" type="button" onClick={() => this.setState({ failed: false })}>Try again</button>

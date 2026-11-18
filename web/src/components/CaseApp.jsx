@@ -1,121 +1,60 @@
-/* The case file: app bar, tour bar, module nav with live status, the current module and the footer. */
-import { Fragment, useEffect, useRef, useState } from "react";
-import { LEVELS, MODULES } from "../contract.js";
-import { prefersReducedMotion } from "../lib/env.js";
-import { TOUR_CAPS } from "../hooks/useTour.js";
-import { VIEWS, BuildingView, OpenGaps, PartialBanner, ReadAtFooter } from "../views/index.js";
-import { Wordmark } from "./Brand.jsx";
-import { ErrorBoundary } from "./ErrorBoundary.jsx";
-import { WalletControl } from "./Wallet.jsx";
-import { BuildLog } from "./BuildLog.jsx";
-import { St } from "./ui.jsx";
+/* The stage: an open case file on a fixed desk. It fills the viewport and never scrolls as a page; five
+   zones each do one job under a head that says it: the case bar (identity), the index (where you are),
+   the module (question, then answer: the only zone that scrolls), the evidence (the proof, on demand)
+   and the MOTD (what is happening). Read in that order. The frame never moves on its own: a build
+   changes glyphs and one line of text. Cut marks at the grid's corners; the solid bracket is the evidence's. */
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { VIEWS, BuildingView, ModuleGaps, Skeleton, gapsOf } from "../views/index.js";
+import { NODES, inIndexTerms, nodeLabel, nodeOf } from "../lib/nodes.js";
+import { readStored, writeStored } from "../lib/env.js";
 import { track } from "../lib/track.js";
+import { useStageKeys } from "../hooks/useStageKeys.js";
+import { ErrorBoundary } from "./ErrorBoundary.jsx";
+import { LINE, useEvidence } from "./Evidence.jsx";
+import { CaseBar } from "./CaseBar.jsx";
+import { CaseIndex } from "./CaseIndex.jsx";
+import { Motd } from "./Motd.jsx";
 
-const SPIN = ["|", "/", "-", "\\"];
-const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+/* "off" when the reader turned single-key shortcuts off (WCAG 2.1.4); a convenience, never needed. */
+const KEYS_KEY = "tl-keys";
+/* A node counts as opened once the reader stops on it, not when j walks past it. */
+const OPENED_MS = 400;
+const minute = iso => (typeof iso === "string" ? iso.slice(0, 16).replace("T", " ") : "");
+const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
 
-const shortAddress = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
-
-/* The fixture's counters ("1 cluster", "4 alerts") describe case 0142 only; any other case shows its status. */
-function statusText(mod, status, spin, reduce, demo) {
-  if (status === "ready") return demo ? mod.count : "ready";
-  if (status === "building") return `${reduce ? "" : SPIN[spin % SPIN.length] + " "}building`;
-  return status;
-}
-
-/** The spinner of a building module: its own clock, so only the module list redraws, never the page. */
-function useSpin(active, reduce) {
-  const [spin, setSpin] = useState(0);
-  useEffect(() => {
-    if (!active || reduce) return undefined;
-    const timer = setInterval(() => setSpin(s => s + 1), 140);
-    return () => clearInterval(timer);
-  }, [active, reduce]);
-  return spin;
-}
-
-function ModuleNav({ app, onPick }) {
-  const tabs = useRef({});
-  const [reduce] = useState(prefersReducedMotion);
-  const spin = useSpin(Object.values(app.statuses).includes("building"), reduce);
-  const booted = app.current !== null;
-
-  function onKeyDown(e) {
-    const d = ARROWS[e.key];
-    if (!d) return;
-    e.preventDefault();
-    const i = MODULES.findIndex(m => m.id === app.current);
-    const next = MODULES[(i + d + MODULES.length) % MODULES.length].id;
-    onPick(next);
-    tabs.current[next]?.focus();
+/**
+ * Under the module's head: its sources, its read date only where it differs from the case's, and its
+ * state when it is not simply read. A partial read says how much is missing and points down to it.
+ */
+function ModuleMeta({ app, node, view }) {
+  const parts = [];
+  if (view?.meta) {
+    /* The summary's source names modules by the contract's numbers: said in the index's, or the thread lies. */
+    if (view.meta.sources?.length) parts.push(`Sources ${view.meta.sources.map(inIndexTerms).join(", ")}`);
+    if (view.meta.read_at && minute(view.meta.read_at) !== minute(app.readAt)) parts.push(`Read ${minute(view.meta.read_at)} UTC`);
   }
-
-  return (
-    <div className="app-nav" id="app-nav" role="tablist" aria-label="Modules" onKeyDown={onKeyDown}>
-      {MODULES.map((m, i) => {
-        const on = m.id === app.current;
-        const status = app.statuses[m.id] || "ready";
-        return (
-          <button key={m.id} type="button" role="tab" data-mod={m.id} id={`tab-${m.id}`} ref={el => { tabs.current[m.id] = el; }}
-            aria-current={booted ? on : undefined} aria-selected={booted ? on : undefined} tabIndex={booted ? (on ? 0 : -1) : undefined}
-            onClick={() => onPick(m.id)}>
-            <span className="n">{`0${i + 1}`}</span>
-            <span>{m.name}</span>
-            <span className="c" data-status={status}>{statusText(m, status, spin, reduce, app.demo)}</span>
-          </button>
-        );
-      })}
-      <hr className="dots sep" />
-      <div className="meta" id="case-meta">
-        {`case ${app.caseId}${app.caseInfo?.openedAt ? ` · opened ${app.caseInfo.openedAt.slice(0, 10)}` : ""}`}<br />
-        {app.demo ? <>18 evidence items<br /></> : null}
-        {app.me.wallet ? `wallet ${shortAddress(app.me.wallet)}` : "no wallet connected"}
-      </div>
-      <div className="legend-side" aria-label="Evidence levels">
-        {LEVELS.map(([k, d]) => <span key={k}><St kind={k} /> {d}</span>)}
-      </div>
-    </div>
-  );
-}
-
-function TourBar({ tour }) {
-  const step = Math.max(tour.step, 0);
-  return (
-    <div className="tour" id="tour" hidden={!tour.on}>
-      <div className="tour-cap">
-        <span className="n" id="tour-n">{`0${step + 1} / 09`}</span>
-        <b id="tour-title">{tour.step >= 0 ? TOUR_CAPS[step] : ""}</b>
-        <span id="tour-sub">{tour.step >= 0 ? MODULES[step].answers : ""}</span>
-      </div>
-      <div className="tour-ctl">
-        <button className="btn ghost" type="button" id="tour-pause" onClick={tour.pause}>{tour.paused ? "Resume" : "Pause"}</button>
-        <button className="btn ghost" type="button" id="tour-mute" onClick={tour.toggleMute}>{tour.muteLabel}</button>
-        <button className="btn ghost" type="button" id="tour-stop" onClick={() => tour.stop(false)}>Stop</button>
-      </div>
-      <div className="tour-prog" id="tour-prog" aria-hidden="true">
-        {MODULES.map((m, i) => <i key={m.id}><b ref={el => { tour.progress.current[i] = el; }} /></i>)}
-      </div>
-    </div>
-  );
-}
-
-/* Keyed by module and status: switching module or status remounts the view (and replays its entry
-   animation); a refresh after an action keeps the DOM, focus included. */
-function ModuleView({ view, app, onPick }) {
-  if (app.caseError) return <CaseError app={app} />;
-  if (!view) return null;
-  if (view.building) {
-    return <BuildingView key={`${view.id}:${view.building}`} mod={view.mod} status={view.building} message={view.message}
-      onRebuild={app.canRebuild && !app.demo ? app.rebuild : null} note={app.rebuildNote} />;
+  const state = view && !view.building ? view.status : app.statuses[node.id];
+  let tail = null;
+  if (state === "partial" && view && !view.building) {
+    const g = gapsOf(view);
+    const where = g.notRead ? `${g.notRead} not read` : g.elsewhere ? "listed in the summary" : "";
+    tail = (
+      <span>
+        {/* The index's glyph already says "partial": the meta line says how much, and where it is. */}
+        {parts.length > 0 ? " · " : null}
+        {g.block
+          ? <button className="meta-link" type="button" onClick={() => document.getElementById("module-gaps")?.focus()}>{`${where} ↓`}</button>
+          : where || "partial"}
+      </span>
+    );
+  } else if (state === "building" || state === "queued" || state === "failed") {
+    tail = <span>{parts.length ? " · " : null}{state}</span>;
   }
-  const View = VIEWS[view.id];
   return (
-    <Fragment key={`${view.id}:${view.status}`}>
-      {view.status === "partial" ? <PartialBanner d={view.data} moduleId={view.id} onPick={onPick} /> : null}
-      <View d={view.data} ctx={view.ctx} app={app} />
-      <OpenGaps d={view.data} moduleId={view.id} />
-      <ReadAtFooter meta={view.meta} status={view.status} showRoute={app.demo} />
-    </Fragment>
+    <p className="module-meta" id="module-meta">
+      {parts.map((p, i) => <Fragment key={p}>{i ? " · " : null}<span>{p}</span></Fragment>)}
+      {tail}
+    </p>
   );
 }
 
@@ -123,61 +62,295 @@ function ModuleView({ view, app, onPick }) {
 function CaseError({ app }) {
   return (
     <div role="alert">
-      <div className="mod-head"><h3>{`Case ${app.caseId}`}</h3><St kind="unverified">not available</St></div>
       <p className="mod-sub">{app.caseError}</p>
-      <p className="mod-sub">Paste a contract above to open its case, or open the example case.</p>
+      <p className="mod-sub">Press / to paste a contract, or open the example case.</p>
       {/* ?case=0142, not "./": the landing's first screen is the gate. */}
       <a className="btn ghost small" href="?case=0142">Open the example case</a>
     </div>
   );
 }
 
+/* Keyed by module and status: a new module or status is a new view; a refresh after an action keeps the
+   DOM, focus included. Until the node's own payload arrives, a skeleton (never the last node's content). */
+function ModuleView({ app, view, onPick }) {
+  if (app.caseError) return <CaseError app={app} />;
+  if (!view) return <Skeleton />;
+  if (view.building) {
+    return <BuildingView key={`${view.id}:${view.building}`} status={view.building} message={view.message}
+      onRebuild={app.canRebuild && !app.demo ? app.rebuild : null} note={app.rebuildNote} />;
+  }
+  const View = VIEWS[view.id];
+  return (
+    <Fragment key={`${view.id}:${view.status}`}>
+      <View d={view.data} ctx={view.ctx} app={app} />
+      <ModuleGaps view={view} onPick={onPick} />
+    </Fragment>
+  );
+}
 
 /**
  * @param {{ app: ReturnType<import("../hooks/useCaseApp.js").useCaseApp>,
  *           tour: ReturnType<import("../hooks/useTour.js").useTour>,
- *           appRef: { current: HTMLDivElement | null },
- *           onPick: (moduleId: string) => void }} props
+ *           onPick: (moduleId: string, history: "push" | "replace") => void,
+ *           onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }> }} props
  */
-export function CaseApp({ app, tour, appRef, onPick }) {
-  const cls = ["app", "bracketed", tour.on && "touring", tour.on && tour.paused && "paused"].filter(Boolean).join(" ");
-  const pick = id => { track("module_opened", { module: id }); onPick(id); };
+export function CaseApp({ app, tour, onPick, onInvestigate }) {
+  const evidence = useEvidence();
+  /* The module's question is its title on screen. A view's own heading that only repeats the module's
+     name stays for screen readers and leaves the eye to the question (step 3 rewrites the views). */
+  const viewKey = app.view && !app.view.building ? `${app.view.id}:${app.view.status}` : "";
+  const echoRef = useRef(null);
+  const headRef = useRef(null);
+  const scrollRef = useRef(null);
+  const viewRef = useRef(null);
+  const promptRef = useRef(null);
+  /* What had focus before a sheet or the prompt opened: it gets focus back when they close. */
+  const opener = useRef(null);
+  const [prompt, setPrompt] = useState(false);
+  const [sheet, setSheet] = useState(null);
+  /* The result of the reader's last action, until the next one. Each line is numbered: an answer that
+     arrives late (a watch, an export) only lands if nothing was said after its own first line. */
+  const [notice, setNoticeNow] = useState("");
+  const said = useRef(0);
+  const setNotice = useCallback(text => { said.current += 1; setNoticeNow(text); return said.current; }, []);
+  const sayLater = (at, text) => { if (said.current === at) setNotice(text); };
+  const [keysOn, setKeysOn] = useState(() => readStored(KEYS_KEY) !== "off");
+  /* Bumped when the prompt or a sheet opens: the phone's unfolded index gives way to them. */
+  const [fold, setFold] = useState(0);
+  /* A watch on its way: a second press waits for the first answer instead of racing it. */
+  const watchBusy = useRef(false);
+
+  const node = nodeOf(app.current);
+  const at = NODES.findIndex(n => n.id === app.current);
+  const view = app.view && app.view.id === app.current ? app.view : null;
+  const reading = Boolean(app.build && !app.build.doneAt);
+  const watchLabel = app.token?.symbol || (app.demo ? "$GRAIN" : short(app.watchTarget));
+  /* Narrow, the evidence is a dialog over the stage: while it is open, the stage's keys stay out of it. */
+  const evidenceModal = Boolean(evidence.shownId && !evidence.docked);
+
+  /* A new node starts at its top, and the last action's line gives way. Evidence open on the node left
+     behind proves a line that is no longer on screen: it closes. */
+  const { close: closeEvidence } = evidence;
+  const shownRef = useRef(evidence.shownId);
+  shownRef.current = evidence.shownId;
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    setNotice("");
+    if (shownRef.current) closeEvidence();
+  }, [app.current, closeEvidence]);
+
+  /* Back, Forward or an edited hash moved the node: focus goes to its head. */
+  useEffect(() => {
+    const toHead = () => headRef.current?.focus({ preventScroll: true });
+    window.addEventListener("hashchange", toHead);
+    return () => window.removeEventListener("hashchange", toHead);
+  }, []);
+
+  /* module_opened: where the reader stops, not every node walked past, nor the tour's steps, nor the
+     node a case opens on (case_opened counts that). */
+  const touring = useRef(tour.on);
+  useEffect(() => { touring.current = tour.on; }, [tour.on]);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!app.current) return undefined;
+    if (first.current) { first.current = false; return undefined; }
+    if (touring.current) return undefined;
+    const id = app.current;
+    const timer = setTimeout(() => track("module_opened", { module: id }), OPENED_MS);
+    return () => clearTimeout(timer);
+  }, [app.current]);
+
+  /** Opens a node by the reader's hand. Focus goes to the module's head, unless the reader walks the index. */
+  const go = useCallback((id, how, { stay = false } = {}) => {
+    onPick(id, how);
+    if (!stay) headRef.current?.focus({ preventScroll: true });
+  }, [onPick]);
+
+  /** j / k: the next or previous node, without wrapping; inside the index, focus moves along. */
+  const walk = d => {
+    if (noCase()) return;
+    const n = NODES[at + d];
+    if (!n) return;
+    const inIndex = Boolean(document.activeElement?.closest?.("#case-index"));
+    go(n.id, "replace", { stay: inIndex });
+    if (inIndex) document.getElementById(`node-${n.id}`)?.focus();
+  };
+
+  /* A key that cannot act says so on the MOTD's line: silence reads as a broken key. */
+  const noCase = () => {
+    if (!app.caseError) return false;
+    setNotice("NO CASE OPEN · / PASTES A CONTRACT");
+    return true;
+  };
+
+  const openSheet = name => {
+    if (sheet === name) { closeSheet(); return; }
+    if (!sheet) opener.current = document.activeElement;
+    setFold(f => f + 1);
+    setSheet(name);
+  };
+  const closeSheet = () => {
+    setSheet(null);
+    if (opener.current?.isConnected) opener.current.focus();
+  };
+  const openPrompt = () => {
+    opener.current = document.activeElement;
+    setSheet(null);
+    setFold(f => f + 1);
+    setPrompt(true);
+  };
+  const closePrompt = () => {
+    setPrompt(false);
+    /* The prompt replaced the bar's commands: focus goes back to its own command once it is there again. */
+    requestAnimationFrame(() => (opener.current?.isConnected ? opener.current : promptRef.current)?.focus());
+  };
+
+  /* ---- the case's actions: each one reports in the MOTD ---------------------------------------- */
+  const copyMint = async () => {
+    if (!app.mint) return;
+    try {
+      await navigator.clipboard.writeText(app.mint);
+      setNotice(`COPIED · ${short(app.mint)}`);
+    } catch {
+      /* The clipboard is blocked: the whole mint goes on the line, where it can be selected. */
+      setNotice(`COPY BLOCKED · ${app.mint}`);
+    }
+  };
+  const watch = async () => {
+    if (!app.watchTarget || watchBusy.current) return;
+    watchBusy.current = true;
+    const at = said.current;
+    try {
+      const res = await app.toggleWatch();
+      sayLater(at, res.ok ? `${res.watching ? "WATCHING" : "NOT WATCHING"} ${watchLabel}` : `WATCH FAILED · ${res.error}`);
+    } finally {
+      watchBusy.current = false;
+    }
+  };
+  const exportPdf = async () => {
+    if (app.report.busy || app.caseError) return;
+    const at = setNotice("PREPARING PDF…");
+    const res = await app.exportReport();
+    sayLater(at, res.ok ? `PDF SAVED · ${res.file}` : `EXPORT FAILED · ${res.error}`);
+  };
+  const playTour = () => {
+    if (!app.demo) { setNotice("THE TOUR ONLY WALKS THE EXAMPLE CASE"); return; }
+    setNotice("");
+    if (tour.on) tour.pause();
+    else tour.play();
+  };
+
+  /**
+   * e: the evidence of the line in focus, or the module's first; focus goes to the evidence. From inside
+   * the open evidence, e goes back to the line it proves (claim ↔ proof), leaving the evidence open.
+   */
+  const openEvidence = () => {
+    const root = viewRef.current;
+    if (!root) return;
+    const active = document.activeElement;
+    if (evidence.shownId && active?.closest?.("#drawer")) {
+      root.querySelector(`[data-ev-origin] button.ev[data-ev="${evidence.shownId}"]`)?.focus();
+      return;
+    }
+    const inside = active && root.contains(active);
+    const ev = (inside && active.matches("button.ev") ? active : null)
+      || (inside ? active.closest(LINE)?.querySelector("button.ev") : null)
+      || root.querySelector("button.ev");
+    if (ev) evidence.open(ev.dataset.ev, ev);
+    else setNotice(node ? `NO EVIDENCE IN ${nodeLabel(node).toUpperCase()}` : "NO EVIDENCE HERE");
+  };
+
+  const stepEvidence = d => {
+    if (evidence.shownId) evidence.step(d, viewRef.current);
+    else setNotice(`${d > 0 ? "]" : "["} NEEDS AN OPEN EVIDENCE · E OPENS ONE`);
+  };
+
+  const setKeys = on => {
+    setKeysOn(on);
+    writeStored(KEYS_KEY, on ? "on" : "off");
+  };
+
+  const jump = id => { if (!noCase()) go(id, "push"); };
+  const numbered = Object.fromEntries(NODES.filter(n => n.num).map(n => [String(Number(n.num)), () => jump(n.id)]));
+  const stageKeys = {
+    j: () => walk(1),
+    k: () => walk(-1),
+    g: () => jump(NODES[0].id),
+    G: () => jump(NODES[NODES.length - 1].id),
+    ...numbered,
+    e: openEvidence,
+    "[": () => stepEvidence(-1),
+    "]": () => stepEvidence(1),
+    "/": openPrompt,
+    "?": () => openSheet("keys"),
+    l: () => openSheet("log"),
+    y: copyMint,
+    w: watch,
+    x: exportPdf,
+    t: playTour,
+    m: () => {
+      if (tour.on) tour.toggleMute();
+      else setNotice(app.demo ? "M IS THE TOUR'S SOUND · T STARTS THE TOUR" : "M IS THE TOUR'S SOUND · THE TOUR ONLY WALKS THE EXAMPLE CASE");
+    }
+  };
+  /* The evidence as a dialog keeps the stage still under it: only stepping through the evidence works,
+     and any other key says so instead of doing nothing. */
+  const held = () => setNotice("EVIDENCE OPEN · ESC CLOSES IT · [ ] STEP");
+  const keys = evidenceModal
+    ? { ...Object.fromEntries(Object.keys(stageKeys).map(k => [k, held])), "[": stageKeys["["], "]": stageKeys["]"] }
+    : stageKeys;
+  useStageKeys(keys, {
+    enabled: keysOn,
+    /* Escape closes what is on top: a sheet, the prompt, the evidence, the tour, then the last action's line. */
+    onEscape: () => {
+      if (sheet) closeSheet();
+      else if (prompt) closePrompt();
+      else if (evidence.shownId) evidence.close();
+      else if (tour.on) tour.stop();
+      else if (notice) setNotice("");
+      else return false;
+      return true;
+    }
+  });
+
+  useLayoutEffect(() => {
+    const root = viewRef.current;
+    const h3 = root?.querySelector(":scope > .mod-head:first-child h3, :scope > section > .mod-head:first-child h3, .mod-head h3");
+    echoRef.current?.removeAttribute("data-echo");
+    echoRef.current = null;
+    if (h3 && app.view?.mod && h3.textContent.trim() === app.view.mod.name) {
+      h3.setAttribute("data-echo", "");
+      echoRef.current = h3;
+    }
+  }, [viewKey, app.view]);
+
+  const head = app.caseError ? "Case not available" : node ? `${node.num ? `${node.num}. ` : ""}${node.name}` : "Opening the case";
   /* What a screen reader hears when a module opens: its name, not the whole module again. */
-  const opened = app.view && !app.view.building ? `${app.view.mod.name} loaded` : app.view?.building ? `${app.view.mod.name}: ${app.view.building}` : "";
+  const opened = view && !view.building ? `${view.mod.name} loaded` : view?.building ? `${view.mod.name}: ${view.building}` : "";
+
   return (
-    <div className={cls} id="app" ref={appRef}>
-      <div className="app-bar">
-        <Wordmark />
-        <div className="app-search"><span className="dim">mint</span><code id="app-ca">{app.mintLabel}</code></div>
-        <span className="pill solid">{app.demo ? "Demo data" : "Live data"}</span>
-        <span className="pill">Solana</span>
-        <WalletControl app={app} where="bar" />
-        <button className="btn ghost" type="button" id="watch-btn" data-on={app.watching ? "1" : "0"} disabled={!app.watchTarget} onClick={app.toggleWatch}>
-          {app.watching ? "[x] Watching" : "[+] Watch token"}
-        </button>
-        <button className="btn ghost" type="button" id="export-btn" disabled={app.report.busy || Boolean(app.caseError)} onClick={app.exportReport}
-          title="Download this case as a PDF, with its evidence">
-          {app.report.busy ? "Preparing PDF…" : "Export PDF"}
-        </button>
-        {/* The tour walks the example case; a real case is read, not toured. */}
-        {app.demo ? <button className="btn ghost" type="button" id="tour-btn" onClick={tour.play}>{tour.playLabel}</button> : null}
+    <div className="stage bracketed cut" id="app" data-evidence={evidence.docked && evidence.shownId ? "open" : undefined}
+      data-case-error={app.caseError ? "" : undefined}>
+      <a className="skip" href="#module-title" onClick={e => { e.preventDefault(); headRef.current?.focus(); }}>Skip to module</a>
+      <CaseBar app={app} tour={tour} reading={reading} prompt={prompt} promptRef={promptRef} onPrompt={openPrompt} onClosePrompt={closePrompt}
+        onInvestigate={onInvestigate} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
+      <div className="stage-body">
+        <CaseIndex app={app} onGo={go} fold={fold} />
+        <main className="module" id="module" ref={scrollRef} aria-labelledby="module-title">
+          <h2 className="region-head" id="module-title" tabIndex={-1} ref={headRef}>{head}</h2>
+          {/* No case: an empty meta line all the same, so what follows keeps the head's rhythm. */}
+          {app.caseError ? <p className="module-meta" aria-hidden="true" /> : node ? <ModuleMeta app={app} node={node} view={view} /> : null}
+          {node && !app.caseError ? <p className="module-q">{node.answers}</p> : null}
+          <div className="module-view" id="app-main" ref={viewRef} data-route={view?.meta?.route}>
+            <ErrorBoundary resetKey={`${app.caseId}:${app.current ?? ""}`}>
+              <ModuleView app={app} view={view} onPick={jump} />
+            </ErrorBoundary>
+          </div>
+          <p className="sr-only" id="module-status" aria-live="polite">{opened}</p>
+        </main>
+        <div className="evidence" ref={evidence.setSlot} />
       </div>
-      {app.report.error ? <p className="ca-error" id="export-error" role="alert">{app.report.error}</p> : null}
-      <TourBar tour={tour} />
-      <BuildLog build={app.build} statuses={app.statuses} />
-      <div className="app-body">
-        <ModuleNav app={app} onPick={pick} />
-        <div className="app-main" id="app-main" role="tabpanel" aria-labelledby={app.current ? `tab-${app.current}` : undefined}>
-          <ErrorBoundary resetKey={`${app.caseId}:${app.view?.id ?? ""}`}>
-            <ModuleView view={app.view} app={app} onPick={pick} />
-          </ErrorBoundary>
-        </div>
-        <p className="sr-only" id="module-status" aria-live="polite">{opened}</p>
-      </div>
-      <div className="app-foot">
-        <span id="app-status">{app.statusLine}</span>
-        <span>{app.demo ? "Illustrative interface · fictional data" : "Public onchain data · every figure carries the date it was read"}</span>
-      </div>
+      <Motd app={app} tour={tour} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys} />
     </div>
   );
 }

@@ -10,6 +10,9 @@
   --edge: #5f6361;     /* the border of anything you can click or type in: 3.3:1 (WCAG 1.4.11 asks 3:1) */
   --faint: #141615;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* One type scale: 12 labels, meta lines and heads in capitals; 13 and 15 to read; 18 a section;
+     24 the case's ticker, once on the stage. */
+  --fs-micro: 0.75rem;
   --step--1: 0.8125rem;
   --step-0: 0.9375rem;
   --step-1: 1.125rem;
@@ -17,6 +20,12 @@
   --step-3: clamp(1.9rem, 1.2rem + 3vw, 3.4rem);
   --gutter: max(16px, env(safe-area-inset-left, 0px));
   --maxw: 1240px;
+  /* One tracking for every line in capitals. */
+  --track-caps: 0.08em;
+  /* Spacing on a scale of 4. */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  /* Reserved: step 2 gives the accent its one meaning. Nothing uses it yet. */
+  --accent: var(--fg);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -35,7 +44,7 @@ a { color: inherit; }
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.label { font-size: var(--step--1); color: var(--gray); letter-spacing: 0.06em; text-transform: uppercase; }
+.label { font-size: var(--step--1); color: var(--gray); letter-spacing: var(--track-caps); text-transform: uppercase; }
 .muted { color: var(--gray); }
 .dim { color: var(--dim); }
 h1, h2, h3 { font-weight: 500; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
@@ -56,17 +65,8 @@ p { margin: 0; }
 .bracketed::after { bottom: -12px; right: -12px;
   clip-path: polygon(100% 100%, 0 100%, var(--t) calc(100% - var(--t)), calc(100% - var(--t)) calc(100% - var(--t)), calc(100% - var(--t)) var(--t), 100% 0); }
 
-/* ---------- nav ---------- */
+/* ---------- buttons ---------- */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: rgba(0,0,0,0.88);
-  backdrop-filter: blur(6px); border-bottom: 1px solid var(--faint); }
-.nav .wrap { display: flex; align-items: center; gap: 28px; min-height: 64px; }
-.nav .brand { display: flex; align-items: center; gap: 12px; color: var(--fg); text-decoration: none; }
-.nav .mk { width: 32px; height: 32px; display: block; }   /* 2px per cell of the 16x16 pixel mark */
-.nav .wm { height: 22px; width: auto; display: block; }
-.nav nav { display: flex; gap: 22px; margin-left: auto; font-size: var(--step--1); color: var(--gray); }
-.nav nav a { text-decoration: none; }
-.nav nav a:hover { color: var(--fg); }
 .btn { font: inherit; font-size: var(--step--1); letter-spacing: 0.04em; cursor: pointer; text-decoration: none;
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--fg);
   background: var(--fg); color: var(--bg); border-radius: 0; white-space: nowrap; }
@@ -74,7 +74,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .btn.ghost { background: transparent; color: var(--fg); border-color: var(--edge); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .btn.ghost:hover { border-color: var(--fg); }
-@media (max-width: 720px) { .nav nav { display: none; } .nav .wrap > .wallet, .nav .wrap > .pill { margin-left: auto; } }
 
 /* ---------- the gate: the mark, the wordmark, one line, the way in ---------- */
 .gate { min-height: 100svh; display: grid; place-items: center; position: relative;
@@ -104,10 +103,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .recent a { display: block; padding: 8px 10px; border: 1px solid var(--faint); text-decoration: none; font-size: var(--step--1);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent a:hover { border-color: var(--edge); }
-.recent-desk { max-width: 760px; }
 .no-wallet a { color: var(--fg); }
 .btn.big { padding: 12px 24px; font-size: var(--step-0); min-width: 260px; justify-content: center; }
-.gate-act .fine, .desk .fine { margin-top: 14px; font-size: var(--step--1); color: var(--dim); max-width: 62ch; }
+.gate-act .fine { margin-top: 14px; font-size: var(--step--1); color: var(--dim); max-width: 62ch; }
 .gate-error { margin-top: 12px; font-size: var(--step--1); border-left: 2px solid var(--fg); padding-left: 10px; text-align: left; }
 .link { all: unset; cursor: pointer; font-size: var(--step--1); color: var(--gray); border-bottom: 1px solid var(--line); padding-bottom: 1px; }
 .link:hover { color: var(--fg); border-color: var(--fg); }
@@ -140,10 +138,7 @@ section.quiet h2 { font-size: var(--step-2); line-height: 1.25; margin: 14px 0 4
   section.quiet .wrap { padding-block: 80px 0; }
 }
 
-/* ---------- workspace desk: the contract prompt inside the mark's brackets ---------- */
-.desk .wrap { padding-block: 72px 56px; }
-.desk h2 { font-size: var(--step-1); font-weight: 400; color: var(--gray); margin-bottom: 22px; }
-.desk-box { padding: 28px 24px; border: 1px solid var(--edge); max-width: 760px; }
+/* ---------- the gate's contract field ---------- */
 .ca-form { display: flex; border: 0; }
 .ca-form .prompt { padding: 13px 0 13px 2px; color: var(--fg); font-size: var(--step-1); }
 .ca-form input { flex: 1; min-width: 0; font: inherit; font-size: var(--step-1); color: var(--fg);
@@ -152,63 +147,23 @@ section.quiet h2 { font-size: var(--step-2); line-height: 1.25; margin: 14px 0 4
 .ca-form input::placeholder { color: var(--dim); }
 .ca-form .btn { align-self: center; }
 @media (max-width: 560px) {
-  .desk-box { padding: 18px 14px; }
   .ca-form { flex-wrap: wrap; }
   .ca-form input { font-size: var(--step-0); }
   .ca-form .btn { width: 100%; justify-content: center; }
 }
 
-/* ---------- sections ---------- */
-section.block .wrap { padding-block: 88px; }
-.sec-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: end; margin-bottom: 40px; }
-.sec-head h2 { font-size: var(--step-2); line-height: 1.25; }
-.sec-head p { color: var(--gray); max-width: 58ch; }
-@media (max-width: 880px) { .sec-head { grid-template-columns: 1fr; gap: 14px; } section.block .wrap { padding-block: 64px; } }
-
+/* ---------- inside the modules ---------- */
 .table-scroll { overflow-x: auto; }
 table.term { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
-table.term th { text-align: left; font-weight: 400; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em;
+table.term th { text-align: left; font-weight: 400; color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-caps);
   padding: 0 16px 10px 0; border-bottom: 1px dashed var(--line); white-space: nowrap; }
 table.term td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--faint); vertical-align: top; }
 table.term td.k { white-space: nowrap; }
 table.term tr.go { cursor: pointer; }
 table.term tr.go:hover td { background: var(--faint); }
 
-/* ---------- app demo ---------- */
-#demo .wrap { padding-block: 72px 96px; }
-.app { background: var(--surface); border: 1px solid var(--line); margin-top: 12px; }
-.app-bar { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.app-bar .wm { height: 15px; width: auto; display: block; }
-/* The case's mint, as a label: it is not a field (the contract prompt is above the case). */
-.app-search { flex: 1 1 320px; min-width: 0; display: flex; align-items: center; gap: 10px;
-  padding: 6px 0; font-size: var(--step--1); color: var(--gray); overflow: hidden; }
-.app-search code { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.pill { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border: 1px solid var(--line); color: var(--gray); white-space: nowrap; }
-.pill.solid { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.app-body { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 640px; }
-.app-nav { border-right: 1px solid var(--line); padding: 14px 0; }
-.app-nav button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 2.2em 1fr auto; gap: 6px; width: 100%;
-  padding: 9px 16px; font-size: var(--step--1); color: var(--gray); cursor: pointer; }
-.app-nav button:hover { color: var(--fg); background: var(--faint); }
-.app-nav button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-.app-nav button[aria-current="true"] { color: var(--bg); background: var(--fg); }
-.app-nav button .n { color: inherit; opacity: 0.55; }
-.app-nav button .c { opacity: 0.7; }
-.app-nav .sep { margin: 12px 16px; }
-.app-nav .meta { padding: 0 16px; font-size: 0.72rem; color: var(--dim); line-height: 1.7; }
-.app-main { padding: 26px 30px 34px; min-width: 0; }
-.app-foot { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--line);
-  font-size: 0.72rem; color: var(--dim); }
-@media (max-width: 900px) {
-  .app-body { grid-template-columns: 1fr; }
-  .app-nav { border-right: 0; border-bottom: 1px solid var(--line); padding: 0; display: flex; overflow-x: auto; }
-  .app-nav button { grid-template-columns: auto auto; width: auto; white-space: nowrap; padding: 12px 14px; }
-  .app-nav button .c, .app-nav .sep, .app-nav .meta { display: none; }
-  .app-main { padding: 22px 16px 28px; }
-}
-
 .mod-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; margin-bottom: 6px; }
-.mod-head h3 { font-size: var(--step-2); }
+.mod-head h3 { font-size: var(--step-1); }
 .mod-sub { color: var(--gray); font-size: var(--step--1); max-width: 78ch; margin-bottom: 24px; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 .grid-g { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; }
@@ -228,7 +183,7 @@ table.term tr.go:hover td { background: var(--faint); }
 
 /* state encoded by form, not hue. A check's result carries a mark of its own, so "detected" never reads
    as "fact" and "context" never as "indication" at a glance. */
-.st { font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; padding: 2px 7px; white-space: nowrap;
+.st { font-size: var(--fs-micro); letter-spacing: var(--track-caps); text-transform: uppercase; padding: 2px 7px; white-space: nowrap;
   border: 1px solid var(--line); color: var(--gray); display: inline-block; line-height: 1.5; }
 .st.detected { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .st.context { border-color: var(--fg); color: var(--fg); }
@@ -303,7 +258,7 @@ table.term tr.go:hover td { background: var(--faint); }
 .hop.end .path { color: var(--gray); }
 .trace-group { margin: 26px 0 6px; }
 .trace-group:first-child { margin-top: 0; }
-.tag { font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--dim); color: var(--gray); }
+.tag { font-size: var(--fs-micro); letter-spacing: var(--track-caps); text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--dim); color: var(--gray); }
 .tag.swap { border-style: dashed; }
 .tag.liq { border-style: dotted; }
 .tag.end { border-color: var(--fg); color: var(--fg); }
@@ -315,7 +270,7 @@ table.term tr.go:hover td { background: var(--faint); }
 .tl-row .d { color: var(--dim); }
 .tl-row .on, .tl-row .so { min-width: 0; }
 .tl-row .so.gone { color: var(--gray); text-decoration: line-through; text-decoration-color: var(--dim); }
-.tl-head { color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; border-bottom: 1px dashed var(--line); padding-top: 0; }
+.tl-head { color: var(--dim); text-transform: uppercase; letter-spacing: var(--track-caps); font-size: var(--fs-micro); border-bottom: 1px dashed var(--line); padding-top: 0; }
 @media (max-width: 640px) { .tl-row { grid-template-columns: 1fr; gap: 4px; } .tl-head { display: none; } }
 
 /* summary */
@@ -372,57 +327,17 @@ footer .legal { color: var(--dim); font-size: 0.75rem; max-width: 90ch; grid-col
 .spot-result p { color: var(--gray); font-size: var(--step--1); max-width: 80ch; }
 .spot-result .btn { justify-self: start; }
 
-/* ---------- guided tour ---------- */
-.tour { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: center;
-  padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
-.tour-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
-.tour-cap .n { color: var(--dim); font-size: var(--step--1); }
-.tour-cap b { font-weight: 500; font-size: var(--step-1); }
-.tour-cap span:last-child { color: var(--gray); font-size: var(--step--1); }
-.tour-ctl { display: flex; gap: 8px; flex-wrap: wrap; }
-.tour-prog { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
-.tour-prog i { display: block; height: 3px; background: var(--line); position: relative; overflow: hidden; }
-.tour-prog i b { position: absolute; inset: 0; background: var(--fg); transform-origin: left; transform: scaleX(0); }
-@media (max-width: 640px) { .tour { grid-template-columns: 1fr; } }
-
-@media (prefers-reduced-motion: no-preference) {
-  /* while the tour plays, the frame's brackets kick out on every beat of the 128 BPM loop */
-  .app.touring::before { animation: kick-a 468.75ms cubic-bezier(.2, .7, .3, 1) infinite; }
-  .app.touring::after { animation: kick-b 468.75ms cubic-bezier(.2, .7, .3, 1) infinite; }
-  .app.touring.paused::before, .app.touring.paused::after { animation-play-state: paused; }
-  @keyframes kick-a { from { transform: translate(-6px, -6px); } to { transform: none; } }
-  @keyframes kick-b { from { transform: translate(6px, 6px); } to { transform: none; } }
-  .app-main > * { animation: rise 260ms ease-out both; }
-  @keyframes rise { from { opacity: 0.25; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-}
-
-/* ---------- case build: per-module status, skeleton, read_at footer, partial banner ---------- */
-.app-nav button .c[data-status="queued"] { opacity: 0.45; }
-.app-nav button .c[data-status="building"] { opacity: 1; }
-.app-nav button .c[data-status="partial"] { text-decoration: underline dashed; text-underline-offset: 3px; }
-.app-nav button .c[data-status="failed"] { text-decoration: line-through; }
+/* ---------- a module still building: a dotted skeleton; a view that failed to render ---------- */
 .skel { display: grid; gap: 16px; margin-top: 26px; }
 .skel i { display: block; height: 2px; background-image: radial-gradient(circle, var(--line) 1px, transparent 1.2px);
   background-size: 8px 2px; background-repeat: repeat-x; }
-.read-at { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 30px; padding-top: 10px; border-top: 1px dashed var(--line);
-  font-size: 0.72rem; color: var(--dim); }
-.read-at code { color: var(--gray); }
-.partial { display: grid; gap: 8px; border: 1px dashed var(--gray); padding: 12px 14px; margin-bottom: 22px; font-size: var(--step--1); }
-.legend-side { display: grid; gap: 7px; padding: 0 16px; margin-top: 14px; font-size: 0.72rem; color: var(--dim); }
-.legend-side span { display: grid; gap: 4px; justify-items: start; }
+.boundary { display: grid; gap: var(--sp-2); border: 1px dashed var(--gray); padding: var(--sp-3) var(--sp-4); font-size: var(--step--1); }
 
 /* ---------- evidence ids open the drawer ---------- */
 /* The evidence is the point: a target of about 32 px for a finger, without moving the text around it. */
 button.ev { all: unset; cursor: pointer; color: var(--gray); font-size: 0.75rem; white-space: nowrap; padding: 7px 3px; margin: -7px -1px; }
 button.ev:hover { color: var(--fg); }
 button.ev:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.drawer-back { position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.6); }
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(440px, 100%); overflow-y: auto;
-  display: grid; align-content: start; gap: 16px; background: var(--surface); border-left: 1px solid var(--line);
-  padding: calc(22px + env(safe-area-inset-top, 0px)) calc(22px + env(safe-area-inset-right, 0px))
-    calc(22px + env(safe-area-inset-bottom, 0px)) 22px; }
-.drawer .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.drawer h4 { margin: 0; font-weight: 500; font-size: var(--step-2); }
 .drawer .cite { font-size: var(--step--1); color: var(--gray); border: 1px dashed var(--line); padding: 12px; overflow-wrap: anywhere; }
 
 /* ---------- forms inside the app ---------- */
@@ -440,134 +355,20 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
 .toolbar .grow { margin-right: auto; color: var(--gray); font-size: var(--step--1); }
 
-/* Wallet sign-in (header and case bar): what state you are in, in words. */
-.wallet { position: relative; display: flex; align-items: center; gap: 10px; font-size: var(--step--1); min-width: 0; }
-.wallet .btn { white-space: nowrap; }
-.wallet-who { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); white-space: nowrap; }
-.wallet-who .dot { width: 8px; height: 8px; background: var(--fg); display: inline-block; flex: none; }
-.wallet-hint { color: var(--gray); font-size: 0.72rem; white-space: nowrap; }
-/* The error floats under the control, so the header never reflows. */
-.wallet-error { position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: min(340px, 90vw);
-  background: var(--bg); border: 1px solid var(--line); padding: 10px 12px; color: var(--fg); font-size: 0.75rem; line-height: 1.5; }
+/* Wallet sign-in, once, at the right of the case bar: what state you are in, in words. */
+.wallet { position: relative; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--step--1); min-width: 0; flex: none; }
+.wallet-who { color: var(--fg); white-space: nowrap; }
+/* The error floats under the control, so the bar never reflows. */
+.wallet-error { position: absolute; top: calc(100% + var(--sp-2)); right: 0; z-index: 16; width: min(340px, 90vw);
+  background: var(--bg); border: 1px solid var(--line); padding: var(--sp-2) var(--sp-3); color: var(--fg); font-size: var(--fs-micro); line-height: 1.5; }
 .wallet-error a { color: var(--fg); }
-.nav .wallet { margin-left: 4px; }
 .narrow-only { display: none; }
-@media (max-width: 720px) {
-  .nav .wallet { margin-left: auto; }
-  .wide-only { display: none; }
-  .narrow-only { display: inline; }
-  .wallet .pill { display: none; }
-}
-
-/* Build log: the clock, what is happening, the modules as a bar, and a log, under the case bar. */
-.buildlog { border-bottom: 1px solid var(--line); padding: 14px 18px 12px; font-size: var(--step--1); }
-.buildlog-top { display: flex; gap: 18px; align-items: center; }
-.buildlog-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.buildlog-head { display: flex; align-items: baseline; gap: 14px; }
-.buildlog-head b { font-size: 0.95rem; }
-.buildlog-clock { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 1.15rem; color: var(--fg); }
-.buildlog-sub, .buildlog-quiet { color: var(--gray); margin: 0; line-height: 1.5; }
-.buildlog-quiet { color: var(--fg); }
-.buildlog-bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 4px 0 2px; }
-.buildlog-bar i { height: 6px; border: 1px solid var(--line); }
-.buildlog-bar i[data-status="building"] { border-color: var(--fg); background: repeating-linear-gradient(90deg, var(--fg) 0 3px, transparent 3px 6px); }
-@media (prefers-reduced-motion: no-preference) { .buildlog-bar i[data-status="building"] { animation: buildlog-move 0.8s linear infinite; } }
-.buildlog-bar i[data-status="ready"] { background: var(--fg); border-color: var(--fg); }
-.buildlog-bar i[data-status="partial"] { background: repeating-linear-gradient(90deg, var(--fg) 0 6px, transparent 6px 9px); border-color: var(--fg); }
-.buildlog-bar i[data-status="failed"] { border-style: dashed; border-color: var(--gray); }
-@keyframes buildlog-move { to { background-position: 6px 0; } }
-.buildlog-toggle { all: unset; cursor: pointer; justify-self: start; color: var(--gray); font-size: 0.72rem; text-decoration: underline; }
-.buildlog-toggle:focus-visible { outline: 2px solid var(--fg); }
-.buildlog-entries { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; max-height: 180px; overflow: auto; }
-.buildlog-entries li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; color: var(--gray); }
-.buildlog-entries li:last-child { color: var(--fg); }
-.buildlog-entries time { font-variant-numeric: tabular-nums; }
-
-/* The mascot: a detective kitten. Line art in the page's colors. */
-.mascot { width: 210px; height: auto; flex: none; overflow: visible; }
-.mascot .head, .mascot .coat, .mascot .ear, .mascot .hat { fill: var(--bg); stroke: var(--fg); stroke-width: 1.6; }
-.mascot .hat { fill: var(--fg); }
-.mascot .brim { stroke: var(--fg); stroke-width: 3; stroke-linecap: round; }
-.mascot .band { stroke: var(--bg); stroke-width: 1.4; }
-.mascot .line, .mascot .tail, .mascot .handle { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.mascot .whisker { stroke: var(--gray); stroke-width: 1; }
-.mascot .white { fill: var(--fg); }
-.mascot .pupil { fill: var(--bg); }
-.mascot .lens { fill: rgba(255,255,255,0.06); stroke: var(--fg); stroke-width: 2; }
-.mascot .glint { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-linecap: round; }
-.mascot .handle { stroke-width: 3; }
-.mascot .suspect .fill { fill: var(--gray); }
-.mascot .suspect .tail { stroke: var(--gray); stroke-width: 2.4; }
-.mascot .suspect .eye { fill: var(--bg); }
-.mascot .prints { fill: var(--gray); }
-.mascot .zz { fill: var(--gray); font-size: 14px; }
-.mascot .check { fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.mascot .detective .tail { transform-origin: 22px 86px; }
-@media (prefers-reduced-motion: no-preference) {
-  .mascot.waiting .detective .tail { animation: mascot-wag 1.6s ease-in-out infinite; }
-  .mascot.waiting .eyes { animation: mascot-blink 4s steps(1) infinite; transform-origin: 40px 47px; }
-  .mascot.working .magnifier { animation: mascot-scan 2.4s ease-in-out infinite; }
-  .mascot.working .pupil { animation: mascot-look 2.4s ease-in-out infinite; }
-  .mascot.working .prints g { animation: mascot-print 2.4s ease-in-out infinite; }
-  .mascot.working .suspect { animation: mascot-tiptoe 0.6s ease-in-out infinite alternate; }
-  .mascot.done .check { stroke-dasharray: 40; stroke-dashoffset: 40; animation: mascot-draw 0.6s ease-out forwards; }
-}
-@keyframes mascot-wag { 50% { transform: rotate(14deg); } }
-@keyframes mascot-blink { 0%, 92% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
-@keyframes mascot-scan { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(52px); } }
-@keyframes mascot-look { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.6px); } }
-@keyframes mascot-print { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-@keyframes mascot-tiptoe { to { transform: translateY(-2px); } }
-@keyframes mascot-draw { to { stroke-dashoffset: 0; } }
-@media (max-width: 720px) {
-  .buildlog-top { flex-direction: column; align-items: stretch; gap: 8px; }
-  .mascot { width: 170px; }
-}
-
-/* ---------- the case in short: what looks off, fine or unchecked; the map; the timeline ---------- */
-.simple { margin: 12px 0 34px; background: var(--surface); padding: 0; }
-.simple-tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; }
-.simple-tabs button { all: unset; cursor: pointer; padding: 12px 18px; font-size: var(--step--1); color: var(--gray); white-space: nowrap;
-  border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.simple-tabs button[aria-selected="true"] { color: var(--fg); border-color: var(--fg); }
-.simple-tabs button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-.simple-pane { padding: 22px 18px 6px; }
-.simple-foot { padding: 0 18px 16px; font-size: 0.75rem; }
-.simple-note { font-size: var(--step--1); margin-bottom: 14px; }
-.gist { font-size: var(--step-1); max-width: 70ch; margin-bottom: 20px; }
-.sig-group { margin-bottom: 22px; }
-.sig-group > .label { display: block; margin-bottom: 8px; }
-.sigs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-.sig { border-top: 1px solid var(--faint); padding: 10px 0; }
-.sig-line { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; font-size: var(--step--1); }
-.sig-line .sig-more { font-size: 0.75rem; }
-.sq { width: 10px; height: 10px; display: inline-block; border: 1.5px solid var(--fg); align-self: center; }
-.sq.off { background: var(--fg); }
-.sq.ok { background: transparent; }
-.sq.na { border-style: dashed; border-color: var(--dim); }
-.sig-why { padding: 8px 0 4px 24px; display: grid; gap: 8px; font-size: var(--step--1); color: var(--gray); max-width: 78ch; }
-.sig-why .link { justify-self: start; }
-.simple-graph { max-width: 760px; }
-.simple-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: var(--step--1); }
-.simple-tl li { display: grid; grid-template-columns: 7.5em 14px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--faint); }
-.simple-tl .when { color: var(--dim); }
-.simple-tl .dot { width: 9px; height: 9px; margin-top: 6px; background: var(--fg); }
-.simple-tl .dot.account { background: transparent; border: 1.5px solid var(--fg); }
-.simple-tl .what small { display: block; color: var(--dim); font-size: 0.75rem; }
-.simple-tl .what s { color: var(--gray); }
+@media (max-width: 719px) { .narrow-only { display: block; } }
 
 /* ---------- small screens: what a phone can read and tap ---------- */
 @media (max-width: 560px) {
   /* The holder map is too small to label or tap on a phone: the list of links does the job. */
   #graph-wrap { display: none; }
-  .simple-graph .graph text { display: none; }
-  .app-bar { gap: 10px; padding: 10px 12px; }
-  .app-bar > .wm, .app-bar > .pill { display: none; }
-  .app-bar .btn { padding: 7px 10px; }
-  .sig-line { grid-template-columns: 12px minmax(0, 1fr) auto; }
-  .sig-line .st { display: none; }
-  .simple-tl li { grid-template-columns: 1fr; gap: 2px; }
-  .simple-tl .dot { display: none; }
   .gate-form { padding-left: 8px; }
 }
 
@@ -575,3 +376,199 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
 .explorer { display: grid; gap: 6px; }
 .explorer a, .explorer-token a { color: var(--fg); text-underline-offset: 3px; font-size: var(--step--1); }
 .explorer-token { margin-top: 14px; }
+
+/* ---------- the stage: the case file on a fixed desk ---------- */
+/* It fills the viewport and never scrolls as a page: bar, index, module, evidence, MOTD. Only the
+   module column scrolls. Nothing here animates or transitions. */
+.stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+/* Cut marks: the bracket's corner as a hairline in --dim, at the four corners of the frame. */
+.bracketed.cut::before {
+  --hair: linear-gradient(var(--dim), var(--dim));
+  inset: var(--sp-1); width: auto; height: auto; clip-path: none; z-index: 25;
+  background: var(--hair) left top / var(--sp-3) 1px, var(--hair) left top / 1px var(--sp-3),
+    var(--hair) right top / var(--sp-3) 1px, var(--hair) right top / 1px var(--sp-3),
+    var(--hair) left bottom / var(--sp-3) 1px, var(--hair) left bottom / 1px var(--sp-3),
+    var(--hair) right bottom / var(--sp-3) 1px, var(--hair) right bottom / 1px var(--sp-3);
+  background-repeat: no-repeat;
+}
+.bracketed.cut::after { content: none; }
+.skip { position: absolute; z-index: 40; top: var(--sp-2); left: var(--sp-4); padding: var(--sp-1) var(--sp-2);
+  background: var(--bg); color: var(--fg); border: 1px solid var(--fg); font-size: var(--step--1); }
+.skip:not(:focus) { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A region declares itself with an inverted head. Inversion means "where you are": a region's head,
+   and the name of the open node in the index. Nothing else on the frame. */
+.region-head { margin: 0; padding: var(--sp-1) var(--sp-4); background: var(--fg); color: var(--bg); font-size: var(--fs-micro);
+  font-weight: 500; line-height: 1.5; letter-spacing: var(--track-caps); text-transform: uppercase; text-wrap: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+/* Focus on an inverted head: a ring inside it, in the background's color, so it reads on the bar itself. */
+.region-head:focus-visible { outline: 2px solid var(--bg); outline-offset: -4px; }
+.region-head .cmd { color: var(--bg); min-height: 0; }
+.region-head .cmd:focus-visible { outline-color: var(--bg); outline-offset: -2px; }
+
+/* A command: text with its key in brackets, no box. Gray at rest; the foreground on hover and when on. */
+.cmd { all: unset; box-sizing: border-box; display: inline-block; min-width: var(--sp-5); min-height: var(--sp-5);
+  padding: 0 var(--sp-1); line-height: var(--sp-5); text-align: center; cursor: pointer;
+  font-size: var(--step--1); color: var(--gray); white-space: nowrap; }
+.cmd:hover, .cmd[aria-pressed="true"] { color: var(--fg); }
+.cmd:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.cmd:disabled { cursor: default; color: var(--dim); }
+.cmd .state { color: var(--dim); }
+.cmd[aria-pressed="true"] .state { color: var(--fg); }
+
+/* The case bar: line 1, identity and the case's commands; line 2, the meta line. */
+.bar { position: relative; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar-line { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--sp-7); padding: 0 var(--sp-4); }
+.bar-line > .wm { flex: none; height: var(--sp-3); width: auto; color: var(--gray); }
+/* The identity takes the free width: a ticker that arrives mid-build never pushes the commands. */
+.ticker { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; flex: 1 1 auto;
+  font-size: var(--step-0); font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+.ticker b { font-size: var(--step-2); font-weight: 500; line-height: 1.2; }
+.bar-name { color: var(--gray); overflow: hidden; text-overflow: ellipsis; }
+.bar-line.prompting .ticker { flex: 0 1 auto; overflow: hidden; }
+/* The mint is a command like the others: gray at rest. Brightness on the bar means "on". */
+.cmd.mint { color: var(--gray); }
+.bar-acts { display: flex; align-items: center; gap: var(--sp-2); }
+/* The meta line: what is true of the whole case. Small, in capitals, over a dotted rule. */
+.bar-meta { margin: 0; padding: var(--sp-1) var(--sp-4); border-top: 1px dotted var(--line); font-size: var(--fs-micro);
+  line-height: 1.5; color: var(--dim); letter-spacing: var(--track-caps); text-transform: uppercase; }
+.bar-meta span { white-space: nowrap; }
+.bar-meta .read { display: inline-block; min-width: calc(25 * (1ch + var(--track-caps))); }
+/* The case's id as it was typed: capitals are the meta line's voice, not the id's. */
+.bar-meta .raw { text-transform: none; }
+/* The prompt: one line in the bar, ruled underneath like a terminal's input line. */
+.prompt-form { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-2);
+  border-bottom: 1px solid var(--edge); }
+.prompt-form .prompt { color: var(--fg); }
+.prompt-form input { flex: 1; min-width: 0; padding: var(--sp-1) 0; font: inherit; font-size: var(--step--1); color: var(--fg);
+  background: transparent; border: 0; }
+.prompt-form input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.prompt-form input::placeholder { color: var(--dim); }
+
+/* A sheet: what a zone keeps one key away. It opens over the stage, so nothing under it moves. */
+.sheet { position: absolute; left: 0; right: 0; z-index: 15; display: grid; gap: var(--sp-3); align-content: start;
+  max-height: 60vh; overflow-y: auto; padding: var(--sp-4); background: var(--surface); border: 1px solid var(--edge);
+  font-size: var(--step--1); }
+.sheet:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.sheet .fine { color: var(--dim); max-width: 72ch; }
+.sheet .ca-error { margin-top: 0; }
+.sheet .recent { margin-top: 0; max-width: 72ch; }
+.prompt-sheet { top: 100%; }
+.motd-sheet { bottom: 100%; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--sp-1) var(--sp-5); margin: 0; }
+.keys div { display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: var(--sp-3); }
+.keys dd { margin: 0; color: var(--gray); }
+kbd { font: inherit; color: var(--fg); }
+.glyphs, .levels { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); color: var(--gray); }
+/* The build log: the time in a fixed column, each entry hanging from it. */
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.log li { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: var(--sp-3); color: var(--gray); }
+.log li:last-child { color: var(--fg); }
+.log time { color: var(--dim); }
+
+.stage-body { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 0; }
+.stage[data-evidence="open"] .stage-body { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+/* The index: one line per node, a glyph in a 1ch cell at its end. */
+.index { position: relative; width: 28ch; min-height: 0; overflow-y: auto; border-right: 1px solid var(--line); font-size: var(--step--1); }
+.index-line { display: none; }
+.index-list { list-style: none; margin: 0; padding: var(--sp-2) 0; }
+.index-list a { display: grid; grid-template-columns: 1ch 5ch 3ch minmax(0, 1fr) 1ch; column-gap: var(--sp-1); align-items: center;
+  padding: var(--sp-1) var(--sp-4); color: var(--gray); text-decoration: none; white-space: nowrap; }
+.index-list a:hover { color: var(--fg); }
+.index-list a:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.index .tree, .index .kind, .index .n, .index-guide { color: var(--dim); }
+.index .name { justify-self: start; max-width: 100%; padding: 0 var(--sp-1); overflow: hidden; text-overflow: ellipsis; }
+.index-guide { padding: 0 var(--sp-4); line-height: 1.2; }
+/* Where you are: the number stays plain, the name is the inverted label. */
+.index-list a[aria-current="page"], .index-list a[aria-current="page"] .n { color: var(--fg); }
+.index-list a[aria-current="page"] .name, .index-cur .name { background: var(--fg); color: var(--bg); }
+/* No case, no thread to walk: the index stays as a map, dimmed and still. */
+.stage[data-case-error] .index-list a { color: var(--dim); pointer-events: none; }
+.glyph { display: inline-block; width: 1ch; text-align: center; overflow: hidden; }
+
+/* The module: its head stays while the column scrolls under it. */
+.module { position: relative; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--sp-5) var(--sp-6); }
+/* One left edge per column: the module's head starts where its question and content start. */
+.module > .region-head { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--sp-5)); padding-inline: var(--sp-5); }
+.module-meta { margin: var(--sp-2) 0 var(--sp-4); padding: var(--sp-1) 0; min-height: calc(var(--fs-micro) * 1.5 + var(--sp-2) + 1px);
+  border-bottom: 1px dotted var(--line); font-size: var(--fs-micro); line-height: 1.5; color: var(--dim);
+  letter-spacing: var(--track-caps); text-transform: uppercase; }
+.meta-link { all: unset; cursor: pointer; color: var(--gray); text-decoration: underline; text-underline-offset: 3px; }
+.meta-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* The question the module answers, in reading type: it opens question, answer, proof. */
+.module-q { margin: 0 0 var(--sp-3); max-width: 62ch; font-size: var(--step-1); line-height: 1.35; font-weight: 500; color: var(--fg); }
+/* A view's own heading that only repeats the module's name: kept for screen readers, gone for the eye,
+   so the question stays the title. The tags beside it stay, as the line under the question. */
+.module-view h3[data-echo] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.module-view { min-width: 0; }
+.module .gaps { margin-top: var(--sp-5); }
+.module .gaps:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+/* The line whose evidence is open: a hairline around it, never inversion. */
+[data-ev-origin] { outline: 1px solid var(--gray); outline-offset: var(--sp-1); }
+
+/* The evidence: a column of the stage while it is open, from 1100 px. */
+.evidence { display: none; min-height: 0; }
+.stage[data-evidence="open"] .evidence { display: block; width: 44ch; font-size: var(--step--1); border-left: 1px solid var(--line); }
+.drawer { display: grid; align-content: start; gap: var(--sp-4); padding: var(--sp-4); overflow-y: auto;
+  background: var(--surface); font-size: var(--step--1); }
+.evidence .drawer { height: 100%; }
+/* The mark's solid bracket: on the stage it frames the evidence and nothing else. */
+.drawer.bracketed::before, .drawer.bracketed::after { width: min(28%, 6rem); height: min(28%, 6rem); --t: var(--sp-1); z-index: 3; }
+.drawer.bracketed::before { top: 0; left: 0; }
+.drawer.bracketed::after { bottom: 0; right: 0; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.drawer-head h2 { margin: 0; font: inherit; letter-spacing: inherit; overflow: hidden; text-overflow: ellipsis; }
+.drawer-route { font-size: var(--fs-micro); }
+/* Narrower, or on the gate: a dialog from the right, over a dimmed page. */
+.drawer-back { position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.6); }
+.drawer[aria-modal="true"] { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(44ch, 100%); border-left: 1px solid var(--line);
+  padding: calc(var(--sp-4) + env(safe-area-inset-top, 0px)) calc(var(--sp-4) + env(safe-area-inset-right, 0px))
+    calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)) var(--sp-4); }
+
+/* The MOTD: one line of process. */
+.motd { position: relative; z-index: 10; background: var(--bg); border-top: 1px solid var(--line); }
+.motd-line { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--sp-6); margin: 0; padding: 0 var(--sp-4);
+  font-size: var(--fs-micro); line-height: 1.5; color: var(--gray); letter-spacing: var(--track-caps); white-space: nowrap; }
+/* The text takes the free width, so the clock and the commands stay put at the right. */
+.motd-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.motd-clock { flex: none; color: var(--fg); }
+.motd-cmds { display: flex; gap: var(--sp-2); flex: none; }
+.motd-cmds .cmd { font-size: var(--fs-micro); }
+
+/* Narrower desks drop what the bar can lose: the wordmark and the name, then the commands' words. */
+@media (max-width: 1099px) {
+  .bar-line > .wm, .bar-name { display: none; }
+}
+/* The commands keep one short word (the full one stays for screen readers); a phone has no keys to
+   name, so it shows the word alone. */
+.cmd .short { display: none; }
+@media (max-width: 899px) {
+  .cmd .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cmd .state { display: none; }
+  .cmd .short { display: inline; margin-left: 1ch; }
+}
+/* A phone: bar, the index folded into one line, the module, the MOTD. The evidence is a full sheet. */
+@media (max-width: 719px) {
+  .bar-line { gap: var(--sp-2); }
+  .ticker b { font-size: var(--step-1); }
+  .cmd.mint, .wallet-who, .bar-line.prompting .ticker { display: none; }
+  .cmd .key { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cmd .short { margin-left: 0; }
+  .stage-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .index { width: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+  .index > .region-head { display: none; }
+  .index-line { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); }
+  .index-cur { display: flex; gap: var(--sp-2); min-width: 0; }
+  .index-cur .name { padding: 0 var(--sp-1); }
+  .index-steps { display: flex; gap: var(--sp-1); margin-left: auto; }
+  .index-list { display: none; }
+  .index.open .index-list { display: block; position: absolute; top: 100%; left: 0; right: 0; z-index: 12; max-height: 60vh;
+    overflow-y: auto; background: var(--surface); border-bottom: 1px solid var(--edge); }
+  .index-list a { padding: var(--sp-2) var(--sp-4); }
+  .module { padding: 0 var(--sp-4) var(--sp-6); }
+  .module > .region-head { margin: 0 calc(-1 * var(--sp-4)); padding-inline: var(--sp-4); }
+  .drawer[aria-modal="true"] { width: 100%; }
+}
