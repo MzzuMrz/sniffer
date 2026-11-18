@@ -241,7 +241,7 @@ const CHANGELOG = [
   ["2026/11/18", "A case reads like a MUD's room: one prompt, a banner for each node, the evidence beside the line it proves, and the terminal's cat."],
   ["2026/11/17", "Each finding carries its level as the thread's line, each check as [!] [~] [·] [?]. The summary is the case's answer."],
   ["2026/11/17", "Verify it yourself: every transaction of an evidence opens on Solscan."],
-  ["2026/11/17", "An address seen in an earlier case is remembered, and the new case says so."]
+  ["2026/11/17", "Wallets seen in an earlier case are remembered: the summary says so, with that case's evidence."]
 ];
 
 export function Changelog() {
