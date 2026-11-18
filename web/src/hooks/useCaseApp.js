@@ -57,7 +57,7 @@ function rememberCase(id) {
 
 /**
  * Writes the open node into the hash: pushState for a decision (Back returns to it), replaceState for
- * a walk (j/k, arrows, the tour), nothing when the hash already says it.
+ * a walk (j/k, arrows), nothing when the hash already says it.
  */
 function writeHash(id, mode) {
   if (mode !== "push" && mode !== "replace") return;

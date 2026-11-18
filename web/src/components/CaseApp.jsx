@@ -129,11 +129,10 @@ function ModuleView({ app, view, onPick }) {
 
 /**
  * @param {{ app: ReturnType<import("../hooks/useCaseApp.js").useCaseApp>,
- *           tour: ReturnType<import("../hooks/useTour.js").useTour>,
  *           onPick: (moduleId: string, history: "push" | "replace") => void,
  *           onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }> }} props
  */
-export function CaseApp({ app, tour, onPick, onInvestigate }) {
+export function CaseApp({ app, onPick, onInvestigate }) {
   const evidence = useEvidence();
   const headRef = useRef(null);
   const scrollRef = useRef(null);
@@ -181,15 +180,12 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
     return () => window.removeEventListener("hashchange", toHead);
   }, []);
 
-  /* module_opened: where the reader stops, not every node walked past, nor the tour's steps, nor the
-     node a case opens on (case_opened counts that). */
-  const touring = useRef(tour.on);
-  useEffect(() => { touring.current = tour.on; }, [tour.on]);
+  /* module_opened: where the reader stops, not every node walked past, nor the node a case opens on
+     (case_opened counts that). */
   const first = useRef(true);
   useEffect(() => {
     if (!app.current) return undefined;
     if (first.current) { first.current = false; return undefined; }
-    if (touring.current) return undefined;
     const id = app.current;
     const timer = setTimeout(() => track("module_opened", { module: id }), OPENED_MS);
     return () => clearTimeout(timer);
@@ -268,12 +264,6 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
     const res = await app.exportReport();
     sayLater(at, res.ok ? `PDF SAVED · ${res.file}` : `EXPORT FAILED · ${res.error}`);
   };
-  const playTour = () => {
-    if (!app.demo) { setNotice("THE TOUR ONLY WALKS THE EXAMPLE CASE"); return; }
-    setNotice("");
-    if (tour.on) tour.pause();
-    else tour.play();
-  };
 
   /**
    * e: the evidence of the line in focus, or the module's first; focus goes to the evidence. From inside
@@ -325,12 +315,7 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
     l: () => openSheet("log"),
     y: copyMint,
     w: watch,
-    x: exportPdf,
-    t: playTour,
-    m: () => {
-      if (tour.on) tour.toggleMute();
-      else setNotice(app.demo ? "M IS THE TOUR'S SOUND · T STARTS THE TOUR" : "M IS THE TOUR'S SOUND · THE TOUR ONLY WALKS THE EXAMPLE CASE");
-    }
+    x: exportPdf
   };
   /* The evidence as a dialog keeps the stage still under it: only stepping through the evidence works,
      and any other key says so instead of doing nothing. */
@@ -340,12 +325,11 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
     : stageKeys;
   useStageKeys(keys, {
     enabled: keysOn,
-    /* Escape closes what is on top: a sheet, the prompt, the evidence, the tour, then the last action's line. */
+    /* Escape closes what is on top: a sheet, the prompt, the evidence, then the last action's line. */
     onEscape: () => {
       if (sheet) closeSheet();
       else if (prompt) closePrompt();
       else if (evidence.shownId) evidence.close();
-      else if (tour.on) tour.stop();
       else if (notice) setNotice("");
       else return false;
       return true;
@@ -385,7 +369,7 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
         <WalletControl app={app} />
       </aside>
       <div className="col">
-        <CaseBar app={app} tour={tour} reading={reading} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
+        <CaseBar app={app} reading={reading} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf }} />
         <main className="module" id="module" ref={scrollRef} aria-labelledby="module-title" data-node={node?.id}
           data-banner-shown={bannerShown ? "" : undefined}>
           <h2 className="region-head" id="module-title" tabIndex={-1} ref={headRef}>{head}</h2>
@@ -405,7 +389,7 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
         </main>
       </div>
       <Room slot={evidence.setSlot} />
-      <Motd app={app} tour={tour} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys}
+      <Motd app={app} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys}
         prompt={{ open: prompt, ref: promptRef, onOpen: openPrompt, onClose: closePrompt, onInvestigate, onCopyMint: copyMint }} />
     </div>
   );

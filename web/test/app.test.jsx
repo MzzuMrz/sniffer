@@ -498,33 +498,14 @@ describe("hero form", () => {
   }, 10000);
 });
 
-describe("guided tour", () => {
-  it("plays, walks the modules, and stops when a module is picked by hand", async () => {
+describe("no tour", () => {
+  it("has no tour: no button for it, and t walks nothing", async () => {
     await boot();
-    const play = document.getElementById("tour-btn");
-    const entries = history.length;
-    act(() => { fireEvent.click(play); });
-    expect(play.getAttribute("aria-pressed")).toBe("true");
-    /* The tour walks the index's order: its count and the node's number agree. */
-    expect(motd().textContent).toBe("TOUR 1/9 · 01. summary");
-    await opened("summary");
-    /* A walk, not a decision: the URL follows without adding to the history. */
-    expect(location.hash).toBe("#summary");
-    expect(history.length).toBe(entries);
-    const line = document.getElementById("motd");
-    // jsdom has no Web Audio: the tour runs on the page clock and says so
-    await waitFor(() => expect(within(line).getByRole("button", { name: "m sound unavailable" })).toBeTruthy());
-
-    fireEvent.click(within(line).getByRole("button", { name: "t pause" }));
-    expect(motd().textContent).toBe("TOUR 1/9 · 01. summary · PAUSED");
-    expect(play.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(within(line).getByRole("button", { name: "t resume" }));
-    expect(play.getAttribute("aria-pressed")).toBe("true");
-
-    fireEvent.click(node("overview"));
-    expect(play.getAttribute("aria-pressed")).toBe("false");
+    expect(document.getElementById("tour-btn")).toBeNull();
+    const before = location.hash;
+    press("t");
     expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
-    await opened("overview");
+    expect(location.hash).toBe(before);
   });
 });
 
@@ -700,7 +681,7 @@ describe("keyboard", () => {
     press("Escape");
   });
 
-  it("Escape closes what is on top: the sheet, the prompt, the evidence, then the tour", async () => {
+  it("Escape closes what is on top: the sheet, the prompt, then the evidence", async () => {
     /* Wide, the evidence is a zone of the stage, so the prompt and a sheet can open over it. */
     const matchMedia = globalThis.matchMedia;
     globalThis.matchMedia = wide;
@@ -723,23 +704,6 @@ describe("keyboard", () => {
       press("Escape");
       expect(document.getElementById("drawer")).toBeNull();
 
-      /* The prompt over the evidence, over the tour. */
-      press("t");
-      await opened("summary");
-      expect(motd().textContent).toMatch(/^TOUR 1\/9/);
-      press("e");
-      await waitFor(() => expect(document.getElementById("drawer")).toBeTruthy());
-      press("/");
-      expect(document.getElementById("ca-form")).toBeTruthy();
-      press("Escape");
-      expect(document.getElementById("ca-form")).toBeNull();
-      expect(document.getElementById("drawer")).toBeTruthy();
-      press("Escape");
-      expect(document.getElementById("drawer")).toBeNull();
-      expect(motd().textContent).toMatch(/^TOUR/);
-      press("Escape");
-      expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
-      expect(document.getElementById("tour-btn").getAttribute("aria-pressed")).toBe("false");
     } finally {
       globalThis.matchMedia = matchMedia;
     }
@@ -789,14 +753,12 @@ describe("keyboard", () => {
     }
   });
 
-  it("] with no evidence open opens the module's first; a key that cannot act says why on the MOTD's line", async () => {
+  it("] with no evidence open opens the module's first", async () => {
     await boot();
     const first = main().querySelector("button.ev");
     press("]");
     await waitFor(() => expect(document.getElementById("drawer-title").textContent).toMatch(new RegExp(`^Evidence ${first.dataset.ev}`)));
     press("Escape");
-    press("m");
-    expect(motd().textContent).toBe("M IS THE TOUR'S SOUND · T STARTS THE TOUR");
   });
 
   it("? opens the keys, the glyphs and the evidence levels; the shortcuts can be turned off, and stay off", async () => {

@@ -1,8 +1,8 @@
-/* The toy box (ToyBox.jsx): a word at the bottom left that opens a tray of toys; a layer over the stage that
+/* The toy box (ToyBox.jsx): a word at the bottom right that opens a tray of toys; a layer over the stage that
    takes no clicks except the tray, a toy on the page, and the screen while a toy is in the hand. */
 .toybox-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; color: var(--fg); }
 .toybox-layer.dragging { pointer-events: auto; cursor: grabbing; touch-action: none; }
-.toybox { position: fixed; left: 10px; bottom: 48px; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.toybox { position: fixed; right: 10px; bottom: 66px; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; pointer-events: auto; }
 .toybox-toggle { padding: 2px 6px; border: 0; background: none; font: 15px/1 var(--f-term, monospace); letter-spacing: 0.04em;
   color: var(--dim); cursor: pointer; opacity: 0.7; }
 .toybox-toggle:hover, .toybox-toggle:focus-visible, .toybox[data-open] .toybox-toggle { color: var(--fg); opacity: 1; }
@@ -13,7 +13,8 @@
 .toy-pick:hover, .toy-pick:focus-visible { color: var(--fg); }
 .toy-pick svg { display: block; }
 .toy-on-page, .toy-in-hand, .toy-cat, .laser-dot { position: fixed; left: 0; top: 0; will-change: transform; }
-.toy-on-page { pointer-events: auto; cursor: grab; touch-action: none; z-index: 1; }
+.toy-on-page { pointer-events: auto; cursor: grab; touch-action: none; z-index: 1; transition: opacity 0.6s ease; }
+.toy-on-page.fading { opacity: 0; pointer-events: none; }
 .toy-on-page.toy-box { z-index: 3; }   /* the box's front stays over the cat sitting in it */
 .toy-cat { z-index: 2; }
 .toy-in-hand { z-index: 4; opacity: 0.9; }

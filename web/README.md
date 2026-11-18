@@ -42,11 +42,9 @@ pnpm verify     # tests, then build: the check before committing
 | `src/components/CaseSimple.jsx` | The case in short above the case file: signals, holder map, timeline (`web/mockups/case-simple.html`, variant 3). |
 | `public/og.png` | The link-preview image (the "definition" card); the server adds its absolute URL. |
 | `src/hooks/useCaseApp.js` | Case state: the open case (its id comes from the API, or `?case=`), module status stream, loading the current module, wallet, notes, snapshots, shared view, watches, alerts. Every failure becomes a message. |
-| `src/hooks/useTour.js` | The guided tour, clocked on the audio loop. |
 | `src/views/` | One component per module, rendered from its payload. |
 | `src/components/` | Brand (ASCII mark, wordmark), landing sections, spot the cluster, case shell, evidence drawer, shared pieces. |
 | `src/styles.css` | All styles (one black theme, JetBrains Mono, states encoded by shape). |
-| `audio/tour_loop.mp3` | 15 s, 128 BPM loop for the tour, made by `films/modules/loop.py`. |
 | `test/` | Contract adapter tests and end-to-end flows in jsdom. |
 | `dist/` | Build output: a static site, ready to deploy (Vercel, Netlify, GitHub Pages). Regenerate with `pnpm build`. |
 | `hero-variants.html` | Four ASCII animation studies for the hero mark (variant D shipped). Standalone, not part of the build. |
@@ -60,6 +58,6 @@ ES modules when Vite loads them: it exports every top-level declaration and give
 `test/contract.test.js` checks that both files stay classic scripts and that the app gets the real mock.
 
 `dist/` uses relative paths, so it can be served from any folder (`python -m http.server` in `dist/` works). Opening
-`index.html` from disk does not: module scripts and the tour's audio need http.
+`index.html` from disk does not: module scripts need http.
 
 All tokens, addresses and accounts in the mockup are fictional.

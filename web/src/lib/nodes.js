@@ -1,6 +1,6 @@
 /* The case index: the order a case is read in (the answer, then the investigation that supports it,
    then the tools), each node's kind and its catalog number. Defined here, not in the contract:
-   js/data.js keeps the API's order, the tour walks that one. */
+   js/data.js keeps the API's order. */
 import { MODULES } from "../contract.js";
 
 const ORDER = [
