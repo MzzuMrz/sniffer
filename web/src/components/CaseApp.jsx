@@ -16,6 +16,7 @@ import { CaseIndex } from "./CaseIndex.jsx";
 import { WalletControl } from "./Wallet.jsx";
 import { Motd } from "./Motd.jsx";
 import { Logotype } from "./Logotype.jsx";
+import { SNIFF_SECONDS, startSniff } from "../lib/sniff.js";
 import { Thread } from "./Thread.jsx";
 import { Crop } from "./ui.jsx";
 import { BANNER } from "../lib/banners.js";
@@ -133,6 +134,27 @@ function ModuleView({ app, view, onPick }) {
  *           onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }> }} props
  */
 export function CaseApp({ app, onPick, onInvestigate, onHome }) {
+  /* Over the name, the logo sniffs itself for 3 s: its stripes go to the thread's cyan and flare with each
+     sniff, and a sniffing sound plays (lib/sniff.js; no sound from the keyboard's focus, only the light). */
+  const homeLink = useRef(null);
+  const stopSound = useRef(null);
+  const sniffTimer = useRef(0);
+  const sniffOff = useCallback(() => {
+    clearTimeout(sniffTimer.current);
+    homeLink.current?.classList.remove("sniffing");
+    stopSound.current?.();
+    stopSound.current = null;
+  }, []);
+  const sniffOn = useCallback((quiet = false) => {
+    sniffOff();
+    const el = homeLink.current;
+    if (!el) return;
+    void el.getBoundingClientRect();   /* restart the animation */
+    el.classList.add("sniffing");
+    if (!quiet) stopSound.current = startSniff();
+    sniffTimer.current = setTimeout(sniffOff, SNIFF_SECONDS * 1000);
+  }, [sniffOff]);
+  useEffect(() => sniffOff, [sniffOff]);
   const evidence = useEvidence();
   const headRef = useRef(null);
   const scrollRef = useRef(null);
@@ -366,8 +388,10 @@ export function CaseApp({ app, onPick, onInvestigate, onHome }) {
       <aside className="side" aria-label="Case index">
         {/* The name goes home: the gate, without reloading the page (the music keeps playing). */}
         <div className="brandmark">
-          <a className="brand-home" href="/" aria-label="Sniffer: back to the home page" title="home"
-            onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onHome(); }}>
+          <a className="brand-home" href="/" aria-label="Sniffer: back to the home page" title="home" ref={homeLink}
+            onPointerEnter={e => { if (e.pointerType === "mouse") sniffOn(); }} onPointerLeave={sniffOff}
+            onFocus={e => { if (e.target.matches(":focus-visible")) sniffOn(true); }} onBlur={sniffOff}
+            onClick={e => { sniffOff(); if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onHome(); }}>
             <Logotype className="logo wm" />
           </a>
         </div>
