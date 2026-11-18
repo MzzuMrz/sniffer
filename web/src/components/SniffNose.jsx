@@ -1,6 +1,6 @@
-/* The small nose beside the logo that sniffs it (CaseApp.jsx's home link): at rest it is hidden; over the name
-   it appears and, on the same six beats as the sound (lib/sniff.js), lifts and flares and sends a puff of air
-   toward the name. Frames go straight into the SVG, outside React. */
+/* The small cat nose beside the logo that sniffs it (CaseApp.jsx's home link): at rest it is hidden; over the name
+   it appears and, on the same six beats as the sound (lib/sniff.js), lifts, opens its nostrils and spreads its
+   whiskers. Frames go straight into the SVG, outside React. */
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "../lib/env.js";
 import { CELL_H, CELL_W, blockPaths, gridOf } from "../lib/blockart.js";
@@ -9,8 +9,8 @@ import { NOSE, NOSE_COLS } from "./nose-frames.js";
 
 const ROWS = NOSE[0].length;
 const PATHS = NOSE.map(lines => blockPaths(gridOf(lines, NOSE_COLS), ROWS, NOSE_COLS));
-/* The puff's life inside a beat: flared and leaving, then at rest and drifting. */
-const PHASE = [1, 1, 2, 3, 4, 4];
+/* Inside a beat the nose lifts at once and settles back: lifted, lifted, lifted, halfway, halfway, at rest. */
+const PHASE = [1, 1, 1, 2, 2, 0];
 
 /** Which frame at `t` seconds into the sniffing. */
 function frameAt(t) {

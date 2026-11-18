@@ -1554,7 +1554,7 @@ footer .legal { font-size: var(--t-with); }
 
 /* The small nose beside the logo (SniffNose.jsx): hidden until the name is sniffed, then it slides in. */
 .brand-home { align-items: center; gap: 4px; }
-.sniff-nose { height: 30px; width: auto; flex: none; margin-left: -2px; color: var(--fg); opacity: 0; transform: translateX(-6px);
+.sniff-nose { height: 30px; width: auto; flex: none; margin-left: 6px; color: var(--fg); opacity: 0; transform: translateX(-6px);
   transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none; }
 .sniff-nose.on { opacity: 1; transform: none; filter: drop-shadow(0 0 3px rgb(0 255 255 / 0.35)); }
 @media (prefers-reduced-motion: reduce) { .sniff-nose { transition: none; transform: none; } }
