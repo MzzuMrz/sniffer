@@ -2,7 +2,7 @@
    takes no clicks except the tray, a toy on the page, and the screen while a toy is in the hand. */
 .toybox-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; color: var(--fg); }
 .toybox-layer.dragging { pointer-events: auto; cursor: grabbing; touch-action: none; }
-.toybox { position: fixed; right: 10px; bottom: 48px; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; pointer-events: auto; }
+.toybox { position: fixed; right: 10px; bottom: 66px; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; pointer-events: auto; }
 .toybox-toggle { padding: 2px 6px; border: 0; background: none; font: 15px/1 var(--f-term, monospace); letter-spacing: 0.04em;
   color: var(--dim); cursor: pointer; opacity: 0.7; }
 .toybox-toggle:hover, .toybox-toggle:focus-visible, .toybox[data-open] .toybox-toggle { color: var(--fg); opacity: 1; }

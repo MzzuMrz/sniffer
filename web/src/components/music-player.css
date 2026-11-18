@@ -1,0 +1,51 @@
+/* The music player (MusicPlayer.jsx): a small window in the manner of a 90s desktop player, in the page's own
+   colors: black, the phosphor white, grays, the case's teal for what is on. */
+.music-toggle { position: fixed; z-index: 70; bottom: 16px; right: 16px; padding: 2px 6px; border: 0; background: none;
+  font: 15px/1 var(--f-term, monospace); letter-spacing: 0.04em; color: var(--dim); cursor: pointer; opacity: 0.75; }
+.music-toggle.at-stage { bottom: 66px; right: 76px; }
+.music-toggle:hover, .music-toggle:focus-visible, .music-toggle[aria-expanded="true"] { color: var(--fg); opacity: 1; }
+
+.music-player { position: fixed; left: 0; top: 0; z-index: 80; width: 280px; color: var(--fg); background: #050505;
+  border: 1px solid var(--gray); box-shadow: 0 0 0 1px #000, 0 8px 28px rgb(0 0 0 / 0.7), 0 0 14px rgb(244 245 244 / 0.08);
+  font: 12px/1.2 var(--mono, monospace); user-select: none; }
+.mp-title { display: flex; align-items: center; gap: 6px; height: 16px; padding: 0 2px 0 6px; cursor: grab; touch-action: none;
+  background: repeating-linear-gradient(0deg, #222 0 1px, #111 1px 3px); border-bottom: 1px solid #333; }
+.mp-title:active { cursor: grabbing; }
+.mp-name { font: 13px/1 var(--f-term, monospace); letter-spacing: 0.12em; color: var(--fg); }
+.mp-grip { flex: 1; height: 6px; background: repeating-linear-gradient(90deg, var(--dim) 0 1px, transparent 1px 3px); opacity: 0.6; }
+.mp-x { width: 14px; height: 12px; padding: 0; border: 1px solid var(--gray); background: #111; color: var(--fg); font: 11px/1 monospace; cursor: pointer; }
+
+.mp-lcd { display: flex; gap: 8px; margin: 5px 5px 4px; padding: 5px 6px; background: #000; border: 1px solid #2a2a2a;
+  box-shadow: inset 0 0 8px rgb(244 245 244 / 0.05); }
+.mp-left { display: flex; align-items: center; gap: 6px; }
+.mp-state { font-size: 11px; color: var(--c-pulled, #49e0d6); width: 10px; }
+.mp-time { font: 30px/1 var(--f-term, monospace); letter-spacing: 0.04em; text-shadow: 0 0 6px rgb(244 245 244 / 0.35); }
+.mp-right { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.mp-marquee { overflow: hidden; white-space: nowrap; font: 15px/1 var(--f-term, monospace); color: var(--fg); }
+.mp-marquee span { display: inline-block; padding-right: 0; animation: mp-scroll 14s linear infinite; }
+.mp-marquee.still span { animation: none; }
+@keyframes mp-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.mp-bars { display: block; width: 84px; height: 18px; color: var(--c-pulled, #49e0d6); }
+
+.mp-seek, .mp-vol { appearance: none; -webkit-appearance: none; height: 6px; background: #1b1b1b; border: 1px solid #333; cursor: pointer; }
+.mp-seek { display: block; width: calc(100% - 10px); margin: 0 5px 5px; }
+.mp-seek::-webkit-slider-thumb, .mp-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; background: var(--fg); border: 1px solid #000; }
+.mp-seek::-moz-range-thumb, .mp-vol::-moz-range-thumb { width: 10px; height: 10px; background: var(--fg); border: 1px solid #000; border-radius: 0; }
+.mp-row { display: flex; align-items: center; gap: 6px; padding: 0 5px 6px; }
+.mp-ctrls { display: flex; gap: 2px; }
+.mp-ctrls button, .mp-pl { min-width: 24px; height: 18px; padding: 0 3px; border: 1px solid #444; background: linear-gradient(#2a2a2a, #141414);
+  color: var(--fg); font: 11px/1 monospace; cursor: pointer; }
+.mp-ctrls button:active, .mp-pl:active { background: #0c0c0c; }
+.mp-ctrls button:disabled { color: #555; cursor: default; }
+.mp-pl[aria-expanded="true"] { color: var(--c-pulled, #49e0d6); border-color: var(--c-pulled, #49e0d6); }
+.mp-vol { flex: 1; min-width: 40px; }
+
+.mp-list { max-height: 160px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; border-top: 1px solid #333; background: #000; }
+.mp-list button { display: block; width: 100%; padding: 2px 8px; border: 0; background: none; text-align: left; color: var(--gray);
+  font: 12px/1.3 var(--mono, monospace); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-list button:hover { color: var(--fg); }
+.mp-list button[aria-current="true"] { color: var(--c-pulled, #49e0d6); }
+.mp-list .n { color: var(--dim); }
+.mp-empty { padding: 4px 8px; color: var(--gray); }
+.mp-empty code { color: var(--fg); }
+@media print { .music-toggle, .music-player { display: none; } }

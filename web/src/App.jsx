@@ -14,6 +14,7 @@ import { Findings, Gate, Principles, SiteFooter } from "./components/Landing.jsx
 import { SpotSection } from "./components/SpotGame.jsx";
 import { CaseApp } from "./components/CaseApp.jsx";
 import { ToyBox } from "./components/ToyBox.jsx";
+import { MusicPlayer } from "./components/MusicPlayer.jsx";
 import { setTrackMode, track } from "./lib/track.js";
 import { prefersReducedMotion } from "./lib/env.js";
 
@@ -101,28 +102,37 @@ export default function App() {
 
   const book = useCaseBook(app);
 
+  /* The music plays over both stages: it is outside them, so moving from the gate to the case keeps it. */
+  const music = <MusicPlayer key="music" corner={stage === "gate" ? "gate" : "stage"} />;
+
   if (stage === "gate") {
     return (
-      <EvidenceProvider caseId={app.caseId}>
-        <main id="top" className="gate-page">
-          <Gate app={app} onInvestigate={investigateFromGate} onEnter={enter} onConnect={connect} hunt={huntLine} onOpenNow={finishHunt} />
-          <Findings onEnter={enter} />
-          {/* The best interactive demo for someone who does not know the product yet: here, before any case. */}
-          <SpotSection onSeeMap={() => { setStage("work"); pickByHand("holders"); }} />
-          <Principles />
-          <SiteFooter />
-        </main>
-      </EvidenceProvider>
+      <>
+        <EvidenceProvider caseId={app.caseId}>
+          <main id="top" className="gate-page">
+            <Gate app={app} onInvestigate={investigateFromGate} onEnter={enter} onConnect={connect} hunt={huntLine} onOpenNow={finishHunt} />
+            <Findings onEnter={enter} />
+            {/* The best interactive demo for someone who does not know the product yet: here, before any case. */}
+            <SpotSection onSeeMap={() => { setStage("work"); pickByHand("holders"); }} />
+            <Principles />
+            <SiteFooter />
+          </main>
+        </EvidenceProvider>
+        {music}
+      </>
     );
   }
 
   return (
-    <AddressBook.Provider value={book}>
-      <EvidenceProvider caseId={app.caseId}>
-        <CaseApp app={app} onPick={pickByHand} onInvestigate={investigate} />
-        {/* An easter egg: a toy box at the bottom left; drag a toy onto the page and the cat comes to play. */}
-        <ToyBox />
-      </EvidenceProvider>
-    </AddressBook.Provider>
+    <>
+      <AddressBook.Provider value={book}>
+        <EvidenceProvider caseId={app.caseId}>
+          <CaseApp app={app} onPick={pickByHand} onInvestigate={investigate} />
+          {/* An easter egg: a toy box at the bottom right; drag a toy onto the page and the cat comes to play. */}
+          <ToyBox />
+        </EvidenceProvider>
+      </AddressBook.Provider>
+      {music}
+    </>
   );
 }
