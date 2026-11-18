@@ -10,10 +10,10 @@ const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a
 const minute = iso => iso.slice(0, 16).replace("T", " ");
 
 /**
- * @param {{ app: object, tour: object, reading: boolean, watchLabel: string,
- *           actions: { copyMint: () => void, watch: () => void, exportPdf: () => void, tour: () => void } }} props
+ * @param {{ app: object, reading: boolean, watchLabel: string,
+ *           actions: { copyMint: () => void, watch: () => void, exportPdf: () => void } }} props
  */
-export function CaseBar({ app, tour, reading, watchLabel, actions }) {
+export function CaseBar({ app, reading, watchLabel, actions }) {
   /* The read date keeps its width while the case is read: the same characters, dotted, so nothing after
      it moves and nothing looks missing. A case that could not be opened is not called live, nor given a
      network: it is named as it was typed, and said to be unavailable. */
@@ -48,7 +48,7 @@ export function CaseBar({ app, tour, reading, watchLabel, actions }) {
       {/* The commands, as a MUD lists what you can type: the key, the word after it. The token is the
           ticker just above: watch says it only to a screen reader. */}
       <div className="bar-line">
-        {/* Nothing to watch, export or tour in a case that could not be opened. */}
+        {/* Nothing to watch or export in a case that could not be opened. */}
         {app.caseError ? null : <div className="bar-acts" role="group" aria-label="Case actions">
           <button className="cmd" id="watch-btn" type="button" aria-pressed={app.watching} disabled={!app.watchTarget} onClick={actions.watch}
             title={app.watching
@@ -61,12 +61,6 @@ export function CaseBar({ app, tour, reading, watchLabel, actions }) {
             title="The whole case in detail, with every piece of evidence, as a PDF">
             <Key>x</Key><span className="word">{app.report.busy ? " preparing pdf…" : " detailed pdf"}</span><span className="short" aria-hidden="true">pdf</span>
           </button>
-          {/* The tour walks the example case; a real case is read, not toured. */}
-          {app.demo ? (
-            <button className="cmd" id="tour-btn" type="button" aria-pressed={tour.on && !tour.paused} onClick={actions.tour}>
-              <Key>t</Key><span className="word"> tour</span><span className="short" aria-hidden="true">tour</span>
-            </button>
-          ) : null}
         </div>}
       </div>
       <p className="bar-meta" id="case-meta">

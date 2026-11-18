@@ -600,15 +600,13 @@ describe("a real case", () => {
     expect(document.querySelector("#last-case a").getAttribute("href")).toBe(`?case=${NEW_CASE}`);
   });
 
-  it("has no tour: the tour walks the example case only", async () => {
+  it("has no tour: no button for it, and t walks nothing", async () => {
     history.replaceState(null, "", `/?case=${NEW_CASE}`);
     render(<App />);
     await opened(NEW_CASE, "summary");
     expect(document.getElementById("tour-btn")).toBeNull();
-    /* t does not start a tour in a real case, and says why instead of doing nothing. */
     fireEvent.keyDown(document.body, { key: "t" });
-    expect(document.getElementById("motd-status").textContent).toBe("THE TOUR ONLY WALKS THE EXAMPLE CASE");
-    expect(document.getElementById("motd-status").textContent).not.toMatch(/^TOUR \d/);
+    expect(document.getElementById("motd-status").textContent).not.toMatch(/TOUR/);
   });
 });
 

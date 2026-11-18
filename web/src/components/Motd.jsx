@@ -1,13 +1,13 @@
 /* The stage's foot, as a MUD's: its rule, then the one live prompt (Prompt.jsx) with the MOTD at its
    right. The MOTD is one line of process. It says what matters now, in this order: the result of the
-   reader's last action, the tour, the build (or the place in line), and at rest what was read. It never
+   reader's last action, the build (or the place in line), and at rest what was read. It never
    carries the case's date (the meta line does). Only changes of state are announced: the clock ticks
    outside the announcement. While the prompt is open it takes the whole line; the MOTD steps out of
    sight and keeps announcing. The sheets (the prompt's, the build log l, the keys ?) open over the stage,
    above the line, without moving it. */
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, MODULES } from "../contract.js";
-import { GLYPH, NODES, TERMINAL, nodeLabel, nodeOf } from "../lib/nodes.js";
+import { GLYPH, NODES, TERMINAL, nodeOf } from "../lib/nodes.js";
 import { Key, St } from "./ui.jsx";
 import { Prompt, PromptLine } from "./Prompt.jsx";
 import { GLOSSARY } from "../lib/glossary.js";
@@ -21,16 +21,12 @@ const hhmmss = at => new Date(at).toISOString().slice(11, 19);
 const count = (statuses, s) => NODES.filter(n => statuses[n.id] === s).length;
 
 /** The line's text, split where the meter goes (the meter is drawn, not read aloud). */
-function lineOf({ app, tour, notice, now }) {
+function lineOf({ app, notice, now }) {
   const build = app.build;
   const running = Boolean(build && !build.doneAt);
   const done = NODES.filter(n => TERMINAL.includes(app.statuses[n.id])).length;
   const all = NODES.length;
   if (notice) return { text: notice };
-  if (tour.on) {
-    const n = NODES[tour.step];
-    return { text: `TOUR ${tour.step + 1}/${NODES.length}${n ? ` · ${nodeLabel(n)}` : ""}${tour.paused ? " · PAUSED" : ""}`, tour: true };
-  }
   if (running && build.queue?.state === "waiting") return { text: `IN LINE #${build.queue.position ?? "?"}`, since: build.startedAt };
   if (running) {
     const quiet = now - build.lastChangeAt > QUIET_MS ? " · NO CHANGE IN 15 S, STILL WORKING" : "";
@@ -44,13 +40,13 @@ function lineOf({ app, tour, notice, now }) {
 }
 
 /**
- * @param {{ app: object, tour: object, notice: string, sheet: null | "keys" | "log",
+ * @param {{ app: object, notice: string, sheet: null | "keys" | "log",
  *           onSheet: (name: "keys" | "log") => void, onCloseSheet: () => void,
  *           keysOn: boolean, onKeysOn: (on: boolean) => void,
  *           prompt: { open: boolean, ref: { current: HTMLButtonElement | null }, onOpen: () => void, onClose: () => void,
  *                     onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }>, onCopyMint: () => void } }} props
  */
-export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, onKeysOn, prompt }) {
+export function Motd({ app, notice, sheet, onSheet, onCloseSheet, keysOn, onKeysOn, prompt }) {
   const running = Boolean(app.build && !app.build.doneAt);
   const [now, setNow] = useState(() => Date.now());
   /* The only thing on the stage that changes every second. */
@@ -61,7 +57,7 @@ export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, 
     return () => clearInterval(timer);
   }, [running]);
 
-  const line = lineOf({ app, tour, notice, now });
+  const line = lineOf({ app, notice, now });
   return (
     <div className="motd" id="motd">
       {sheet === "keys" ? <KeysSheet onClose={onCloseSheet} keysOn={keysOn} onKeysOn={onKeysOn} /> : null}
@@ -79,21 +75,10 @@ export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, 
         {/* The prompt, open, has its own two commands (enter, esc); the line's come back when it closes. */}
         {line.since && !prompt.open ? <span className="motd-clock" id="motd-clock">{clock(now - line.since)}</span> : null}
         {prompt.open ? null : <span className="motd-cmds">
-          {line.tour ? (
-            <>
-              <button className="cmd" type="button" onClick={tour.pause}><Key>t</Key>{tour.paused ? " resume" : " pause"}</button>
-              <button className="cmd" type="button" disabled={tour.sound === "unavailable"} onClick={tour.toggleMute}><Key>m</Key>{` sound ${tour.sound}`}</button>
-              <button className="cmd" type="button" onClick={() => tour.stop()}><Key>esc</Key> stop</button>
-            </>
-          ) : null}
           {/* The same commands whatever the build is doing: the line never reflows on its own. A phone has
               no keys to name, so it shows the word alone (as the bar does). */}
-          {!line.tour ? (
-            <>
-              <button className="cmd" type="button" aria-expanded={sheet === "log"} onClick={() => onSheet("log")}><Key>l</Key> log</button>
-              <button className="cmd" type="button" id="keys-btn" aria-expanded={sheet === "keys"} onClick={() => onSheet("keys")}><Key>?</Key> keys</button>
-            </>
-          ) : null}
+          <button className="cmd" type="button" aria-expanded={sheet === "log"} onClick={() => onSheet("log")}><Key>l</Key> log</button>
+          <button className="cmd" type="button" id="keys-btn" aria-expanded={sheet === "keys"} onClick={() => onSheet("keys")}><Key>?</Key> keys</button>
         </span>}
       </div>
     </div>
@@ -133,11 +118,10 @@ const KEYS = [
   ["c", "copy the open evidence's citation"],
   ["/", "analyze another token"],
   ["y", "copy the mint"],
-  ["w · x · t", "watch the token · export pdf · tour"],
-  ["m", "tour sound, while it plays"],
+  ["w · x", "watch the token · export pdf"],
   ["l", "build log"],
   ["?", "this sheet"],
-  ["esc", "close the sheet, the prompt, the evidence, the tour"]
+  ["esc", "close the sheet, the prompt, the evidence"]
 ];
 
 /** The keys, the shortcuts switch, what the glyphs and the evidence levels mean, and what Sniffer is not. */

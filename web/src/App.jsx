@@ -4,12 +4,10 @@
    connecting a wallet and asking for a case from the gate go there too. A session from an earlier visit
    does not: the bare address is the home. Any way in paints the stage on the node asked
    for: nothing scrolls to it.
-   The case file's state lives in useCaseApp; the tour drives it like a reader would, and any node a
-   reader picks by hand takes over from the tour. */
+   The case file's state lives in useCaseApp. */
 import { useCallback, useEffect, useState } from "react";
 import { MODULES } from "./contract.js";
 import { useCaseApp } from "./hooks/useCaseApp.js";
-import { useTour } from "./hooks/useTour.js";
 import { EvidenceProvider } from "./components/Evidence.jsx";
 import { AddressBook, useCaseBook } from "./components/Addr.jsx";
 import { Findings, Gate, Principles, SiteFooter } from "./components/Landing.jsx";
@@ -38,10 +36,6 @@ export default function App() {
 
   const app = useCaseApp({ inStage: stage === "work" });
   const { show } = app;
-  /* The tour walks: each step replaces the URL's node instead of adding to the history. */
-  const step = useCallback(id => show(id, { history: "replace" }), [show]);
-  const tour = useTour({ onStep: step });
-  const { stop: stopTour } = tour;
   useEffect(() => { setTrackMode(() => (app.demo ? "demo" : "live")); }, [app.demo]);
 
   /* A case asked for from the gate is read with the gate on screen, as its loader (the cat hunts): `hunt`
@@ -50,7 +44,7 @@ export default function App() {
      opens from a link to a case, from the example, from connecting a wallet here, or from asking for a case. */
   const [hunt, setHunt] = useState(null);
 
-  const pickByHand = useCallback((id, how = "push") => { stopTour(); show(id, { history: how }); }, [stopTour, show]);
+  const pickByHand = useCallback((id, how = "push") => { show(id, { history: how }); }, [show]);
 
   /** The example case, on the node it opens on. */
   const enter = useCallback(() => {
@@ -64,25 +58,23 @@ export default function App() {
   }, [app.signIn, enter]);
 
   const investigate = useCallback(async mint => {
-    stopTour();
     const res = await app.investigate(mint);
     if (res.ok) {
       track("case_requested");
       setStage("work");
     }
     return res;
-  }, [stopTour, app.investigate]);
+  }, [app.investigate]);
 
   /** The gate's ask: the same request, then the loader instead of the stage. */
   const investigateFromGate = useCallback(async mint => {
-    stopTour();
     const res = await app.investigate(mint);
     if (res.ok) {
       track("case_requested");
       setHunt({ caseId: res.data.case_id, mint: res.data.mint, since: Date.now() });
     }
     return res;
-  }, [stopTour, app.investigate]);
+  }, [app.investigate]);
 
   /** The loader ends: the stage, on the summary when it can be read. */
   const { statuses } = app;
@@ -127,7 +119,7 @@ export default function App() {
   return (
     <AddressBook.Provider value={book}>
       <EvidenceProvider caseId={app.caseId}>
-        <CaseApp app={app} tour={tour} onPick={pickByHand} onInvestigate={investigate} />
+        <CaseApp app={app} onPick={pickByHand} onInvestigate={investigate} />
         {/* An easter egg: a toy box at the bottom left; drag a toy onto the page and the cat comes to play. */}
         <ToyBox />
       </EvidenceProvider>
