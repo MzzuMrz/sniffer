@@ -102,10 +102,17 @@ async function renderModule(page: Page, module: string): Promise<string> {
     `document.getElementById("app-main")?.dataset.route === ${JSON.stringify(`GET /cases/0142/modules/${module}`)}`,
   );
   await page.waitForLoadState("networkidle");
-  const html = String(await page.evaluate(`document.getElementById("app-main")?.innerHTML ?? ""`));
-  /* The one expected difference: the API's payloads carry each short address's full form (C01, the
-     `addresses` map), so a known wallet can be copied; the mock (frozen with data.js) has no map. The copy
-     control is reduced to the short form it shows, which must be the same on both. */
+  /* The summary's "case in short" (#case-signals, and its "still to check" list after the columns, .sig-after)
+     comes from its own route, GET /cases/{id}/signals (C26), which the mock does not serve: the mock derives a
+     shorter one from the modules, and the API's arrives whenever it arrives. Both are emptied before comparing. */
+  const html = String(
+    await page.evaluate(
+      `(() => { const m = document.getElementById("app-main")?.cloneNode(true); if (!m) return ""; m.querySelectorAll("#case-signals, .sig-after").forEach(n => n.replaceChildren()); return m.innerHTML; })()`,
+    ),
+  );
+  /* And the API's payloads carry each short address's full form (C01, the `addresses` map), so a known wallet
+     can be copied; the mock (frozen with data.js) has no map. The copy control is reduced to the short form it
+     shows, which must be the same on both. */
   return html.replace(/<span role="button" tabindex="0" class="wallet-copy"[^>]*>([^<]*)<span class="wallet-said" aria-hidden="true"><\/span><\/span>/g, "$1");
 }
 
