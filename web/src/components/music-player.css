@@ -33,11 +33,11 @@
 .mp-seek::-moz-range-thumb, .mp-vol::-moz-range-thumb { width: 10px; height: 10px; background: var(--fg); border: 1px solid #000; border-radius: 0; }
 .mp-row { display: flex; align-items: center; gap: 6px; padding: 0 5px 6px; }
 .mp-ctrls { display: flex; gap: 2px; }
-.mp-ctrls button, .mp-pl { min-width: 24px; height: 18px; padding: 0 3px; border: 1px solid #444; background: linear-gradient(#2a2a2a, #141414);
+.mp-ctrls button, .mp-pl, .mp-sh { min-width: 24px; height: 18px; padding: 0 3px; border: 1px solid #444; background: linear-gradient(#2a2a2a, #141414);
   color: var(--fg); font: 11px/1 monospace; cursor: pointer; }
-.mp-ctrls button:active, .mp-pl:active { background: #0c0c0c; }
+.mp-ctrls button:active, .mp-pl:active, .mp-sh:active { background: #0c0c0c; }
 .mp-ctrls button:disabled { color: #555; cursor: default; }
-.mp-pl[aria-expanded="true"] { color: var(--c-pulled, #49e0d6); border-color: var(--c-pulled, #49e0d6); }
+.mp-sh[aria-pressed="true"], .mp-pl[aria-expanded="true"] { color: var(--c-pulled, #49e0d6); border-color: var(--c-pulled, #49e0d6); }
 .mp-vol { flex: 1; min-width: 40px; }
 
 .mp-list { max-height: 160px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; border-top: 1px solid #333; background: #000; }
