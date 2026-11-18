@@ -1,4 +1,4 @@
-/* An easter egg on the stage: a toy box, folded into a word at the bottom left. Open it and drag a toy onto
+/* An easter egg on the stage: a toy box, folded into a word at the bottom right. Open it and drag a toy onto
    the page; the cat walks in from the side with room and plays:
      tuna   it eats, sits a while, and walks out (the can is gone);
      yarn   it swipes, the ball rolls, it follows, three times; then it sits and goes;
@@ -26,9 +26,11 @@ const MARGIN = 8;
 const STEP_MS = 80;
 
 /* Sizes depend on the screen: the cat is smaller on a phone. */
-const scaleNow = () => (typeof innerWidth === "number" && innerWidth < 640 ? 0.36 : 0.5);
+const scaleNow = () => (typeof innerWidth === "number" && innerWidth < 640 ? 0.22 : 0.3);
+/* The toys are drawn finer (more pixels) and a little larger than the cat: a box it fits in. */
+const TOY_RATIO = 1.15;
 const toyCols = kind => Math.max(...TOYS.toys[kind].map(l => [...l].length));
-const toySize = (kind, s) => ({ w: toyCols(kind) * CELL_W * s, h: TOYS.toys[kind].length * CELL_H * s });
+const toySize = (kind, s) => ({ w: toyCols(kind) * CELL_W * s * TOY_RATIO, h: TOYS.toys[kind].length * CELL_H * s * TOY_RATIO });
 const catSize = s => ({ w: TOYS.cols * CELL_W * s, h: TOYS.rows * CELL_H * s });
 
 const pathCache = new Map();
@@ -173,7 +175,13 @@ export function ToyBox() {
       };
       step();
     };
+    /* The toy goes when the cat does: it fades, then it is gone. */
+    const fadeToy = () => {
+      setToy(v => (v ? { ...v, fading: true } : v));
+      setTimeout(() => setToy(v => (v && v.fading ? null : v)), 700);
+    };
     const leave = (speed = 170, every = STEP_MS) => {
+      fadeToy();
       const side = P.x + C.w / 2 < innerWidth / 2 ? "left" : "right";
       P.side = side;
       const goal = side === "left" ? -C.w - 4 : innerWidth + 4;
@@ -224,7 +232,7 @@ export function ToyBox() {
             P.x = leftFor(P.side, "eat", P.side === "right" ? t.x - ts.w / 2 + 2 : t.x + ts.w / 2 - 2);
             draw("eat", seq[i % 4]); i += 1;
             if (performance.now() - t0 > 3000) {
-              setToy(null);
+              fadeToy();
               P.x = leftFor(P.side, "sit", P.side === "right" ? t.x : t.x);
               sit(3600, leave);
               return;
@@ -263,7 +271,7 @@ export function ToyBox() {
         walkTo(nearEdge(), t.y, () => {
           /* in: the sitting cat's middle over the box's middle, its paws a little inside */
           P.x = clampX(t.x - SIT_MID[P.side] * unit);
-          P.y = t.y - C.h - ts.h * 0.12;
+          P.y = t.y - C.h - ts.h * 0.22;   /* its paws down inside, behind the box's front */
           sit(6000, () => { P.y = t.y - C.h; leave(); }, true);
         });
       }
@@ -314,7 +322,7 @@ export function ToyBox() {
   return (
     <div className={drag ? "toybox-layer dragging" : "toybox-layer"}>
       {toy ? (
-        <ToyArt kind={toy.kind} s={s} className={`toy-on-page toy-${toy.kind}`}
+        <ToyArt kind={toy.kind} s={s} className={`toy-on-page toy-${toy.kind}${toy.fading ? " fading" : ""}`}
           style={{ transform: `translate(${toy.x - toySize(toy.kind, s).w / 2}px, ${toy.y - toySize(toy.kind, s).h}px)` }}
           onPointerDown={e => pickUp(toy.kind, e)} label={`${KINDS.find(k => k.id === toy.kind).name}: drag it somewhere else`} />
       ) : null}
@@ -342,7 +350,7 @@ export function ToyBox() {
                 <button type="button" className="toy-pick" title={`${k.name}: drag it onto the page`}
                   aria-label={`${k.name}: drag it onto the page, or press Enter`}
                   onPointerDown={e => startDrag(k.id, e)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); placeCentre(k.id); } }}>
-                  <ToyArt kind={k.id} s={0.32} />
+                  <ToyArt kind={k.id} s={0.15} />
                 </button>
               </li>
             ))}
