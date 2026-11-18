@@ -15,7 +15,7 @@ const titleOf = path => decodeURIComponent(path.split("/").pop())
   .replace(/_/g, " ");
 export const TRACKS = Object.keys(FILES).sort((a, b) => a.localeCompare(b)).map(path => ({ title: titleOf(path), url: FILES[path] }));
 
-const POS_KEY = "sniffer-player-pos";
+const POS_KEY = "sniffer-player-pos", SHUF_KEY = "sniffer-player-shuffle";
 const W = 280, H_MIN = 132;
 const mmss = s => (Number.isFinite(s) ? `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "--:--");
 const clampPos = (x, y, h) => ({
@@ -69,11 +69,14 @@ function useAnalyzer(audio, canvas, playing) {
 export function MusicPlayer({ corner = "gate" }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState(false);
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(() => (readStored(SHUF_KEY) !== "off" && TRACKS.length > 1 ? Math.floor(Math.random() * TRACKS.length) : 0));
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [length, setLength] = useState(NaN);
   const [volume, setVolume] = useState(0.7);
+  /* Shuffle is on by default (the list is long and ordered): the next song is any other one. */
+  const [shuffle, setShuffle] = useState(() => readStored(SHUF_KEY) !== "off");
+  const history = useRef([]);
   const [pos, setPos] = useState(() => {
     try { const p = JSON.parse(readStored(POS_KEY) || "null"); if (p && Number.isFinite(p.x)) return p; } catch { /* none stored */ }
     return null;
@@ -104,12 +107,28 @@ export function MusicPlayer({ corner = "gate" }) {
   }, [track]);
   const pause = () => { audio.current?.pause(); setPlaying(false); };
   const stop = () => { const a = audio.current; if (a) { a.pause(); a.currentTime = 0; } setPlaying(false); setTime(0); };
-  const go = useCallback((i, keepPlaying = playing) => {
+  const go = useCallback((i, keepPlaying = playing, back = false) => {
     if (!TRACKS.length) return;
+    if (!back) history.current.push(at);
     setAt((i + TRACKS.length) % TRACKS.length);
     setTime(0);
     if (keepPlaying) setTimeout(() => audio.current?.play().then(() => setPlaying(true)).catch(() => setPlaying(false)), 0);
-  }, [playing]);
+  }, [playing, at]);
+
+  /* Next: any other song when shuffling, the following one otherwise. Previous: the one played before. */
+  const next = useCallback((keepPlaying = playing) => {
+    if (shuffle && TRACKS.length > 1) {
+      let i = at;
+      while (i === at) i = Math.floor(Math.random() * TRACKS.length);
+      go(i, keepPlaying);
+    } else go(at + 1, keepPlaying);
+  }, [shuffle, at, go, playing]);
+  const prev = () => {
+    if (time > 3 && audio.current) { audio.current.currentTime = 0; return; }
+    if (shuffle && history.current.length) go(history.current.pop(), playing, true);
+    else go(at - 1, playing, true);
+  };
+  const toggleShuffle = () => setShuffle(v => { writeStored(SHUF_KEY, v ? "off" : "on"); return !v; });
 
   /* Dragging by the title bar: the window follows the pointer and stays on screen. */
   const drag = e => {
@@ -133,7 +152,7 @@ export function MusicPlayer({ corner = "gate" }) {
       <audio ref={audio} src={track?.url} preload="metadata"
         onTimeUpdate={e => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={e => setLength(e.currentTarget.duration)}
-        onEnded={() => go(at + 1, true)} />
+        onEnded={() => next(true)} />
       <button type="button" className={`music-toggle at-${corner}`} aria-expanded={open} aria-controls="music-player"
         onClick={() => setOpen(o => !o)} title="music">{playing ? "music ♪" : "music"}</button>
       {open ? (
@@ -161,14 +180,16 @@ export function MusicPlayer({ corner = "gate" }) {
             onChange={e => { if (audio.current) audio.current.currentTime = Number(e.target.value); setTime(Number(e.target.value)); }} />
           <div className="mp-row">
             <div className="mp-ctrls">
-              <button type="button" aria-label="Previous" disabled={!track} onClick={() => go(at - 1)}>|◂</button>
+              <button type="button" aria-label="Previous" disabled={!track} onClick={prev}>|◂</button>
               <button type="button" aria-label="Play" disabled={!track} onClick={play}>▸</button>
               <button type="button" aria-label="Pause" disabled={!track} onClick={pause}>‖</button>
               <button type="button" aria-label="Stop" disabled={!track} onClick={stop}>■</button>
-              <button type="button" aria-label="Next" disabled={!track} onClick={() => go(at + 1)}>▸|</button>
+              <button type="button" aria-label="Next" disabled={!track} onClick={() => next()}>▸|</button>
             </div>
             <input className="mp-vol" type="range" min="0" max="1" step="0.01" value={volume} aria-label="Volume"
               onChange={e => setVolume(Number(e.target.value))} />
+            <button type="button" className="mp-sh" aria-pressed={shuffle} title={shuffle ? "Shuffle on: any song next" : "Shuffle off: in list order"}
+              onClick={toggleShuffle}>SH</button>
             <button type="button" className="mp-pl" aria-expanded={list} onClick={() => setList(l => !l)}>PL</button>
           </div>
           {list ? (
