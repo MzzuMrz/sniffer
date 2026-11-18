@@ -1534,3 +1534,7 @@ footer .legal { font-size: var(--t-with); }
   .side > .wallet { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 6px; padding: 6px 0 0; }
   .side > .wallet .wallet-who { display: flex; }
 }
+
+/* The name in the case's column is a link home. */
+.brand-home { display: inline-flex; color: inherit; text-decoration: none; }
+.brand-home:hover .wm, .brand-home:focus-visible .wm { color: var(--fg); filter: drop-shadow(0 0 6px rgb(244 245 244 / 0.45)); }
