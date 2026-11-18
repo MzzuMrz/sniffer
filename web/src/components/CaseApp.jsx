@@ -17,6 +17,7 @@ import { WalletControl } from "./Wallet.jsx";
 import { Motd } from "./Motd.jsx";
 import { Logotype } from "./Logotype.jsx";
 import { SNIFF_SECONDS, startSniff } from "../lib/sniff.js";
+import { SniffNose } from "./SniffNose.jsx";
 import { Thread } from "./Thread.jsx";
 import { Crop } from "./ui.jsx";
 import { BANNER } from "../lib/banners.js";
@@ -135,13 +136,15 @@ function ModuleView({ app, view, onPick }) {
  */
 export function CaseApp({ app, onPick, onInvestigate, onHome }) {
   /* Over the name, the logo sniffs itself for 3 s: its stripes go to the thread's cyan and flare with each
-     sniff, and a sniffing sound plays (lib/sniff.js; no sound from the keyboard's focus, only the light). */
+     sniff, a small nose beside it sniffs it, and a sniffing sound plays (lib/sniff.js; no sound from the keyboard's focus, only the light). */
   const homeLink = useRef(null);
   const stopSound = useRef(null);
   const sniffTimer = useRef(0);
+  const [sniffing, setSniffing] = useState(false);
   const sniffOff = useCallback(() => {
     clearTimeout(sniffTimer.current);
     homeLink.current?.classList.remove("sniffing");
+    setSniffing(false);
     stopSound.current?.();
     stopSound.current = null;
   }, []);
@@ -151,6 +154,7 @@ export function CaseApp({ app, onPick, onInvestigate, onHome }) {
     if (!el) return;
     void el.getBoundingClientRect();   /* restart the animation */
     el.classList.add("sniffing");
+    setSniffing(true);
     if (!quiet) stopSound.current = startSniff();
     sniffTimer.current = setTimeout(sniffOff, SNIFF_SECONDS * 1000);
   }, [sniffOff]);
@@ -393,6 +397,7 @@ export function CaseApp({ app, onPick, onInvestigate, onHome }) {
             onFocus={e => { if (e.target.matches(":focus-visible")) sniffOn(true); }} onBlur={sniffOff}
             onClick={e => { sniffOff(); if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onHome(); }}>
             <Logotype className="logo wm" />
+            <SniffNose active={sniffing} />
           </a>
         </div>
         <CaseIndex app={app} onGo={go} fold={fold} />
