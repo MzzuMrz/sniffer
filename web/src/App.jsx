@@ -45,6 +45,19 @@ export default function App() {
      opens from a link to a case, from the example, from connecting a wallet here, or from asking for a case. */
   const [hunt, setHunt] = useState(null);
 
+  /* The name goes home: a bare address, on the gate. A history entry, so back returns to the case. */
+  const goHome = useCallback(() => {
+    history.pushState(null, "", location.pathname);
+    setStage("gate");
+    window.scrollTo(0, 0);
+  }, []);
+  /* Back and forward between the home and a case: the stage follows the address. */
+  useEffect(() => {
+    const onPop = () => setStage(linkedToWork() ? "work" : "gate");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   const pickByHand = useCallback((id, how = "push") => { show(id, { history: how }); }, [show]);
 
   /** The example case, on the node it opens on. */
@@ -127,7 +140,7 @@ export default function App() {
     <>
       <AddressBook.Provider value={book}>
         <EvidenceProvider caseId={app.caseId}>
-          <CaseApp app={app} onPick={pickByHand} onInvestigate={investigate} />
+          <CaseApp app={app} onPick={pickByHand} onInvestigate={investigate} onHome={goHome} />
           {/* An easter egg: a toy box at the bottom right; drag a toy onto the page and the cat comes to play. */}
           <ToyBox />
         </EvidenceProvider>

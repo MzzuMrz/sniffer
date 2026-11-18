@@ -132,7 +132,7 @@ function ModuleView({ app, view, onPick }) {
  *           onPick: (moduleId: string, history: "push" | "replace") => void,
  *           onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }> }} props
  */
-export function CaseApp({ app, onPick, onInvestigate }) {
+export function CaseApp({ app, onPick, onInvestigate, onHome }) {
   const evidence = useEvidence();
   const headRef = useRef(null);
   const scrollRef = useRef(null);
@@ -364,7 +364,13 @@ export function CaseApp({ app, onPick, onInvestigate }) {
       <Crop />
       <Thread stageRef={stageRef} />
       <aside className="side" aria-label="Case index">
-        <div className="brandmark"><Logotype className="logo wm" /></div>
+        {/* The name goes home: the gate, without reloading the page (the music keeps playing). */}
+        <div className="brandmark">
+          <a className="brand-home" href="/" aria-label="Sniffer: back to the home page" title="home"
+            onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); onHome(); }}>
+            <Logotype className="logo wm" />
+          </a>
+        </div>
         <CaseIndex app={app} onGo={go} fold={fold} />
         <WalletControl app={app} />
       </aside>
