@@ -16,3 +16,18 @@ cards/out/test/
 .env
 .env.*
 !.env.example
+
+# The music player's songs (web/music/): too heavy for git, and not ours to publish from here. They sit on
+# disk; `pnpm build` in web/ copies them into web/dist, which the tunnel serves from this checkout.
+web/music/*.mp3
+web/music/*.ogg
+web/music/*.opus
+web/music/*.m4a
+web/music/*.wav
+web/music/*.flac
+web/dist/assets/*.mp3
+web/dist/assets/*.ogg
+web/dist/assets/*.opus
+web/dist/assets/*.m4a
+web/dist/assets/*.wav
+web/dist/assets/*.flac
