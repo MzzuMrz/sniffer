@@ -521,11 +521,32 @@ describe("the gate", () => {
    stage reads GET /cases/{id}/signals for now. lib/signals.js, which derives the lines from the modules, keeps
    its own tests (signals.test.js). */
 describe("the case in short on the API", () => {
-  it.todo("step 3: the summary uses the API's lines and gist once the case is complete (C26); the map still comes from the modules");
+  it("the summary uses the API's lines and gist once the case is complete (C26)", async () => {
+    state.signals = {
+      gist: "The creator signed other wallets' buys at launch.",
+      counts: { off: 1, ok: 0, na: 0 },
+      complete: true,
+      items: [{ id: "launch_cosigned-F-01", kind: "off", title: "The creator signed other wallets' buys at launch", why: "The creator signed 2 buys by other wallets among the first transactions after the launch.", level: "fact", ev: ["E-04"], module: "deployer" }],
+      more: 0,
+    };
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    render(<App />);
+    await waitFor(() => expect(document.querySelector("#case-signals .gist")?.textContent).toBe("The creator signed other wallets' buys at launch."));
+    const off = document.querySelector('#case-signals [data-kind="off"]');
+    expect(off.textContent).toContain("The creator signed other wallets' buys at launch");
+    fireEvent.click(within(off).getByText("why"));
+    expect(within(off).getByText("→ 05. deployer").getAttribute("href")).toBe("#deployer");
+  });
 });
 
 describe("the case in short, a case built before the API had lines", () => {
-  it.todo("step 3: an answer with no lines makes the summary derive them from the modules instead of showing an empty case");
+  it("an answer with no lines makes the summary derive them from the modules instead of showing an empty case", async () => {
+    state.signals = { gist: "We couldn't read enough of this token to say anything. Try again in a few minutes.", counts: { off: 0, ok: 0, na: 0 }, complete: true, items: [], more: 0 };
+    history.replaceState(null, "", `/?case=${NEW_CASE}`);
+    render(<App />);
+    await waitFor(() => expect(document.querySelector('#case-signals [data-kind="off"]')?.textContent).toContain("Linked wallets hold 18.4% of the supply"));
+    expect(document.getElementById("case-signals").textContent).not.toContain("We couldn't read enough");
+  });
 });
 
 describe("links to the explorer (C02)", () => {

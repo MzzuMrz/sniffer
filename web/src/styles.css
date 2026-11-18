@@ -304,7 +304,7 @@ table.term tr.go:hover td { background: var(--faint); }
 
 /* trace */
 .trace { display: grid; gap: 0; font-size: var(--step--1); }
-.hop { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 4px 18px; padding: 12px 0; border-bottom: 1px solid var(--faint); align-items: start; }
+.hop { display: grid; grid-template-columns: 12ch minmax(0, 1fr) auto; gap: 4px 18px; padding: 12px 0; border-bottom: 1px solid var(--faint); align-items: start; }
 .hop .when { color: var(--dim); }
 .hop .path { min-width: 0; overflow-wrap: anywhere; }
 .hop .path .arrow { color: var(--dim); font-variant-ligatures: none; }
@@ -334,12 +334,38 @@ table.term tr.go:hover td { background: var(--faint); }
 
 /* summary */
 .sum-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-@media (max-width: 1100px) { .sum-cols { grid-template-columns: 1fr; } }
+@container (max-width: 860px) { .sum-cols { grid-template-columns: 1fr; max-width: 62ch; } }
+/* In the module the findings are a section of the answer, not cards: a rule over each level. */
+.module-view .sum-cols { align-items: start; }
+.module-view .sum-cols > .panel { border: 0; border-top: 1px solid var(--line); padding: var(--sp-3) 0 0; }
 .sum-cols .panel .label { display: flex; align-items: center; gap: 10px; }
 .sum-item { padding: 12px 0; border-bottom: 1px solid var(--faint); font-size: var(--step--1); }
 .sum-item:last-child { border-bottom: 0; }
 .sum-item .why2 { color: var(--gray); margin-top: 6px; }
-.note { font-size: var(--step--1); color: var(--gray); border: 1px dashed var(--line); padding: 14px 16px; margin-top: 22px; max-width: 90ch; }
+.note { font-size: var(--step--1); color: var(--gray); border: 1px dashed var(--line); padding: var(--sp-3) var(--sp-4); margin-top: var(--sp-5); max-width: 90ch; }
+/* The summary's lines: the gist, then groups under a check's mark, each line with "why" on demand. */
+.gist { font-size: var(--step-0); color: var(--fg); margin: 0 0 var(--sp-5); }
+#case-signals, .sig-after { display: grid; gap: var(--sp-5); margin-bottom: var(--sp-5); }
+.sig-after { margin-top: var(--sp-5); }
+.sig-group > .label { margin: 0 0 var(--sp-2); }
+.sigs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); max-width: 82ch; }
+.sig-line { display: grid; grid-template-columns: 18ch minmax(0, 1fr) 5ch; align-items: baseline; gap: var(--sp-3);
+  padding: var(--sp-1) 0; font-size: var(--step--1); }
+.sig-title { min-width: 0; }
+.sig-more { font-size: var(--fs-micro); justify-self: end; }
+/* What looks off opens the answer: it reads a step larger than the rest of the lines. */
+.sig-group[data-kind="off"] .sig-title { font-size: var(--step-0); color: var(--fg); }
+@media (max-width: 560px) { .sig-line { grid-template-columns: minmax(0, 1fr) 5ch; } .sig-level { grid-column: 1 / -1; } }
+.sig-why { display: grid; gap: var(--sp-2); justify-items: start; margin: 0 0 var(--sp-3) calc(18ch + var(--sp-3)); padding-left: var(--sp-3);
+  border-left: 1px dotted var(--line); font-size: var(--step--1); color: var(--gray); max-width: 62ch; }
+.sig-note { font-size: var(--step--1); }
+.case-tl { max-width: 74ch; }
+.log.case-tl li { grid-template-columns: 12ch minmax(0, 1fr); color: var(--fg); font-size: var(--step--1); }
+.log.case-tl li small { display: block; color: var(--dim); }
+.log.case-tl li[data-kind="account"] { color: var(--gray); }
+.to-answer { margin-bottom: var(--sp-4); }
+.gaps-all .list { max-width: 82ch; }
+.to-answer .link { white-space: nowrap; }
 
 /* principles + footer */
 .principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 64px; }
@@ -571,7 +597,10 @@ kbd { font: inherit; color: var(--fg); }
 /* A view's own heading that only repeats the module's name: kept for screen readers, gone for the eye,
    so the question stays the title. The tags beside it stay, as the line under the question. */
 .module-view h3[data-echo] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.module-view { min-width: 0; }
+/* The module reads at a reading measure; its columns follow the width the module has (the evidence
+   column can take some), not the window's. */
+.module-view { min-width: 0; container-type: inline-size; }
+.module-view .mod-sub, .module-view .note, .module-view .gist { max-width: 62ch; }
 .module .gaps { margin-top: var(--sp-5); }
 .module .gaps:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 /* The line whose evidence is open: a hairline around it, never inversion. */

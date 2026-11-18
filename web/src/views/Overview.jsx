@@ -1,4 +1,4 @@
-import { KV, FindingList, GapList, Tag, joined } from "../components/ui.jsx";
+import { KV, GapList, Tag, joined } from "../components/ui.jsx";
 import { solscanToken } from "../lib/explorer.js";
 
 export function Overview({ d, app }) {
@@ -7,10 +7,8 @@ export function Overview({ d, app }) {
   const onSolscan = app && !app.demo ? solscanToken(mint) : null;
   return (
     <>
-      <div className="mod-head">
-        <h3>{d.name} <span className="muted">{d.symbol}</span></h3>
-        {joined(d.chips.map(c => <Tag key={c}>{c}</Tag>))}
-      </div>
+      {/* The bar already names the token: here, what kind of token it is. */}
+      <div className="mod-head">{joined(d.chips.map(c => <Tag key={c}>{c}</Tag>))}</div>
       <p className="mod-sub">Token overview. {d.intro}</p>
       <div className="grid2">
         <div className="panel">
@@ -18,9 +16,12 @@ export function Overview({ d, app }) {
           {onSolscan ? <p className="explorer-token"><a href={onSolscan} id="token-on-solscan" target="_blank" rel="noopener noreferrer">View the token on Solscan ↗</a></p> : null}
         </div>
         <div className="panel">
-          <span className="label">Findings so far</span><FindingList items={d.findings} />
-          <hr className="dots" style={{ margin: "20px 0 16px" }} />
-          <span className="label">Pending</span><GapList items={d.gaps} />
+          {/* What the case found is the answer, 01. summary; it is not repeated here. */}
+          <p className="mod-sub to-answer">
+            {"What the case found, each finding with its level and evidence, is the answer: "}
+            <a className="link" href="#summary">→ 01. summary</a>
+          </p>
+          <span className="label">Still to check</span><GapList items={d.gaps} />
         </div>
       </div>
     </>

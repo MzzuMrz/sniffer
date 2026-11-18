@@ -13,7 +13,7 @@ function AccountCell({ r }) {
 export function Social({ d }) {
   return (
     <>
-      <div className="mod-head"><h3>Social history</h3><Tag>{d.account_id}</Tag></div>
+      <div className="mod-head"><Tag>{d.account_id}</Tag></div>
       <p className="mod-sub">Public accounts tied to the token by evidence, with what they changed and said. History covers only what was captured.</p>
       <div className="grid2">
         <div className="panel"><span className="label">Account</span><KV rows={d.account} /></div>

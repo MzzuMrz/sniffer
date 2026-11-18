@@ -3,7 +3,6 @@ import { St, Evs } from "../components/ui.jsx";
 export function Security({ d }) {
   return (
     <>
-      <div className="mod-head"><h3>Token security</h3></div>
       <p className="mod-sub">Properties and permissions of the mint, with the result, what it means and where it was read from.</p>
       <div className="legend">
         <span><St kind="detected" /> issue found</span>

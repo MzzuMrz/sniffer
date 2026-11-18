@@ -26,7 +26,6 @@ function Hop({ h }) {
 export function Funding({ d }) {
   return (
     <>
-      <div className="mod-head"><h3>Funding trace</h3></div>
       <p className="mod-sub">The money behind the launch, from its first labeled source to where it leaves view. Transfers, swaps and liquidity moves are tagged separately.</p>
       <div className="legend">
         <span><span className="hop-kind transfer">transfer</span> SOL or token moved</span>

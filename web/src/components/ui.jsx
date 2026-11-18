@@ -72,7 +72,18 @@ export function FindingList({ items }) {
 export function GapList({ items }) {
   return (
     <ul className="list">
-      {items.map(g => <li key={g.text}><Gap>{g.tag}</Gap><span>{g.text}<Evs ids={g.ev} /></span></li>)}
+      {items.map(g => {
+        /* Two states only, one name each: still open, or a source that was not read. What it is about
+           (a trace, a link, a capture) is said in the line, not in the mark. */
+        const notRead = /not read|partial/.test(g.tag || "");
+        const about = !notRead && g.tag && g.tag !== "open" ? g.tag : null;
+        return (
+          <li key={g.text}>
+            <Gap>{notRead ? "not read" : "open"}</Gap>
+            <span>{about ? <span className="dim">{`${about} · `}</span> : null}{g.text}<Evs ids={g.ev} /></span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

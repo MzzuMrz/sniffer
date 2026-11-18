@@ -186,7 +186,50 @@ describe("the case in short", () => {
     expect(main().textContent).toContain("\"dev wallet locked\"");
   });
 
-  it.todo("step 3: the signals (looks off · looks fine · can't check) and the timeline live in the summary again");
+  it("the summary is the answer: what looks off, the findings by level, what looks fine, the timeline and what is still to check", async () => {
+    await boot();
+    const off = await waitFor(() => {
+      const el = main().querySelector('#case-signals [data-kind="off"]');
+      expect(el).toBeTruthy();
+      return el;
+    });
+    expect(off.querySelector(".label").textContent).toBe("Looks off · 2");
+    expect(off.textContent).toContain("Linked wallets hold 18.4% of the supply");
+    /* In reading order: off, the findings by level, fine, the timeline, still to check. */
+    const order = ["#case-signals", ".sum-cols", '[data-kind="ctx"]', '[data-kind="ok"]', "#case-timeline", '[data-kind="na"]'].map(sel => main().querySelector(sel));
+    order.reduce((a, b) => { expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); return b; });
+    expect(main().querySelector('[data-kind="ok"]').textContent).toContain("Mint authority: Revoked");
+    expect(main().textContent).not.toContain("Provider score");
+    /* The answer never reads better than its proof: what security marks [~] is not "fine". */
+    expect(main().querySelector('[data-kind="ctx"]').textContent).toContain("Liquidity: $96.3K, LP burned");
+    expect(main().querySelector('[data-kind="ok"]').textContent).not.toContain("Liquidity");
+    /* What could not be checked is said once: the unverified off-chain check joins the gap that names it,
+       and what social's partial read left out is listed here too. */
+    const na = main().querySelector('[data-kind="na"]');
+    expect(na.textContent).toContain("Any team allocation outside the token's own wallets.");
+    expect(main().textContent).not.toContain("Off-chain allocations: Not verifiable");
+    await waitFor(() => expect(na.textContent).toMatch(/not read07\. social: /));
+    expect([...na.querySelectorAll(".gap")].every(g => ["open", "not read"].includes(g.textContent))).toBe(true);
+    /* The timeline is a dated log. */
+    expect(document.querySelectorAll("#case-timeline li").length).toBe(6);
+    expect(document.querySelector("#case-timeline s").textContent).toBe("\"dev wallet locked\"");
+    expect(document.querySelector("#case-timeline li time")).toBeTruthy();
+    /* "why" opens the evidence and the way to the node that holds the detail. */
+    const line = main().querySelector('[data-signal="group-0"]');
+    fireEvent.click(within(line).getByText("why"));
+    expect(line.querySelector(".sig-why button.ev")).toBeTruthy();
+    expect(within(line).getByText("→ 03. holders").getAttribute("href")).toBe("#holders");
+  });
+
+  it("the overview does not repeat the findings: it points to the answer", async () => {
+    await boot();
+    fireEvent.click(node("overview"));
+    await opened("overview");
+    expect(main().querySelector(".st.fact")).toBeNull();
+    expect(within(main()).getByText("→ 01. summary").getAttribute("href")).toBe("#summary");
+    expect(main().textContent).toContain("Still to check");
+    expect(main().textContent).not.toMatch(/Pending|Findings so far/);
+  });
 });
 
 describe("evidence drawer", () => {
@@ -473,8 +516,12 @@ describe("one of each in the frame", () => {
   it("the question is the module's title: a view heading that only repeats the name is left to screen readers", async () => {
     await boot();
     const echo = () => main().querySelector("h3[data-echo]");
-    await waitFor(() => expect(echo()?.textContent).toBe("Research summary"));
+    /* The reading views no longer carry one; the summary's title is its question. */
+    expect(main().querySelector("h3")).toBeNull();
     expect(document.querySelector(".module-q").textContent).toBe(MODULES.find(m => m.id === "summary").answers);
+    fireEvent.click(node("holders"));
+    await opened("holders");
+    await waitFor(() => expect(echo()?.textContent).toBe("Holder connections"));
     /* A heading that says more than the name (the deployer's address) stays as it is. */
     fireEvent.click(node("deployer"));
     await opened("deployer");
