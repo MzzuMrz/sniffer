@@ -35,7 +35,7 @@ async function boot() {
 /** The stage's frame as text: everything but the module's own view and what only a screen reader hears. */
 function frameText() {
   const clone = document.getElementById("app").cloneNode(true);
-  /* The prompts name the host, as a terminal does (threadline:0142$): not the brand said twice. */
+  /* The prompts name the host, as a terminal does (sniffer:0142$): not the brand said twice. */
   clone.querySelectorAll("#app-main, .sr-only, .ps1").forEach(n => n.remove());
   return clone.textContent;
 }
@@ -55,10 +55,14 @@ describe("gate", () => {
     expect([...document.querySelectorAll("#findings button.ev")].map(b => b.dataset.ev)).toEqual(["E-04", "E-09", "E-03", "E-05", "E-06", "E-07"]);
     /* What it is and for which tokens, the contract field, and the example, on the first screen (the CTA is not behind the mark's animation). */
     const gate = document.querySelector(".gate");
-    expect(gate.textContent).toContain("Solana · pump.fun · research, not trading");
+    /* As a MUD's login screen: what Sniffer is in one sentence under the art, then one prompt that asks for the contract. */
+    expect(document.getElementById("gate-pitch").textContent).toBe("Holders, deployer and linked wallets, with the transaction behind every link.");
+    expect(gate.querySelector("label[for='gate-ca']").textContent).toBe("What is your contract:");
     expect(document.getElementById("gate-ca")).toBeTruthy();
     expect(gate.querySelector(".gate-act").classList.contains("reveal")).toBe(false);
-    expect(document.getElementById("enter-example").textContent).toBe("[e] see the example case");
+    /* The other way in is one key, drawn as a key: brackets are the evidence's alone. */
+    expect(document.getElementById("enter-example").textContent).toBe("e see the example case");
+    expect(document.querySelector("#enter-example kbd.key").textContent).toBe("e");
     /* One prompt, and the other way in is one key: e opens the example, never while typing in the field. */
     fireEvent.keyDown(document.getElementById("gate-ca"), { key: "e" });
     expect(document.querySelector(".gate")).toBeTruthy();
@@ -72,7 +76,7 @@ describe("gate", () => {
        it starts empty (no Enter rebuilds a case by accident) and takes the line's place. */
     const promptBtn = document.getElementById("prompt-btn");
     expect(promptBtn.closest("#motd")).toBeTruthy();
-    expect(promptBtn.textContent).toContain("[/] analyze another token");
+    expect(promptBtn.textContent).toContain("/ analyze another token");
     expect(document.getElementById("case-bar").textContent).not.toContain("analyze another token");
     fireEvent.click(promptBtn);
     expect(document.getElementById("ca-form").closest("#motd")).toBeTruthy();
@@ -111,11 +115,13 @@ describe("case shell", () => {
     expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
   });
 
-  it("lists the nodes in the index's order, typed and numbered, with no counters", async () => {
+  it("lists the nodes in the index's order as words, numbered, with the tools apart and no counters", async () => {
     await boot();
     const links = [...document.querySelectorAll("#case-index .index-list a")];
     expect(links.map(a => a.id)).toEqual(["summary", "overview", "holders", "security", "deployer", "funding", "social", "watchlists", "cases"].map(id => `node-${id}`));
-    expect(links.map(a => a.querySelector(".kind").textContent)).toEqual(["[ANS]", "[INV]", "[INV]", "[INV]", "[INV]", "[INV]", "[INV]", "[ACT]", "[ACT]"]);
+    /* A table of contents: no type codes, no tree, no meters; the tools hang under their word. */
+    expect(document.querySelectorAll("#case-index .kind, #case-index .tree, #case-index .gauge")).toHaveLength(0);
+    expect(document.querySelector("#case-index .index-guide").textContent).toBe("tools");
     expect(links.map(a => a.querySelector(".n").textContent)).toEqual(["01.", "02.", "03.", "04.", "05.", "06.", "07.", "", ""]);
     expect(links.map(a => a.getAttribute("href"))).toContain("?case=0142#holders");
     /* The fixture's counters ("1 cluster", "4 alerts") and the word "ready" are not the frame's. */
@@ -180,6 +186,25 @@ describe("case shell", () => {
     expect(main().querySelector('#edge-list [data-link="b7-c22"]').getAttribute("aria-pressed")).toBe("true");
     expect(main().querySelector(".graph .edge.on")).not.toBeNull();
   });
+
+  it("copies a wallet whole with a click on it, in the text and on the map (contract C01)", async () => {
+    const copied = [];
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async t => { copied.push(t); } } });
+    await boot();
+    fireEvent.click(node("holders"));
+    await opened("holders");
+    await waitFor(() => expect(document.querySelector("#why .wallet-copy")).toBeTruthy());
+    const wallet = document.querySelector("#why h4 .wallet-copy");
+    expect(wallet.textContent).toBe("5Lf1…a9F3");
+    fireEvent.click(wallet);
+    await waitFor(() => expect(copied).toEqual(["5Lf1zPi9HEy3ydBbc436WtnAFgHdLARCiUnBcTvJa9F3"]));
+    await waitFor(() => expect(wallet.getAttribute("aria-label")).toBe("5Lf1…a9F3, whole address copied"));
+    /* A holder's window copies its own address. */
+    fireEvent.click(main().querySelector('.graph .win.copyable[aria-label^="Pz8w…1kLs"]'));
+    await waitFor(() => expect(copied.at(-1)).toBe("Pz8wdS9Xbr5U9wPYQ6DSfvRwxCsZoBZMsvCmTC51kLs"));
+    /* Words that are not wallets stay text. */
+    expect(document.querySelector("#why .reason .wallet-copy")).toBeNull();
+  });
 });
 
 describe("the case in short", () => {
@@ -200,7 +225,7 @@ describe("the case in short", () => {
     expect(main().textContent).toContain("\"dev wallet locked\"");
   });
 
-  it("the summary is the answer: what looks off, the findings by level, what looks fine, the timeline and what is still to check", async () => {
+  it("the summary is the answer: what looks off, the findings by level, what needs context and what is still to check", async () => {
     await boot();
     const off = await waitFor(() => {
       const el = main().querySelector('#case-signals [data-kind="off"]');
@@ -209,14 +234,14 @@ describe("the case in short", () => {
     });
     expect(off.querySelector(".label").textContent).toBe("Looks off · 2");
     expect(off.textContent).toContain("Linked wallets hold 18.4% of the supply");
-    /* In reading order: off, the findings by level, fine, the timeline, still to check. */
-    const order = ["#case-signals", ".sum-cols", '[data-kind="ctx"]', '[data-kind="ok"]', "#case-timeline", '[data-kind="na"]'].map(sel => main().querySelector(sel));
+    /* In reading order: off, the findings by level, context, still to check. What looks fine and the
+       timeline are in the detailed PDF (step 9; report.test.js). */
+    const order = ["#case-signals", ".sum-cols", '[data-kind="ctx"]', '[data-kind="na"]'].map(sel => main().querySelector(sel));
     order.reduce((a, b) => { expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); return b; });
-    expect(main().querySelector('[data-kind="ok"]').textContent).toContain("Mint authority: Revoked");
+    expect(main().querySelector('[data-kind="ok"], #case-timeline')).toBeNull();
     expect(main().textContent).not.toContain("Provider score");
     /* The answer never reads better than its proof: what security marks [~] is not "fine". */
     expect(main().querySelector('[data-kind="ctx"]').textContent).toContain("Liquidity: $96.3K, LP burned");
-    expect(main().querySelector('[data-kind="ok"]').textContent).not.toContain("Liquidity");
     /* What could not be checked is said once: the unverified off-chain check joins the gap that names it,
        and what social's partial read left out is listed here too. */
     const na = main().querySelector('[data-kind="na"]');
@@ -224,10 +249,6 @@ describe("the case in short", () => {
     expect(main().textContent).not.toContain("Off-chain allocations: Not verifiable");
     await waitFor(() => expect(na.textContent).toMatch(/not read07\. social: /));
     expect([...na.querySelectorAll(".gap")].every(g => ["open", "not read"].includes(g.textContent))).toBe(true);
-    /* The timeline is a dated log. */
-    expect(document.querySelectorAll("#case-timeline li").length).toBe(6);
-    expect(document.querySelector("#case-timeline s").textContent).toBe("\"dev wallet locked\"");
-    expect(document.querySelector("#case-timeline li time")).toBeTruthy();
     /* "why" opens the evidence and the way to the node that holds the detail. */
     const line = main().querySelector('[data-signal="group-0"]');
     fireEvent.click(within(line).getByText("why"));
@@ -235,14 +256,14 @@ describe("the case in short", () => {
     expect(within(line).getByText("→ 03. holders").getAttribute("href")).toBe("#holders");
   });
 
-  it("the overview does not repeat the findings: it points to the answer", async () => {
+  it("the overview says what the token is, in the rows that answer it; the rest is in the detailed PDF", async () => {
     await boot();
     fireEvent.click(node("overview"));
     await opened("overview");
+    /* No findings (the answer has them) and no gaps (the answer lists them, said once). */
     expect(main().querySelector(".st.fact")).toBeNull();
-    expect(within(main()).getByText("→ 01. summary").getAttribute("href")).toBe("#summary");
-    expect(main().textContent).toContain("Still to check");
-    expect(main().textContent).not.toMatch(/Pending|Findings so far/);
+    expect(main().textContent).not.toMatch(/Still to check|Pending|Findings so far/);
+    expect([...main().querySelectorAll(".kv dt")].map(d => d.textContent)).toEqual(["Mint", "Created", "Market cap", "Liquidity", "Holders", "Deployer"]);
   });
 });
 
@@ -328,7 +349,7 @@ describe("saved investigations", () => {
     expect(main().querySelector("#snap-pick").value).toBe("snap-2");
 
     fireEvent.click(main().querySelector("#share-btn"));
-    await waitFor(() => expect(main().querySelector("#share-link")?.textContent).toBe("threadline.example/case/0142?view=findings"));
+    await waitFor(() => expect(main().querySelector("#share-link")?.textContent).toBe("sniffer.example/case/0142?view=findings"));
     expect(main().textContent).not.toContain(text);
     fireEvent.click(main().querySelector("#share-close"));
     expect(main().querySelector("#note-form")).not.toBeNull();
@@ -341,7 +362,7 @@ describe("watchlists", () => {
     const watchBtn = document.getElementById("watch-btn");
     /* A stable label; the state is aria-pressed. */
     await waitFor(() => expect(watchBtn.getAttribute("aria-pressed")).toBe("true"));
-    expect(label(watchBtn)).toBe("[w] watch $GRAIN · on");
+    expect(label(watchBtn)).toBe("w watch $GRAIN · on");
 
     fireEvent.click(node("watchlists"));
     await opened("watchlists");
@@ -365,7 +386,7 @@ describe("watchlists", () => {
     fireEvent.click(main().querySelector('[aria-label="Stop watching $GRAIN"]'));
     await waitFor(() => expect(rows()).toHaveLength(4));
     await waitFor(() => expect(watchBtn.getAttribute("aria-pressed")).toBe("false"));
-    expect(label(watchBtn)).toBe("[w] watch $GRAIN · off");
+    expect(label(watchBtn)).toBe("w watch $GRAIN · off");
 
     fireEvent.click(watchBtn);
     await waitFor(() => expect(watchBtn.getAttribute("aria-pressed")).toBe("true"));
@@ -420,10 +441,18 @@ describe("spot the cluster", () => {
 
 describe("the gate's contract field", () => {
   /* Builds the case in the mock (which keeps its state per file), so it runs after the tests that read the cached case. */
-  it("opens the case (the mockup opens the example for any valid address)", async () => {
+  it("is the loader while the case is read, then opens the case on its summary (the mockup opens the example for any valid address)", async () => {
     render(<App />);
+    expect(document.getElementById("gate-cat").dataset.mode).toBe("idle");
     fireEvent.submit(document.getElementById("gate-form"));
-    await opened("overview");
+    /* The gate stays: the bait is gone, the cat hunts, a line says how far the reading is. */
+    await waitFor(() => expect(document.getElementById("gate-hunt").textContent).toMatch(/^Reading .+ · \d of 9 modules read/));
+    expect(document.getElementById("gate-cat").dataset.mode).toBe("hunt");
+    expect(document.querySelector("#gate-cat figcaption").textContent).toBe("it ran off. I'll sniff it out.");
+    expect(document.getElementById("gate-ca").disabled).toBe(true);
+    expect(main()).toBeNull();
+    /* The summary is the last module the mock finishes (3.7 s): the case opens on it. */
+    await waitFor(() => expect(main()?.dataset.route).toBe("GET /cases/0142/modules/summary"), { timeout: 8000 });
     expect(document.querySelector(".gate")).toBeNull();
     /* The mock builds it on its own clock: the next test starts once this build is over. */
     await waitFor(() => expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL"), { timeout: 5000 });
@@ -484,12 +513,12 @@ describe("guided tour", () => {
     expect(history.length).toBe(entries);
     const line = document.getElementById("motd");
     // jsdom has no Web Audio: the tour runs on the page clock and says so
-    await waitFor(() => expect(within(line).getByRole("button", { name: "[m] sound unavailable" })).toBeTruthy());
+    await waitFor(() => expect(within(line).getByRole("button", { name: "m sound unavailable" })).toBeTruthy());
 
-    fireEvent.click(within(line).getByRole("button", { name: "[t] pause" }));
+    fireEvent.click(within(line).getByRole("button", { name: "t pause" }));
     expect(motd().textContent).toBe("TOUR 1/9 · 01. summary · PAUSED");
     expect(play.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(within(line).getByRole("button", { name: "[t] resume" }));
+    fireEvent.click(within(line).getByRole("button", { name: "t resume" }));
     expect(play.getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(node("overview"));
@@ -514,12 +543,6 @@ describe("the words", () => {
     expect(document.getElementById("app").textContent).not.toContain("GET /cases/");
   });
 
-  it("the gate keeps a dated log of what changed, newest first", () => {
-    render(<App />);
-    const log = document.querySelectorAll("#changelog .update-log li");
-    expect(log.length).toBeGreaterThan(2);
-    expect(log[0].querySelector("b").textContent).toMatch(/^\d{4}\/\d\d\/\d\d:$/);
-  });
 });
 
 describe("one of each in the frame", () => {
@@ -528,8 +551,8 @@ describe("one of each in the frame", () => {
     await waitFor(() => expect(document.querySelector("#case-bar h1").textContent).toBe("$GRAIN Grain"));
     const stage = document.getElementById("app");
     const text = frameText();
-    expect(stage.querySelectorAll('[aria-label="threadline"]')).toHaveLength(1);
-    expect(times(text, /threadline/i)).toBe(0);
+    expect(stage.querySelectorAll('[aria-label="Sniffer"]')).toHaveLength(1);
+    expect(times(text, /sniffer/i)).toBe(0);
     expect(times(text, /demo/i)).toBe(1);
     expect(times(text, /solana/i)).toBe(1);
     expect(times(text, /mainnet/i)).toBe(1);
@@ -538,7 +561,7 @@ describe("one of each in the frame", () => {
     const date = caseMeta().querySelector(".read").textContent.match(/\d{4}-\d\d-\d\d/)[0];
     expect(times(text, new RegExp(date))).toBe(1);
     expect(times(text, /case 0142/i)).toBe(1);
-    expect(times(text, /\$GRAIN/)).toBe(2); /* the ticker, and the watch command that names what it watches */
+    expect(times(text, /\$GRAIN/)).toBe(1); /* the ticker: the watch command names it to a screen reader only */
     expect(stage.querySelectorAll(".pill")).toHaveLength(0);
     expect(document.querySelectorAll("#wallet-bar").length).toBeLessThanOrEqual(1);
     for (const gone of ["#wallet-header", "header.nav", "footer", ".desk", ".sec-head", "#demo", "#case-simple", "#tour", "#build-log",
@@ -653,8 +676,8 @@ describe("keyboard", () => {
 
   it("e opens the evidence of the line in focus, [ and ] step through the module's, Escape returns to the line", async () => {
     await boot();
-    press("2");
-    await opened("overview");
+    press("6");
+    await opened("funding");
     const ids = [...main().querySelectorAll("button.ev")];
     expect(ids.length).toBeGreaterThan(2);
     ids[1].focus();
@@ -782,9 +805,11 @@ describe("keyboard", () => {
     const sheet = document.getElementById("sheet-keys");
     expect(document.activeElement).toBe(sheet);
     expect(sheet.textContent).toContain("next / previous node");
+    /* A read node draws no glyph, and the sheet says so before the four that are drawn. */
     expect(sheet.querySelectorAll(".glyphs li")).toHaveLength(5);
+    expect(sheet.querySelector(".glyphs li").textContent).toContain("read: no mark");
     expect(sheet.querySelectorAll(".levels li").length).toBeGreaterThan(0);
-    expect(sheet.textContent).toContain("Threadline does not give financial advice or trading recommendations.");
+    expect(sheet.textContent).toContain("Sniffer does not give financial advice or trading recommendations.");
     const toggle = document.getElementById("keys-switch");
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(toggle);
@@ -879,5 +904,174 @@ describe("the URL is the thread's address", () => {
     render(<App />);
     await opened("holders");
     expect(head().textContent).toBe("03. Holder connections");
+  });
+});
+
+describe("more of the references (step 7)", () => {
+  it("frames the answer's banner in a reticle, with its meta line as the bottom-left word", async () => {
+    await boot();
+    const reticle = document.querySelector("#module .reticle");
+    expect(reticle.querySelector("pre.banner")).toBeTruthy();
+    /* The sources are said once: in the reticle's word, which is still the module's meta line. */
+    expect(reticle.querySelector("#module-meta").textContent).toBe("Sources derived from 02.–07.");
+    expect(document.querySelectorAll("#module-meta")).toHaveLength(1);
+    /* What the bar and the head already say (the case, the answer) is not said again; the count, without brackets. */
+    expect(reticle.querySelectorAll(".t-tl, .t-tr")).toHaveLength(0);
+    expect(reticle.querySelector(".t-br").textContent).toBe("7 findings");
+    /* Another node keeps its head and meta line, with no reticle. */
+    fireEvent.click(node("holders"));
+    await opened("holders");
+    expect(document.querySelector("#module .reticle")).toBeNull();
+    expect(document.getElementById("module-meta").closest(".reticle")).toBeNull();
+  });
+
+
+  it("draws the pulled thread from the line it proves to the evidence, in its level's shape", async () => {
+    const matchMedia = globalThis.matchMedia;
+    const rect = Element.prototype.getBoundingClientRect;
+    globalThis.matchMedia = wide;
+    const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} });
+    try {
+      await boot();
+      const ev = main().querySelector('.panel[data-level="fact"] button.ev');
+      let target = ev;
+      fireEvent.click(ev);
+      await waitFor(() => expect(document.getElementById("cite-text")).toBeTruthy());
+      /* jsdom has no layout: the stage, the column, the line and the box are placed by hand. */
+      Element.prototype.getBoundingClientRect = function place() {
+        if (this.id === "app") return box(0, 0, 1400, 900);
+        if (this.id === "module") return box(270, 100, 690, 760);
+        if (this.id === "drawer") return box(1000, 80, 380, 300);
+        if (this === target) return box(500, 590, 50, 20);
+        if (this.hasAttribute?.("data-ev-origin")) return box(280, 560, 640, 80);
+        /* The line's panel: the thread leaves from its edge. */
+        if (this.matches?.(".panel") && this.contains(target)) return box(270, 520, 670, 300);
+        return rect.call(this);
+      };
+      fireEvent(window, new Event("resize"));
+      await waitFor(() => expect(document.querySelector("#app > svg.thread path")).toBeTruthy());
+      const svg = document.querySelector("#app > svg.thread");
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+      /* Out of the line's right edge, across the margin, up and into the box's head. */
+      expect(svg.querySelector("path").getAttribute("d")).toBe("M945 600 H973 V99 H1000");
+      expect(svg.querySelector("path").getAttribute("stroke-dasharray")).toBeNull();
+      expect(svg.querySelector("text").textContent).toBe(`fact · ${ev.dataset.ev}`);
+      /* Scrolled out of the column, the line's thread steps back; in view again, it is back. */
+      const placed = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function away() { return this === target ? box(500, 20, 50, 20) : placed.call(this); };
+      fireEvent.scroll(document.getElementById("module"));
+      await waitFor(() => expect(document.querySelector("svg.thread")).toBeNull());
+      Element.prototype.getBoundingClientRect = placed;
+      fireEvent.scroll(document.getElementById("module"));
+      await waitFor(() => expect(document.querySelector("svg.thread path")).toBeTruthy());
+      /* The thread takes its line's level: an indication is dashed and says so. (The example case cites no
+         evidence from an indication's line, so the block is relabelled here.) */
+      const panel = target.closest(".panel");
+      panel.dataset.level = "indication";
+      fireEvent.scroll(document.getElementById("module"));
+      await waitFor(() => expect(document.querySelector("svg.thread text")?.textContent).toBe(`indication · ${target.dataset.ev}`));
+      expect(document.querySelector("svg.thread path").getAttribute("stroke-dasharray")).toBe("7 5");
+      panel.dataset.level = "fact";
+      /* Closed, the thread goes with it. */
+      fireEvent.keyDown(document, { key: "Escape" });
+      await waitFor(() => expect(document.querySelector("svg.thread")).toBeNull());
+    } finally {
+      Element.prototype.getBoundingClientRect = rect;
+      globalThis.matchMedia = matchMedia;
+    }
+  });
+
+  it("draws no thread below 1100 px, where the evidence is a dialog over the stage", async () => {
+    await boot();
+    fireEvent.click(main().querySelector("button.ev"));
+    await waitFor(() => expect(document.getElementById("cite-text")).toBeTruthy());
+    expect(document.getElementById("drawer").getAttribute("role")).toBe("dialog");
+    expect(document.querySelector("svg.thread")).toBeNull();
+  });
+
+  it("opens on a MUD's login: the scene across the tube, then one sentence and one prompt", () => {
+    render(<App />);
+    const gate = document.querySelector(".gate");
+    const art = gate.querySelector(".scene-art");
+    expect(art.querySelector("#mark")).toBeTruthy();
+    /* The cat says nothing while it waits: the prompt asks for the contract (it speaks once a case is asked for). */
+    expect(art.querySelector("#gate-cat svg")).toBeTruthy();
+    expect(art.querySelector("#gate-cat figcaption")).toBeNull();
+    expect(art.querySelector("h1 #mark").getAttribute("aria-label")).toBe("Sniffer");
+    /* The art is drawing: no words set in it (step 8 says each thing once, under the scene and at the foot). */
+    expect(art.querySelectorAll(".tg")).toHaveLength(0);
+    expect(gate.querySelector(".scene-ground").getAttribute("aria-hidden")).toBe("true");
+    /* Then the sentence and the prompt, in that order, and what is true now beside the other ways in. */
+    const pitch = document.getElementById("gate-pitch"), form = document.getElementById("gate-form");
+    expect(pitch.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.getElementById("gate-note").textContent).toBe("demo · fictional data");
+  });
+});
+
+describe("clean (step 8)", () => {
+  it("says each thing once and never explains the page to its reader", async () => {
+    render(<App />);
+    const gate = document.querySelector(".gate");
+    /* The first screen: no entry line, no system lines, and the product's limits are said at the foot. */
+    expect(gate.querySelector(".enter-line, #gate-sys, .scene-heads")).toBeNull();
+    expect(gate.textContent).not.toMatch(/read-only|no advice|not trading/i);
+    expect(document.querySelector("footer .legal").textContent).toContain("does not give financial advice");
+    /* Below it: the rules in a line each, the game without its manual, and no changelog. */
+    expect([...document.querySelectorAll("#principles .rules li")].map(li => li.textContent)).toEqual(
+      ["Every link has a reason.", "Facts, indications, hypotheses.", "Gaps stay visible.", "No verdicts, no buy signals."]);
+    expect(document.querySelector("#spot .sec-head").textContent).not.toContain("Pick the wallets");
+    expect(document.getElementById("changelog")).toBeNull();
+    fireEvent.click(document.getElementById("enter-example"));
+    await opened("summary");
+    /* The case: no entry line and no cat beside the index; the summary's own disclaimer is the foot's. */
+    expect(document.querySelector("#app .enter, #side-cat")).toBeNull();
+    expect(main().textContent).not.toContain("No score and no recommendation");
+    expect(document.querySelector("#motd .sys-sep").textContent).toContain("no advice");
+  });
+
+  it("reads the answer as its findings: what a finding means opens on demand", async () => {
+    await boot();
+    const item = main().querySelector(".sum-cols .sum-item");
+    expect(item.querySelector(".why2")).toBeNull();
+    const why = item.querySelector("button.sum-why");
+    expect(why.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(why);
+    expect(item.querySelector(".why2").textContent).toContain("a fifth of supply");
+    expect(why.textContent).toBe("hide");
+    fireEvent.click(why);
+    expect(item.querySelector(".why2")).toBeNull();
+  });
+
+  it("draws every key as a key and keeps the brackets for the evidence", async () => {
+    await boot();
+    const keys = [...document.querySelectorAll("#app kbd.key")].map(k => k.textContent);
+    expect(keys).toEqual(expect.arrayContaining(["w", "x", "t", "/", "l", "?"]));
+    /* No key in brackets anywhere on the frame; an evidence id keeps its own. */
+    expect(frameText()).not.toMatch(/\[[a-z?/]{1,5}\]/);
+    fireEvent.click(main().querySelector("button.ev"));
+    await waitFor(() => expect(document.getElementById("cite-text")).toBeTruthy());
+    expect(document.querySelector("#drawer-close kbd.key").textContent).toBe("esc");
+    expect(document.querySelector("#cite-copy kbd.key").textContent).toBe("c");
+  });
+});
+
+describe("the fundamental case and the detailed PDF (step 9)", () => {
+  it("keeps on screen what answers each node's question", async () => {
+    await boot();
+    fireEvent.click(node("security"));
+    await opened("security");
+    /* A check in one line: its mark, its name, its result; what it means is in the PDF. */
+    expect(main().querySelectorAll(".check").length).toBeGreaterThan(4);
+    expect(main().querySelector(".check .exp, .check .src, .legend")).toBeNull();
+    fireEvent.click(node("deployer"));
+    await opened("deployer");
+    expect(main().querySelector("table.term")).toBeNull();
+    expect(main().textContent).toContain("Pattern across launches");
+    expect(main().textContent).not.toContain("GRAIN's creation");
+    fireEvent.click(node("social"));
+    await opened("social");
+    expect(main().textContent).toContain("Posts against onchain events");
+    expect(main().textContent).not.toContain("Dates are the first capture");
+    expect(document.getElementById("export-btn").textContent).toContain("detailed pdf");
   });
 });

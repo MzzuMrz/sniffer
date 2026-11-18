@@ -1,11 +1,16 @@
-/* The gate: the mark assembling, what Threadline is in one line, the contract field (a token already
+/* The gate: the logotype assembling, what Sniffer is in one line, the contract field (a token already
    analyzed opens without a wallet; a new one asks for it), the example case, and cases analyzed
    recently; below, three findings of the example case, the cluster game and the rules. The contract
-   field's error and the recent cases are shared with the stage's prompt (Prompt.jsx). */
+   field's error and the recent cases are shared with the stage's prompt (Prompt.jsx). Each thing is said
+   once and nothing explains the page to its reader (step 8, docs/design/step-8-clean.md). */
 import { useEffect, useRef, useState } from "react";
 import { A, LIVE, api } from "../contract.js";
-import { AsciiCat, GateMark, MarkIcon, MudHead, Wordmark } from "./Brand.jsx";
-import { Evs, St } from "./ui.jsx";
+import { MarkIcon, MudHead } from "./Brand.jsx";
+import { GateLogotype } from "./Logotype.jsx";
+import { SceneCat } from "./SceneCat.jsx";
+import { Crop } from "./ui.jsx";
+import { SceneArt, SceneGround } from "./GateScene.jsx";
+import { Evs, Key, St } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
 import { coarsePointer, walletDeepLinks } from "../lib/wallet.js";
 import { track } from "../lib/track.js";
@@ -105,7 +110,7 @@ export function RecentCases({ where, limit }) {
           <li key={c.case_id}>
             <a href={`?case=${encodeURIComponent(c.case_id)}`} onClick={() => track("recent_case_opened", { from: where })}>
               <b>{c.symbol ? `$${c.symbol.replace(/^\$/, "")}` : short(c.mint)}</b>
-              {/* The token's own name: third-party text, quoted, never Threadline's words. */}
+              {/* The token's own name: third-party text, quoted, never Sniffer's words. */}
               {c.name ? <span className="muted">{` “${c.name}”`}</span> : null}
               <span className="dim">{` · read ${c.read_at.slice(0, 10)}${c.status === "partial" ? " · with gaps" : ""}`}</span>
             </a>
@@ -116,26 +121,24 @@ export function RecentCases({ where, limit }) {
   );
 }
 
-/** The system's lines under the art, as a MUD prints who is on and how to connect: what is true now. */
-function systemLines(app) {
-  if (!app.canSignIn) {
-    return ["Reading: one fictional token, no live data.", "Any address opens the example case, 0142 · $GRAIN."];
-  }
-  const week = app.quota ? (app.quota.open ? `Free week: ${app.quota.left} of ${app.quota.total} analyses left.` : "Free week: over.") : null;
-  return [
-    "Reading: Solana mainnet · pump.fun launches.",
-    "A token already analyzed opens for free.",
-    "A new one needs a wallet that signs a message, never a transaction.",
-    ...(week ? [week] : [])
-  ];
+/** What is true now, in one line beside the other ways in: the demo's data, or what a live gate reads. */
+function gateNote(app) {
+  if (!app.canSignIn) return "demo · fictional data";
+  const week = app.quota ? (app.quota.open ? ` · ${app.quota.left} of ${app.quota.total} free this week` : " · free week over") : "";
+  return `Solana · pump.fun${week}`;
 }
 
 /**
- * The first screen: the mark, what Threadline is, the contract field, the example case.
+ * The first screen, as a MUD's login screen (board p.3): the scene across the tube (the mark, the cat with
+ * the one instruction, the sky, the ground), what Sniffer is in one sentence, and one prompt that asks for
+ * the contract, with the only filled button on the page. Then the example case and the other ways in.
+ * While a case asked for here is being read, the gate is its loader: the cat hunts, a line says how far the
+ * reading is, and the case opens on its summary once that is ready (App.jsx), or at once on "open it now".
  * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }>,
- *           onEnter: () => void, onConnect: () => void }} props
+ *           onEnter: () => void, onConnect: () => void,
+ *           hunt?: { label: string, done: number, total: number } | null, onOpenNow?: () => void }} props
  */
-export function Gate({ app, onInvestigate, onEnter, onConnect }) {
+export function Gate({ app, onInvestigate, onEnter, onConnect, hunt = null, onOpenNow }) {
   const [ready, setReady] = useState(false);
   const input = useRef(null);
   const inv = useInvestigate({ app, onInvestigate });
@@ -160,35 +163,48 @@ export function Gate({ app, onInvestigate, onEnter, onConnect }) {
   }
 
   return (
-    <section className={ready ? "gate ready" : "gate"} aria-label="Threadline">
-      <div className="gate-in">
-        <GateMark onReady={() => setReady(true)} />
-        <h1 className="gate-word"><Wordmark /></h1>
-        <MudHead>Solana · pump.fun · research, not trading</MudHead>
-        <p className="gate-line">Paste a contract. Threadline puts the token, its holders, its deployer and the accounts linked to it into one case file, with the evidence behind every connection.</p>
-        {/* What is true now, as a MUD's login screen says who is on and how to connect. */}
-        <ul className="gate-sys" id="gate-sys">{systemLines(app).map(l => <li key={l}>{l}</li>)}</ul>
+    <section className={ready ? "gate ready" : "gate"} aria-label="Sniffer">
+      <Crop />
+      <div className="scene">
+        <SceneArt>
+          {/* The name, as the art the scene opens with: the logotype assembling. */}
+          <h1 className="gate-name"><GateLogotype id="mark" onReady={() => setReady(true)} /></h1>
+          {/* The cat, in the logotype's blocks. While a case is read it is the loader: the bait is gone and
+              it sniffs for it (SceneCat.jsx). */}
+          <SceneCat mode={hunt ? "hunt" : "idle"} id="gate-cat"
+            says={hunt ? "it ran off. I'll sniff it out." : undefined} />
+        </SceneArt>
+        <SceneGround />
+        <p className="gate-pitch" id="gate-pitch">Holders, deployer and linked wallets, with the transaction behind every link.</p>
         <div className="gate-act">
+          {hunt ? (
+            <p className="hunt-line" id="gate-hunt" role="status">
+              Reading <b>{hunt.label}</b> · {hunt.done} of {hunt.total} modules read
+              <button className="cmd" type="button" id="gate-open-now" onClick={onOpenNow}>open it now</button>
+            </p>
+          ) : null}
           <form className="ca-form gate-form" id="gate-form" autoComplete="off" onSubmit={submit}>
-            <label htmlFor="gate-ca" className="gate-ask">Paste a contract:</label>
+            <label htmlFor="gate-ca" className="gate-ask">What is your contract:</label>
             {/* Live: empty (or the contract a wallet app reopened the page with). The mockup keeps the example filled in. */}
             <input id="gate-ca" name="ca" spellCheck={false} ref={input} defaultValue={LIVE ? mintFromUrl() : A.mint}
-              placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
-            <button className="btn" type="submit" disabled={inv.busy}>{inv.busy ? "Starting…" : "Investigate"}</button>
+              disabled={!!hunt} placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
+            <button className="btn" type="submit" disabled={inv.busy || !!hunt}>
+              {inv.busy ? "Starting…" : hunt ? "Reading…" : <>Investigate<span aria-hidden="true">{"  →"}</span></>}
+            </button>
           </form>
           <InvestigateError inv={inv} id="gate-ca" />
           <div className="gate-alt">
-            <button className="cmd" type="button" id="enter-example" onClick={onEnter}>[e] see the example case</button>
+            <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {app.canSignIn && !app.me.wallet ? (
-              <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={onConnect}>
-                {app.me.signing ? "check your wallet…" : "[c] connect a wallet first"}
+              <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={onConnect}
+                title="The wallet signs a message, never a transaction">
+                {app.me.signing ? "check your wallet…" : <><Key>c</Key> connect a wallet first</>}
               </button>
             ) : null}
+            <p className="gate-note" id="gate-note">{gateNote(app)}</p>
           </div>
           <WalletError app={app} />
           <RecentCases where="gate" limit={5} />
-          {/* The terminal's cat, as in the case: the command that prints it, the cat, one line. */}
-          <AsciiCat says="paste a contract. I'll pull the threads." id="gate-cat" />
         </div>
       </div>
       <a className="gate-down reveal" href="#findings">what it does<span aria-hidden="true">↓</span></a>
@@ -222,35 +238,12 @@ export function Principles() {
     <section className="quiet" id="principles">
       <div className="wrap">
         <MudHead>rules</MudHead>
-        <h2>Research tools are easy to over-read. These four hold everywhere.</h2>
-        {/* The rules as the system's lines: one each, said the same way everywhere. */}
+        {/* The rules as the system's lines: one each, in a line. The case shows each of them at work. */}
         <ul className="principles rules">
-          <li><b>Every link has a reason.</b> A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</li>
-          <li><b>Facts, indications, hypotheses.</b> Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</li>
-          <li><b>Gaps stay visible.</b> Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</li>
-          <li><b>No verdicts, no buy signals.</b> No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</li>
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-/* What changed for the people who read cases, newest first (caitsith's and bokuwatetsuo's update log):
-   dated, one line each, said in their words. */
-const CHANGELOG = [
-  ["2026/11/18", "A case reads like a MUD's room: one prompt at its foot (/ or a click opens it), a banner for each node, the evidence beside the line it proves, and the terminal's cat."],
-  ["2026/11/17", "Each finding carries its level as the thread's line, each check as [!] [~] [·] [?]. The summary is the case's answer."],
-  ["2026/11/17", "Verify it yourself: every transaction of an evidence opens on Solscan."],
-  ["2026/11/17", "Wallets seen in an earlier case are remembered: the summary says so, with that case's evidence."]
-];
-
-export function Changelog() {
-  return (
-    <section className="quiet" id="changelog">
-      <div className="wrap">
-        <MudHead>recent updates</MudHead>
-        <ul className="update-log">
-          {CHANGELOG.map(([date, text]) => <li key={`${date} ${text}`}><b>{`${date}:`}</b> {text}</li>)}
+          <li>Every link has a reason.</li>
+          <li>Facts, indications, hypotheses.</li>
+          <li>Gaps stay visible.</li>
+          <li>No verdicts, no buy signals.</li>
         </ul>
       </div>
     </section>
@@ -262,10 +255,10 @@ export function SiteFooter() {
     <footer>
       <div className="wrap">
         <MarkIcon />
-        <p className="tag-line">threadline · onchain research, in one place</p>
+        <p className="tag-line">sniffer · onchain research, in one place</p>
         <p className="legal">{LIVE
-          ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Threadline does not give financial advice or trading recommendations."
-          : "Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Threadline does not give financial advice or trading recommendations."}</p>
+          ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Sniffer does not give financial advice or trading recommendations."
+          : "Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Sniffer does not give financial advice or trading recommendations."}</p>
       </div>
     </footer>
   );

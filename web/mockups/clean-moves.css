@@ -1,0 +1,204 @@
+/* Maqueta «limpieza» (2026-11-18): ocho movimientos sobre la app real, cada uno bajo html.mkN.
+   Lo inyecta web/mockups/clean.js en la app que corre en el iframe de clean.html. No es código de la
+   app: lo que se apruebe se reescribe en web/src. Sin colores nuevos. */
+
+/* ===================================================================================== 1 · letra
+   El piso sube: se lee a 18 px, lo secundario a 16, nada que haya que leer por debajo de 14-15.
+   VT323 queda solo como display (cabezas, ticker, el prompt del gate); lo que se lee va en la cara
+   de lectura. El gris de texto sube un escalón. */
+html.mk1 {
+  --fs-micro: 0.875rem;
+  --step--1: 1rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.75rem;
+  --dim: #9b9b9b;
+}
+html.mk1 body { font-size: 18px; }
+/* el caso */
+html.mk1 .stage.tube > .enter { font: 16px/1.25 var(--f-read); }
+html.mk1 .side .index, html.mk1 .index-list a { font: 17px/30px var(--f-read); }
+html.mk1 .index .glyph { font: 14px/30px var(--f-art); }
+html.mk1 .mud, html.mk1 .index > .region-head, html.mk1 .module > .region-head, html.mk1 .sig-group > .label,
+html.mk1 .sum-cols .panel > .label, html.mk1 .block-head .label { font-size: 27px; }
+html.mk1 .bar-name { font-size: 18px; }
+html.mk1 .col .cmd.mint { font-size: 16px; }
+html.mk1 .col .bar-meta { font: 15px/1.35 var(--f-read); letter-spacing: 0.02em; text-transform: none; }
+html.mk1 .reticle .rt, html.mk1 .col .reticle > .module-meta { font-size: 20px; }
+html.mk1 .col .module-meta { font: 15px/1.35 var(--f-read); color: var(--gray); }
+html.mk1 .col .module-q { font-size: 23px; }
+html.mk1 .module-view .mod-sub { font-size: 17px; color: var(--gray); }
+html.mk1 .sig-line { font-size: 17px; }
+html.mk1 .sig-group[data-kind="off"] .sig-title { font-size: 19px; }
+html.mk1 .sig-more { font-size: 15px; }
+html.mk1 .st { font-size: 14px; }
+html.mk1 .sum-item { font-size: 18px; }
+html.mk1 .sum-item .why2 { font-size: 16px; color: var(--gray); }
+html.mk1 button.ev, html.mk1 .ev { font-size: 15px; }
+html.mk1 .stage.tube .motd-line { font: 16px/1.2 var(--f-read); }
+html.mk1 .ps1 { font: 16px/1.2 var(--f-read); }
+html.mk1 .prompt-hint, html.mk1 .stage.tube .motd-cmds .cmd { font-size: 16px; }
+html.mk1 .stage.tube .prompt-form input { font: 17px/1.2 var(--f-read); }
+html.mk1 .room .evidence, html.mk1 .room .drawer { font-size: 16px; }
+html.mk1 .room .drawer > .drawer-head { font-size: 23px; }
+html.mk1 .console-lines, html.mk1 .console-log { font-size: 15px; }
+html.mk1 .room .drawer .cite, html.mk1 .drawer .cite { font-size: 14.5px; }
+html.mk1 .cite-line .cmd { font-size: 16px; }
+html.mk1 .ascii-cat figcaption { font-size: 22px; }
+html.mk1 .graph text, html.mk1 .graph .edge-reason { font-size: 14px; }
+/* the foot's rule is where read-only / public data / no advice is said: it has to be readable */
+html.mk1 .sys-sep { font-size: 14px; }
+html.mk1 .sys-sep > span:not(.dash) { color: var(--dim); }
+/* el gate */
+html.mk1 .enter-line { font: 16px/1.3 var(--f-read); }
+html.mk1 .scene-art .tg { font-size: 22px; }
+html.mk1 .gate .scene-heads .mud { font-size: 30px; }
+html.mk1 .gate .scene-heads .gate-line { font-size: 19px; }
+html.mk1 .gate-sys { font: 17px/1.5 var(--f-read); color: var(--gray); }
+html.mk1 .gate-ask { font-size: 28px; }
+html.mk1 .gate-form input { font-size: 20px; }
+html.mk1 .gate-form .btn { font: 700 18px/1 var(--f-read); }
+html.mk1 .gate-alt .cmd { font: 17px/1.3 var(--f-read); }
+html.mk1 .gate .scene-art .ascii-cat figcaption { font-size: 25px; }
+html.mk1 .gate-down { font: 16px/1.2 var(--f-read); }
+html.mk1 .gate-page section.quiet h2, html.mk1 .gate-page #spot .sec-head h2 { font-size: 34px; }
+html.mk1 .gate-page .findings p, html.mk1 .gate-page .spot-lead p, html.mk1 #spot .sec-head p { font-size: 18px; }
+html.mk1 .gate-page .wcard { font-size: 16px; }
+html.mk1 .gate-page .wcard .who { font-size: 17px; }
+html.mk1 .rules li { font-size: 17px; }
+html.mk1 .update-log li { font-size: 17px; }
+html.mk1 .gate-page footer .tag-line { font-size: 22px; }
+html.mk1 footer .legal { font-size: 14.5px; }
+html.mk1 .gate-page .spot-bar .btn, html.mk1 .gate-page .spot-result .btn { font: 700 17px/1 var(--f-read); }
+@media (max-width: 719px) {
+  html.mk1 body, html.mk1 .sum-item { font-size: 17px; }
+  html.mk1 .stage.tube .motd-line { font-size: 15px; }
+  html.mk1 .gate .scene-heads .mud { font-size: 22px; }
+  html.mk1 .gate-ask { font-size: 24px; }
+}
+
+/* ===================================================================================== 2 · una vez
+   Cada cosa se dice una vez por pantalla. Lo de solo lectura / sin consejo queda en un solo lugar:
+   el pie (el del caso y el legal del gate). */
+html.mk2 .scene-art .tg { display: none; }
+html.mk2 .scene-ground .rule { font-size: 0; line-height: 17px; }
+html.mk2 .scene-ground .rule .run { font-size: 15px; }
+html.mk2 .scene-heads > p:nth-child(3) { display: none; }
+html.mk2 .gate .scene-heads > p:nth-child(4) { margin-top: 2px; }
+html.mk2 .gate-page footer .wrap::before { content: "--------------------------------------------------------------------------------------------------------" / ""; }
+html.mk2 #module[data-node="summary"] .mod-sub { display: none; }
+html.mk2 .reticle .rt.t-tl, html.mk2 .reticle .rt.t-tr { display: none; }
+html.mk2 #watch-btn .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html.mk2 #watch-btn .short { display: inline; margin-left: 1ch; }
+html.mk2 #side-cat .ps1 { display: none; }
+
+/* ===================================================================================== 3 · sin manual
+   La interfaz deja de explicarse: lo que queda es el producto. */
+html.mk3 .enter-line, html.mk3 .stage.tube > .enter { display: none; }
+html.mk3 .gate-sys li { display: none; }
+html.mk3 .gate-sys::before { content: "Demo · fictional data"; }
+html.mk3 #side-cat figcaption, html.mk3 #side-cat .ps1 { display: none; }
+html.mk3 #principles h2 { display: none; }
+html.mk3 .rules li { font-size: 0 !important; padding-left: 0; text-indent: 0; }
+html.mk3 .rules li b { font-size: 17px; }
+html.mk3 #spot .sec-head p:not(.mud) { display: none; }
+html.mk3 #changelog { display: none; }
+
+/* ===================================================================================== 4 · corchetes = prueba
+   Los corchetes vuelven a decir una sola cosa: evidencia ([E-03]). Una tecla se dibuja como tecla. */
+html.mk4 .key { font-size: 0 !important; display: inline-block; margin-right: 7px; padding: 0 5px; min-width: 20px;
+  text-align: center; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; vertical-align: 2px;
+  line-height: 0; text-shadow: none; }
+html.mk4 .key::after { content: attr(data-k); display: inline-block; font: 600 12px/17px var(--f-read); letter-spacing: 0; color: var(--gray); }
+html.mk4 .cmd[data-mk-k] { font-size: 0 !important; }
+html.mk4 .cmd[data-mk-k]::before { content: attr(data-mk-k); display: inline-block; padding: 0 0.42em; min-width: 1.7em; text-align: center;
+  border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; vertical-align: 0.15em; text-shadow: none;
+  font: 600 12px/1.4 var(--f-read); letter-spacing: 0; color: var(--gray); }
+html.mk4 .cmd[data-mk-k]:not([data-mk-rest=""])::after { content: attr(data-mk-rest); margin-left: 0.5em; font: 17px/1.3 var(--f-read); color: var(--fg); }
+html.mk4 .cmd[data-mk-k]:hover::after { color: var(--c-pulled); }
+@media (max-width: 719px) { html.mk4 .cmd[data-mk-k]::before { display: none; } html.mk4 .cmd[data-mk-k]::after { margin-left: 0; } }
+html.mk4 .reticle .rt { font-size: 0 !important; }
+html.mk4 .reticle .rt::after { content: attr(data-plain); font: 20px/1 var(--f-term); color: var(--gray); }
+html.mk4 .col .reticle > .module-meta::before, html.mk4 .col .reticle > .module-meta::after { content: none; }
+html.mk4 .scene-art .tg::before, html.mk4 .scene-art .tg::after { content: none; }
+html.mk4 .rules li::before { content: none; }
+html.mk4 .rules li { padding-left: 0; text-indent: 0; }
+html.mk4 .mud::before, html.mk4 .mud::after, html.mk4 .index > .region-head::before, html.mk4 .index > .region-head::after,
+html.mk4 .module > .region-head::before, html.mk4 .module > .region-head::after,
+html.mk4 .sig-group > .label::before, html.mk4 .sig-group > .label::after { color: var(--line); }
+
+/* ===================================================================================== 5 · aire
+   Sin textura que no se lee; interlineado de lectura, más espacio entre bloques, una medida de 68. */
+html.mk5 body { line-height: 1.5; }
+html.mk5 .scene-art .stars, html.mk5 .scene-ground .rule { display: none; }
+html.mk5 .reticle::before { display: none; }
+html.mk5 .stage.tube::before, html.mk5 .gate-page::before { display: none; }
+html.mk5 .sum-item, html.mk5 .sig-title, html.mk5 .gate-line, html.mk5 .findings p, html.mk5 .rules li, html.mk5 .spot-lead p,
+html.mk5 .update-log li, html.mk5 .room .evidence, html.mk5 .mod-sub { line-height: 1.55; }
+html.mk5 .sum-item { max-width: 68ch; padding: 12px 0; }
+html.mk5 .module-view .sum-cols, html.mk5 #case-signals, html.mk5 .sig-after { gap: 40px; }
+html.mk5 .sigs { gap: 8px; }
+html.mk5 .col .module { padding-right: 32px; }
+html.mk5 .gate-page .findings li { padding: 18px 0; }
+html.mk5 .rules { gap: 16px; }
+html.mk5 .gate-page section.quiet .wrap, html.mk5 .gate-page #spot .wrap { padding-top: 72px; }
+
+/* ===================================================================================== 6 · una acción (gate)
+   El primer pantallazo dice una cosa y pide una: qué es, en una frase, y el prompt con un botón de verdad
+   (el único bloque invertido de la página). */
+html.mk6 .enter-line, html.mk6 .gate-sys { display: none; }
+html.mk6 .scene-heads > * { display: none; }
+html.mk6 .scene-heads { max-width: 780px; margin: 34px auto 0; text-align: center; }
+html.mk6 .scene-heads::before { content: "Holders, deployer and linked wallets, with the transaction behind every link.";
+  display: block; font: 700 23px/1.35 var(--f-read); color: var(--fg); text-wrap: balance; }
+html.mk6 .scene .gate-act { max-width: 780px; margin: 26px auto 0; }
+html.mk6 .gate-form { flex-wrap: wrap; align-items: stretch; gap: 10px 12px; border: 0; padding: 0; }
+html.mk6 .gate-form:focus-within { border-color: transparent; }
+html.mk6 .gate-ask { flex-basis: 100%; font: 27px/1 var(--f-term); }
+html.mk6 .gate-form input { flex: 1 1 320px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 2px; background: #050707; font-size: 19px; }
+html.mk6 .gate-form input:focus-visible { border-color: var(--c-pulled); }
+html.mk6 .gate-form .btn { min-height: 50px; padding: 0 24px; border-radius: 2px; background: var(--fg); color: #000; text-shadow: none;
+  font: 700 18px/1 var(--f-read); }
+html.mk6 .gate-form .btn::after { content: "  →"; white-space: pre; }
+html.mk6 .gate-form .btn:hover { background: var(--c-pulled); color: #000; }
+html.mk6 .gate-alt { display: flex; flex-wrap: wrap; align-items: baseline; justify-self: stretch; width: 100%; margin-top: 18px; }
+html.mk6 .gate-alt::after { content: "demo · fictional data"; margin-left: auto; font: 15px/1.3 var(--f-read); color: var(--dim); }
+@media (max-width: 719px) {
+  html.mk6 .scene-heads { margin-top: 22px; }
+  html.mk6 .scene-heads::before { font-size: 19px; }
+  html.mk6 .gate-form .btn { flex-basis: 100%; }
+  html.mk6 .gate-alt::after { flex-basis: 100%; margin: 10px 0 0; }
+}
+
+/* ===================================================================================== 7 · la respuesta primero (caso)
+   Al abrir, se ve la respuesta y no el marco: la retícula se ciñe a un banner chico, sin palabras;
+   «looks off» abre grande, con su borde rojo y el «why» pegado a la línea. */
+html.mk7 .reticle { width: fit-content; max-width: 100%; margin: 6px 0 4px; padding: 14px 20px; }
+html.mk7 .reticle .rt, html.mk7 .col .reticle > .module-meta { display: none; }
+html.mk7 .reticle > .banner { font-size: min(7px, calc((100cqw - 40px) / 84 / 0.6)); }
+html.mk7 .reticle .rc { width: 11px; height: 11px; }
+html.mk7 #module[data-node="summary"] .mod-sub { display: none; }
+html.mk7 .col .module-q { margin: 16px 0 18px; font-size: 22px; }
+html.mk7 .sig-group[data-kind="off"] { padding: 4px 0 6px 18px; border-left: 3px solid var(--c-off); }
+html.mk7 .sig-group[data-kind="off"] > .label { margin: 0 0 10px; text-align: left; }
+html.mk7 .sig-group[data-kind="off"] .sig-title { font-size: 21px; color: var(--fg); }
+html.mk7 .sig-line { grid-template-columns: 9ch minmax(0, max-content) auto; gap: 16px; }
+html.mk7 .sig-more { justify-self: start; font-size: 15px; }
+@media (max-width: 719px) { html.mk7 .sig-line { grid-template-columns: minmax(0, 1fr) auto; } html.mk7 .sig-group[data-kind="off"] .sig-title { font-size: 19px; } }
+
+/* ===================================================================================== 8 · índice en palabras (caso)
+   El costado es un índice que se lee: número y nombre. Sin tipos, árbol ni medidores; el glifo solo
+   cuando el nodo no está completo; las herramientas aparte. El gato se queda en el gate. */
+html.mk8 .index .tree, html.mk8 .index .kind, html.mk8 .index .gauge { display: none; }
+html.mk8 .index-list a { grid-template-columns: 3.5ch minmax(0, 1fr) 1.4ch; column-gap: 8px; }
+html.mk8 .index-list li + li { margin-top: 4px; }
+html.mk8 .index-list a .name { padding: 0 6px; background: none; box-shadow: none; color: var(--fg); text-transform: capitalize; }
+html.mk8 .index-list a:hover .name { box-shadow: inset 0 -1px 0 var(--fg); }
+html.mk8 .index-list a[aria-current="page"] .name { background: var(--fg); color: #000; }
+html.mk8 .index-cur .name { text-transform: capitalize; }
+html.mk8 .index .n { color: var(--dim); }
+html.mk8 .index .glyph[data-status="ready"] { visibility: hidden; }
+html.mk8 .index-list li.index-guide { height: auto; margin: 18px 0 6px; font-size: 0; line-height: 14px; color: transparent; }
+html.mk8 .index-guide::before { content: "tools"; padding-left: calc(3.5ch + 8px); font: 14px/1 var(--f-read); letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--dim); }
+html.mk8 #side-cat { display: none; }

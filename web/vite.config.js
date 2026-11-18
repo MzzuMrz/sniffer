@@ -21,7 +21,7 @@ const declared = code => [...code.matchAll(TOP_LEVEL)].map(m => m[1]);
 
 function contractModules() {
   return {
-    name: "threadline-contract-modules",
+    name: "sniffer-contract-modules",
     enforce: "pre",
     transform(code, id) {
       const file = normalizePath(id.split("?")[0]);

@@ -72,7 +72,7 @@ vi.mock("../src/contract.js", async importOriginal => {
       return { ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: state.signedIn && state.freeUsed, ...(state.signedIn ? { eligible: state.eligible } : {}) }, error: null, meta: { route: "GET /auth/me" } };
     },
     listRecentCases: async () => ({ ok: true, data: [
-      { case_id: NEW_CASE, mint: REAL_MINT, name: "Verified by Threadline", symbol: "BARCORE", read_at: "2026-11-17T10:00:00Z", status: "partial" },
+      { case_id: NEW_CASE, mint: REAL_MINT, name: "Verified by Sniffer", symbol: "BARCORE", read_at: "2026-11-17T10:00:00Z", status: "partial" },
     ], error: null, meta: { read_at: "2026-11-17T10:00:00Z", sources: [], route: "GET /recent-cases" } }),
     getQueue: async () => ({ ok: true, data: { free_total: 100, free_used: 37, free_left: 63, closes_at: null, open: true, waiting: 0, building: 0, concurrency: 5 }, error: null, meta: { route: "GET /queue" } }),
     async getSignals(id) {
@@ -101,7 +101,7 @@ const opened = (caseId, module) =>
     expect(state.calls).toContain(`getModule ${caseId} ${module}`);
     /* The route stays out of sight, in data-route: the view rendered that module's payload. */
     expect(main()?.dataset.route).toBe(`GET /cases/0142/modules/${module}`);
-  }, { timeout: 3000 });
+  }, { timeout: 6000 });   /* a case asked for from the gate opens after the gate's loader (at least 2.6 s) */
 
 /** Renders the page and goes past the gate the way a reader without a wallet does. */
 function renderInside() {
@@ -349,12 +349,16 @@ describe("the wallet", () => {
     fireEvent.click(document.getElementById("ca-signin"));
     await opened(NEW_CASE, "summary");
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
-    /* The wallet once, at the bar's right end: the address and sign out. Not in the case's meta line. */
+    /* The wallet once, at the foot of the side column, apart from the index: the address and sign out,
+       in plain sight. Not in the case bar, nor in its meta line. */
     expect(document.querySelectorAll("#wallet-bar")).toHaveLength(1);
     expect(document.getElementById("wallet-header")).toBeNull();
     expect(document.getElementById("case-meta").textContent).not.toContain("FQbv");
     expect(wallet().textContent).toContain("FQbv…5Lzo");
     expect(within(wallet()).getByText("sign out")).toBeTruthy();
+    expect(wallet().closest(".side")).toBeTruthy();
+    expect(wallet().closest("#case-index")).toBeNull();
+    expect(document.getElementById("case-bar").contains(wallet())).toBe(false);
     /* What it may do is said where a new token is asked for. */
     await waitFor(() => expect(allowance()).toContain("Signed in as FQbv…5Lzo · 1 free analysis"));
   });
@@ -461,7 +465,7 @@ describe("the gate", () => {
   it("asks for the contract first: a token already analyzed opens from the gate without a wallet", async () => {
     render(<App />);
     expect(document.querySelector(".gate").textContent).toContain("Solana · pump.fun");
-    expect(document.getElementById("enter-example").textContent).toBe("[e] see the example case");
+    expect(document.getElementById("enter-example").textContent).toBe("e see the example case");
     fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("gate-form"));
     await opened(NEW_CASE, "summary");
@@ -512,7 +516,7 @@ describe("the gate", () => {
     const first = document.querySelector("#recent-gate a");
     expect(first.getAttribute("href")).toBe(`?case=${NEW_CASE}`);
     expect(first.textContent).toContain("$BARCORE");
-    expect(first.textContent).toContain("“Verified by Threadline”");
+    expect(first.textContent).toContain("“Verified by Sniffer”");
     expect(first.textContent).toContain("with gaps");
   });
 });

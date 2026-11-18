@@ -1,3 +1,5 @@
+import { T } from "../components/Addr.jsx";
+import { useState } from "react";
 import { St, GapList, Evs } from "../components/ui.jsx";
 
 /**
@@ -71,6 +73,20 @@ export function ModuleGaps({ view, onPick }) {
 
 const LEVEL_WORD = { fact: "Facts", indication: "Indications", hypothesis: "Hypotheses", weak: "Weak links" };
 
+/** One finding: its line and its evidence. What it means, or what else could explain it, on demand: the
+    answer reads as its findings first (step 8, second pass). */
+function SumItem({ item, withWhy }) {
+  const [open, setOpen] = useState(false);
+  const why = withWhy && item.why;
+  return (
+    <div className="sum-item">
+      <T>{item.text}</T><Evs ids={item.ev} />
+      {why ? <>{" "}<button className="link sum-why" type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? "hide" : "why"}</button></> : null}
+      {why && open ? <p className="why2"><T>{item.why}</T></p> : null}
+    </div>
+  );
+}
+
 /** Facts / indications / hypotheses, shared by the summary and the shared view. */
 export function SummaryBlocks({ blocks, withWhy }) {
   return (
@@ -80,12 +96,7 @@ export function SummaryBlocks({ blocks, withWhy }) {
           {/* The level's line and color say it; the word is said once, with how many lines it holds. */}
           {/* One name per mark: the level's own word ("facts"), whatever title the contract gives the block. */}
           <span className="label"><St kind={b.level}>{`${LEVEL_WORD[b.level] || b.title} · ${b.items.length}`}</St></span>
-          {b.items.map(i => (
-            <div className="sum-item" key={i.text}>
-              {i.text}<Evs ids={i.ev} />
-              {withWhy && i.why ? <p className="why2">{i.why}</p> : null}
-            </div>
-          ))}
+          {b.items.map(i => <SumItem key={i.text} item={i} withWhy={withWhy} />)}
         </div>
       ))}
     </div>

@@ -13,8 +13,11 @@ import { ErrorBoundary } from "./ErrorBoundary.jsx";
 import { LINE, useEvidence } from "./Evidence.jsx";
 import { CaseBar } from "./CaseBar.jsx";
 import { CaseIndex } from "./CaseIndex.jsx";
+import { WalletControl } from "./Wallet.jsx";
 import { Motd } from "./Motd.jsx";
-import { AsciiCat, MarkIcon, Wordmark } from "./Brand.jsx";
+import { Logotype } from "./Logotype.jsx";
+import { Thread } from "./Thread.jsx";
+import { Crop } from "./ui.jsx";
 import { BANNER } from "../lib/banners.js";
 
 /* "off" when the reader turned single-key shortcuts off (WCAG 2.1.4); a convenience, never needed. */
@@ -32,8 +35,8 @@ function ModuleMeta({ app, node, view }) {
   const parts = [];
   if (view?.meta) {
     /* The summary's source names modules by the contract's numbers: said in the index's, or the thread lies. */
-    if (view.meta.sources?.length) parts.push(`Sources ${view.meta.sources.map(inIndexTerms).join(", ")}`);
-    if (view.meta.read_at && minute(view.meta.read_at) !== minute(app.readAt)) parts.push(`Read ${minute(view.meta.read_at)} UTC`);
+    if (view.meta.sources?.length) parts.push(["sources", <><span className="meta-word">Sources </span>{view.meta.sources.map(inIndexTerms).join(", ")}</>]);
+    if (view.meta.read_at && minute(view.meta.read_at) !== minute(app.readAt)) parts.push(["read", `Read ${minute(view.meta.read_at)} UTC`]);
   }
   const state = view && !view.building ? view.status : app.statuses[node.id];
   let tail = null;
@@ -54,9 +57,30 @@ function ModuleMeta({ app, node, view }) {
   }
   return (
     <p className="module-meta" id="module-meta">
-      {parts.map((p, i) => <Fragment key={p}>{i ? " · " : null}<span>{p}</span></Fragment>)}
+      {parts.map(([key, p], i) => <Fragment key={key}>{i ? " · " : null}<span>{p}</span></Fragment>)}
       {tail}
     </p>
+  );
+}
+
+/** How many findings the answer files, in all its blocks. */
+const findingsIn = summary => (summary?.blocks || []).reduce((n, b) => n + (b.items?.length || 0), 0);
+
+/**
+ * The answer's banner inside a reticle (kry.pt's sight): corners, a field of dots, and at the bottom what
+ * is true of the answer and nowhere else on screen: where it comes from (the module's meta line, so the
+ * sources are said once) and how many findings it files. The banner and the count are art.
+ */
+function Reticle({ view, bannerRef, children }) {
+  const findings = view && !view.building && view.data ? findingsIn(view.data) : 0;
+  return (
+    <div className="reticle">
+      <span className="rc tl" aria-hidden="true" /><span className="rc tr" aria-hidden="true" />
+      <span className="rc bl" aria-hidden="true" /><span className="rc br" aria-hidden="true" />
+      <pre className="banner" aria-hidden="true" ref={bannerRef}>{BANNER.summary}</pre>
+      {children}
+      {findings ? <span className="rt t-br" aria-hidden="true"><b>{findings}</b> {findings === 1 ? "finding" : "findings"}</span> : null}
+    </div>
   );
 }
 
@@ -71,13 +95,6 @@ function Room({ slot }) {
       <div className="evidence" ref={slot} />
     </section>
   );
-}
-
-/** What the cat says, in a few words: where the case is, not instructions. */
-function catSays(app, reading) {
-  if (app.caseError) return "no case here.";
-  if (reading) return "reading…";
-  return "pull a thread.";
 }
 
 /** A case that could not be opened (an unknown id in the URL, the API down): what happened, and a way out. */
@@ -355,20 +372,17 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
   }, [withBanner, app.current]);
 
   const docked = Boolean(evidence.docked && evidence.shownId);
+  const stageRef = useRef(null);
   return (
-    <div className="stage tube" id="app" data-evidence={docked ? "open" : undefined}
+    <div className="stage tube" id="app" ref={stageRef} data-evidence={docked ? "open" : undefined}
       data-case-error={app.caseError ? "" : undefined}>
       <a className="skip" href="#module-title" onClick={e => { e.preventDefault(); headRef.current?.focus(); }}>Skip to module</a>
-      {/* The MUD's entry line: where you are and the two things you can do anywhere. */}
-      <p className="enter" aria-hidden="true">
-        {app.caseError
-          ? `<Case ${app.caseId} is not here. Press / to open another token>`
-          : <>{"<Entering the case. Pull any "}<b>[E-xx]</b>{" to follow its thread, or press "}<b>/</b>{" to open another token>"}</>}
-      </p>
+      <Crop />
+      <Thread stageRef={stageRef} />
       <aside className="side" aria-label="Case index">
-        <div className="brandmark"><MarkIcon /><Wordmark /></div>
+        <div className="brandmark"><Logotype className="logo wm" /></div>
         <CaseIndex app={app} onGo={go} fold={fold} />
-        <AsciiCat where={app.caseId} says={catSays(app, reading)} id="side-cat" />
+        <WalletControl app={app} />
       </aside>
       <div className="col">
         <CaseBar app={app} tour={tour} reading={reading} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
@@ -376,10 +390,11 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
           data-banner-shown={bannerShown ? "" : undefined}>
           <h2 className="region-head" id="module-title" tabIndex={-1} ref={headRef}>{head}</h2>
           {/* The node's name as a MUD prints a room's: art, read by nobody (the head above says it). */}
-          {/* The answer gets the room's name in art; the other nodes only their head, so nothing crowds the top. */}
-          {withBanner ? <pre className="banner" aria-hidden="true" ref={bannerRef}>{BANNER[node.id]}</pre> : null}
+          {/* The answer gets the room's name in art, in its reticle, with its meta line as a tag; the other
+              nodes only their head, so nothing crowds the top. */}
+          {withBanner ? <Reticle view={view} bannerRef={bannerRef}><ModuleMeta app={app} node={node} view={view} /></Reticle> : null}
           {/* No case: an empty meta line all the same, so what follows keeps the head's rhythm. */}
-          {app.caseError ? <p className="module-meta" aria-hidden="true" /> : node ? <ModuleMeta app={app} node={node} view={view} /> : null}
+          {withBanner ? null : app.caseError ? <p className="module-meta" aria-hidden="true" /> : node ? <ModuleMeta app={app} node={node} view={view} /> : null}
           {node && !app.caseError ? <p className="module-q">{node.answers}</p> : null}
           <div className="module-view" id="app-main" ref={viewRef} data-route={view?.meta?.route}>
             <ErrorBoundary resetKey={`${app.caseId}:${app.current ?? ""}`}>

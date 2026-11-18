@@ -3,6 +3,7 @@
    On the stage, 1100 px and wider, it is a zone of the grid (the stage hands it a slot): the line it
    proves stays on screen, marked. Narrower, or on the gate, it is a dialog over the page that keeps
    focus inside until it closes. It is the only place that carries the mark's solid bracket. */
+import { T } from "./Addr.jsx";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../contract.js";
@@ -93,7 +94,7 @@ export function EvidenceProvider({ caseId, children }) {
 const FOCUSABLE = "a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex='-1'])";
 
 /**
- * The region around the evidence: its inverted head (`EVIDENCE E-05 · TRANSACTION`) and `[esc]`.
+ * The region around the evidence: its inverted head (`EVIDENCE E-05 · TRANSACTION`) and the esc key.
  * As a dialog it traps focus; on the stage, Escape belongs to the stage's keys (`ownEscape` off).
  */
 function Region({ shown, caseId, modal, ownEscape, onClose }) {
@@ -133,7 +134,10 @@ function Region({ shown, caseId, modal, ownEscape, onClose }) {
         <div className="region-head drawer-head">
           {/* "Evidence" is the room's head already: said to screen readers, not shown twice. */}
           <h2 id="drawer-title"><span className="drawer-word">Evidence </span>{`${shown.id}${kind}`}</h2>
-          <button className="cmd" type="button" id="drawer-close" ref={closeRef} onClick={onClose}>[esc]<span className="sr-only"> close the evidence</span></button>
+          <button className="cmd" type="button" id="drawer-close" ref={closeRef} onClick={onClose}>
+            {/* The Key of ui.jsx, written out: ui.jsx imports this file. A phone has no keys: it reads the word. */}
+            <kbd className="key">esc</kbd><span className="short" aria-hidden="true">close</span><span className="sr-only"> close the evidence</span>
+          </button>
         </div>
         {e ? <Body e={e} meta={shown.meta} caseId={caseId} />
           : shown.state === "error"
@@ -178,7 +182,7 @@ function Body({ e, meta, caseId }) {
         <p className="console-file" aria-hidden="true"><span>▾</span><b>{`${e.id}.${tx ? "tx" : "capture"}`}</b><span className="meter">■■■■</span><span>4 lines</span></p>
         <ol className="console-lines">
           <li><span><span className="k">when</span> <time dateTime={e.at}>{`${e.at} UTC`}</time></span></li>
-          <li><span><span className="k">what</span> {e.text}</span></li>
+          <li><span><span className="k">what</span> <T>{e.text}</T></span></li>
           <li><span><span className="k">{tx ? "tx" : "capture"}</span> <code>{e.ref}</code></span></li>
           <li><span><span className="k">cited in</span> {e.cited_in.join(" · ") || "no module yet"}</span></li>
         </ol>
@@ -187,7 +191,7 @@ function Body({ e, meta, caseId }) {
       {/* The citation, folded to one dim line and a command: what you paste into your notes or your piece. */}
       <div className="cite-line">
         <p className="cite" id="cite-text" ref={citeRef}>{citation}</p>
-        <CopyButton target={citeRef} className="cmd" id="cite-copy">[c] copy citation</CopyButton>
+        <CopyButton target={citeRef} className="cmd" id="cite-copy"><kbd className="key">c</kbd> copy citation</CopyButton>
       </div>
     </>
   );

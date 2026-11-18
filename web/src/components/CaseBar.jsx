@@ -1,9 +1,10 @@
-/* The case bar: the case's identity, once. Line 1: the wordmark, the ticker and the token's name, the
-   mint (click or y copies it), the case's actions as commands with their key, and the wallet. Line 2,
+/* The case bar: the case's identity, once. Line 1: the ticker and the token's name, then the mint under its
+   word (click or y copies it). Then the case's actions as commands with their key drawn as a key. (The
+   wallet is the reader's, not the case's: it sits at the foot of the side column, Wallet.jsx.) Line 3,
    the meta line: the case, when the API read it, the network, demo or live. Another token is asked for
    at the stage's foot, in its one prompt (Prompt.jsx). */
 import { Fragment } from "react";
-import { WalletControl } from "./Wallet.jsx";
+import { Key } from "./ui.jsx";
 
 const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
 const minute = iso => iso.slice(0, 16).replace("T", " ");
@@ -40,30 +41,30 @@ export function CaseBar({ app, tour, reading, watchLabel, actions }) {
         </h1>
         {app.mint ? (
           <button className="cmd mint" id="app-ca" type="button" title={`${app.mint} · y copies it`} onClick={actions.copyMint}>
-            <span className="sr-only">Copy the mint </span>{short(app.mint)}
+            <span className="sr-only">Copy the </span><span className="mint-word">mint </span><span className="mint-addr">{short(app.mint)}</span><Key>y</Key>
           </button>
         ) : null}
       </div>
-      {/* The commands, as a MUD lists what you can type: the key in brackets, the word after it. */}
+      {/* The commands, as a MUD lists what you can type: the key, the word after it. The token is the
+          ticker just above: watch says it only to a screen reader. */}
       <div className="bar-line">
         {/* Nothing to watch, export or tour in a case that could not be opened. */}
         {app.caseError ? null : <div className="bar-acts" role="group" aria-label="Case actions">
           <button className="cmd" id="watch-btn" type="button" aria-pressed={app.watching} disabled={!app.watchTarget} onClick={actions.watch}>
-            <span className="key">[w]</span><span className="word">{` watch ${watchLabel}`}</span><span className="short" aria-hidden="true">watch</span>
+            <Key>w</Key><span className="word"> watch<span className="sr-only">{` ${watchLabel}`}</span></span><span className="short" aria-hidden="true">watch</span>
             <span className="state" aria-hidden="true">{app.watching ? " · on" : " · off"}</span>
           </button>
           <button className="cmd" id="export-btn" type="button" disabled={app.report.busy || Boolean(app.caseError)} onClick={actions.exportPdf}
-            title="Download this case as a PDF, with its evidence">
-            <span className="key">[x]</span><span className="word">{app.report.busy ? " preparing pdf…" : " export pdf"}</span><span className="short" aria-hidden="true">pdf</span>
+            title="The whole case in detail, with every piece of evidence, as a PDF">
+            <Key>x</Key><span className="word">{app.report.busy ? " preparing pdf…" : " detailed pdf"}</span><span className="short" aria-hidden="true">pdf</span>
           </button>
           {/* The tour walks the example case; a real case is read, not toured. */}
           {app.demo ? (
             <button className="cmd" id="tour-btn" type="button" aria-pressed={tour.on && !tour.paused} onClick={actions.tour}>
-              <span className="key">[t]</span><span className="word"> tour</span><span className="short" aria-hidden="true">tour</span>
+              <Key>t</Key><span className="word"> tour</span><span className="short" aria-hidden="true">tour</span>
             </button>
           ) : null}
         </div>}
-        <WalletControl app={app} />
       </div>
       <p className="bar-meta" id="case-meta">
         {/* Each item stays whole; a narrow screen wraps between them, never inside a date. */}

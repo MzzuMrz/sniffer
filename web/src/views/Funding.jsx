@@ -1,11 +1,15 @@
+import { T } from "../components/Addr.jsx";
 import { Fragment } from "react";
 import { Evs } from "../components/ui.jsx";
+
+/* 06. funding, on screen: the trace, each hop with when, from where to where, how much, its kind and its
+   evidence, and who each side is. A hop's note is in the detailed PDF (step 9). */
 
 /* A hop's kind in the funding trace's own shape: an arrow per kind of move (see .hop-kind). */
 const tagClass = t => (t === "swap" ? "swap" : t === "liquidity" ? "liq" : t === "end" ? "end" : "transfer");
 
 function Side({ addr, note }) {
-  return <>{addr}{note ? <> <span className="dim">({note})</span></> : null}</>;
+  return <><T>{addr}</T>{note ? <> <span className="dim">({note})</span></> : null}</>;
 }
 
 function Hop({ h }) {
@@ -17,7 +21,6 @@ function Hop({ h }) {
       <span className="meta">
         {h.tags.map(t => <span key={t} className={`hop-kind ${tagClass(t)}`}>{t === "end" ? "visibility ends" : t}</span>)}
         <Evs ids={h.ev} />
-        {h.note ? <span>{h.note}</span> : null}
       </span>
     </div>
   );
@@ -26,13 +29,6 @@ function Hop({ h }) {
 export function Funding({ d }) {
   return (
     <>
-      <p className="mod-sub">The money behind the launch, from its first labeled source to where it leaves view. Transfers, swaps and liquidity moves are tagged separately.</p>
-      <div className="legend">
-        <span><span className="hop-kind transfer">transfer</span> SOL or token moved</span>
-        <span><span className="hop-kind swap">swap</span> traded on a pool</span>
-        <span><span className="hop-kind liq">liquidity</span> added or removed</span>
-        <span><span className="hop-kind end">visibility ends</span> trace stops</span>
-      </div>
       <div className="trace">
         {d.groups.map(g => (
           <Fragment key={g.label}>

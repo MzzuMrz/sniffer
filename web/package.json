@@ -1,8 +1,8 @@
 {
-  "name": "@threadline/web",
+  "name": "@sniffer/web",
   "version": "0.0.0",
   "private": true,
-  "description": "Threadline landing and clickable product mockup, in React.",
+  "description": "Sniffer landing and clickable product mockup, in React.",
   "type": "module",
   "packageManager": "pnpm@10.17.1",
   "engines": {

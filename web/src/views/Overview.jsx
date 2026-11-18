@@ -1,5 +1,10 @@
-import { KV, GapList, Tag, joined } from "../components/ui.jsx";
+/* 02. overview, on screen: what the token is, in the rows that answer it. Its network, launchpad, volume
+   and public links, and what is still to check (the answer lists it), are in the detailed PDF (step 9). */
+import { KV } from "../components/ui.jsx";
 import { solscanToken } from "../lib/explorer.js";
+
+/** Rows the detailed PDF keeps and the screen leaves out. */
+const DETAIL_ROWS = ["Network", "Launchpad", "Volume 24h", "Public links"];
 
 export function Overview({ d, app }) {
   /* The token on Solscan, for a real case (the example's mint is fictional). */
@@ -7,22 +12,9 @@ export function Overview({ d, app }) {
   const onSolscan = app && !app.demo ? solscanToken(mint) : null;
   return (
     <>
-      {/* The bar already names the token: here, what kind of token it is. */}
-      <div className="mod-head">{joined(d.chips.map(c => <Tag key={c}>{c}</Tag>))}</div>
-      <p className="mod-sub">Token overview. {d.intro}</p>
-      <div className="grid2">
-        <div className="panel">
-          <span className="label">Token</span><KV rows={d.token} />
-          {onSolscan ? <p className="explorer-token"><a href={onSolscan} id="token-on-solscan" target="_blank" rel="noopener noreferrer">View the token on Solscan ↗</a></p> : null}
-        </div>
-        <div className="panel">
-          {/* What the case found is the answer, 01. summary; it is not repeated here. */}
-          <p className="mod-sub to-answer">
-            {"What the case found, each finding with its level and evidence, is the answer: "}
-            <a className="link" href="#summary">→ 01. summary</a>
-          </p>
-          <span className="label">Still to check</span><GapList items={d.gaps} />
-        </div>
+      <div className="panel overview-token">
+        <span className="label">Token</span><KV rows={d.token.filter(r => !DETAIL_ROWS.includes(r.k))} />
+        {onSolscan ? <p className="explorer-token"><a href={onSolscan} id="token-on-solscan" target="_blank" rel="noopener noreferrer">View the token on Solscan ↗</a></p> : null}
       </div>
     </>
   );

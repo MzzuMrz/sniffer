@@ -1,4 +1,4 @@
-/* The exported report: a valid PDF with Threadline in its metadata (Info and XMP), the mark drawn on
+/* The exported report: a valid PDF with Sniffer in its metadata (Info and XMP), the mark drawn on
    every page, the case's content and evidence, and the demo case labeled as fictional. */
 import { describe, expect, it } from "vitest";
 import { api } from "../src/contract.js";
@@ -9,22 +9,22 @@ import { pdfText, wrap } from "../src/lib/pdf.js";
 const text = bytes => String.fromCharCode(...bytes);
 
 describe("the case report", () => {
-  it("is a PDF with Threadline as author, creator and producer, in the Info dictionary and in XMP", async () => {
+  it("is a PDF with Sniffer as author, creator and producer, in the Info dictionary and in XMP", async () => {
     const { bytes, file } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true, url: "https://example.trycloudflare.com" });
     const pdf = text(bytes);
-    expect(file).toBe("threadline-case-0142-GRAIN.pdf");
+    expect(file).toBe("sniffer-case-0142-GRAIN.pdf");
     expect(pdf.startsWith("%PDF-1.4")).toBe(true);
     expect(pdf.trimEnd().endsWith("%%EOF")).toBe(true);
-    expect(pdf).toContain("/Author (Threadline)");
-    expect(pdf).toContain("/Producer (Threadline report)");
-    expect(pdf).toContain("/Creator (Threadline \\(https://example.trycloudflare.com\\))");
-    expect(pdf).toContain("/Title (Threadline case 0142 \u00b7 $GRAIN)");
-    expect(pdf).toContain("<xmp:CreatorTool>Threadline (https://example.trycloudflare.com)</xmp:CreatorTool>");
-    expect(pdf).toContain("<dc:creator><rdf:Seq><rdf:li>Threadline</rdf:li></rdf:Seq></dc:creator>");
-    expect(pdf).toMatch(/\/Keywords \(Threadline, Solana, case 0142, 7Gr4/);
+    expect(pdf).toContain("/Author (Sniffer)");
+    expect(pdf).toContain("/Producer (Sniffer report)");
+    expect(pdf).toContain("/Creator (Sniffer \\(https://example.trycloudflare.com\\))");
+    expect(pdf).toContain("/Title (Sniffer case 0142 \u00b7 $GRAIN)");
+    expect(pdf).toContain("<xmp:CreatorTool>Sniffer (https://example.trycloudflare.com)</xmp:CreatorTool>");
+    expect(pdf).toContain("<dc:creator><rdf:Seq><rdf:li>Sniffer</rdf:li></rdf:Seq></dc:creator>");
+    expect(pdf).toMatch(/\/Keywords \(Sniffer, Solana, case 0142, 7Gr4/);
   }, 20000);
 
-  it("draws the mark on every page, says it was generated with Threadline, and carries the case and its evidence", async () => {
+  it("draws the mark on every page, says it was generated with Sniffer, and carries the case and its evidence", async () => {
     const { bytes } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true });
     const pdf = text(bytes);
     const pages = Number(/\/Count (\d+)/.exec(pdf)?.[1]);
@@ -33,10 +33,47 @@ describe("the case report", () => {
     /* the mark in every page's header, plus the large one on the cover */
     expect((pdf.match(/ re f/g) || []).length).toBeGreaterThanOrEqual(cells * (pages + 1));
     expect((pdf.match(/\(page \d+ of \d+\) Tj/g) || []).length).toBe(pages);
-    expect(pdf).toContain("Generated with Threadline");
+    expect(pdf).toContain("Generated with Sniffer");
     expect(pdf).toContain("FICTIONAL DEMO DATA");
     expect(pdf).toContain("Holder connections");
     expect(pdf).toMatch(/\(E-0\d 2026-03-\d\d \d\d:\d\d UTC/);
+  }, 20000);
+
+  it("draws the holder map: the windows, the reasons on their wires, the cluster's frame, the loose holders", async () => {
+    const { bytes } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true });
+    const pdf = text(bytes);
+    const holders = pdf.indexOf("(Holder connections) Tj");
+    const security = pdf.indexOf("(Token security) Tj");
+    const map = pdf.slice(holders, security);
+    expect(map).toContain("(cluster A \\(4 wallets\\) · 18.4%) Tj");
+    expect(map).toContain("(No link found) Tj");
+    expect(map).toContain("(shared funding) Tj");
+    expect(map).toContain("(funder) Tj");
+    /* A dotted wire for the weak link, solid ones for the facts, an arrowhead per directed end. */
+    expect(map).toMatch(/\[0\.1 2\.6\] 0 d/);
+    expect((map.match(/ h f/g) || []).length).toBeGreaterThanOrEqual(7);
+    /* The map comes before the groups and the links that it draws. */
+    expect(map.indexOf("(No link found) Tj")).toBeLessThan(map.indexOf("(Links) Tj"));
+  }, 20000);
+
+  it("is the detailed version: it carries what the screen leaves out", async () => {
+    const { bytes } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true });
+    const pdf = text(bytes);
+    /* The answer's checks, what looks fine included, with the why of each. */
+    expect(pdf).toContain("Looks off \u00b7 2");
+    expect(pdf).toContain("Looks fine \u00b7 4");
+    expect(pdf).toContain("Mint authority: Revoked");
+    /* Every launch of the deployer, the pattern's criterion and the documented connections. */
+    expect(pdf).toContain("Tokens created by this address");
+    expect(pdf).toContain("Documented connections");
+    /* The social timeline, a deleted post said so, and the module's note. */
+    expect(pdf).toContain("Posts against onchain events");
+    expect(pdf).toContain("\\(deleted\\)"); /* parentheses escaped in the PDF string */
+    /* A gap from a partial read is "not read", never "open". */
+    expect(pdf).toContain("NOT READ");
+    /* The evidence by id. */
+    const listed = [...pdf.matchAll(/\((E-\d\d) 2026-/g)].map(m => m[1]);
+    expect(listed).toEqual([...listed].sort());
   }, 20000);
 
   it("prints where the case opens, on the cover and in every footer, not only in the metadata", async () => {
@@ -44,7 +81,7 @@ describe("the case report", () => {
     const pdf = text(bytes);
     const pages = Number(/\/Count (\d+)/.exec(pdf)?.[1]);
     expect(pdf).toContain("Open the case, with every piece of evidence: https://example.trycloudflare.com/?case=0142");
-    expect((pdf.match(/\(Generated with Threadline \u00b7 https:\/\/example\.trycloudflare\.com\/\?case=0142\) Tj/g) || []).length).toBe(pages);
+    expect((pdf.match(/\(Generated with Sniffer \u00b7 https:\/\/example\.trycloudflare\.com\/\?case=0142\) Tj/g) || []).length).toBe(pages);
   }, 20000);
 
   it("writes text the PDF fonts can show: escapes, WinAnsi, plain stand-ins, and wraps long words", () => {

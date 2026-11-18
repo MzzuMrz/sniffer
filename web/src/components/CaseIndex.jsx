@@ -1,14 +1,14 @@
-/* The case index: where the reader is in the thread and what state each node is in. One line per node,
-   typed by what it is ([ANS] the answer, [INV] the investigation behind it, [ACT] the tools), numbered
-   like a catalog, named by the hash it lives at, its status a glyph in a 1ch cell. Inversion marks
-   only where you are. One Tab stop: arrows, Home and End move inside it. On a phone it folds into one
-   line (the current node, its glyph, ‹ ›) that opens the whole list over the module. */
+/* The case index: where the reader is in the thread and what state each node is in, read as a table of
+   contents. One line per node: its catalog number and its name (the hash it lives at), and its status as
+   a glyph in a 1ch cell, drawn only while the node is not simply read. The tools hang apart, under their
+   word. Inversion marks only where you are. One Tab stop: arrows, Home and End move inside it. On a phone
+   it folds into one line (the current node, its glyph, ‹ ›) that opens the whole list over the module. */
 import { Fragment, useEffect, useRef, useState } from "react";
 import { GLYPH, NODES } from "../lib/nodes.js";
 
-/** A node's status as a glyph; a screen reader hears the status's name. */
+/** A node's status as a glyph; a screen reader hears the status's name. A read node draws none. */
 function Glyph({ status }) {
-  if (!GLYPH[status]) return <span className="glyph" aria-hidden="true" />;
+  if (!GLYPH[status]) return <span className="glyph" aria-hidden="true" data-status={status} />;
   return <span className="glyph" role="img" aria-label={status} data-status={status}>{GLYPH[status]}</span>;
 }
 
@@ -87,14 +87,12 @@ export function CaseIndex({ app, onGo, fold }) {
           const on = n.id === app.current;
           return (
             <Fragment key={n.id}>
-              {/* The guide line between the investigation and the tools. */}
-              {n.kind === "ACT" && NODES[i - 1].kind !== "ACT" ? <li className="index-guide" aria-hidden="true">│</li> : null}
+              {/* The tools hang apart, under their word. */}
+              {n.kind === "ACT" && NODES[i - 1].kind !== "ACT" ? <li className="index-guide" aria-hidden="true">tools</li> : null}
               <li>
                 <a href={`?case=${encodeURIComponent(app.caseId)}#${n.id}`} id={`node-${n.id}`} ref={el => { links.current[n.id] = el; }}
                   aria-current={on ? "page" : undefined} aria-disabled={app.caseError ? "true" : undefined} tabIndex={on || (at === -1 && i === 0) ? 0 : -1} data-kind={n.kind}
                   onClick={e => pick(e, n.id)}>
-                  <span className="tree" aria-hidden="true">{i === LAST ? "└" : "├"}</span>
-                  <span className="kind" aria-hidden="true">{`[${n.kind}]`}</span>
                   <span className="n">{n.num ? `${n.num}.` : ""}</span>
                   <span className="name">{n.id}</span>
                   <Glyph status={app.statuses[n.id]} />

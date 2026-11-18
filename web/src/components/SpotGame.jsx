@@ -66,7 +66,7 @@ function Result({ picked, onSeeMap }) {
     <>
       <span className="score">{head}</span>
       <p>Cluster A is {A.subject}, {A.w3}, {A.w2} and {A.w4}: 18.4% of supply, tied by one funder and one direct token transfer. Funding shows a relationship between wallets; on its own it does not prove one person controls them.</p>
-      {trapped ? <p>The exchange-funded pair is the classic trap: two wallets funded minutes apart look related, but an exchange pays out to thousands of people. Threadline shows that link as weak and keeps it out of every group.</p> : null}
+      {trapped ? <p>The exchange-funded pair is the classic trap: two wallets funded minutes apart look related, but an exchange pays out to thousands of people. Sniffer shows that link as weak and keeps it out of every group.</p> : null}
       <button className="btn ghost" type="button" id="spot-map" onClick={onSeeMap}>See it on the holder map</button>
     </>
   );
@@ -91,7 +91,6 @@ export function SpotSection({ onSeeMap }) {
         <div className="sec-head">
           <MudHead>try it</MudHead>
           <h2>Spot the cluster.</h2>
-          <p>One lead, eight holders of $GRAIN. Pick the wallets you think are linked to the funder, then check your picks against the evidence. This is the reasoning Holder connections does on every case.</p>
         </div>
         <div className={checked ? "spot checked" : "spot"} id="spot-game">
           <div className="spot-lead">

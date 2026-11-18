@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, MODULES } from "../contract.js";
 import { GLYPH, NODES, TERMINAL, nodeLabel, nodeOf } from "../lib/nodes.js";
-import { St } from "./ui.jsx";
+import { Key, St } from "./ui.jsx";
 import { Prompt, PromptLine } from "./Prompt.jsx";
 import { GLOSSARY } from "../lib/glossary.js";
 
@@ -66,7 +66,7 @@ export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, 
     <div className="motd" id="motd">
       {sheet === "keys" ? <KeysSheet onClose={onCloseSheet} keysOn={keysOn} onKeysOn={onKeysOn} /> : null}
       {sheet === "log" ? <LogSheet build={app.build} onClose={onCloseSheet} /> : null}
-      {/* The MUD's rule over its prompt, with what Threadline is, in three words. */}
+      {/* The MUD's rule over its prompt, with what Sniffer is, in three words. */}
       <p className="sys-sep" aria-hidden="true"><span className="dash" /><span>{"<read-only>-<public data>-<no advice>---"}</span></p>
       <div className={prompt.open ? "motd-line prompting" : "motd-line"}>
         {/* The one live prompt: the host and the case, as a terminal names where you are, and what it does. */}
@@ -76,22 +76,22 @@ export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, 
         <span className="motd-text" role="status" id="motd-status">
           {line.text}{line.meter ? <span className="motd-meter" aria-hidden="true">{` ${line.meter}`}</span> : null}{line.rest}
         </span>
-        {/* The prompt, open, has its own two commands ([enter], [esc]); the line's come back when it closes. */}
+        {/* The prompt, open, has its own two commands (enter, esc); the line's come back when it closes. */}
         {line.since && !prompt.open ? <span className="motd-clock" id="motd-clock">{clock(now - line.since)}</span> : null}
         {prompt.open ? null : <span className="motd-cmds">
           {line.tour ? (
             <>
-              <button className="cmd" type="button" onClick={tour.pause}><span className="key">[t]</span>{tour.paused ? " resume" : " pause"}</button>
-              <button className="cmd" type="button" disabled={tour.sound === "unavailable"} onClick={tour.toggleMute}><span className="key">[m]</span>{` sound ${tour.sound}`}</button>
-              <button className="cmd" type="button" onClick={() => tour.stop()}><span className="key">[esc]</span> stop</button>
+              <button className="cmd" type="button" onClick={tour.pause}><Key>t</Key>{tour.paused ? " resume" : " pause"}</button>
+              <button className="cmd" type="button" disabled={tour.sound === "unavailable"} onClick={tour.toggleMute}><Key>m</Key>{` sound ${tour.sound}`}</button>
+              <button className="cmd" type="button" onClick={() => tour.stop()}><Key>esc</Key> stop</button>
             </>
           ) : null}
           {/* The same commands whatever the build is doing: the line never reflows on its own. A phone has
               no keys to name, so it shows the word alone (as the bar does). */}
           {!line.tour ? (
             <>
-              <button className="cmd" type="button" aria-expanded={sheet === "log"} onClick={() => onSheet("log")}><span className="key">[l]</span> log</button>
-              <button className="cmd" type="button" id="keys-btn" aria-expanded={sheet === "keys"} onClick={() => onSheet("keys")}><span className="key">[?]</span> keys</button>
+              <button className="cmd" type="button" aria-expanded={sheet === "log"} onClick={() => onSheet("log")}><Key>l</Key> log</button>
+              <button className="cmd" type="button" id="keys-btn" aria-expanded={sheet === "keys"} onClick={() => onSheet("keys")}><Key>?</Key> keys</button>
             </>
           ) : null}
         </span>}
@@ -100,7 +100,7 @@ export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, 
   );
 }
 
-/** A sheet over the stage: a plain head (inversion is for regions) and [esc]. Focus comes in on open. */
+/** A sheet over the stage: a plain head (inversion is for regions) and esc. Focus comes in on open. */
 function Sheet({ id, title, onClose, children }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
@@ -108,7 +108,7 @@ function Sheet({ id, title, onClose, children }) {
     <section className="sheet motd-sheet" id={id} ref={ref} tabIndex={-1} aria-labelledby={`${id}-title`}>
       <div className="sheet-head">
         <h2 className="label" id={`${id}-title`}>{title}</h2>
-        <button className="cmd" type="button" onClick={onClose}>[esc]<span className="sr-only">{` close ${title.toLowerCase()}`}</span></button>
+        <button className="cmd" type="button" onClick={onClose}><Key>esc</Key><span className="short" aria-hidden="true">close</span><span className="sr-only">{` close ${title.toLowerCase()}`}</span></button>
       </div>
       {children}
     </section>
@@ -140,7 +140,7 @@ const KEYS = [
   ["esc", "close the sheet, the prompt, the evidence, the tour"]
 ];
 
-/** The keys, the shortcuts switch, what the glyphs and the evidence levels mean, and what Threadline is not. */
+/** The keys, the shortcuts switch, what the glyphs and the evidence levels mean, and what Sniffer is not. */
 function KeysSheet({ onClose, keysOn, onKeysOn }) {
   return (
     <Sheet id="sheet-keys" title="Keys" onClose={onClose}>
@@ -155,11 +155,13 @@ function KeysSheet({ onClose, keysOn, onKeysOn }) {
           single-key shortcuts<span aria-hidden="true">{keysOn ? " · on" : " · off"}</span>
         </button>
       </p>
-      <p className="fine">Threadline does not give financial advice or trading recommendations.</p>
+      <p className="fine">Sniffer does not give financial advice or trading recommendations.</p>
       </div>
       <div className="keys-col">
       <span className="label">Status of a node</span>
       <ul className="glyphs">
+        {/* A read node draws no mark: the sheet says so, first. */}
+        <li><span className="glyph" aria-hidden="true">{" "}</span> read: no mark</li>
         {Object.entries(GLYPH).map(([s, g]) => <li key={s}><span className="glyph" aria-hidden="true">{g}</span> {s}</li>)}
       </ul>
       <span className="label">Evidence levels: the thread's line</span>

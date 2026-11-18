@@ -1,6 +1,7 @@
-/* A small PDF writer, enough for Threadline's case report: A4 pages, Courier text (the brand is
-   monospaced) with wrapping, filled rectangles (the pixel mark), lines, document metadata in the Info
-   dictionary and in XMP. No dependencies: the browser builds the file and downloads it. */
+/* A small PDF writer, enough for Sniffer's case report: A4 pages, Courier text (the brand is
+   monospaced) with wrapping, filled rectangles (the pixel mark), lines and dashed paths (the holder map),
+   document metadata in the Info dictionary and in XMP. No dependencies: the browser builds the file and
+   downloads it. */
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -83,6 +84,23 @@ export class PdfDoc {
 
   line(x1, y1, x2, y2, color = [0.8, 0.8, 0.8], width = 0.6, page = this.page) {
     page.ops.push(`${rgb(color)} RG ${num(width)} w ${num(x1)} ${num(y1)} m ${num(x2)} ${num(y2)} l S`);
+  }
+
+  /** A stroked path through `points` ([x, y] pairs): solid, or dashed with `dash` ([on, off]); `round` caps
+      turn a short dash into a dot. Its own graphics state, so a dash never leaks into the next stroke. */
+  polyline(points, { color = [0, 0, 0], width = 0.6, dash = null, round = false } = {}, page = this.page) {
+    const pts = points.map(([x, y], i) => `${num(x)} ${num(y)} ${i ? "l" : "m"}`).join(" ");
+    page.ops.push(`q ${rgb(color)} RG ${num(width)} w ${round ? 1 : 0} J ${dash ? `[${dash.map(num).join(" ")}] 0 d ` : ""}${pts} S Q`);
+  }
+
+  /** A rectangle's outline, solid or dashed. */
+  strokeRect(x, y, w, h, style = {}, page = this.page) {
+    this.polyline([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], style, page);
+  }
+
+  /** A filled polygon (an arrowhead). */
+  polygon(points, color = [0, 0, 0], page = this.page) {
+    page.ops.push(`${rgb(color)} rg ${points.map(([x, y], i) => `${num(x)} ${num(y)} ${i ? "l" : "m"}`).join(" ")} h f`);
   }
 
   /** One line of text at a point, no wrapping. */

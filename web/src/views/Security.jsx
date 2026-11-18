@@ -1,23 +1,17 @@
+/* 04. security, on screen: each check in one line, its mark, its name, its result and its evidence. What a
+   check means and where it was read from are in the detailed PDF (step 9); the keys sheet names the marks. */
+import { T } from "../components/Addr.jsx";
 import { St, Evs } from "../components/ui.jsx";
 
 export function Security({ d }) {
   return (
     <>
-      <p className="mod-sub">Properties and permissions of the mint, with the result, what it means and where it was read from.</p>
-      <div className="legend">
-        <span><St kind="detected" /> issue found</span>
-        <span><St kind="context" /> needs context</span>
-        <span><St kind="clear" /> checked, no issue</span>
-        <span><St kind="unverified" /> could not check</span>
-      </div>
       <div className="checks">
         {d.checks.map(c => (
           <div className="check" key={c.name}>
             <div><St kind={c.state} /></div>
             <div>
-              <h4>{c.name} <span className="res">· {c.result}</span></h4>
-              <p className="exp">{c.text}</p>
-              <p className="src">source: {c.source}<Evs ids={c.ev} /></p>
+              <h4>{c.name} <span className="res">· <T>{c.result}</T></span><Evs ids={c.ev} /></h4>
             </div>
           </div>
         ))}

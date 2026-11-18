@@ -1,5 +1,6 @@
 /* Small pieces every module reuses. Text from payloads goes in as text: React escapes it, so nothing a
    person typed (notes, watch targets) can become markup. */
+import { T } from "./Addr.jsx";
 import { Fragment } from "react";
 import { useEvidence } from "./Evidence.jsx";
 import { GLOSSARY } from "../lib/glossary.js";
@@ -11,6 +12,11 @@ import { GLOSSARY } from "../lib/glossary.js";
  */
 export function St({ kind, children }) {
   return <span className={`st ${kind}`}>{children || kind}</span>;
+}
+
+/** A key the reader can press, drawn as a key. Brackets are the evidence's alone ([E-03]). */
+export function Key({ children }) {
+  return <kbd className="key">{children}</kbd>;
 }
 
 /** A neutral tag (a count, an account id, a status word): plain text, not a state. */
@@ -51,9 +57,9 @@ export function KV({ rows }) {
           {/* A word a reader may not know says what it means on hover, and the keys sheet lists them all. */}
           <dt>{GLOSSARY[r.k] ? <dfn title={GLOSSARY[r.k]}>{r.k}</dfn> : r.k}</dt>
           <dd>
-            {r.code ? <code>{r.v}</code> : r.addr ? <span className="addr">{r.v}</span> : r.v}
+            {r.code ? <code><T>{r.v}</T></code> : r.addr ? <span className="addr"><T>{r.v}</T></span> : <T>{r.v}</T>}
             <Evs ids={r.ev} />
-            {r.note ? <small>{r.note}<Evs ids={r.noteEv} /></small> : null}
+            {r.note ? <small><T>{r.note}</T><Evs ids={r.noteEv} /></small> : null}
           </dd>
         </Fragment>
       ))}
@@ -65,7 +71,7 @@ export function KV({ rows }) {
 export function FindingList({ items }) {
   return (
     <ul className="list">
-      {items.map(f => <li key={f.text}><St kind={f.level} /><span>{f.text}<Evs ids={f.ev} /></span></li>)}
+      {items.map(f => <li key={f.text}><St kind={f.level} /><span><T>{f.text}</T><Evs ids={f.ev} /></span></li>)}
     </ul>
   );
 }
@@ -82,10 +88,21 @@ export function GapList({ items }) {
         return (
           <li key={g.text}>
             <Gap>{notRead ? "not read" : "open"}</Gap>
-            <span>{about ? <span className="dim">{`${about} · `}</span> : null}{g.text}<Evs ids={g.ev} /></span>
+            <span>{about ? <span className="dim">{`${about} · `}</span> : null}<T>{g.text}</T><Evs ids={g.ev} /></span>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** Cut marks and rules at the tube's edge, as on the Detroit plate (board p.2): corners, ticks, two squares. */
+export function Crop() {
+  return (
+    <div className="crop" aria-hidden="true">
+      <i className="c1" /><i className="c2" /><i className="c3" /><i className="c4" />
+      {[25, 50, 75].map(p => <Fragment key={p}><i className="tk t" style={{ left: `${p}%` }} /><i className="tk b" style={{ left: `${p}%` }} /></Fragment>)}
+      <i className="sq" style={{ left: "calc(50% - 20px)" }} /><i className="sq" style={{ left: "calc(50% - 12px)" }} />
+    </div>
   );
 }

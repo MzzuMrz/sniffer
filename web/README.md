@@ -1,6 +1,6 @@
-# Threadline · web
+# Sniffer · web
 
-Landing and product for Threadline, an onchain research tool. React 19, built with Vite. It runs on the
+Landing and product for Sniffer, an onchain research tool. React 19, built with Vite. It runs on the
 mock API (the fictional case 0142) or on the real API (`api/`), chosen when the page loads.
 
 ## Run it end to end (web + real API)

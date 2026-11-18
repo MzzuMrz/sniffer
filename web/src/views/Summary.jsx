@@ -1,9 +1,11 @@
 /* 01. summary, the answer. What the case comes to, in the order it is read: the API's one-line gist
-   when it has one; what looks off; the findings, by how well each is supported; what needs context;
-   what looks fine; the case's timeline as a dated log; and what is still to check, said once. The answer
+   when it has one; what looks off; the findings, by how well each is supported; what needs context; and
+   what is still to check, said once. What looks fine, the case's timeline and the closing note are in the
+   detailed PDF (step 9, lib/report.js). The answer
    never reads better than its proof: a check security marks [~] is never filed under "looks fine". Every line carries its level,
    its evidence and the node that holds the detail. The lines come from GET /cases/{id}/signals where the
    API has the whole case (C26), and are derived from the modules otherwise (lib/signals.js). */
+import { T } from "../components/Addr.jsx";
 import { useEffect, useState } from "react";
 import { api } from "../contract.js";
 import { deriveSignals, readable, SIGNAL_MODULES } from "../lib/signals.js";
@@ -56,14 +58,14 @@ function Signal({ s }) {
       {/* Read like security: the level in a fixed column at the left, the line, and "why" at its end. */}
       <div className="sig-line">
         <span className="sig-level">{s.level ? <St kind={s.level} /> : null}</span>
-        <span className="sig-title">{s.title}</span>
+        <span className="sig-title"><T>{s.title}</T></span>
         {hasMore ? (
           <button className="link sig-more" type="button" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? "hide" : "why"}</button>
         ) : <span />}
       </div>
       {open ? (
         <div className="sig-why">
-          {s.why || s.ev?.length ? <p>{s.why}<Evs ids={s.ev} /></p> : null}
+          {s.why || s.ev?.length ? <p><T>{s.why}</T><Evs ids={s.ev} /></p> : null}
           {node ? (
             <a className="link" href={`#${node.id}`} onClick={() => track("signal_opened", { module: node.id })}>{`→ ${nodeLabel(node)}`}</a>
           ) : null}
@@ -84,28 +86,6 @@ function Group({ kind, mark, title, items }) {
   );
 }
 
-/** The case's events as a dated log: the time in a fixed column, chain and account side by side. */
-function Timeline({ items }) {
-  if (!items?.length) return null;
-  return (
-    <section className="sig-group" aria-label="Timeline">
-      <p className="label">Timeline · UTC <a className="link" href="#social">→ 07. social</a></p>
-      <ol className="log case-tl" id="case-timeline">
-        {items.map((t, i) => (
-          <li key={`${t.when}-${i}`} data-kind={t.kind}>
-            <time>{t.when}</time>
-            <span>
-              {t.kind === "account" ? <span className="dim">account: </span> : null}
-              {t.gone ? <s>{t.text}</s> : t.text}
-              <Evs ids={t.ev} />
-              {t.note ? <small>{t.note}</small> : null}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
 
 /** What a line is about, to tell when a check and a gap name the same thing ("off-chain allocations"). */
 const topic = t => String(t).toLowerCase().replace(/[^a-z]/g, "");
@@ -125,7 +105,6 @@ export function Summary({ d, app }) {
   gaps.push(...(signals?.notRead || []));
   return (
     <>
-      <p className="mod-sub">What the modules add up to, sorted by how well each point is supported. No score and no recommendation.</p>
       <div id="case-signals">
         {signals?.gist ? <p className="gist">{signals.gist}</p> : null}
         {signals && !signals.complete ? <p className="dim sig-note">Still reading this token: lines appear as its modules finish.</p> : null}
@@ -134,8 +113,6 @@ export function Summary({ d, app }) {
       <SummaryBlocks blocks={d.blocks} withWhy />
       <div className="sig-after">
         <Group kind="ctx" mark="context" title="Needs context" items={of("ctx")} />
-        <Group kind="ok" mark="clear" title="Looks fine" items={of("ok")} />
-        <Timeline items={signals?.timeline} />
         {gaps.length ? (
           <section className="sig-group gaps-all" data-kind="na" aria-label="Still to check">
             <p className="label">Still to check</p>
@@ -144,7 +121,6 @@ export function Summary({ d, app }) {
         ) : null}
         {signals?.more > 0 ? <p className="dim sig-note">{`${signals.more} more lines in the modules.`}</p> : null}
       </div>
-      <p className="note">{d.note}</p>
     </>
   );
 }

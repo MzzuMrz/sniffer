@@ -21,8 +21,9 @@ export const nodeOf = id => NODES.find(n => n.id === id) ?? null;
 /** "02. holders", or "watchlists" for a tool. */
 export const nodeLabel = n => (n.num ? `${n.num}. ${n.id}` : n.id);
 
-/** A node's status as one glyph in a 1ch cell (provisional set; step 2 settles the shapes). */
-export const GLYPH = { ready: "■", partial: "◧", building: "▒", queued: "□", failed: "×" };
+/** A node's status as one glyph in a 1ch cell, drawn only while the node is not simply read: a read
+    node needs no mark (step 8). */
+export const GLYPH = { partial: "◧", building: "▒", queued: "□", failed: "×" };
 
 /* The contract numbers modules in its own order ("derived from modules 01-06"); the index numbers
    them in the reading order. A text that names modules by number is said in the index's numbers. */

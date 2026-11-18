@@ -306,6 +306,32 @@ export function useCaseApp({ inStage = false } = {}) {
     return () => { stale = true; clearTimeout(settle); };
   }, [caseId, caseError, current, status, nonce, holdersLink]);
 
+  /* The other nodes, read ahead once the open one has painted: moving through the index then paints the
+     next node in the same frame, with no blank step between two nodes. One at a time, in index order,
+     only what can be read and is not cached yet; a newer case or status list starts over. */
+  const warmKey = MODULES.map(m => `${m.id}:${statuses[m.id] || ""}`).join(",");
+  useEffect(() => {
+    if (!caseId || caseError || !view || view.building) return undefined;
+    let stop = false;
+    const timer = setTimeout(async () => {
+      for (const m of MODULES) {
+        if (stop) return;
+        const st = statuses[m.id];
+        if (!isOpen(st) || m.id === current) continue;
+        const link = m.id === "holders" ? linkId : null;
+        const key = `${caseId}:${m.id}:${st}:${link ?? ""}`;
+        if (shownBefore.current.has(key)) continue;
+        const res = await api.getModule(caseId, m.id).catch(() => null);
+        if (stop || !res?.ok) continue;
+        const ctx = await loadContext(caseId, m.id, res.data, link).catch(() => ({}));
+        if (stop) return;
+        shownBefore.current.set(key, { id: m.id, mod: m, status: st, data: res.data, meta: res.meta, ctx });
+      }
+    }, 300);
+    return () => { stop = true; clearTimeout(timer); };
+    /* `statuses` is a new object on every event: warmKey says when a status changed. */
+  }, [caseId, caseError, Boolean(view && !view.building), warmKey, linkId]);
+
   /* ---- watch button in the app bar -------------------------------------------------------------- */
   const syncWatch = useCallback(async target => {
     const res = await api.listWatches();

@@ -11,7 +11,7 @@ export const SIGNAL_MODULES = ["security", "holders", "summary", "social", "fund
 const OPEN = ["ready", "partial"];
 const PENDING = ["queued", "building"];
 /** A group of linked wallets is worth a line from this share of supply (docs/signals/prompt.md, linked-share). */
-const LINKED_SHARE_MIN = 10;
+export const LINKED_SHARE_MIN = 10;
 /** Open gaps listed as "we can't check": the rest stay in the full case file. */
 const MAX_GAPS = 4;
 

@@ -151,7 +151,7 @@ const api = (() => {
       await wait(150);
       const c = cases[id];
       const sources = [...new Set(MODULES.flatMap(m => FIXTURE[m.id].sources || []))];
-      return ok(route, { case_id: id, link: `threadline.example/case/${id}?view=findings`, blocks: FIXTURE.summary.blocks,
+      return ok(route, { case_id: id, link: `sniffer.example/case/${id}?view=findings`, blocks: FIXTURE.summary.blocks,
         gaps: FIXTURE.summary.gaps, sources }, sources, c.read_at);
     },
 
