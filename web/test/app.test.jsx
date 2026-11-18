@@ -757,10 +757,12 @@ describe("keyboard", () => {
     }
   });
 
-  it("a key that cannot act says why on the MOTD's line", async () => {
+  it("] with no evidence open opens the module's first; a key that cannot act says why on the MOTD's line", async () => {
     await boot();
+    const first = main().querySelector("button.ev");
     press("]");
-    expect(motd().textContent).toBe("] NEEDS AN OPEN EVIDENCE · E OPENS ONE");
+    await waitFor(() => expect(document.getElementById("drawer-title").textContent).toMatch(new RegExp(`^Evidence ${first.dataset.ev}`)));
+    press("Escape");
     press("m");
     expect(motd().textContent).toBe("M IS THE TOUR'S SOUND · T STARTS THE TOUR");
   });

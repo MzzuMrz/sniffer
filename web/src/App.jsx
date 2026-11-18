@@ -71,8 +71,8 @@ export default function App() {
           <SpotSection onSeeMap={() => { setStage("work"); pickByHand("holders"); }} />
           <Principles />
           <Changelog />
+          <SiteFooter />
         </main>
-        <SiteFooter />
       </EvidenceProvider>
     );
   }

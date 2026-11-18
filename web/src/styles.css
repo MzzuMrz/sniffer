@@ -962,3 +962,102 @@ dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-und
 .update-log b { color: var(--fg); }
 #changelog .wrap { padding-block: 72px 48px; }
 @media (max-width: 560px) { .update-log { padding-left: 0; } .update-log li { text-indent: 0; } .update-log b { display: block; } }
+
+/* ---- after the user's look (2026-11-18): the whole width for reading, the room only while a thread is
+   pulled, and the cat in plain line art (board p.5), small, at the foot of the index ---- */
+.stage.tube { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "enter enter" "side col" "sys sys"; }
+.stage.tube[data-evidence="open"] { grid-template-columns: 210px minmax(0, 1fr) minmax(320px, 30%); grid-template-areas: "enter enter enter" "side col room" "sys sys sys"; }
+.stage.tube .room { display: none; }
+.stage.tube[data-evidence="open"] .room { display: flex; }
+.brandmark { flex-direction: row; align-items: center; gap: 10px; margin: 0 0 14px; }
+.brandmark .mk { width: 28px; height: 28px; color: var(--fg); }
+.brandmark .wm { height: 13px; color: var(--fg); }
+.ascii-cat { margin: auto 0 0; padding-top: 16px; }
+.ascii-cat pre { margin: 6px 0 0; font: 10px/1.12 var(--f-art); color: var(--fg); white-space: pre; letter-spacing: 0; }
+.ascii-cat figcaption { margin-top: 4px; font: 19px/1 var(--f-term); color: var(--gray); }
+.ascii-cat figcaption::before { content: "> " / ""; color: var(--c-thread); }
+.ascii-cat .ps1 { font-size: 17px; }
+.gate .ascii-cat { margin-top: 26px; padding-top: 0; }
+.gate .ascii-cat pre { font-size: 12px; }
+@media (max-width: 1099px) { .stage.tube, .stage.tube[data-evidence="open"] { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "enter enter" "side col" "sys sys"; } .stage.tube[data-evidence="open"] .room { display: none; } }
+@media (max-width: 719px) { .stage.tube, .stage.tube[data-evidence="open"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "col" "sys"; } .side .ascii-cat { display: none; } }
+
+/* ---- the console (board p.4): a record reads as a file in a diff view. A file bar, two gutters of line
+   numbers, a + before each line, a faint tint on the added lines, a rounded case ---- */
+.console, .console-log { border: 1px solid var(--line); border-radius: 6px; background: #060809; overflow: hidden; text-shadow: none; }
+.console-file { display: flex; align-items: center; gap: 10px; margin: 0; padding: 5px 10px; border-bottom: 1px solid var(--line);
+  background: #0b0e0f; font: 13px/1.2 var(--f-art); color: var(--gray); }
+.console-file b { font-weight: 400; color: var(--fg); }
+.console-file .meter { color: var(--c-thread); letter-spacing: -1px; }
+.console-lines, .console-log { list-style: none; margin: 0; padding: 4px 0; counter-reset: ln; font: 13.5px/1.55 var(--f-art); }
+.console-lines li, .log.console-log li { counter-increment: ln; display: grid; grid-template-columns: 8ch 10ch minmax(0, 1fr);
+  gap: 0; padding: 0 10px 0 0; background: rgb(16 163 163 / 0.05); color: var(--fg); }
+.console-lines li::before, .log.console-log li::before { content: counter(ln) "  " counter(ln) / ""; padding: 0 8px 0 0; text-align: right;
+  white-space: pre; color: var(--dim); background: #0b0e0f; border-right: 1px solid var(--line); margin-right: 8px; }
+.console-lines .k { color: var(--dim); }
+.console-lines .k::before, .log.console-log li > time::before { content: "+ " / ""; color: var(--c-thread); }
+.log.console-log li { grid-template-columns: 8ch 15ch minmax(0, 1fr); }
+.log.console-log li > time { color: var(--gray); font-weight: 400; white-space: nowrap; }
+.log.console-log li.seen { color: var(--gray); background: transparent; }
+.room .drawer-head h2 { white-space: nowrap; }
+.room .drawer .console { margin-top: 4px; }
+/* The answer's lines at a reading measure, the level close to its line and "why" right after it. */
+.sig-line { grid-template-columns: 12ch minmax(0, 72ch) auto; justify-content: start; }
+.sig-more { justify-self: start; }
+.sum-item { max-width: 92ch; }
+/* In the evidence the console has one gutter and one column: each line wraps under itself. */
+.console-lines li { grid-template-columns: 4ch minmax(0, 1fr); }
+.console-lines li::before { content: counter(ln) / ""; }
+.console-lines .k { display: inline-block; min-width: 9ch; }
+.stage.tube[data-evidence="open"] { grid-template-columns: 210px minmax(0, 1fr) minmax(360px, 34%); }
+.room .drawer-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stage.tube[data-evidence="open"] .room .evidence { width: auto; border: 0; }
+/* Keys on the prompt line read in the reading face: VT323's l looks like a 1, and 1 jumps to a node. */
+.stage.tube .motd-cmds .cmd { font: 700 15px/1 var(--f-read); }
+@media (max-width: 719px) {
+  .motd-line .ps1 { font-size: 15px; }
+  .motd-line .ps1 .who, .motd-line .ps1 .where { display: inline; }
+  .gate .mud { white-space: normal; font-size: 18px; }
+  .gate-form { flex-wrap: wrap; }
+  .gate-ask { flex-basis: 100%; }
+}
+
+/* ---- the whole gate in one tube and one column, at the MUD's rhythm (no landing below the prompt) ---- */
+.gate-page { position: relative; margin: 7px; border-radius: 18px / 22px; overflow: hidden; box-shadow: 0 0 0 1px #1d1d1d;
+  background: radial-gradient(ellipse at 50% 12%, #050807 0%, #000 55%); text-shadow: var(--glow); }
+.gate-page::before { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.12) 50%); background-size: 100% 3px; }
+.gate { margin: 0; border-radius: 0; box-shadow: none; background: none; min-height: calc(100svh - 14px); }
+.gate::before, .gate::after { display: none; }
+.gate-page section.quiet .wrap, .gate-page #spot .wrap, .gate-page footer .wrap { max-width: 720px; margin: 0 auto; padding: 44px 0 0; }
+.gate-page section.quiet h2, .gate-page #spot .sec-head h2 { font: 400 26px/1.1 var(--f-term); letter-spacing: 0.01em; max-width: none; margin: 4px 0 18px; }
+.gate-page .findings li { grid-template-columns: 4ch minmax(0, 1fr); gap: 4px 14px; padding: 12px 0; border-color: var(--faint); }
+.gate-page .findings p { font-size: 16px; }
+.gate-page .findings .lv { grid-column: 2; }
+.rules { list-style: none; margin: 0; padding: 0; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
+.rules li { color: var(--gray); font-size: 15px; padding-left: 4ch; text-indent: -4ch; }
+.rules li::before { content: "[·] " / ""; color: var(--dim); font-family: var(--f-art); }
+.rules b { color: var(--fg); font-weight: 700; }
+/* the game: rows, not cards; commands, not filled buttons */
+.gate-page .spot-lead { grid-template-columns: minmax(0, 1fr); }
+.gate-page .spot-lead p { font-size: 16px; }
+.gate-page .spot-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+.gate-page .wcard { border: 0; border-top: 1px dotted var(--line); padding: 10px 0; background: none; }
+.gate-page .wcard[aria-pressed="true"] { box-shadow: none; border-top-color: var(--c-pulled); }
+.gate-page .wcard[aria-pressed="true"] .pick { color: var(--c-pulled); }
+.gate-page .spot-bar .btn, .gate-page .spot-result .btn { font: 20px/1 var(--f-term); background: none; border: 0; padding: 0; color: var(--c-thread); }
+.gate-page .spot-bar .btn:hover, .gate-page .spot-result .btn:hover { color: var(--c-pulled); background: none; }
+/* the foot: the MUD's rule, the line, the fine print */
+.gate-page footer .wrap { padding: 40px 0 28px; border-top: 0; }
+.gate-page footer .wrap::before { content: "----<read-only>-<public data>-<no advice>-----------------------------------------------------------" / "";
+  grid-column: 1 / -1; font: 13px/1 var(--f-art); color: var(--line); white-space: nowrap; overflow: hidden; }
+.gate-page footer .tag-line { font: 19px/1 var(--f-term); }
+#changelog .wrap { padding-block: 44px 0; }
+@media (max-width: 760px) { .gate-page section.quiet .wrap, .gate-page #spot .wrap, .gate-page footer .wrap { padding-inline: 16px; } .gate-page .spot-cards { grid-template-columns: 1fr; } }
+@media (max-width: 719px) { .gate-page { margin: 0; border-radius: 0; } }
+@media (max-width: 719px) {
+  .sig-line { grid-template-columns: minmax(0, 1fr) auto; }
+  .sig-level { grid-column: 1 / -1; }
+  .gate .mud { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; }
+  .gate-form .btn { margin-left: auto; }
+}

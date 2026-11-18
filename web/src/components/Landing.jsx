@@ -4,7 +4,7 @@
    field's error and the recent cases are shared with the stage's prompt (CaseBar). */
 import { useEffect, useRef, useState } from "react";
 import { A, LIVE, api } from "../contract.js";
-import { GateMark, MarkIcon, MudHead, PixelCat, Wordmark } from "./Brand.jsx";
+import { AsciiCat, GateMark, MarkIcon, MudHead, Wordmark } from "./Brand.jsx";
 import { Evs, St } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
 import { coarsePointer, walletDeepLinks } from "../lib/wallet.js";
@@ -187,14 +187,8 @@ export function Gate({ app, onInvestigate, onEnter, onConnect }) {
           </div>
           <WalletError app={app} />
           <RecentCases where="gate" limit={5} />
-          {/* The terminal's cat, as in the case: its prompt, one line, the cat holding the thread. */}
-          <figure className="room-cat gate-cat">
-            <p className="ps1" aria-hidden="true"><span className="who">threadline</span>:<span className="where">~</span>$ cat cat.ans</p>
-            <div className="cat-say">
-              <figcaption>Paste a contract and I'll pull the threads. Every line comes with the transaction behind it.</figcaption>
-              <PixelCat size={4} />
-            </div>
-          </figure>
+          {/* The terminal's cat, as in the case: the command that prints it, the cat, one line. */}
+          <AsciiCat says="paste a contract. I'll pull the threads." id="gate-cat" />
         </div>
       </div>
       <a className="gate-down reveal" href="#findings">what it does<span aria-hidden="true">↓</span></a>
@@ -229,12 +223,13 @@ export function Principles() {
       <div className="wrap">
         <MudHead>rules</MudHead>
         <h2>Research tools are easy to over-read. These four hold everywhere.</h2>
-        <div className="principles">
-          <div><b>Every link has a reason.</b><p>A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</p></div>
-          <div><b>Facts, indications, hypotheses.</b><p>Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</p></div>
-          <div><b>Gaps stay visible.</b><p>Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</p></div>
-          <div><b>No verdicts, no buy signals.</b><p>No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</p></div>
-        </div>
+        {/* The rules as the system's lines: one each, said the same way everywhere. */}
+        <ul className="principles rules">
+          <li><b>Every link has a reason.</b> A connection names its type (transfer, shared funding, timing) and the transactions behind it. Shared funding alone does not mean shared ownership.</li>
+          <li><b>Facts, indications, hypotheses.</b> Findings are labelled by how well they are supported, and each one lists the explanations it has not ruled out.</li>
+          <li><b>Gaps stay visible.</b> Where a trace leaves the chain, a check cannot run or an archive has no capture, the case file says so.</li>
+          <li><b>No verdicts, no buy signals.</b> No safety score stands in for the evidence. Provider scores keep their source and say what they measure.</li>
+        </ul>
       </div>
     </section>
   );

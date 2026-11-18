@@ -126,7 +126,8 @@ function Region({ shown, caseId, modal, ownEscape, onClose }) {
         role={modal ? "dialog" : undefined} aria-modal={modal ? "true" : undefined} aria-busy={shown.state === "loading"}
         data-route={shown.meta?.route}>
         <div className="region-head drawer-head">
-          <h2 id="drawer-title">{`Evidence ${shown.id}${kind}`}</h2>
+          {/* "Evidence" is the room's head already: said to screen readers, not shown twice. */}
+          <h2 id="drawer-title"><span className="drawer-word">Evidence </span>{`${shown.id}${kind}`}</h2>
           <button className="cmd" type="button" id="drawer-close" ref={closeRef} onClick={onClose}>[esc]<span className="sr-only"> close the evidence</span></button>
         </div>
         {e ? <Body e={e} meta={shown.meta} caseId={caseId} />
@@ -166,16 +167,17 @@ function Body({ e, meta, caseId }) {
   const citation = `${e.id} · ${e.at} UTC · ${e.text} · ${tx ? "tx " : ""}${e.ref} · case ${caseId}, read ${meta.read_at.slice(0, 10)}`;
   return (
     <>
-      {/* The evidence reads as one entry of a log: when it happened in a fixed column, what happened
-          hanging from it. Then what proves it and where it is cited. */}
-      <ol className="log ev-entry" id="drawer-entry">
-        {/* The date over the hour, as the funding trace's log keeps them: the fact gets the width. */}
-        <li><time dateTime={e.at}>{String(e.at).slice(0, 10)}<br />{`${String(e.at).slice(11)} UTC`}</time><span>{e.text}</span></li>
-      </ol>
-      <dl className="kv">
-        <dt>{tx ? "Transaction" : "Capture"}</dt><dd><code>{e.ref}</code></dd>
-        <dt>Cited in</dt><dd>{e.cited_in.join(" · ") || "no module yet"}</dd>
-      </dl>
+      {/* The proof reads as a file in a console (board p.4): its name, then numbered lines, each one
+          a line of the record. */}
+      <div className="console" id="drawer-entry">
+        <p className="console-file" aria-hidden="true"><span>▾</span><b>{`${e.id}.${tx ? "tx" : "capture"}`}</b><span className="meter">■■■■</span><span>4 lines</span></p>
+        <ol className="console-lines">
+          <li><span><span className="k">when</span> <time dateTime={e.at}>{`${e.at} UTC`}</time></span></li>
+          <li><span><span className="k">what</span> {e.text}</span></li>
+          <li><span><span className="k">{tx ? "tx" : "capture"}</span> <code>{e.ref}</code></span></li>
+          <li><span><span className="k">cited in</span> {e.cited_in.join(" · ") || "no module yet"}</span></li>
+        </ol>
+      </div>
       <ExplorerLinks e={e} caseId={caseId} />
       <span className="label">Citation</span>
       <div className="cite" id="cite-text" ref={citeRef}>{citation}</div>

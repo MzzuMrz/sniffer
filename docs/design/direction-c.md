@@ -43,3 +43,26 @@ Los niveles de evidencia **no llevan color**: son la línea del hilo (`━━━
 ## Banners
 
 `web/src/lib/banners.js` se generó con pyfiglet: el número en `small` y el nombre en `ANSI Shadow`, dos fuentes figlet de dominio público. Para regenerarlo, usar `pyfiglet.figlet_format(nombre, font="ansi_shadow")` y el mismo armado (el número a la izquierda, centrado en vertical). Ocupan como máximo 79 columnas y se escalan al ancho de la columna con `cqw`.
+
+## Ajustes después de la mirada del usuario y de la revisión final (18/11/2026)
+
+- **Todo el ancho para leer.** La sala de la evidencia existe **solo con un hilo tirado**: ocupa el 34% de la derecha y se va al cerrarla. Sin evidencia, la columna de lectura toma todo el ancho y no queda ninguna columna reservada para el gato ni para un texto de ayuda.
+- **El gato es ASCII de línea** (board p. 5), no pixel 8-bit: `threadline:0142$ cat cat.txt`, el gato dibujado con `/ \ ' . ; : _ ( ) *` y una línea corta (`> pull a thread.` / `> reading…` / `> no case here.`). Vive chico, al pie del índice. En el gate aparece a otro tamaño, con su línea.
+- **La consola** (board p. 4, la vista de diff donde aparece el retrato ASCII) es la forma de los registros:
+  - **La evidencia** es un archivo (`▾ E-05.tx ■■■■ 4 lines`) con sus líneas numeradas y un `+` teal.
+  - **Logs y notas:** el «why» de un vínculo, el log del build, las notas y las alertas llevan doble numeración, el `+` y un tinte de diff.
+- **El banner ASCII solo en la respuesta** (`01. summary`). Los demás nodos tienen su cabecera `-=( … )=-` de una línea, así la parte de arriba no se sobrecarga.
+- **El gate entero en un solo tubo y una sola columna.** Abajo del prompt ya no hay landing:
+  - los hallazgos van numerados;
+  - el juego va en filas con `[ ] pick` y comandos en teal;
+  - las reglas son líneas `[·]`;
+  - el changelog es un log;
+  - el pie es la regla del MUD.
+- **El emblema `#` del costado** se cambió por la marca pixel del logo y el wordmark, porque a tamaño chico el ASCII se leía como ruido.
+- **Lo que pidió El Gordo en la revisión:**
+  - `]` sin evidencia abierta abre la primera, y `[` la última;
+  - Cmd/Ctrl+Enter guarda una nota;
+  - las teclas del prompt van en la fuente de lectura (en VT323 la `l` parecía un `1`);
+  - las razones de los vínculos del mapa van al costado de su línea y no encima de ventanas ni porcentajes.
+- **El PDF** titula cada bloque con la palabra del nivel, igual que la app.
+- **El salto de nodo** que reportó El Gordo (de `#deployer` a `#summary`) no se reproduce: en 6 cargas limpias, con registro de `hashchange`, `pushState` y `replaceState`, no hubo ningún cambio. Probablemente vino del entorno compartido de la revisión. Queda anotado.

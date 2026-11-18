@@ -32,7 +32,7 @@ export function Watchlists({ ctx, app }) {
           {unseen ? <button className="cmd" type="button" id="alerts-seen" onClick={app.markAlertsSeen}>mark all seen</button> : null}
         </div>
         {alerts.length ? (
-          <ol className="log alerts">
+          <ol className="log alerts console-log">
             {alerts.map(a => (
               <li key={a.id} className={a.seen ? "seen" : ""}>
                 <time>{a.at}</time>

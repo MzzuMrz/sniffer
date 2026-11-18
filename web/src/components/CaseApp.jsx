@@ -14,7 +14,7 @@ import { LINE, useEvidence } from "./Evidence.jsx";
 import { CaseBar } from "./CaseBar.jsx";
 import { CaseIndex } from "./CaseIndex.jsx";
 import { Motd } from "./Motd.jsx";
-import { EMBLEM, PixelCat, Wordmark } from "./Brand.jsx";
+import { AsciiCat, MarkIcon, Wordmark } from "./Brand.jsx";
 import { BANNER } from "../lib/banners.js";
 
 /* "off" when the reader turned single-key shortcuts off (WCAG 2.1.4); a convenience, never needed. */
@@ -61,30 +61,23 @@ function ModuleMeta({ app, node, view }) {
 }
 
 /**
- * The room, right of the reading column: the thread you pulled is read here. While none is, the cat
- * that lives in the terminal sits in it and says, in one line, what to do next.
+ * The room, right of the reading column, only while a thread is pulled: the evidence reads there, beside
+ * the line it proves. With none pulled the reading column takes the whole width.
  */
-function Room({ app, reading, slot, open }) {
-  const says = app.caseError
-    ? "No case here. Press / and paste a contract."
-    : reading
-      ? "Reading the case. Its threads appear as each module finishes."
-      : "Pull any [E-xx] in the case: its proof opens here.";
+function Room({ slot }) {
   return (
     <section className="room" aria-label="Evidence">
       <h2 className="mud room-head">evidence</h2>
       <div className="evidence" ref={slot} />
-      {open ? null : (
-        <figure className="room-cat" id="room-cat">
-          <p className="ps1" aria-hidden="true"><span className="who">threadline</span>:<span className="where">{app.caseId}</span>$ cat cat.ans</p>
-          <div className="cat-say">
-            <figcaption>{says}</figcaption>
-            <PixelCat size={4} />
-          </div>
-        </figure>
-      )}
     </section>
   );
+}
+
+/** What the cat says, in a few words: where the case is, not instructions. */
+function catSays(app, reading) {
+  if (app.caseError) return "no case here.";
+  if (reading) return "reading…";
+  return "pull a thread.";
 }
 
 /** A case that could not be opened (an unknown id in the URL, the API down): what happened, and a way out. */
@@ -285,9 +278,13 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
     else setNotice(node ? `NO EVIDENCE IN ${nodeLabel(node).toUpperCase()}` : "NO EVIDENCE HERE");
   };
 
+  /* [ and ] walk the module's evidence; with none open, ] opens the first and [ the last. */
   const stepEvidence = d => {
-    if (evidence.shownId) evidence.step(d, viewRef.current);
-    else setNotice(`${d > 0 ? "]" : "["} NEEDS AN OPEN EVIDENCE · E OPENS ONE`);
+    if (evidence.shownId) { evidence.step(d, viewRef.current); return; }
+    const ids = viewRef.current ? [...viewRef.current.querySelectorAll("button.ev")] : [];
+    const ev = d > 0 ? ids[0] : ids[ids.length - 1];
+    if (ev) evidence.open(ev.dataset.ev, ev);
+    else setNotice(node ? `NO EVIDENCE IN ${nodeLabel(node).toUpperCase()}` : "NO EVIDENCE HERE");
   };
 
   const setKeys = on => {
@@ -354,8 +351,9 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
           : <>{"<Entering the case. Pull any "}<b>[E-xx]</b>{" to follow its thread, or press "}<b>/</b>{" to open another token>"}</>}
       </p>
       <aside className="side" aria-label="Case index">
-        <div className="brandmark"><pre className="emblem" aria-hidden="true">{EMBLEM}</pre><Wordmark /></div>
+        <div className="brandmark"><MarkIcon /><Wordmark /></div>
         <CaseIndex app={app} onGo={go} fold={fold} />
+        <AsciiCat where={app.caseId} says={catSays(app, reading)} id="side-cat" />
       </aside>
       <div className="col">
         <CaseBar app={app} tour={tour} reading={reading} prompt={prompt} promptRef={promptRef} onPrompt={openPrompt} onClosePrompt={closePrompt}
@@ -363,7 +361,8 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
         <main className="module" id="module" ref={scrollRef} aria-labelledby="module-title">
           <h2 className="region-head" id="module-title" tabIndex={-1} ref={headRef}>{head}</h2>
           {/* The node's name as a MUD prints a room's: art, read by nobody (the head above says it). */}
-          {node && !app.caseError ? <pre className="banner" aria-hidden="true">{BANNER[node.id]}</pre> : null}
+          {/* The answer gets the room's name in art; the other nodes only their head, so nothing crowds the top. */}
+          {node?.id === "summary" && !app.caseError ? <pre className="banner" aria-hidden="true">{BANNER[node.id]}</pre> : null}
           {/* No case: an empty meta line all the same, so what follows keeps the head's rhythm. */}
           {app.caseError ? <p className="module-meta" aria-hidden="true" /> : node ? <ModuleMeta app={app} node={node} view={view} /> : null}
           {node && !app.caseError ? <p className="module-q">{node.answers}</p> : null}
@@ -375,7 +374,7 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
           <p className="sr-only" id="module-status" aria-live="polite">{opened}</p>
         </main>
       </div>
-      <Room app={app} reading={reading} slot={evidence.setSlot} open={docked} />
+      <Room slot={evidence.setSlot} />
       <Motd app={app} tour={tour} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys} />
     </div>
   );

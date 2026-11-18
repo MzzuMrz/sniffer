@@ -197,7 +197,7 @@ function LogSheet({ build, onClose }) {
   return (
     <Sheet id="sheet-log" title="Build log · UTC" onClose={onClose}>
       {build ? (
-        <ol className="log" id="build-entries" ref={list}>
+        <ol className="log console-log" id="build-entries" ref={list}>
           {build.entries.map((e, i) => <li key={`${e.at}-${i}`}><time>{hhmmss(e.at)}</time><span>{e.text}</span></li>)}
         </ol>
       ) : <p className="fine">Nothing was built in this visit: the case opened as the archive keeps it.</p>}

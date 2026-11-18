@@ -8,6 +8,8 @@ const BLACK = [0.06, 0.06, 0.06];
 const GRAY = [0.42, 0.43, 0.43];
 const LIGHT = [0.85, 0.86, 0.86];
 const LEVEL = { fact: "FACT", indication: "INDICATION", hypothesis: "HYPOTHESIS", weak: "WEAK" };
+/* One name per mark, as on the stage: the level's own word heads its block, whatever the contract titles it. */
+const LEVEL_WORD = { fact: "Facts", indication: "Indications", hypothesis: "Hypotheses", weak: "Weak links" };
 const SITE = "threadline";
 const MAX_EVIDENCE = 80;
 
@@ -95,7 +97,7 @@ export async function buildCaseReport(api, c) {
   if (sum) {
     heading("Summary");
     for (const block of sum.blocks || []) {
-      doc.text(block.title, { size: 10, bold: true, gap: 3 });
+      doc.text(LEVEL_WORD[block.level] || block.title, { size: 10, bold: true, gap: 3 });
       for (const item of block.items || []) {
         leveled(block.level, item.text, item.ev);
         if (item.why) doc.text(item.why, { size: 8.5, color: GRAY, indent: 12, gap: 4 });

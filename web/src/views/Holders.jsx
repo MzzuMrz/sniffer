@@ -89,9 +89,14 @@ export function Graph({ d, selected, onSelect }) {
       {d.links.map(e => {
         const p = d.nodes[e.from], q = d.nodes[e.to];
         if (!p || !q) return null;
+        /* Written beside its line, not on it: offset along the line's normal, on the side away from the map's center. */
+        const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+        let nx = -dy / len, ny = dx / len;
+        const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+        if (nx * (mx - 380) + ny * (my - 230) < 0) { nx = -nx; ny = -ny; }
         return (
           <text key={`r-${e.id}`} className={`edge-reason lvl-${e.level}${e.id === selected ? " on" : ""}`} aria-hidden="true"
-            x={(p.x + q.x) / 2} y={(p.y + q.y) / 2 - 4} textAnchor="middle" onClick={() => onSelect(e.id)}>{e.type.toLowerCase()}</text>
+            x={mx + nx * 12} y={my + ny * 12 + 4} textAnchor="middle" onClick={() => onSelect(e.id)}>{e.type.toLowerCase()}</text>
         );
       })}
       {Object.entries(d.nodes).map(([key, n]) => <Window key={key} n={n} />)}
@@ -108,7 +113,7 @@ function WhyPanel({ link, evidence, route }) {
       <div><St kind={link.level}>{`${link.level} · ${link.type}`}</St></div>
       <p className="reason">{link.reason}</p>
       {link.ev.length ? (
-        <ol className="log why-ev">
+        <ol className="log why-ev console-log">
           {link.ev.map(id => (
             <li key={id}>
               <time>{evidence[id] ? String(evidence[id].at).slice(5) : ""}</time>

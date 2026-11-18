@@ -80,13 +80,15 @@ export function Cases({ d, ctx, app }) {
           <button className="cmd" type="button" id="share-btn" onClick={app.openShare}>preview what a shared link shows</button>
         </div>
         {notes.length ? (
-          <ol className="log notes">
+          <ol className="log notes console-log">
             {notes.map((n, i) => <li key={`${i} ${n.at}`}><time>{n.at.slice(5, 16).replace("T", " ")}</time><span>{n.text}<Evs ids={n.ev} /></span></li>)}
           </ol>
         ) : <p className="dim">No note yet.</p>}
         <form id="note-form" className="note-form" autoComplete="off" onSubmit={saveNote}>
           <label htmlFor="note-text" className="sr-only">New note, only you see it</label>
-          <textarea className="field" id="note-text" maxLength={1000} placeholder="What did you just find? Only you see it."
+          {/* Cmd or Ctrl + Enter saves, as in any editor; Enter alone is a new line. */}
+          <textarea className="field" id="note-text" maxLength={1000} placeholder="What did you just find? Only you see it. (⌘/Ctrl + Enter saves)"
+            onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveNote(e); }}
             value={draftNote} onChange={e => app.setDraftNote(e.target.value)} />
           <button className="btn small" type="submit">Save note</button>
         </form>

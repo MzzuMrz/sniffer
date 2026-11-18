@@ -57,43 +57,31 @@ export const EMBLEM = [
   ".     '/:+#####################"
 ].join("\n");
 
-/* The cat lives in the terminal (board p.5 and p.6): ANSI block pixels, holding the thread in cyan.
-   . empty, W white, L lilac, D outline, K eye, P pink, C the thread. */
-const CAT = [
-  "......DD..........DD..............",
-  ".....DPWD........DWPD.............",
-  ".....DPPWD......DWPPD.............",
-  "....DWPPWWDDDDDDWWPPWD............",
-  "....DWWWWWWWWWWWWWWWWD............",
-  "...DWWWWWWWWWWWWWWWWWWD...........",
-  "...DWWWKWWWWWWWWKWWWWWD.......DD..",
-  "...DWWKWKWWWWWWKWKWWWWD......DWWD.",
-  "..DWWWWWWWWWWWWWWWWWWWWD.....DWWD.",
-  "..DWPPWWWWWPWWWWWWPPWWWD.....DLWD.",
-  "...DWWWWWWKWKWWWWWWWWWD......DLLD.",
-  "....DWWWWWWWWWWWWWWWWD.......DWLD.",
-  ".....DDWWWWWWWWWWWWDD........DWWD.",
-  "......DWWWWWWWWWWWWWLLD......DLLD.",
-  ".....DWWWWWWWWWWWWWLLLLD.....DLWD.",
-  "....DWWWWWWWWWWWWWWWLLLLD....DWWD.",
-  "..DDDDWWWWWWWWWWWWWWWLLWWD...DWLD.",
-  "..DWWWWWWWWWWWWWWWWWWWWWWD...DLLD.",
-  "..CDDDDDDDWWWWWWWWWLLLLWWWD..DWWD.",
-  ".C.......DWWWWWWWWWWLLWWWWWD.DWLD.",
-  "..C......DWWWDWWWWWWWWWWLLWWWWD...",
-  ".C.......DWWWDWWWWWWWWWWLLWWD.....",
-  "C.......DDDDDDDDDDDDDDDDDD........"
-];
-const CAT_INK = { W: "#f3f0e8", L: "#a99ad8", D: "#5a4f86", K: "#141019", P: "#ff8aa5", C: "#00ffff" };
-const CAT_CELLS = CAT.flatMap((row, y) => [...row].flatMap((c, x) => (CAT_INK[c] ? [{ x, y, fill: CAT_INK[c] }] : [])));
+/* The cat lives in the terminal (board p.5): line art in plain characters, as `cat cat.txt` prints it.
+   Never an illustration, never pixels: the same characters as everything else on the screen. */
+export const ASCII_CAT = [
+  "  /\\         /\\",
+  " /  '.     .'  \\",
+  ";     '---'     ;",
+  "|   .       .   |",
+  "|  (*)     (*)  |     .",
+  ";      .w.      ;    / \\",
+  " '.           .'    |   |",
+  "   ;'-.,_,.-';      ;   ;",
+  "  /    : :    \\    /   /",
+  " ;     : :     ;  /   /",
+  " |     : :     | /   /",
+  " '.___.' '.___.'-'  '"
+].join("\n");
 
-/** The terminal's cat, in block pixels. Drawn, never read: what it says is text beside it. */
-export function PixelCat({ size = 4 }) {
-  const w = CAT[0].length, h = CAT.length;
+/** The terminal's cat: the command that prints it, the cat, and one short line from it. */
+export function AsciiCat({ says, where = "~", id }) {
   return (
-    <svg className="pixel-cat" width={w * size} height={h * size} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" aria-hidden="true">
-      {CAT_CELLS.map(({ x, y, fill }) => <rect key={`${x}.${y}`} x={x} y={y} width="1.02" height="1.02" fill={fill} />)}
-    </svg>
+    <figure className="ascii-cat" id={id}>
+      <p className="ps1" aria-hidden="true"><span className="who">threadline</span>:<span className="where">{where}</span>$ cat cat.txt</p>
+      <pre aria-hidden="true">{ASCII_CAT}</pre>
+      {says ? <figcaption>{says}</figcaption> : null}
+    </figure>
   );
 }
 
@@ -168,7 +156,7 @@ export function GateMark({ max = 20, onReady }) {
       /* Wide enough for the viewport, and at most a third of its height: on a MUD's login screen the art
          sits over the prompt, and the prompt (and the cat) stay on the first screen. */
       let fs = max;
-      while (fs > 5 && (COLS * fs * 0.6 > avail || ROWS * lineOf(fs) > window.innerHeight * 0.32)) fs -= 5;
+      while (fs > 5 && (COLS * fs * 0.6 > avail || ROWS * lineOf(fs) > window.innerHeight * (window.innerWidth < 720 ? 0.22 : 0.32))) fs -= 5;
       pre.style.fontSize = fs + "px";
       pre.style.lineHeight = lineOf(fs) + "px";
     }
