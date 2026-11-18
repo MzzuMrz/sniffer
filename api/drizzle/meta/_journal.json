@@ -99,6 +99,13 @@
       "when": 1794934842340,
       "tag": "0013_evidence_signatures",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795023434544,
+      "tag": "0014_free_anti_sybil",
+      "breakpoints": true
     }
   ]
 }

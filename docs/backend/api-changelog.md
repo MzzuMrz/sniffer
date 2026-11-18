@@ -9,6 +9,34 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.8.1 · 2026-11-18 · la semana gratis contra muchas wallets (sin cambio de forma)
+
+Rutas, campos y códigos no cambian (ADR 0035). `POST /cases` rechaza en dos casos nuevos, con códigos que ya
+existían:
+
+- `wallet_not_eligible` también cuando la primera transacción de la wallet es del inicio de la semana gratis en
+  adelante. El mensaje dice la fecha. `/auth/me` ya da `eligible: false` desde que firma.
+- `free_analysis_used` también cuando la conexión ya tomó sus análisis gratis (3 por defecto). El mensaje
+  sugiere probar sin VPN.
+
+Qué hacer en la UI: mostrar `error.message`, como con cualquier error. La línea de la wallet con
+`eligible: false` ya no dice "sin transacciones": dice que hace falta una transacción anterior a la semana gratis.
+
+## 1.8.0 · 2026-11-18 · las wallets se copian enteras (aditiva)
+
+Cada payload de `GET /cases/{id}/modules/{module}` suma `addresses` (C01, la parte del mapa): cada forma corta
+que el payload muestra (`5Lf1…a9F3`), con la dirección completa. Una forma que comparten dos direcciones
+(address poisoning) nunca aparece: solo sus formas largas, distintas. Falta en payloads guardados antes de este
+cambio y en módulos que no muestran direcciones. Qué hacer en la UI: juntar los mapas de los módulos leídos y
+volver copiable cada forma corta que aparezca en un mapa (la web lo hace al hacer clic sobre la wallet).
+
+## 1.7.1 · 2026-11-18 · el producto se llama Sniffer (sin cambio de forma)
+
+El título del documento pasa a "Sniffer API" (ADR 0034). Rutas, campos y códigos no cambian. Cambian algunos
+textos que devuelve la API: el mensaje para firmar dice "Sign in to Sniffer.", la nota del resumen empieza con
+"Sniffer explains", la memoria entre casos dice "earlier Sniffer case" y el link de ejemplo usa
+`sniffer.example`. Qué hacer en la UI: nada. Ningún texto se compara literalmente.
+
 ## 1.7.0 · 2026-11-17 · firmas completas en la evidencia (aditiva)
 
 `GET /cases/{id}/evidence/{evidence_id}` suma `signatures` (C02): las firmas completas de una evidencia de tipo

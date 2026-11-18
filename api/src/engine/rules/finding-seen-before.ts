@@ -8,10 +8,10 @@ import { makeFinding } from "../invariants.js";
 export const id = "finding.seen_before";
 
 /*
- * Cross-case memory (ADR 0032): an address of this case that an earlier Threadline case saw as the
+ * Cross-case memory (ADR 0032): an address of this case that an earlier Sniffer case saw as the
  * creator, the creator's funder, or a member or funder of a group of linked wallets. A fact: the earlier
  * transaction shows that role, and it is cited. It says what the address did, never who is behind it,
- * and it counts only the tokens Threadline analyzed, which its "why" says.
+ * and it counts only the tokens Sniffer analyzed, which its "why" says.
  */
 
 const ROLE_HERE: Record<"creator" | "creator_funder" | "group_member" | "group_funder", string> = {
@@ -30,7 +30,7 @@ const ROLE_THERE: Record<PriorObservation["role"], string> = {
 const text = template(
   `${id}.text`,
   (p: { address: string; here: string; n: string; plural: boolean; roles: string }) =>
-    `${p.address}, ${p.here}, appears in ${p.n} earlier Threadline case${p.plural ? "s" : ""}: ${p.roles}.`,
+    `${p.address}, ${p.here}, appears in ${p.n} earlier Sniffer case${p.plural ? "s" : ""}: ${p.roles}.`,
   [
     { address: "5Lf1…a9F3", here: "a wallet that funded this token's creator", n: "2", plural: true, roles: "the creator's funder of $MOSS and the funder of a group of linked wallets of $TALLOW" },
     { address: "D3a9…7e2c", here: "the creator of this token", n: "1", plural: false, roles: "the creator of $MOSS" },
@@ -39,7 +39,7 @@ const text = template(
 const roleOf = template(`${id}.role`, (p: { role: string; symbol: string }) => `${p.role} of ${p.symbol}`, [{ role: "the creator", symbol: "$MOSS" }]);
 const why = template(
   `${id}.why`,
-  () => "Counted over the tokens Threadline has analyzed, not over all of pump.fun: an address can have done more elsewhere.",
+  () => "Counted over the tokens Sniffer has analyzed, not over all of pump.fun: an address can have done more elsewhere.",
   [{}],
 );
 

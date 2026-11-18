@@ -146,7 +146,7 @@ http://localhost:5180, http://127.0.0.1:5180, http://localhost:5173, http://127.
 (5180 es el `python -m http.server` de los docs técnicos; 5173, el de Vite). Para otro origen:
 
 ```bash
-CORS_ORIGINS=https://threadline.example,http://localhost:4000 pnpm dev
+CORS_ORIGINS=https://sniffer.example,http://localhost:4000 pnpm dev
 ```
 
 Lo que responde la API:
@@ -163,7 +163,7 @@ Del lado del navegador, `http-api.js` ya hace `fetch(…, { credentials: "includ
 
 **En producción con dominios distintos** (por ejemplo, la web en Vercel y la API en otro dominio), la
 cookie tiene que ser `SameSite=None; Secure`: levantá la API con `COOKIE_SECURE=true` y sobre HTTPS. Lo
-más simple es servir la API en un subdominio del sitio (`api.threadline…`): así es el mismo sitio y
+más simple es servir la API en un subdominio del sitio (`api.sniffer…`): así es el mismo sitio y
 alcanza con la configuración por defecto.
 
 ## Diferencias que el test acepta

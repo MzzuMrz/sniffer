@@ -167,7 +167,7 @@ export class AuthStore {
     return row;
   }
 
-  async recordHistory(userId: string, hasHistory: boolean, at: Date): Promise<void> {
-    await this.db.update(users).set({ hasHistory, historyCheckedAt: at }).where(eq(users.id, userId));
+  async recordHistory(userId: string, hasHistory: boolean, firstTxAt: Date | null, at: Date): Promise<void> {
+    await this.db.update(users).set({ hasHistory, firstTxAt, historyCheckedAt: at }).where(eq(users.id, userId));
   }
 }

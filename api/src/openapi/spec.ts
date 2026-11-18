@@ -163,7 +163,7 @@ export function buildOpenApi(): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Threadline API",
+      title: "Sniffer API",
       version: CONTRACT_VERSION,
       description: "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md.",
     },

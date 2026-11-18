@@ -4,7 +4,7 @@ import { API_DOTENV } from "../../src/config.js";
 
 /*
  * The repository's root .env holds another project's secrets (audit, Anexo B; hardening B14).
- * Threadline reads only api/.env: the one file loadDotEnv opens by default.
+ * Sniffer reads only api/.env: the one file loadDotEnv opens by default.
  */
 describe("the env file the API reads", () => {
   it("is api/.env, never the repository root's", () => {

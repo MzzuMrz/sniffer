@@ -11,7 +11,7 @@ import { signIn, testWallet } from "../../src/testing/wallet.js";
 
 const MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const recording = JSON.parse(readFileSync(new URL("../../src/live/fixtures/9XUC-spl-curve.json", import.meta.url), "utf8")) as Recording;
-const WEB = "https://threadline.example";
+const WEB = "https://sniffer.example";
 let db: TestDatabase;
 let api: TestApi;
 

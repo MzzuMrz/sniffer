@@ -1,5 +1,5 @@
 /* ======================================================================
-   HTTP client for the Threadline API. A drop-in replacement for
+   HTTP client for the Sniffer API. A drop-in replacement for
    web/js/mock-api.js: it defines the same global `api`, with the same
    methods, the same signatures and the same envelope, but every call goes
    to the real API with fetch().
@@ -51,7 +51,7 @@ const api = (() => {
   const networkError = (route, detail) => ({
     ok: false,
     data: null,
-    error: { code: "network", message: `Could not reach the Threadline API (${detail}). Check your connection and try again.` },
+    error: { code: "network", message: `Could not reach the Sniffer API (${detail}). Check your connection and try again.` },
     meta: { route },
   });
 

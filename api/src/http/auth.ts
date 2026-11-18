@@ -106,7 +106,8 @@ export class AuthController {
     if (this.runtime.config.dataMode !== "live") return {};
     if (this.runtime.config.adminWallets.has(wallet)) return { eligible: true };
     try {
-      return { eligible: await walletEligible(this.runtime, userId, wallet) };
+      const answer = await walletEligible(this.runtime, userId, wallet, this.runtime.config.queue.walletFirstTxBefore);
+      return { eligible: answer === null ? null : answer === "ok" };
     } catch (error) {
       /* Today's credit cap: not checked now, which is what null says. POST /cases says when it resets. */
       if (isDayCapRefusal(error)) return { eligible: null };

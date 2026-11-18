@@ -58,6 +58,7 @@ export const sessions = pgTable("sessions", {
  * A user: a wallet that signed in by signing a message (never a transaction). `data_session_id` is
  * the session whose notes, snapshots, watches and alerts are the user's, whatever cookie they use.
  * `has_history`: whether the wallet had at least one transaction when it was checked (anti-bot).
+ * `first_tx_at`: when its first transaction landed (ADR 0035); it never changes once read.
  */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -67,6 +68,7 @@ export const users = pgTable("users", {
   lastSignInAt: instant("last_sign_in_at").notNull().defaultNow(),
   hasHistory: boolean("has_history"),
   historyCheckedAt: instant("history_checked_at"),
+  firstTxAt: instant("first_tx_at"),
 });
 
 /** A sign-in challenge: one use, short-lived, bound to the session that asked for it. */
@@ -431,7 +433,8 @@ export const evidenceRaw = pgTable(
 /**
  * The analysis queue (ADR 0023): every live build waits here for one of the build slots (5 at a
  * time). `free` entries spend the free week's quota, one per user (partial unique index); a
- * refresh on demand is an entry without quota. FIFO by `id`.
+ * refresh on demand is an entry without quota. FIFO by `id`. `ip_key`: on a free entry, an HMAC of
+ * the client's IP (ADR 0035), never the IP itself; it caps free analyses per connection.
  */
 export const analysisQueue = pgTable(
   "analysis_queue",
@@ -446,6 +449,7 @@ export const analysisQueue = pgTable(
       .references(() => builds.id, { onDelete: "cascade" }),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     free: boolean("free").notNull(),
+    ipKey: text("ip_key"),
     state: text("state").notNull().default("waiting"),
     enqueuedAt: instant("enqueued_at").notNull().defaultNow(),
     startedAt: instant("started_at"),
@@ -455,8 +459,19 @@ export const analysisQueue = pgTable(
     check("analysis_queue_state_check", sql.raw(`${table.state.name} in ('waiting','building','done')`)),
     uniqueIndex("analysis_queue_one_free_per_user").on(table.userId).where(sql`${table.free} and ${table.userId} is not null`),
     index("analysis_queue_state_idx").on(table.state, table.id),
+    index("analysis_queue_free_ip_idx").on(table.ipKey).where(sql`${table.free} and ${table.ipKey} is not null`),
   ],
 );
+
+/**
+ * Keys the server makes for itself once and every replica shares (ADR 0035): `ip_hmac` keys the
+ * HMAC of client IPs in `analysis_queue.ip_key`. Never sent anywhere, never logged.
+ */
+export const serverKeys = pgTable("server_keys", {
+  name: text("name").primaryKey(),
+  value: text("value").notNull(),
+  createdAt: instant("created_at").notNull().defaultNow(),
+});
 
 /** The funnel steps of `events.name`: the same list as EVENT_NAMES in src/contract/public.ts (events.test.ts checks it). */
 export const EVENT_NAMES_SQL =
@@ -485,7 +500,7 @@ export const events = pgTable(
 );
 
 /**
- * Cross-case memory (ADR 0032): what an address was in a case Threadline analyzed, with the
+ * Cross-case memory (ADR 0032): what an address was in a case Sniffer analyzed, with the
  * transaction that shows it. Facts with their signature, never conclusions: "this address created
  * that token", "this address funded the creator of that token". A later case that meets the address
  * cites the earlier transaction. Labeled accounts (services, pools, programs) are never recorded.

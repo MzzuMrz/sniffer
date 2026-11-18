@@ -25,6 +25,10 @@ export const messages = {
   walletNotEligible: "This wallet has no earlier transactions. Free analyses need a wallet with at least one.",
   historyUnavailable: "This wallet's history could not be checked right now. Try again in a minute.",
   freeAnalysisUsed: "This wallet already used its free analysis. Cases already analyzed still open for free.",
+  /* ADR 0035: "connection", not "network" (the chain is the network). */
+  walletTooNew: (before: Date) =>
+    `This wallet's first transaction is from ${before.toISOString().slice(0, 10)} or later. Free analyses need a wallet that was in use before the free week. Cases already analyzed still open for free.`,
+  freeUsedOnConnection: "The free analyses for this connection are taken. If you are on a VPN, try without it. Cases already analyzed still open for free.",
   quotaExhausted: (total: number) => `The ${total} free analyses are taken. Cases already analyzed still open for free.`,
   weekOver: "The free week is over. Cases already analyzed still open for free.",
   rateLimited: (seconds: number) => `Too many requests. Try again in ${seconds} s.`,

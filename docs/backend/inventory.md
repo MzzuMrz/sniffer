@@ -153,7 +153,7 @@ Formas compartidas:
 
 - **Recibe:** `id` del caso.
 - **Devuelve:** `{ case_id, link, blocks, gaps, sources }`. `link` =
-  `threadline.example/case/{id}?view=findings`; `blocks` y `gaps` son los del módulo `summary`;
+  `sniffer.example/case/{id}?view=findings`; `blocks` y `gaps` son los del módulo `summary`;
   `sources` es la unión de las fuentes de los nueve módulos, y se repite en `meta.sources`.
   Nunca incluye notas.
 - **Errores:** ninguno definido. Con un caso inexistente rompe con una excepción.

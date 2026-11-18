@@ -13,7 +13,7 @@ const MAX_PRIOR = 60;
 type Observation = { address: string; role: ObservationRole; signature: string; at: string; source: string; read_at: string };
 
 /**
- * Cross-case memory (ADR 0032). `record` keeps, for a case Threadline analyzed, what its key addresses
+ * Cross-case memory (ADR 0032). `record` keeps, for a case Sniffer analyzed, what its key addresses
  * were (creator, the creator's funder, members and funders of groups of linked wallets), each with the
  * transaction that shows it. `priorFor` gives a new case what earlier cases saw of its addresses. Facts
  * with signatures, never conclusions; a labeled account (a service, a pool, a program) is never kept.

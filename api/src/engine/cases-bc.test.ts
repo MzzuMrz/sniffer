@@ -156,7 +156,7 @@ describe("case B: what the engine does not conclude", () => {
 
   it("not that the token is safe, trustworthy or clean", () => {
     const words = /\b(safe|safety|trustworthy|trusted|clean|legit)\b/i;
-    for (const text of texts(r).filter(t => !t.startsWith("Threadline explains"))) expect(words.test(text), text).toBe(false);
+    for (const text of texts(r).filter(t => !t.startsWith("Sniffer explains"))) expect(words.test(text), text).toBe(false);
   });
 
   it("not that holders 3 and 6 have the same owner", () => {

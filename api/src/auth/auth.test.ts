@@ -19,7 +19,7 @@ let api: TestApi;
 
 beforeAll(async () => {
   db = await createTestDatabase();
-  api = await startTestApi({ databaseUrl: db.url, workers: false, env: { AUTH_DOMAIN: "threadline.test", AUTH_URI: "https://threadline.test", AUTH_NONCE_TTL_MS: "1500" } });
+  api = await startTestApi({ databaseUrl: db.url, workers: false, env: { AUTH_DOMAIN: "sniffer.test", AUTH_URI: "https://sniffer.test", AUTH_NONCE_TTL_MS: "1500" } });
 }, 60_000);
 afterAll(async () => {
   await api?.close();
@@ -37,10 +37,10 @@ describe("sign-in with a wallet", () => {
     const session = new HttpSession(api.url);
     const wallet = testWallet();
     const issued = await challenge(session, wallet.address);
-    expect(issued.message.split("\n").slice(0, 2)).toEqual(["threadline.test wants you to sign in with your Solana account:", wallet.address]);
+    expect(issued.message.split("\n").slice(0, 2)).toEqual(["sniffer.test wants you to sign in with your Solana account:", wallet.address]);
     expect(issued.message).toContain("This is a message, not a transaction: signing it moves no funds and grants no permission.");
     expect(issued.message).toContain(`Nonce: ${issued.nonce}`);
-    expect(issued.message).toMatch(/\nURI: https:\/\/threadline\.test\n/);
+    expect(issued.message).toMatch(/\nURI: https:\/\/sniffer\.test\n/);
     expect(issued.message).toMatch(new RegExp(`Expiration Time: ${issued.expires_at}$`));
     /* The signature is over the text's bytes; any change breaks it. */
     const signature = wallet.signMessage(issued.message);
@@ -76,7 +76,7 @@ describe("sign-in with a wallet", () => {
     /* A signature that is not the wallet's. */
     expect(errorCode((await session.call("POST", "/auth/verify", { ...body, signature: testWallet().signMessage(issued.message) })).body)).toBe("bad_signature");
     /* A message the server did not issue, signed by the wallet: still refused. */
-    const forged = issued.message.replace("threadline.test wants", "evil.test wants");
+    const forged = issued.message.replace("sniffer.test wants", "evil.test wants");
     expect(errorCode((await session.call("POST", "/auth/verify", { ...body, message: forged, signature: wallet.signMessage(forged) })).body)).toBe("nonce_invalid");
     expect((await session.call("POST", "/auth/verify", body)).status).toBe(200);
     /* Replayed: refused. */

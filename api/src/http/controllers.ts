@@ -32,7 +32,7 @@ export class CasesController {
   ): Promise<void> {
     /* Live mode: `Cache-Control: no-cache` reads every source again ("bajo demanda"). */
     const refresh = /\bno-cache\b/i.test(cacheControl ?? "");
-    await send(reply, this.runtime, this.api.createCase(principalOf(req), body, fault, { refresh }));
+    await send(reply, this.runtime, this.api.createCase(principalOf(req), body, fault, { refresh, ip: req.ip }));
   }
 
   @Get("cases/:id")

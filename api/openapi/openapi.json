@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Threadline API",
-    "version": "1.7.0",
+    "title": "Sniffer API",
+    "version": "1.8.1",
     "description": "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md."
   },
   "servers": [
@@ -3923,6 +3923,17 @@
                                 "additionalProperties": false
                               }
                             },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
                             "module": {
                               "type": "string",
                               "const": "overview"
@@ -4140,6 +4151,17 @@
                                 "additionalProperties": false
                               }
                             },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
                             "module": {
                               "type": "string",
                               "const": "holders"
@@ -4257,6 +4279,17 @@
                                   "source"
                                 ],
                                 "additionalProperties": false
+                              }
+                            },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                               }
                             },
                             "module": {
@@ -4438,6 +4471,17 @@
                                 "additionalProperties": false
                               }
                             },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
                             "module": {
                               "type": "string",
                               "const": "deployer"
@@ -4544,6 +4588,17 @@
                                   "hops"
                                 ],
                                 "additionalProperties": false
+                              }
+                            },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                               }
                             },
                             "module": {
@@ -4798,6 +4853,17 @@
                                 "additionalProperties": false
                               }
                             },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
                             "module": {
                               "type": "string",
                               "const": "social"
@@ -4918,6 +4984,17 @@
                               "type": "string",
                               "minLength": 1
                             },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
                             "module": {
                               "type": "string",
                               "const": "summary"
@@ -4942,6 +5019,17 @@
                         {
                           "type": "object",
                           "properties": {
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
                             "module": {
                               "type": "string",
                               "const": "watchlists"
@@ -5020,6 +5108,17 @@
                               "additionalProperties": {
                                 "type": "string",
                                 "minLength": 1
+                              }
+                            },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                               }
                             },
                             "module": {

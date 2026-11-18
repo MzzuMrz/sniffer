@@ -53,6 +53,11 @@ cambios que agregan alias de evidencia (C10) solo los repiten donde el módulo y
 
 ## C01 · Direcciones completas al lado de las cortas
 
+**Estado (2026-11-18):** la autoridad técnica aprobó **el mapa `addresses`** y está implementado en OpenAPI
+1.8.0, en cada payload de módulo (`presenters/addresses.ts`). Los campos por objeto (`address`,
+`from_address`, `to_address`, `address_full`) siguen sin aprobar: el mapa ya cubre copiar cualquier wallet,
+también dentro de la prosa.
+
 **Problema.** Las direcciones viajan truncadas (`D3a9…7e2c`). El dominio guarda la completa; sin ella
 el usuario no puede abrir la wallet en un explorador ni copiarla, y dos direcciones distintas pueden
 compartir la forma corta.

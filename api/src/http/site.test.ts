@@ -14,11 +14,11 @@ describe("the site a request was made on", () => {
   });
 
   it("a configured domain wins over whatever host the request names", () => {
-    expect(siteOf(request("evil.example"), config("threadline.app", "https://threadline.app"))).toEqual({ domain: "threadline.app", uri: "https://threadline.app" });
+    expect(siteOf(request("evil.example"), config("sniffer.app", "https://sniffer.app"))).toEqual({ domain: "sniffer.app", uri: "https://sniffer.app" });
   });
 
   it("a shared link opens the case's findings with ?case= (no route the static site lacks), the id escaped", () => {
-    expect(shareLink({ domain: "x", uri: "https://threadline.app/" }, "k3j9x2m1q8zt")).toBe("https://threadline.app/?case=k3j9x2m1q8zt&view=findings");
-    expect(shareLink({ domain: "x", uri: "https://threadline.app" }, "a b&c")).toBe("https://threadline.app/?case=a%20b%26c&view=findings");
+    expect(shareLink({ domain: "x", uri: "https://sniffer.app/" }, "k3j9x2m1q8zt")).toBe("https://sniffer.app/?case=k3j9x2m1q8zt&view=findings");
+    expect(shareLink({ domain: "x", uri: "https://sniffer.app" }, "a b&c")).toBe("https://sniffer.app/?case=a%20b%26c&view=findings");
   });
 });

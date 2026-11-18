@@ -104,7 +104,7 @@ const T = {
   priorCase: template(
     "present.evidence.prior_case",
     (p: { role: string; symbol: string }) =>
-      `in an earlier Threadline case, ${p.symbol}: the transaction that shows this address as ${p.role === "creator" ? "its creator" : p.role === "creator_funder" ? "its creator's funder" : p.role === "group_funder" ? "the funder of a group of linked wallets" : "a member of a group of linked wallets"}`,
+      `in an earlier Sniffer case, ${p.symbol}: the transaction that shows this address as ${p.role === "creator" ? "its creator" : p.role === "creator_funder" ? "its creator's funder" : p.role === "group_funder" ? "the funder of a group of linked wallets" : "a member of a group of linked wallets"}`,
     [{ role: "creator", symbol: "$MOSS" }, { role: "creator_funder", symbol: "$MOSS" }, { role: "group_funder", symbol: "$TALLOW" }, { role: "group_member", symbol: "$TALLOW" }],
   ),
   span: template("present.evidence.span", (p: { from: string; to: string }) => `${p.from} to ${p.to}`, [{ from: "2026-03-12 17:07", to: "17:10" }]),

@@ -123,6 +123,13 @@ const envSchema = z.object({
   /** The free week (docs/tokenomics.md 1, ADR 0023): analyses in total, when it closes, builds at once. */
   FREE_QUOTA_TOTAL: z.coerce.number().int().min(0).default(100),
   FREE_WEEK_ENDS_AT: z.iso.datetime().optional(),
+  /**
+   * Anti-sybil (ADR 0035): a free analysis needs a wallet whose first transaction came before this
+   * instant (the free week's start); unset, one earlier transaction is enough. And at most
+   * FREE_PER_IP free analyses per client IP (an IPv6 /64 counts as one) over the whole week; 0: no cap.
+   */
+  FREE_WALLET_FIRST_TX_BEFORE: z.iso.datetime().optional(),
+  FREE_PER_IP: z.coerce.number().int().min(0).default(3),
   BUILD_CONCURRENCY: z.coerce.number().int().positive().default(5),
   /** A queued build still running this long after it started frees its slot. */
   QUEUE_BUILD_TIMEOUT_MS: z.coerce.number().int().positive().default(600_000),
@@ -200,7 +207,7 @@ export type AppConfig = {
   auth: { domain: string; uri: string; nonceTtlMs: number; sessionMaxAgeS: number };
   /** Wallets without limits (ADMIN_WALLETS); the daily credit cap still applies. */
   adminWallets: ReadonlySet<string>;
-  queue: { freeTotal: number; closesAt: Date | null; concurrency: number; buildTimeoutMs: number; tickMs: number };
+  queue: { freeTotal: number; closesAt: Date | null; walletFirstTxBefore: Date | null; perIp: number; concurrency: number; buildTimeoutMs: number; tickMs: number };
   rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
   limits: { notesPerSession: number; snapshotsPerCase: number; watchesPerSession: number; watchTargetMax: number };
   retention: { rawDays: number; eventDays: number; intervalMs: number };
@@ -290,6 +297,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     queue: {
       freeTotal: e.FREE_QUOTA_TOTAL,
       closesAt: e.FREE_WEEK_ENDS_AT === undefined ? null : new Date(e.FREE_WEEK_ENDS_AT),
+      walletFirstTxBefore: e.FREE_WALLET_FIRST_TX_BEFORE === undefined ? null : new Date(e.FREE_WALLET_FIRST_TX_BEFORE),
+      perIp: e.FREE_PER_IP,
       concurrency: e.BUILD_CONCURRENCY,
       buildTimeoutMs: e.QUEUE_BUILD_TIMEOUT_MS,
       tickMs: e.QUEUE_TICK_MS,

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# Threadline API, module workers and watch service: one image, three commands (ADR 0025).
+# Sniffer API, module workers and watch service: one image, three commands (ADR 0025).
 # Build from the repository root, so web/js (the demo's data.js and the mock it mirrors) is in the
 # context:   docker build -f api/Dockerfile -t threadline-api .
 # The context is a whitelist (api/Dockerfile.dockerignore): no .env, no tests, no fixtures.
@@ -49,7 +49,7 @@ RUN rm -rf api/dist/e2e api/dist/phase1-report.js api/dist/phase2-report.js api/
 
 FROM ${RUNTIME_IMAGE} AS runtime
 LABEL org.opencontainers.image.title="threadline-api" \
-      org.opencontainers.image.description="Threadline API, module workers and watch service" \
+      org.opencontainers.image.description="Sniffer API, module workers and watch service" \
       org.opencontainers.image.source="https://github.com/akathiago/threadline"
 COPY --from=assemble /app /app
 WORKDIR /app/api

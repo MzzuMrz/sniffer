@@ -22,7 +22,7 @@ export const VERDICT_TERMS: readonly PolicyRule[] = [
   { id: "dump", pattern: /\b(dump|dumps|dumped|dumping|pump[- ]and[- ]dump)\b/i, why: "verdict about intent" },
   { id: "ponzi", pattern: /\bponzi\b/i, why: "verdict" },
   { id: "red-flag", pattern: /\b(red|green) flags?\b/i, why: "verdict" },
-  { id: "own-score", pattern: /\b(our|threadline|risk|safety|trust) (score|rating)s?\b/i, why: "rule 6: no score of our own" },
+  { id: "own-score", pattern: /\b(our|sniffer|risk|safety|trust) (score|rating)s?\b/i, why: "rule 6: no score of our own" },
   /* Hardening (audit P5): verdicts in other words. */
   { id: "intent", pattern: /\b(malicious|suspicious|nefarious|shady|sketchy|predatory|manipulat(ed|es|ing|ion|ive))\b/i, why: "verdict about intent" },
   { id: "danger", pattern: /\b(danger(ous)?|high[- ]risk|risky|risk level)\b/i, why: "verdict about the token" },
