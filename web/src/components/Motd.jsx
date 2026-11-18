@@ -24,8 +24,8 @@ function lineOf({ app, tour, notice, now }) {
   const all = NODES.length;
   if (notice) return { text: notice };
   if (tour.on) {
-    const n = nodeOf(MODULES[tour.step]?.id);
-    return { text: `TOUR ${tour.step + 1}/${MODULES.length}${n ? ` · ${nodeLabel(n)}` : ""}${tour.paused ? " · PAUSED" : ""}`, tour: true };
+    const n = NODES[tour.step];
+    return { text: `TOUR ${tour.step + 1}/${NODES.length}${n ? ` · ${nodeLabel(n)}` : ""}${tour.paused ? " · PAUSED" : ""}`, tour: true };
   }
   if (running && build.queue?.state === "waiting") return { text: `IN LINE #${build.queue.position ?? "?"}`, since: build.startedAt };
   if (running) {
@@ -60,7 +60,11 @@ export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, 
     <div className="motd" id="motd">
       {sheet === "keys" ? <KeysSheet onClose={onCloseSheet} keysOn={keysOn} onKeysOn={onKeysOn} /> : null}
       {sheet === "log" ? <LogSheet build={app.build} onClose={onCloseSheet} /> : null}
+      {/* The MUD's rule over its prompt, with what Threadline is, in three words. */}
+      <p className="sys-sep" aria-hidden="true"><span className="dash" /><span>{"<read-only>-<public data>-<no advice>---"}</span></p>
       <p className="motd-line">
+        {/* One live prompt: the host and the case, as a terminal names where you are. */}
+        <span className="ps1" aria-hidden="true"><span className="who">threadline</span>:<span className="where">{app.caseId}</span>$<i className="cur" /></span>
         <span className="motd-text" role="status" id="motd-status">
           {line.text}{line.meter ? <span className="motd-meter" aria-hidden="true">{` ${line.meter}`}</span> : null}{line.rest}
         </span>
@@ -157,10 +161,10 @@ function KeysSheet({ onClose, keysOn, onKeysOn }) {
       </ul>
       <span className="label">Color, one meaning each</span>
       <ul className="levels" id="keys-colors">
-        <li><span className="swatch" data-c="fg" aria-hidden="true">■</span> established</li>
-        <li><span className="swatch" data-c="unproven" aria-hidden="true">■</span> a claim not proven yet</li>
-        <li><span className="swatch" data-c="off" aria-hidden="true">■</span> something looks off</li>
+        <li><span className="swatch" data-c="off" aria-hidden="true">■</span> [!] something looks off</li>
+        <li><span className="swatch" data-c="unproven" aria-hidden="true">■</span> [~] needs context, or a partial read</li>
         <li><span className="swatch" data-c="thread" aria-hidden="true">■</span> a thread to pull: evidence, a source ↗</li>
+        <li><span className="swatch" data-c="pulled" aria-hidden="true">■</span> the thread you pulled</li>
       </ul>
       </div>
       </div>

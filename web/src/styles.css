@@ -192,8 +192,22 @@ table.term tr.go:hover td { background: var(--faint); }
 .mod-head h3 { font-size: var(--step-1); }
 .mod-sub { color: var(--gray); font-size: var(--step--1); max-width: 78ch; margin-bottom: 24px; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
-.grid-g { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; }
-@media (max-width: 1100px) { .grid2, .grid-g { grid-template-columns: 1fr; } }
+.grid-g { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--sp-5); margin-top: var(--sp-5); align-items: start; }
+.grid-side { display: grid; gap: var(--sp-4); align-content: start; }
+@media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } }
+@container (max-width: 900px) { .grid-g, .grid2 { grid-template-columns: 1fr; } }
+/* A block of a tool's screen: one task, its label and its commands on one line. */
+.block { display: grid; gap: var(--sp-3); margin-bottom: var(--sp-6); max-width: 96ch; }
+.block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.block-head .label { margin: 0; }
+.fold > summary { list-style: none; justify-self: start; text-align: left; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold[open] > summary { color: var(--fg); margin-bottom: var(--sp-3); }
+.note-form { display: grid; gap: var(--sp-2); justify-items: start; }
+.note-form textarea { width: 100%; }
+.log.alerts li, .log.notes li { grid-template-columns: 12ch minmax(0, 1fr); color: var(--fg); font-size: var(--step--1); }
+.log.alerts li.seen { color: var(--gray); }
+table.term tr[data-changed] td { color: var(--fg); }
 .panel { border: 1px solid var(--line); padding: 18px; min-width: 0; }
 .panel > .label { display: block; margin-bottom: 12px; }
 .kv { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 9px 16px; font-size: var(--step--1); }
@@ -265,32 +279,52 @@ table.term tr.go:hover td { background: var(--faint); }
 .supply-key b { font-weight: 500; color: var(--fg); }
 
 /* holder graph */
-.graph { width: 100%; height: auto; display: block; }
+/* The holder map: a hypertext map on a phosphor screen. The cursor is a sight: you are inspecting. */
+.graph { width: 100%; height: auto; display: block; cursor: crosshair; }
 .graph text { font-family: var(--mono); font-size: 11px; fill: var(--gray); }
 .graph text.hi { fill: var(--fg); }
+/* A holder is a window: a title bar with its label over its body. Windows sit over the wires. */
+.graph .win-bar { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.graph .win.clu .win-bar, .graph .win.fund .win-bar { stroke: var(--gray); }
+.graph .win-pct { fill: var(--dim); }
+/* A link's reason, written on it, with a halo of the background so it reads across other lines. */
+.graph .edge-reason { font-size: 10px; fill: var(--dim); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.graph .edge-reason.lvl-fact { fill: var(--gray); }
+.graph .edge-reason.lvl-indication, .graph .edge-reason.lvl-hypothesis { fill: var(--c-unproven); }
+.graph .edge-reason.on { fill: var(--c-thread); }
+.graph .arrow path { fill: var(--dim); }
+.graph .arrow.lvl-fact path { fill: var(--fg); }
+.graph .arrow.lvl-indication path, .graph .arrow.lvl-hypothesis path { fill: var(--c-unproven); }
+.graph .arrow.lvl-on path { fill: var(--c-thread); }
 .graph .edge { stroke: var(--dim); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 0 7; fill: none; }
-.graph .edge.strong { stroke: var(--gray); }
+/* The line's color is its level's (white a fact, amber not proven, dim weak); its shape repeats it. */
+.graph .edge.lvl-fact { stroke: var(--fg); }
+.graph .edge.lvl-indication, .graph .edge.lvl-hypothesis { stroke: var(--c-unproven); }
 /* Evidence level as line shape (never color alone): fact solid, indication dashed, hypothesis dotted, weak faint dots. */
 .graph .edge.lvl-fact { stroke-dasharray: none; }
 .graph .edge.lvl-indication { stroke-dasharray: 9 5; }
 .graph .edge.lvl-hypothesis { stroke-dasharray: 1 6; }
-.graph .edge.on { stroke: var(--fg); stroke-width: 3.2; }
+.graph .edge.on { stroke: var(--c-thread); stroke-width: 3.2; }
 .graph .hit { stroke: transparent; stroke-width: 16; cursor: pointer; }
-.graph .hit:hover + .edge, .graph .hit:focus + .edge { stroke: var(--fg); }
+.graph .hit:hover + .edge, .graph .hit:focus + .edge { stroke-width: 3.2; }
+.graph .hit:focus-visible + .edge { stroke: var(--c-thread); }
 .graph .hit:focus { outline: none; }
 .graph .node { fill: var(--bg); stroke: var(--gray); stroke-width: 1.2; }
 .graph .node.clu { fill: var(--fg); stroke: var(--fg); }
 .graph .node.known { fill: url(#hatch); stroke: var(--gray); }
 .graph .node.zero { fill: none; stroke: var(--gray); stroke-dasharray: 2 3; }
 .graph .node.fund { fill: var(--bg); stroke: var(--fg); stroke-width: 2.2; }
-.why { margin-top: 18px; }
+.why { margin-top: var(--sp-5); }
+.log.why-ev li { grid-template-columns: 12ch minmax(0, 1fr); font-size: var(--step--1); }
+.why-none { font-size: var(--step--1); }
 .why h4 { margin: 0 0 8px; font-weight: 500; font-size: var(--step-0); }
 .why .reason { color: var(--fg); margin: 10px 0; font-size: var(--step--1); }
 .why .caveat { color: var(--gray); font-size: var(--step--1); border-left: 2px dashed var(--dim); padding-left: 12px; margin-top: 10px; }
 .edge-list button { all: unset; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%;
   box-sizing: border-box; padding: 8px 10px; border: 1px solid transparent; font-size: var(--step--1); }
 .edge-list button:hover { border-color: var(--line); }
-.edge-list button[aria-pressed="true"] { border-color: var(--fg); }
+.edge-list { display: grid; gap: 2px; }
+.edge-list button[aria-pressed="true"] { border-color: var(--c-thread); }
 .edge-list button:focus-visible { outline: 2px solid var(--fg); }
 
 /* checks */
@@ -550,6 +584,7 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
 .keys dd { margin: 0; color: var(--gray); }
 kbd { font: inherit; color: var(--fg); }
 .swatch[data-c="fg"] { color: var(--fg); } .swatch[data-c="unproven"] { color: var(--c-unproven); }
+.swatch[data-c="pulled"] { color: var(--c-pulled); }
 .swatch[data-c="off"] { color: var(--c-off); } .swatch[data-c="thread"] { color: var(--c-thread); }
 .glyphs, .levels { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); color: var(--gray); }
 /* The build log: the time in a fixed column, each entry hanging from it. */
@@ -594,9 +629,6 @@ kbd { font: inherit; color: var(--fg); }
 .meta-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 /* The question the module answers, in reading type: it opens question, answer, proof. */
 .module-q { margin: 0 0 var(--sp-3); max-width: 62ch; font-size: var(--step-1); line-height: 1.35; font-weight: 500; color: var(--fg); }
-/* A view's own heading that only repeats the module's name: kept for screen readers, gone for the eye,
-   so the question stays the title. The tags beside it stay, as the line under the question. */
-.module-view h3[data-echo] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The module reads at a reading measure; its columns follow the width the module has (the evidence
    column can take some), not the window's. */
 .module-view { min-width: 0; container-type: inline-size; }
@@ -671,3 +703,206 @@ kbd { font: inherit; color: var(--fg); }
   .module > .region-head { margin: 0 calc(-1 * var(--sp-4)); padding-inline: var(--sp-4); }
   .drawer[aria-modal="true"] { width: 100%; }
 }
+
+/* =====================================================================================================
+   Direction C · the MUD (chosen 2026-11-18, docs/design/direction-c.md). A case reads like a MUD's room
+   on a quiet tube: the 3Kingdoms login (entry line, -=( HEADS )=-, one live prompt), bokuwatetsuo's
+   reading column (border-left, the teal band under the title, teal meta over a dotted rule, bold dates
+   hanging in the log), ASCII banners as the only images, and the terminal's cat. The screen effect is a
+   whisper: scanlines barely there and a soft vignette, no flicker, no roll.
+   Color, one meaning each, never alone: teal a thread to pull, cyan the thread pulled, red [!] looks off,
+   amber [~] needs context or a partial read. Evidence levels are the thread's line, not a color.
+   ===================================================================================================== */
+:root {
+  --fg: #e9e9e9; --gray: #b9b9b9; --dim: #7d7d7d; --line: #3f3f3f; --faint: #1a1c1b; --surface: #050807;
+  --teal-band: #008080;
+  --c-thread: #10a3a3;
+  --c-pulled: #00ffff;
+  --c-off: #ff5b5b;
+  --c-unproven: #f5c542;
+  --c-cat: #b8a9ec;
+  --f-term: "VT323", "TL Glyphs", monospace;
+  --f-read: "TL Glyphs", "Inconsolata", Consolas, monospace;
+  --f-art: "TL Glyphs", "JetBrains Mono", Menlo, monospace;
+  --glow: 0 0 1px rgb(255 255 255 / 0.25), 0 0 6px rgb(150 255 255 / 0.07);
+}
+html { background: #0c0c0c; }
+body { font-family: var(--f-read); font-size: 16px; line-height: 1.35; text-shadow: none; background: #0c0c0c; }
+body::after { display: none; }
+a { color: var(--c-thread); text-decoration: none; }
+a:hover { color: var(--c-pulled); }
+
+/* ---- the tube: the stage is a screen with rounded glass; a whisper of scanlines and a vignette ---- */
+.stage.tube { position: fixed; inset: 7px; overflow: hidden; border-radius: 18px / 22px;
+  background: radial-gradient(ellipse at 50% 45%, #050807 0%, #000 70%);
+  box-shadow: 0 0 0 1px #1d1d1d, 0 0 0 7px #0c0c0c;
+  display: grid; grid-template-columns: 220px minmax(0, 700px) minmax(280px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "enter enter enter" "side col room" "sys sys sys";
+  padding: 12px 30px 8px 26px; text-shadow: var(--glow); }
+.stage.tube::before { content: ""; position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.12) 50%); background-size: 100% 3px; }
+.stage.tube::after { content: ""; position: absolute; inset: 0; z-index: 31; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 50%, transparent 74%, rgb(0 0 0 / 0.28) 93%, rgb(0 0 0 / 0.55) 100%); }
+@media (prefers-contrast: more), print { .stage.tube::before, .stage.tube::after { display: none; } .stage.tube { text-shadow: none; } }
+
+/* ---- the MUD's entry line ---- */
+.enter { grid-area: enter; margin: 0 0 10px; font: 20px/1 var(--f-term); color: var(--dim); white-space: nowrap; overflow: hidden; }
+.enter b { font-weight: 400; color: var(--fg); }
+
+/* A head as a MUD prints it: -=( WORD )=-. The marks are drawn; only the word is read. */
+.mud, .index > .region-head, .module > .region-head, .sig-group > .label, .sum-cols .panel > .label, .block-head .label {
+  font: 22px/1 var(--f-term); letter-spacing: 0.02em; text-transform: uppercase; }
+.mud::before, .index > .region-head::before, .module > .region-head::before, .sig-group > .label::before { content: "-=( " / ""; color: var(--gray); }
+.mud::after, .index > .region-head::after, .module > .region-head::after, .sig-group > .label::after { content: " )=-" / ""; color: var(--gray); }
+
+/* ---- left: the emblem, then the index hanging from it ---- */
+.side { grid-area: side; display: flex; flex-direction: column; min-height: 0; padding-right: 14px; }
+.brandmark { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.emblem { margin: 0; font: 4.6px/4.6px var(--f-art); color: var(--gray); white-space: pre; letter-spacing: 0; text-shadow: none; }
+.brandmark .wm { height: 12px; width: auto; color: var(--gray); }
+.side .index { width: auto; border: 0; overflow-y: auto; font: 20px/1 var(--f-term); }
+.index > .region-head { display: block; background: none; color: var(--fg); text-align: center; padding: 0 0 8px; }
+.index-list { padding: 0; }
+.index-list a { grid-template-columns: 2ch 5ch 3ch minmax(0, 1fr) 1.2ch; column-gap: 2px; padding: 0 2px; line-height: 21px;
+  font: 20px/21px var(--f-term); color: var(--gray); }
+.index .tree, .index-guide { color: var(--line); }
+.index .kind { color: var(--dim); }
+.index .n { color: var(--gray); }
+.index-list a[aria-current="page"] .name, .index-cur .name { background: var(--fg); color: #000; text-shadow: none; }
+.index-guide { height: 9px; overflow: hidden; color: transparent; }
+.index .glyph { font: 11px/21px var(--f-art); color: var(--dim); }
+.index .glyph[data-status="partial"] { color: var(--c-unproven); }
+.index .glyph[data-status="failed"] { color: var(--c-off); }
+
+/* ---- center: the reading column, after bokuwatetsuo ---- */
+.col { grid-area: col; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--fg); padding-left: 10px; }
+.col .bar { background: none; border: 0; z-index: 3; }
+.id-row { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.ticker { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin: 0 0 0 -10px; padding: 6px 0 0 10px;
+  font: 400 54px/.8 var(--f-term); letter-spacing: 0; color: var(--fg);
+  background: linear-gradient(to right, var(--teal-band), transparent 30%) no-repeat center / 100% 30px;
+  text-shadow: 2px 2px #000, -2px -2px #000, 2px -2px #000, -2px 2px #000, var(--glow); }
+.ticker b { font: inherit; }
+.bar-name { font: 700 15px/1 var(--f-read); color: var(--gray); text-shadow: 1px 1px #000, -1px -1px #000; }
+.col .cmd.mint { font: 700 15px/1 var(--f-read); color: var(--c-thread); }
+.col .bar-line { min-height: 0; padding: 4px 0 2px; gap: 6px 18px; flex-wrap: wrap; }
+.col .bar-line .cmd, .col .bar-line .wallet .cmd { font: 700 18px/1.15 var(--f-read); color: var(--fg); min-height: 0; padding: 0; }
+.col .bar-line .cmd .key { color: var(--c-thread); }
+.col .bar-line .cmd:hover { text-decoration: underline dotted var(--c-pulled); text-underline-offset: 4px; }
+.col .bar-line .cmd[aria-pressed="true"] .state { color: var(--c-thread); }
+.col .bar-meta { margin: 2px 0 0 -10px; padding: 2px 0 2px 10px; border-top: 1px dotted var(--c-thread);
+  font: 17px/1.2 var(--f-term); letter-spacing: 0.03em; color: var(--c-thread); }
+.col .bar-meta .raw { color: var(--fg); }
+
+.col .module { flex: 1; container-type: inline-size; padding: 4px 14px 36px 0; scrollbar-color: var(--teal-band) #000; scrollbar-width: thin; }
+.col .module > .region-head { position: sticky; top: 0; z-index: 2; margin: 0; padding: 6px 0 8px; background: #000;
+  color: var(--fg); text-align: center; text-shadow: var(--glow); }
+.col .module > .region-head:focus-visible { outline: 1px dotted var(--c-pulled); outline-offset: -2px; }
+.banner { margin: 2px 0 8px; font: min(11.6px, calc(100cqw / 84 / 0.6)) / 1.08 var(--f-art); white-space: pre; overflow: hidden;
+  color: var(--fg); letter-spacing: 0; }
+.col .module-meta { margin: 0 0 10px; padding: 2px 0; border-bottom: 1px dashed var(--line); min-height: 0;
+  font: 17px/1.2 var(--f-term); letter-spacing: 0.03em; color: var(--dim); }
+.col .module-q { margin: 14px 0 4px; font: 700 19px/1.3 var(--f-read); color: var(--fg); }
+.module-view .mod-sub { color: var(--dim); font-size: 15px; }
+
+/* ---- right: the room. The pulled thread reads here; while none is, the cat sits in it ---- */
+.room { grid-area: room; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 0 0 0 24px; }
+.room-head { margin: 0 0 10px; color: var(--fg); text-align: center; }
+.room .evidence { display: block; width: auto; border: 0; min-height: 0; font-size: 15px; }
+.room-cat { margin: 0; }
+.ps1 { font: 19px/1 var(--f-term); color: var(--gray); white-space: nowrap; }
+.ps1 .who { color: var(--c-thread); }
+.ps1 .where { color: var(--gray); }
+.cat-say { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.cat-say figcaption { font: 20px/1.05 var(--f-term); color: var(--c-cat); max-width: 15ch; }
+.pixel-cat { flex: none; filter: drop-shadow(0 0 3px rgb(200 190 255 / 0.25)); }
+.room .drawer { height: auto; padding: 8px 12px 12px; background: transparent; border: 1px solid var(--c-pulled);
+  box-shadow: 0 0 8px rgb(0 255 255 / 0.12), inset 0 0 12px rgb(0 255 255 / 0.05); font-size: 15px; }
+.room .drawer.bracketed::before, .room .drawer.bracketed::after { display: none; }
+.room .drawer > .drawer-head { margin: 0 0 8px; padding: 0; background: none; color: var(--c-pulled); font: 20px/1 var(--f-term);
+  letter-spacing: 0.02em; text-transform: none; text-shadow: var(--glow); }
+.room .drawer > .drawer-head .cmd { color: var(--gray); font: 18px/1 var(--f-term); }
+.room .drawer .label { font: 18px/1 var(--f-term); color: var(--dim); letter-spacing: 0.02em; }
+.room .drawer .cite { border: 1px dashed var(--line); }
+
+/* ---- bottom: the MUD's rule and its one live prompt (the MOTD lives on it) ---- */
+.stage.tube .motd { grid-area: sys; background: none; border: 0; position: relative; }
+.sys-sep { display: flex; margin: 6px 0 2px; font: 13px/1.3 var(--f-art); color: var(--line); white-space: nowrap; overflow: hidden; text-shadow: none; }
+.sys-sep .dash { flex: 1; overflow: hidden; }
+.sys-sep .dash::before { content: "--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"; }
+.stage.tube .motd-line { min-height: 26px; padding: 0; gap: 14px; font: 20px/1 var(--f-term); letter-spacing: 0.02em; color: var(--fg); }
+.motd-line .ps1 { flex: none; color: var(--fg); }
+.cur { display: inline-block; width: 10px; height: 17px; margin-left: 6px; vertical-align: -2px; background: var(--fg);
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.4); animation: cur-blink 1.05s steps(1) infinite; }
+@keyframes cur-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cur { animation: none; } }
+.stage.tube .motd-text { text-align: right; color: var(--fg); }
+.stage.tube .motd-clock { color: var(--c-thread); }
+.stage.tube .motd-cmds .cmd { font: 20px/1 var(--f-term); color: var(--c-thread); min-height: 0; }
+.stage.tube .motd-sheet { background: #030505; border: 1px solid var(--line); }
+
+/* ---- the grammar in C's colors: levels by line, color for off / context / threads ---- */
+.st.indication, .st.hypothesis { color: var(--gray); }
+.st.context { color: var(--c-unproven); }
+.st.unverified { color: var(--gray); }
+.st.clear { color: var(--dim); }
+button.ev, .ev { color: var(--c-thread); font-size: 14px; }
+button.ev:hover { color: var(--c-pulled); }
+button.ev[data-pulled] { background: var(--c-pulled); color: #000; text-shadow: none; font-weight: 700; padding: 0 1px; margin: 0; }
+[data-ev-origin] { outline: 1px dotted var(--c-thread); outline-offset: 4px; }
+.swatch[data-c="unproven"] { color: var(--c-unproven); }
+
+/* the answer's sections: -=( HEADS )=- centered, lines left; the findings hang from their level's line */
+.sig-group > .label { display: block; margin: 8px 0 12px; text-align: center; color: var(--fg); }
+.sig-group > .label .st { font: inherit; letter-spacing: inherit; }
+.sig-group > .label .st::before { font: inherit; width: auto; }
+.module-view .sum-cols { grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: none; }
+.module-view .sum-cols > .panel { border: 0; border-left: 2px solid var(--fg); padding: 0 0 0 14px; }
+.module-view .sum-cols > .panel[data-level="indication"] { border-left: 2px dashed var(--gray); }
+.module-view .sum-cols > .panel[data-level="hypothesis"] { border-left: 2px dotted var(--gray); }
+.sum-cols .panel > .label { display: block; margin: 0 0 6px; color: var(--fg); }
+.sum-cols .panel > .label .st { font: inherit; }
+.sum-item { border-bottom: 0; padding: 8px 0; font-size: 16px; }
+.sum-item .why2 { color: var(--dim); font-size: 15px; }
+.log time { color: var(--fg); font-weight: 700; }
+.label { font: 18px/1.1 var(--f-term); letter-spacing: 0.02em; color: var(--gray); }
+.panel { border: 1px dashed var(--line); }
+hr.dots { background-image: none; border-top: 1px dashed var(--line); height: 0; }
+
+/* ---- narrower: the room leaves (the evidence opens over the stage), then a phone stacks ---- */
+@media (max-width: 1099px) {
+  .stage.tube { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "enter enter" "side col" "sys sys"; padding-right: 20px; }
+  .room { display: none; }
+}
+@media (max-width: 719px) {
+  .stage.tube { inset: 0; border-radius: 0; box-shadow: none; padding: 8px 12px 6px;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "side" "col" "sys"; }
+  .enter, .brandmark, .sys-sep { display: none; }
+  .side { padding: 0 0 6px; }
+  .col { border-left: 0; padding-left: 0; }
+  .ticker { font-size: 40px; }
+  .stage.tube .motd-line { font-size: 17px; }
+  .motd-line .ps1 .who, .motd-line .ps1 .where { display: none; }
+}
+/* C, fixes after the first look: an emblem that reads as the mark, level marks that never touch their
+   word, an evidence that stays inside the room, a meta line without a reserved hole. */
+.brandmark { flex-direction: column; align-items: flex-start; gap: 6px; }
+.emblem { font-size: 6.4px; line-height: 6.4px; }
+.st.fact::before, .st.indication::before, .st.hypothesis::before, .st.weak::before { width: auto; margin-right: 0.7em; }
+.room { overflow-x: hidden; }
+.room .evidence, .room .drawer { min-width: 0; max-width: 100%; }
+.room .drawer-head h2 { white-space: normal; }
+.room .drawer .kv { grid-template-columns: 9ch minmax(0, 1fr); }
+.col .bar-meta .read { min-width: 0; }
+/* The holder map in C: links take clicks on their line and their written reason; the line itself never
+   steals the click from its wide hit area. Focus is a dotted halo; cyan stays the one link pulled. */
+.graph .edge, .graph .win, .graph text.win-label, .graph text.win-pct { pointer-events: none; }
+.graph .edge-reason { cursor: pointer; font-size: 12.5px; fill: var(--gray); }
+.graph .edge-reason.lvl-fact { fill: var(--fg); }
+.graph .edge-reason.lvl-indication, .graph .edge-reason.lvl-hypothesis { fill: var(--gray); }
+.graph .edge.lvl-indication, .graph .edge.lvl-hypothesis { stroke: var(--gray); }
+.graph .arrow.lvl-indication path, .graph .arrow.lvl-hypothesis path { fill: var(--gray); }
+.graph text { font-size: 13px; }
+.graph .hit:focus-visible + .edge { stroke: var(--fg); stroke-dasharray: 2 3; }
+.grid-main { display: grid; gap: var(--sp-4); min-width: 0; align-content: start; }
+.why { margin-top: 0; }

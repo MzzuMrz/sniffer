@@ -3,7 +3,7 @@
    the module (question, then answer: the only zone that scrolls), the evidence (the proof, on demand)
    and the MOTD (what is happening). Read in that order. The frame never moves on its own: a build
    changes glyphs and one line of text. Cut marks at the grid's corners; the solid bracket is the evidence's. */
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { VIEWS, BuildingView, ModuleGaps, Skeleton, gapsOf } from "../views/index.js";
 import { NODES, inIndexTerms, nodeLabel, nodeOf } from "../lib/nodes.js";
 import { readStored, writeStored } from "../lib/env.js";
@@ -14,6 +14,8 @@ import { LINE, useEvidence } from "./Evidence.jsx";
 import { CaseBar } from "./CaseBar.jsx";
 import { CaseIndex } from "./CaseIndex.jsx";
 import { Motd } from "./Motd.jsx";
+import { EMBLEM, PixelCat, Wordmark } from "./Brand.jsx";
+import { BANNER } from "../lib/banners.js";
 
 /* "off" when the reader turned single-key shortcuts off (WCAG 2.1.4); a convenience, never needed. */
 const KEYS_KEY = "tl-keys";
@@ -58,6 +60,33 @@ function ModuleMeta({ app, node, view }) {
   );
 }
 
+/**
+ * The room, right of the reading column: the thread you pulled is read here. While none is, the cat
+ * that lives in the terminal sits in it and says, in one line, what to do next.
+ */
+function Room({ app, reading, slot, open }) {
+  const says = app.caseError
+    ? "No case here. Press / and paste a contract."
+    : reading
+      ? "Reading the case. Its threads appear as each module finishes."
+      : "Pull any [E-xx] in the case: its proof opens here.";
+  return (
+    <section className="room" aria-label="Evidence">
+      <h2 className="mud room-head">evidence</h2>
+      <div className="evidence" ref={slot} />
+      {open ? null : (
+        <figure className="room-cat" id="room-cat">
+          <p className="ps1" aria-hidden="true"><span className="who">threadline</span>:<span className="where">{app.caseId}</span>$ cat cat.ans</p>
+          <div className="cat-say">
+            <figcaption>{says}</figcaption>
+            <PixelCat size={4} />
+          </div>
+        </figure>
+      )}
+    </section>
+  );
+}
+
 /** A case that could not be opened (an unknown id in the URL, the API down): what happened, and a way out. */
 function CaseError({ app }) {
   return (
@@ -96,10 +125,6 @@ function ModuleView({ app, view, onPick }) {
  */
 export function CaseApp({ app, tour, onPick, onInvestigate }) {
   const evidence = useEvidence();
-  /* The module's question is its title on screen. A view's own heading that only repeats the module's
-     name stays for screen readers and leaves the eye to the question (step 3 rewrites the views). */
-  const viewKey = app.view && !app.view.building ? `${app.view.id}:${app.view.status}` : "";
-  const echoRef = useRef(null);
   const headRef = useRef(null);
   const scrollRef = useRef(null);
   const viewRef = useRef(null);
@@ -313,31 +338,32 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
     }
   });
 
-  useLayoutEffect(() => {
-    const root = viewRef.current;
-    const h3 = root?.querySelector(":scope > .mod-head:first-child h3, :scope > section > .mod-head:first-child h3, .mod-head h3");
-    echoRef.current?.removeAttribute("data-echo");
-    echoRef.current = null;
-    if (h3 && app.view?.mod && h3.textContent.trim() === app.view.mod.name) {
-      h3.setAttribute("data-echo", "");
-      echoRef.current = h3;
-    }
-  }, [viewKey, app.view]);
-
   const head = app.caseError ? "Case not available" : node ? `${node.num ? `${node.num}. ` : ""}${node.name}` : "Opening the case";
   /* What a screen reader hears when a module opens: its name, not the whole module again. */
   const opened = view && !view.building ? `${view.mod.name} loaded` : view?.building ? `${view.mod.name}: ${view.building}` : "";
 
+  const docked = Boolean(evidence.docked && evidence.shownId);
   return (
-    <div className="stage bracketed cut" id="app" data-evidence={evidence.docked && evidence.shownId ? "open" : undefined}
+    <div className="stage tube" id="app" data-evidence={docked ? "open" : undefined}
       data-case-error={app.caseError ? "" : undefined}>
       <a className="skip" href="#module-title" onClick={e => { e.preventDefault(); headRef.current?.focus(); }}>Skip to module</a>
-      <CaseBar app={app} tour={tour} reading={reading} prompt={prompt} promptRef={promptRef} onPrompt={openPrompt} onClosePrompt={closePrompt}
-        onInvestigate={onInvestigate} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
-      <div className="stage-body">
+      {/* The MUD's entry line: where you are and the two things you can do anywhere. */}
+      <p className="enter" aria-hidden="true">
+        {app.caseError
+          ? `<Case ${app.caseId} is not here. Press / to open another token>`
+          : <>{"<Entering the case. Pull any "}<b>[E-xx]</b>{" to follow its thread, or press "}<b>/</b>{" to open another token>"}</>}
+      </p>
+      <aside className="side" aria-label="Case index">
+        <div className="brandmark"><pre className="emblem" aria-hidden="true">{EMBLEM}</pre><Wordmark /></div>
         <CaseIndex app={app} onGo={go} fold={fold} />
+      </aside>
+      <div className="col">
+        <CaseBar app={app} tour={tour} reading={reading} prompt={prompt} promptRef={promptRef} onPrompt={openPrompt} onClosePrompt={closePrompt}
+          onInvestigate={onInvestigate} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
         <main className="module" id="module" ref={scrollRef} aria-labelledby="module-title">
           <h2 className="region-head" id="module-title" tabIndex={-1} ref={headRef}>{head}</h2>
+          {/* The node's name as a MUD prints a room's: art, read by nobody (the head above says it). */}
+          {node && !app.caseError ? <pre className="banner" aria-hidden="true">{BANNER[node.id]}</pre> : null}
           {/* No case: an empty meta line all the same, so what follows keeps the head's rhythm. */}
           {app.caseError ? <p className="module-meta" aria-hidden="true" /> : node ? <ModuleMeta app={app} node={node} view={view} /> : null}
           {node && !app.caseError ? <p className="module-q">{node.answers}</p> : null}
@@ -348,8 +374,8 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
           </div>
           <p className="sr-only" id="module-status" aria-live="polite">{opened}</p>
         </main>
-        <div className="evidence" ref={evidence.setSlot} />
       </div>
+      <Room app={app} reading={reading} slot={evidence.setSlot} open={docked} />
       <Motd app={app} tour={tour} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys} />
     </div>
   );

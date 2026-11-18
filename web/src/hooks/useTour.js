@@ -3,7 +3,7 @@
    module changes stay on the downbeat. Timing and audio nodes live outside React state; React only
    hears about what the reader sees change (step, paused, sound), which the case's status line says. */
 import { useEffect, useRef, useState } from "react";
-import { MODULES } from "../contract.js";
+import { NODES } from "../lib/nodes.js";
 import tourLoopUrl from "../../audio/tour_loop.mp3";
 
 const TOUR_STEP = 7.5, TOUR_LOOP = 15, VOLUME = 0.9;
@@ -54,10 +54,10 @@ export function useTour({ onStep }) {
     function frame() {
       const now = elapsed();
       const step = Math.floor(now / TOUR_STEP);
-      if (step >= MODULES.length) { stop(); return; }
+      if (step >= NODES.length) { stop(); return; }
       if (step !== t.step) {
         t.step = step;
-        hooks.current.onStep(MODULES[step].id);
+        hooks.current.onStep(NODES[step].id);
         patch({ step });
       }
       t.raf = requestAnimationFrame(frame);

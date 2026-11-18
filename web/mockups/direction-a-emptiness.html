@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$GRAIN&gt;SUMMARY</title>
+<!--
+  DIRECTION A · EMPTINESS — case 0142 open on node 01. summary. Static mockup, real fixture copy (web/js/data.js).
+
+  From dir.emptiness.io (its raw CSS):
+    the acid field #e7fa19 + ink #151600 and nothing else; body monospace in vmax, ALL CAPS, user-select none,
+    cursor default; a grid locked to 100dvw x 100dvh (only the module scrolls); the top strip with the sideways
+    text, PROGRESS glyphs (▮▮▮◧), the //// row, the dictionary entry with inverted "bound" words, the code line in
+    a black bar (its bound word blinks 2s), the ▼▼▼ black column and the stacked kanji; the giant display title on
+    a black clip-path shape with bevelled corners and a tab under it for the outline subtitle; the 1.5dvw blackbar;
+    the lower panels opened by black bars with spaced letters "I N D E X × ×" / "A N S W E R ↙ ↙" /
+    "E V I D E N C E ▶ ▶ ▶", ▶ bullets, and the tiny background text (here: the raw evidence ledger).
+  From Detroit Underground (board p.2):
+    the numbered list "01." with inverted label boxes (the index), slot meters ▭ with fill (node status),
+    fine guide lines that tie pieces together (summary -> the six nodes it derives from; [E-05] -> the evidence),
+    the stacked "PASS/0A" waveform boxes (5Lf1's outflows on launch day), crop marks at the corners,
+    the "●▪▪" dot row, and a tiny technical footer with © and a barcode (of the mint).
+  Grammar kept by meaning: thread line style = evidence level (fact solid, indication dashed, hypothesis dotted,
+  weak faint); checks as boxes [!] [~] [·] [?] told apart by form (filled+hatched / outline / bare / dotted);
+  evidence ids are knots on the thread you can pull. Reading panels are black, cut, sentence case, selectable;
+  addresses never get uppercased (base58 is case-sensitive).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Tektur:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&text=%E7%B3%B8%E3%82%92%E8%BE%BF%E3%82%8B&display=swap" rel="stylesheet">
+<style>
+:root{
+  --acid:#e7fa19;          /* the field, and the only accent */
+  --ink:#151600;           /* the ink, and the reading slabs */
+  --acid-2:#a4b111;        /* acid ~68% over ink: secondary text on slabs (7.8:1) */
+  --acid-3:#5d650c;        /* acid ~35% over ink: hairlines, faint (weak) threads on slabs */
+  --ink-2:#5f6609;         /* ink ~65% over acid: secondary text on the field (5.4:1) */
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --disp:"Tektur", "Chakra Petch", "Arial Black", sans-serif;
+  --read:clamp(12.5px, 1.02vmax, 15px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--acid);color:var(--ink);
+  font-family:var(--mono);font-size:.94vmax;line-height:1.25;
+  text-transform:uppercase;cursor:default;user-select:none;-webkit-user-select:none;
+  overflow:hidden;
+}
+a{color:inherit;text-decoration:none;cursor:pointer}
+p,h1,h2,h3,ol,ul,dl,dd{margin:0;padding:0}
+ol,ul{list-style:none}
+code,.a{font-family:var(--mono);text-transform:none;font-weight:inherit}
+.bound{background:var(--ink);color:var(--acid);padding:0 .15em}
+.blink{animation:2s infinite blink}
+@keyframes blink{0%,50%{background:var(--ink);color:var(--acid)}51%,100%{background:var(--acid);color:var(--ink)}}
+
+/* ============ the stage: a poster locked to the viewport ============ */
+.stage{position:fixed;inset:0;width:100dvw;height:100dvh;display:grid;
+  grid-template-rows:auto 1.15dvw minmax(0,1fr) auto;overflow:hidden}
+
+/* ---------- top strip (toprow) ---------- */
+.head{display:grid;
+  grid-template-columns:1.9dvw 9.4dvw minmax(0,1fr) 1.35dvw 5.4dvw .7dvw;
+  grid-template-areas:
+    "nf pg sl ar kj ."
+    "nf pg df ar kj ."
+    "nf pg cd ar kj ."
+    "nf pg cm ar kj ."
+    "ti ti ti ar kj .";
+}
+.nf{grid-area:nf;writing-mode:vertical-lr;transform:scale(-1,-1);display:grid;place-items:center;
+  padding:.35dvw .2dvw;font-size:.86vmax;letter-spacing:.04em;white-space:nowrap}
+.pg{grid-area:pg;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.2dvw;padding:0 .6dvw 0 .4dvw}
+.pg .glyphs{font-size:1.2vmax;letter-spacing:-.02em;white-space:nowrap}
+.pg .glyphs a:hover{background:var(--ink);color:var(--acid)}
+.pg .pn{font-size:.72vmax;color:var(--ink-2)}
+.sl{grid-area:sl;white-space:nowrap;overflow:hidden;font-weight:700;font-size:1.15vmax;letter-spacing:-.3dvw;
+  padding:.25dvw 0 .35dvw;margin-right:.8dvw;transform:skewX(-12deg);transform-origin:left}
+.df{grid-area:df;margin-right:.8dvw;padding-bottom:.55dvw;line-height:1.3}
+.df b{font-weight:800}
+.cd{grid-area:cd;background:var(--ink);color:var(--acid);text-align:right;padding:.4dvw .6dvw .4dvw 0;margin-right:.8dvw;line-height:1.3}
+.cd .bound{background:var(--acid);color:var(--ink)}
+.cm{grid-area:cm;text-align:right;padding:.4dvw .8dvw .35dvw 0;white-space:nowrap}
+.cm a{padding:0 .15em}
+.cm a b{font-weight:800}
+.cm a:hover{background:var(--ink);color:var(--acid)}
+.cm .on{background:var(--ink);color:var(--acid)}
+.ar{grid-area:ar;background:var(--ink);color:var(--acid);writing-mode:vertical-lr;overflow:hidden;contain:size;
+  font-size:.9vmax;line-height:1.35dvw;text-align:center;letter-spacing:-.05em;white-space:nowrap}
+.kj{grid-area:kj;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;font-weight:900;
+  font-size:4.2dvw;line-height:1.1;padding:.1dvw 0 0 .55dvw;text-transform:none;contain:size;overflow:hidden}
+
+/* the title on its cut black shape (gra + titleshape) */
+.ti{grid-area:ti;position:relative;height:11.5dvw;margin:.25dvw 0 .75dvw}
+.shape{position:absolute;inset:0;background:var(--ink);
+  clip-path:polygon(1dvw 0,73dvw 0,75dvw 2dvw,75dvw 7.7dvw,73dvw 9.7dvw,48dvw 9.7dvw,46dvw 11.5dvw,4dvw 11.5dvw,0 8.5dvw,0 1dvw)}
+.title{position:relative;margin:0;font:900 7.5dvw/.9 var(--disp);color:var(--acid);letter-spacing:-.012em;
+  padding:.55dvw 0 0 1.1dvw;white-space:nowrap}
+.sub{position:relative;font:500 3.45dvw/1 var(--disp);color:transparent;-webkit-text-stroke:1.15px var(--acid);
+  text-transform:none;padding-left:6dvw;margin-top:.05dvw;white-space:nowrap;letter-spacing:.01em}
+.cat{position:absolute;right:.9dvw;top:.2dvw;width:15.5dvw;display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.cat .k{font-size:.72vmax;letter-spacing:.2em}
+.cat .n{font:900 4.6dvw/.95 var(--disp);letter-spacing:-.02em}
+.cat .n::before{content:"#";font-size:.5em;vertical-align:.7em;margin-right:.1em}
+.cat .l{font-size:.72vmax;line-height:1.35;border-top:2px solid var(--ink);padding-top:.25dvw;margin-top:.2dvw;width:100%}
+.blackbar{background:var(--ink)}
+
+/* ============ lower panels (botrow) ============ */
+.main{position:relative;display:grid;min-height:0;
+  grid-template-columns:1dvw 21.5dvw 1dvw minmax(0,1fr) 1dvw 24.5dvw 1dvw;
+  grid-template-areas:". ix . md . ev .";padding:1.05dvw 0 .7dvw}
+.col{position:relative;z-index:1;display:flex;flex-direction:column;min-height:0}
+.ix{grid-area:ix}.md{grid-area:md}.evc{grid-area:ev}
+.bar{background:var(--ink);color:var(--acid);display:flex;justify-content:space-between;align-items:baseline;gap:1dvw;
+  padding:.18dvw .55dvw .14dvw;white-space:pre;flex:none}
+.bar b{font-weight:800}
+.bar span{font-size:.74vmax;color:var(--acid-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.box{border:1px solid var(--ink);background:var(--acid);padding:.45dvw .55dvw}
+.rsp{height:.8dvw;flex:none}
+
+/* background ledger (the .top-right manifesto, made of the case's own transactions) */
+.ledger{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  font-size:1vmin;line-height:1.18;font-weight:700;opacity:.3;text-transform:none;word-break:break-all;padding:.1dvw .2dvw}
+/* crop marks + ticks (Detroit) */
+.crop{position:absolute;width:.7dvw;height:.7dvw;z-index:2;pointer-events:none}
+.crop.tl{left:.25dvw;top:.3dvw;border-left:1.5px solid var(--ink);border-top:1.5px solid var(--ink)}
+.crop.tr{right:.25dvw;top:.3dvw;border-right:1.5px solid var(--ink);border-top:1.5px solid var(--ink)}
+.crop.bl{left:.25dvw;bottom:.1dvw;border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.crop.br{right:.25dvw;bottom:.1dvw;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink)}
+.guides{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
+.g-ink{stroke:var(--ink);stroke-width:1.5;fill:none}
+.g-acid{stroke:var(--acid);stroke-width:1;fill:none}
+.d-ink{fill:var(--ink)}.d-acid{fill:var(--acid)}
+
+/* ---------- index: Detroit tracklist with slot meters ---------- */
+.idx{position:relative;padding:.5dvw .5dvw .5dvw 1.5dvw;flex:none}
+.fan{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.nodes{display:flex;flex-direction:column;gap:.28dvw}
+.node{position:relative;display:grid;grid-template-columns:auto auto auto minmax(.6dvw,1fr) auto auto auto;align-items:center;
+  gap:.32dvw;font-size:.82vmax;padding:.1dvw .25dvw;white-space:nowrap;cursor:pointer}
+.node .pin{position:absolute;left:-1.05dvw;top:50%;width:5px;height:5px;margin-top:-2.5px;background:var(--ink);border-radius:50%}
+.node .ty{color:var(--ink-2);font-size:.74vmax}
+.node .no{font:800 1.02vmax/1 var(--disp);letter-spacing:.02em;min-width:1.85dvw}
+.node .lab{background:var(--ink);color:var(--acid);font-weight:700;padding:.05dvw .4dvw .05dvw .3dvw;
+  clip-path:polygon(0 0,100% 0,100% 62%,calc(100% - .35dvw) 100%,0 100%)}
+.node .lead{height:1px;background:var(--ink);opacity:.55}
+.node .cnt{font-size:.66vmax;color:var(--ink-2)}
+.meter{width:1.7dvw;height:.72dvw;border:1px solid currentColor;padding:1px;display:block;position:relative}
+.meter::after{content:"";position:absolute;right:-3px;top:50%;width:2px;height:40%;transform:translateY(-50%);background:currentColor}
+.meter i{display:block;height:100%;background:currentColor}
+.node .st{font-size:.86vmax;width:.9dvw;text-align:center}
+.node:hover:not(.cur) .lab{outline:1px solid var(--ink);outline-offset:1px}
+.node.cur{background:var(--ink);color:var(--acid)}
+.node.cur .ty,.node.cur .cnt{color:var(--acid-2)}
+.node.cur .lab{background:var(--acid);color:var(--ink)}
+.node.cur .lead{background:var(--acid)}
+.node.cur::before{content:"▶";position:absolute;left:-.95dvw;font-size:.7vmax;color:var(--ink)}
+.node.cur .pin{display:none}
+.node.gap{height:.35dvw;padding:0;border-top:1px dashed var(--ink);margin:.25dvw 0 .1dvw;opacity:.45;cursor:default}
+.node.act .no{visibility:hidden}
+
+/* legend */
+.legend{font-size:.7vmax;flex:none}
+.lg{display:grid;grid-template-columns:2.6dvw auto 1fr;gap:.3dvw .5dvw;align-items:center}
+.lg b{font-weight:800}
+.lg span{color:var(--ink-2);font-size:.64vmax;line-height:1.2}
+.ln{display:inline-block;width:2.4dvw;height:0;border-top:3px solid var(--ink);vertical-align:middle}
+.ln.lv-ind{border-top-style:dashed}
+.ln.lv-hyp{border-top-style:dotted}
+.ln.lv-weak{border-top-width:1px;opacity:.45}
+.marks{margin-top:.55dvw;padding-top:.45dvw;border-top:1px solid var(--ink);display:flex;flex-wrap:wrap;gap:.25dvw .6dvw;font-size:.66vmax;align-items:center}
+
+/* check boxes: told apart by form, never by a new colour */
+.ck{display:inline-block;font-weight:800;padding:0 .2em;line-height:1.15;font-size:inherit}
+.ck.det{background:var(--ink);color:var(--acid)}                 /* [!] filled */
+.ck.ctx{box-shadow:inset 0 0 0 1px currentColor}                  /* [~] outline */
+.ck.ok{}                                                           /* [·] bare */
+.ck.unv{outline:1px dotted currentColor;outline-offset:-1px}       /* [?] dotted */
+.slab .ck.det,.tab .ck.det{background:var(--acid);color:var(--ink)}
+
+/* ---------- center: the answer ---------- */
+.scroll{flex:1;min-height:0;overflow:auto;padding:.9dvw 1.1dvw 1.4dvw;scrollbar-width:thin;scrollbar-color:var(--ink) var(--acid)}
+.scroll::-webkit-scrollbar{width:9px}
+.scroll::-webkit-scrollbar-track{background:var(--acid);border-left:1px solid var(--ink)}
+.scroll::-webkit-scrollbar-thumb{background:var(--ink)}
+.q{margin:0 0 1.15dvw}
+.q .qk{font-size:.74vmax;letter-spacing:.14em;display:flex;align-items:center;gap:.5dvw}
+.q .qk::after{content:"";flex:1;border-top:1px solid var(--ink)}
+.q h2{font:800 1.95vmax/1.04 var(--disp);letter-spacing:-.005em;margin:.35dvw 0 .4dvw;max-width:44ch}
+.q .qs{font-size:.8vmax;color:var(--ink-2);max-width:72ch}
+
+.sw{margin:0 0 1.1dvw;position:relative}
+.tab{display:inline-flex;align-items:center;gap:.5em;background:var(--ink);color:var(--acid);font-weight:800;
+  padding:.3dvw 2.1dvw .2dvw .7dvw;font-size:.86vmax;white-space:pre;
+  clip-path:polygon(0 0,calc(100% - 1.1dvw) 0,100% 100%,0 100%);margin-bottom:-1px;position:relative;z-index:1}
+.tab small{font-weight:400;color:var(--acid-2);font-size:.7vmax;letter-spacing:.06em}
+.slab{position:relative;background:var(--ink);color:var(--acid);text-transform:none;font-size:var(--read);line-height:1.55;
+  padding:1dvw 1.3dvw 1.2dvw 1.2dvw;user-select:text;-webkit-user-select:text;
+  clip-path:polygon(0 0,calc(100% - 1.5dvw) 0,100% 1.5dvw,100% 100%,1.5dvw 100%,0 calc(100% - 1.5dvw))}
+.slab.hatch{background:
+  repeating-linear-gradient(-45deg,var(--acid) 0 2px,var(--ink) 2px 7px) top left/100% 5px no-repeat,var(--ink);
+  padding-top:1.35dvw}
+.up{text-transform:uppercase}
+.dim{color:var(--acid-2)}
+
+/* signal rows (looks off / needs context) */
+.sigs{display:flex;flex-direction:column;gap:.55dvw}
+.sig{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.2dvw 1dvw;align-items:center;
+  border-left:3px solid var(--acid);padding:.05dvw 0 .05dvw .9dvw}
+.sig .t{font-weight:700}
+.sig .lv{font-size:.72vmax;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:.4dvw;color:var(--acid-2)}
+.sig .lv .ln{width:1.6dvw;border-top-color:var(--acid)}
+.sig .go{font-size:.72vmax;text-transform:uppercase;white-space:nowrap;display:flex;gap:.35dvw;align-items:center}
+.sig .go a.nd{color:var(--acid-2);border-bottom:1px solid var(--acid-3)}
+.sig .go a.nd:hover{color:var(--acid)}
+.sig .why{grid-column:1/-1;color:var(--acid-2);font-size:.86em}
+
+/* evidence knots */
+.ev{display:inline-block;background:var(--acid);color:var(--ink);font:800 .74vmax/1.5 var(--mono);text-transform:uppercase;
+  padding:0 .5dvw 0 .35dvw;clip-path:polygon(0 0,100% 0,100% 58%,calc(100% - .35dvw) 100%,0 100%);cursor:pointer;letter-spacing:.02em}
+.ev:hover{background:var(--acid-2)}
+.ev.open{background:var(--ink);color:var(--acid);box-shadow:inset 0 0 0 1px var(--acid);clip-path:none;padding:0 .4dvw}
+.ev.open::after{content:" ▶"}
+.thr .evs .ev{position:relative;z-index:1}
+.pull{position:absolute;height:0;border-top:1px solid var(--acid);z-index:0;pointer-events:none}
+.pull::after{content:"";position:absolute;right:0;top:-3px;width:5px;height:5px;background:var(--acid)}
+.ev.cap{clip-path:none;background:transparent;color:var(--acid);box-shadow:inset 0 0 0 1px var(--acid);border-radius:0}
+
+/* findings: the thread is the left rule, its style is the level */
+.lvs + .lvs{margin-top:1.15dvw;padding-top:1dvw;border-top:1px solid var(--acid-3)}
+.lvs h3{font-size:.8vmax;text-transform:uppercase;letter-spacing:.12em;font-weight:800;display:flex;align-items:center;gap:.6dvw;margin-bottom:.75dvw}
+.lvs h3 .ln{width:3.2dvw;border-top-color:var(--acid)}
+.lvs h3 small{font-weight:400;color:var(--acid-2);letter-spacing:.04em;text-transform:none;font-size:.95em}
+.thr{position:relative;margin:0 0 .95dvw 2.3dvw;padding:0 0 .1dvw 1.25dvw;border-left:3px var(--ls,solid) var(--acid)}
+.thr:last-child{margin-bottom:0}
+.thr .n{position:absolute;left:-2.45dvw;top:.1em;font:800 .9vmax/1.4 var(--disp);color:var(--acid)}
+.thr .evs{position:relative;margin:.3dvw 0 .2dvw;display:flex;flex-wrap:wrap;gap:.3dvw;align-items:center}
+.thr .evs::before{content:"";position:absolute;left:-1.25dvw;top:50%;width:.95dvw;border-top:3px var(--ls,solid) var(--acid)}
+.thr .why{color:var(--acid-2);font-size:.9em;line-height:1.5}
+.thr.loose::after{content:"";position:absolute;left:-6.5px;bottom:-9px;width:7px;height:7px;border:1.5px solid var(--acid);background:var(--ink);border-radius:50%}
+.thr.loose{margin-bottom:1.4dvw}
+.lv-fact{--ls:solid}.lv-ind{--ls:dashed}.lv-hyp{--ls:dotted}
+
+/* compact lists */
+.fine{display:grid;grid-template-columns:1fr 1fr;gap:.2dvw 1.4dvw;font-size:.92em}
+.fine li{display:flex;justify-content:space-between;gap:.6dvw;border-bottom:1px dotted var(--acid-3);padding:.1dvw 0}
+.fine li span:last-child{color:var(--acid-2)}
+.log li{display:grid;grid-template-columns:7.2em 1fr;gap:1dvw;padding:.18dvw 0;border-bottom:1px dotted var(--acid-3)}
+.log li:last-child{border-bottom:0}
+.log time{color:var(--acid-2);font-size:.92em}
+.log .ac{color:var(--acid-2);text-transform:uppercase;font-size:.78em;letter-spacing:.08em}
+.log s{text-decoration-thickness:1px}
+.log small{display:block;color:var(--acid-2);font-size:.86em}
+.todo li{display:grid;grid-template-columns:auto 6.6em 1fr;gap:.6dvw;align-items:baseline;padding:.2dvw 0;border-bottom:1px dotted var(--acid-3)}
+.todo li:last-child{border-bottom:0}
+.todo .tg{font-size:.72vmax;text-transform:uppercase;letter-spacing:.06em;color:var(--acid-2)}
+.note{font-size:.76vmax;color:var(--ink-2);margin:.2dvw 0 0;max-width:80ch;display:flex;gap:.6dvw}
+.note::before{content:"▶▶";color:var(--ink)}
+
+/* ---------- evidence: the pulled thread ---------- */
+.evc .slab{flex:1;min-height:0;overflow:auto;padding:.9dvw 1.1dvw 1.6dvw;scrollbar-width:none;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 2dvw),calc(100% - 2dvw) 100%,0 100%)}
+.evc .slab::-webkit-scrollbar{display:none}
+.ek{display:flex;align-items:center;gap:.5dvw;font-size:.72vmax;text-transform:uppercase;letter-spacing:.08em;color:var(--acid-2)}
+.lab-inv{background:var(--acid);color:var(--ink);font-weight:800;padding:0 .35dvw;letter-spacing:.04em}
+.eid{display:flex;align-items:flex-end;justify-content:space-between;gap:.8dvw;margin:.35dvw 0 .2dvw;border-bottom:1px solid var(--acid-3);padding-bottom:.4dvw}
+.eid b{font:900 3.4dvw/.85 var(--disp);letter-spacing:-.02em}
+.eid span{font-size:.74vmax;text-align:right;text-transform:uppercase;color:var(--acid-2);line-height:1.35}
+.eid span em{font-style:normal;color:var(--acid)}
+.flow{display:grid;grid-template-columns:auto 1fr;gap:0 .7dvw;margin:.55dvw 0 .35dvw;align-items:center}
+.flow .w{display:contents}
+.flow code{font-weight:700;font-size:1.05em}
+.flow small{font-size:.7vmax;letter-spacing:.1em;color:var(--acid-2);text-transform:uppercase}
+.flow .hop{grid-column:1/-1;display:flex;align-items:center;gap:.6dvw;padding:.15dvw 0 .15dvw .5dvw;font-size:.86em}
+.flow .hop::before{content:"";width:0;height:1.9dvw;border-left:3px solid var(--acid)}
+.flow .hop b{background:var(--acid);color:var(--ink);padding:0 .4dvw;font-weight:800}
+.sig2{display:flex;justify-content:space-between;align-items:center;gap:.5dvw;font-size:.9em;border-top:1px solid var(--acid-3);border-bottom:1px solid var(--acid-3);padding:.3dvw 0;margin:.3dvw 0 .7dvw}
+.sig2 span{color:var(--acid-2);font-size:.72vmax;text-transform:uppercase;letter-spacing:.08em}
+.wave{border:1px solid var(--acid-3);padding:.45dvw .5dvw .5dvw;margin:0 0 .7dvw;position:relative}
+.wave .wh{font-size:.68vmax;text-transform:uppercase;letter-spacing:.08em;color:var(--acid-2);margin-bottom:.35dvw;display:flex;justify-content:space-between}
+.wave li{display:grid;grid-template-columns:auto auto 1fr auto;gap:.45dvw;align-items:center;font-size:.66vmax;text-transform:uppercase;padding:.08dvw 0;color:var(--acid-2)}
+.wave li i{display:block;height:.85dvw;width:var(--w);
+  background:repeating-linear-gradient(90deg,var(--acid-2) 0 1px,transparent 1px 3px)}
+.wave li.on{color:var(--acid)}
+.wave li.on i{background:repeating-linear-gradient(90deg,var(--acid) 0 2px,transparent 2px 3px)}
+.wave li.on span:first-child{background:var(--acid);color:var(--ink);padding:0 .2dvw;font-weight:800}
+.cav{font-size:.88em;color:var(--acid-2);border-left:1px solid var(--acid-3);padding-left:.7dvw;margin:0 0 .7dvw}
+.acts{display:flex;flex-direction:column;gap:.25dvw;font-size:.78vmax;text-transform:uppercase;font-weight:700;margin-right:1.2dvw}
+.acts a{display:flex;justify-content:space-between;border-bottom:1px solid var(--acid-3);padding:.15dvw 0}
+.acts a:hover{background:var(--acid);color:var(--ink)}
+.pager i{font-style:normal;margin-right:.2em;color:var(--acid-2)}
+.pager i.on{color:var(--acid);font-size:1.25em}
+
+/* ---------- MOTD + tiny technical footer ---------- */
+.motd{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:1.4dvw;
+  padding:.3dvw 1dvw .35dvw;border-top:1.5px solid var(--ink);font-size:.8vmax}
+.motd .m{font-weight:800;display:flex;gap:.6dvw;align-items:center}
+.motd .m .bound{padding:0 .4em}
+.motd .tech{font-size:.56vmax;line-height:1.25;color:var(--ink-2);display:flex;gap:2.2dvw;align-items:center}
+.motd .tech i{font-style:normal;color:var(--ink)}
+.motd .keys a{margin-left:.6dvw}
+.motd .keys a b{font-weight:800}
+.motd .keys a:hover{background:var(--ink);color:var(--acid)}
+.motd svg{width:8.5dvw;height:1.55dvw;display:block;shape-rendering:crispEdges}
+.motd svg rect{fill:var(--ink)}
+
+/* reading mode: once the module scrolls, the poster folds to one line and the answer gets the height */
+.stage.reading .sl,.stage.reading .df,.stage.reading .sub,.stage.reading .cat .l,.stage.reading .cat .k{display:none}
+.stage.reading .ti{height:5dvw;margin:.3dvw 0 .5dvw}
+.stage.reading .shape{clip-path:polygon(.8dvw 0,57dvw 0,59dvw 1.6dvw,59dvw 5dvw,0 5dvw,0 .8dvw)}
+.stage.reading .title{font-size:3.7dvw;padding:.6dvw 0 0 1dvw}
+.stage.reading .cat{flex-direction:row;align-items:center;gap:.6dvw;top:.6dvw}
+.stage.reading .cat .n{font-size:3dvw}
+.stage.reading .kj{font-size:2.1dvw;line-height:1.05}
+.stage.reading .pg .glyphs{font-size:1vmax}
+
+@media (prefers-reduced-motion: reduce){.blink{animation:none;background:var(--ink);color:var(--acid)}}
+
+/* ============ 390px: the poster stacks, the document scrolls ============ */
+@media (max-width: 720px), (orientation: portrait){
+  body{overflow:auto;font-size:10.5px}
+  .stage{position:static;height:auto;min-height:100dvh;display:block}
+  .head{grid-template-columns:1.6rem 4.6rem minmax(0,1fr) .5rem;
+    grid-template-areas:"nf pg sl ." "nf pg df ." "nf pg cd ." "nf pg cm ." "ti ti ti ti"}
+  .ar,.kj,.cat{display:none}
+  .nf{font-size:9px}
+  .pg .glyphs{font-size:11px}.pg .pn{font-size:8px}
+  .sl{font-size:11px;letter-spacing:-2px}
+  .df{font-size:9.5px}
+  .cd{font-size:9.5px;margin-right:0}
+  .cm{white-space:normal;font-size:9.5px;padding-right:0;line-height:1.6}
+  .ti{height:auto;margin:.5rem 0 0;padding-bottom:1.2rem}
+  .shape{clip-path:polygon(2.5vw 0,96vw 0,100vw 4vw,100vw calc(100% - 9vw),96vw calc(100% - 5vw),70vw calc(100% - 5vw),66vw 100%,5vw 100%,0 calc(100% - 6vw),0 2.5vw)}
+  .title{font-size:9.9vw;padding:2.5vw 0 0 2.5vw}
+  .sub{font-size:5.6vw;padding-left:7vw;-webkit-text-stroke-width:1px}
+  .blackbar{height:7px}
+  .main{display:flex;flex-direction:column;gap:12px;padding:12px 8px}
+  .ledger,.guides,.crop,.pull{display:none}
+  .bar{font-size:11px;padding:3px 8px}
+  .bar span{font-size:9px}
+  .rsp{height:10px}
+  .idx{padding:8px 8px 8px 20px}
+  .node{font-size:11px;gap:5px}
+  .node .ty{font-size:9px}.node .no{font-size:12px;min-width:22px}.node .cnt{font-size:9px}
+  .meter{width:20px;height:9px}
+  .node .pin{left:-13px}
+  .node.cur::before{left:-13px;font-size:9px}
+  .node .st{font-size:11px;width:12px}
+  .legend{font-size:10px}.lg{grid-template-columns:34px auto 1fr;gap:4px 8px}.lg span{font-size:9px}.ln{width:30px}
+  .marks{font-size:9px}
+  .scroll{overflow:visible;padding:12px}
+  .q .qk{font-size:9px}.q h2{font-size:22px}.q .qs{font-size:11px}
+  .tab{font-size:11px;padding:4px 26px 3px 9px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 100%,0 100%)}
+  .tab small{font-size:9px}
+  .slab{padding:14px 16px 16px 14px;font-size:13px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+  .slab.hatch{padding-top:18px}
+  .sw{margin-bottom:14px}
+  .sig{grid-template-columns:1fr;padding-left:10px;gap:4px}
+  .sig .lv,.sig .go{font-size:9.5px}.sig .lv .ln{width:20px}
+  .ev{font-size:10px;padding:0 7px 0 5px}
+  .lvs h3{font-size:10px}.lvs h3 .ln{width:34px}
+  .lvs + .lvs{margin-top:14px;padding-top:12px}
+  .thr{margin:0 0 12px 26px;padding-left:14px}
+  .thr .n{left:-28px;font-size:11px}
+  .thr .evs{gap:4px;margin:4px 0}
+  .thr .evs::before{left:-14px;width:11px}
+  .fine{grid-template-columns:1fr}
+  .todo .tg,.log .ac,.lvs h3 small,.tab small{font-size:9px}
+  .lvs h3{flex-wrap:wrap}
+  .todo li{grid-template-columns:auto 5.6em 1fr}
+  .note{font-size:10px}
+  .evc .slab{overflow:visible;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);padding:14px}
+  .ek,.eid span,.flow small,.sig2 span,.wave .wh,.wave li{font-size:9.5px}
+  .eid b{font-size:40px}
+  .flow .hop::before{height:22px}
+  .wave li i{height:9px}
+  .acts{font-size:11px}
+  .motd{grid-template-columns:1fr auto;font-size:11px;gap:6px 12px;padding:8px}
+  .motd .tech{grid-column:1/-1;font-size:8.5px;order:3}
+  .motd svg{width:96px;height:18px}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <!-- ================= TOP STRIP + TITLE ================= -->
+  <header class="head">
+    <div class="nf"><span>CASE_0142 OPEN;</span></div>
+    <div class="pg">
+      <div>MODULES:</div>
+      <div class="glyphs" role="img" aria-label="9 of 9 modules read, social partial"><a title="01. summary · ready">▮</a><a title="02. overview · ready">▮</a><a title="03. holders · ready">▮</a><a title="04. security · ready">▮</a><a title="05. deployer · ready">▮</a><a title="06. funding · ready">▮</a><a title="07. social · partial">◧</a><a title="watchlists · ready">▮</a><a title="cases · ready">▮</a></div>
+    </div>
+    <div class="sl" aria-hidden="true">////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////</div>
+    <p class="df"><b>THREAD·<span class="bound">LINE</span></b> /ˈθrɛd·laɪn/ A CLAIM PULLED UNTIL IT REACHES THE TRANSACTION THAT PROVES IT | THE QUALITY OF SAYING ONLY WHAT THE CHAIN SHOWS /////// &nbsp;<span class="bound">N O &nbsp;S C O R E · N O &nbsp;A D V I C E</span></p>
+    <p class="cd">SET CASE = <span class="bound">0142</span>; READ = 2026-10-19 14:22 UTC; NET = SOLANA_MAINNET;<br>EXPORT ANSWER || <span class="bound">EVIDENCE</span>(TX, CAPTURE); MODE = <span class="bound blink">DEMO</span>;</p>
+    <nav class="cm" aria-label="Case commands"><a><b>[/]</b> ANALYZE ANOTHER TOKEN</a> ◹◹◹ <a class="on"><b>[W]</b> WATCH · ON</a> ◹ <a><b>[X]</b> EXPORT PDF</a> ◹ <a><b>[T]</b> TOUR</a>;</nav>
+    <div class="ar" aria-hidden="true">▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼</div>
+    <div class="kj" lang="ja" aria-hidden="true">糸<br>を<br>辿<br>る</div>
+    <div class="ti">
+      <div class="shape"></div>
+      <h1 class="title">$GRAIN&gt;SUMMARY</h1>
+      <div class="sub">Grain · 7Gr4…pump</div>
+      <div class="cat">
+        <span class="k">C A S E · O P E N</span>
+        <b class="n">0142</b>
+        <span class="l">18 EVIDENCE · 3 NOTES<br>1 SNAPSHOT · SINCE 03-14</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="blackbar"></div>
+
+  <!-- ================= LOWER PANELS ================= -->
+  <main class="main" id="main">
+    <div class="ledger" id="ledger" aria-hidden="true"></div>
+    <i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+
+    <!-- INDEX -->
+    <nav class="col ix" aria-label="Case index">
+      <div class="bar"><b>  I N D E X × ×</b><span>9 NODES</span></div>
+      <div class="box idx" id="idx">
+        <svg class="fan" id="fan" aria-hidden="true"></svg>
+        <ol class="nodes">
+          <li class="node cur" id="n-summary"><i class="pin"></i><span class="ty">[ANS]</span><b class="no">01.</b><span class="lab">SUMMARY</span><span class="lead"></span><span class="cnt">5 TO CHECK</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+          <li class="node inv"><i class="pin"></i><span class="ty">[INV]</span><b class="no">02.</b><span class="lab">OVERVIEW</span><span class="lead"></span><span class="cnt">3 FINDINGS</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+          <li class="node inv"><i class="pin"></i><span class="ty">[INV]</span><b class="no">03.</b><span class="lab">HOLDERS</span><span class="lead"></span><span class="cnt">1 CLUSTER</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+          <li class="node inv"><i class="pin"></i><span class="ty">[INV]</span><b class="no">04.</b><span class="lab">SECURITY</span><span class="lead"></span><span class="cnt">2 TO REVIEW</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+          <li class="node inv"><i class="pin"></i><span class="ty">[INV]</span><b class="no">05.</b><span class="lab">DEPLOYER</span><span class="lead"></span><span class="cnt">4 LAUNCHES</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+          <li class="node inv"><i class="pin"></i><span class="ty">[INV]</span><b class="no">06.</b><span class="lab">FUNDING</span><span class="lead"></span><span class="cnt">2 OPEN ENDS</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+          <li class="node inv"><i class="pin"></i><span class="ty">[INV]</span><b class="no">07.</b><span class="lab">SOCIAL</span><span class="lead"></span><span class="cnt">3 RENAMES</span><span class="meter"><i style="width:50%"></i></span><span class="st">◧</span></li>
+          <li class="node gap" aria-hidden="true"></li>
+          <li class="node act"><span class="ty">[ACT]</span><b class="no">00.</b><span class="lab">WATCHLISTS</span><span class="lead"></span><span class="cnt">4 ALERTS</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+          <li class="node act"><span class="ty">[ACT]</span><b class="no">00.</b><span class="lab">CASES</span><span class="lead"></span><span class="cnt">3 CASES</span><span class="meter"><i style="width:100%"></i></span><span class="st">■</span></li>
+        </ol>
+      </div>
+      <div class="rsp"></div>
+      <div class="bar"><b>  T H R E A D S ↙ ↙</b></div>
+      <div class="box legend">
+        <ul class="lg">
+          <li style="display:contents"><i class="ln lv-fact"></i><b>FACT</b><span>A TRANSACTION PROVES IT</span></li>
+          <li style="display:contents"><i class="ln lv-ind"></i><b>INDICATION</b><span>PATTERN; AN ALTERNATIVE REMAINS</span></li>
+          <li style="display:contents"><i class="ln lv-hyp"></i><b>HYPOTHESIS</b><span>ONE MISSING FACT WOULD CONFIRM IT</span></li>
+          <li style="display:contents"><i class="ln lv-weak"></i><b>WEAK</b><span>TIMING OR A SHARED SERVICE ONLY</span></li>
+        </ul>
+        <p class="marks"><span><span class="ck det">[!]</span> OFF</span><span><span class="ck ctx">[~]</span> CONTEXT</span><span><span class="ck ok">[·]</span> FINE</span><span><span class="ck unv">[?]</span> OPEN</span></p>
+      </div>
+    </nav>
+
+    <!-- THE ANSWER -->
+    <section class="col md" aria-label="01. summary">
+      <div class="bar"><b>▶ A N S W E R ↙ ↙</b><span>[ANS] 01. RESEARCH SUMMARY · DERIVED FROM 02–07</span></div>
+      <div class="box scroll" id="scroll">
+
+        <div class="q">
+          <p class="qk">Q/01</p>
+          <h2>What is established, what is suspected, what is missing?</h2>
+          <p class="qs">What the modules add up to, sorted by how well each point is supported. No score and no recommendation.</p>
+        </div>
+
+        <article class="sw">
+          <div class="tab"><span class="ck det">[!]</span>L O O K S  O F F · 2</div>
+          <div class="slab hatch">
+            <ul class="sigs">
+              <li class="sig lv-fact">
+                <span class="t">Linked wallets hold 18.4% of the supply</span>
+                <span class="lv"><i class="ln"></i>fact</span>
+                <span class="go"><a class="ev">E-08</a><a class="nd">→ 03. holders</a></span>
+              </li>
+              <li class="sig lv-fact">
+                <span class="t">Holder concentration: 34.6% in the top 10</span>
+                <span class="lv"><i class="ln"></i>fact</span>
+                <span class="go"><a class="nd">why ▾</a><a class="nd">→ 04. security</a></span>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="sw">
+          <div class="tab">F I N D I N G S · 7 <small>by how well each is supported</small></div>
+          <div class="slab">
+            <section class="lvs lv-fact">
+              <h3><i class="ln"></i>Verified · 3 <small>a transaction proves it</small></h3>
+              <ol>
+                <li class="thr">
+                  <b class="n">01.</b>
+                  <p><code class="a">5Lf1…a9F3</code> funded the deployer 18 min before launch, and three wallets that bought 18.4% within four minutes of it.</p>
+                  <p class="evs"><a class="ev">E-03</a><a class="ev open" id="ev-open">E-05</a><a class="ev">E-06</a><a class="ev">E-07</a></p>
+                  <p class="why">Why it matters: a fifth of supply started in wallets with a common source.</p>
+                </li>
+                <li class="thr">
+                  <b class="n">02.</b>
+                  <p>The deployer sent 1.1% of supply to the funder after selling 2.0%.</p>
+                  <p class="evs"><a class="ev">E-10</a><a class="ev">E-13</a></p>
+                  <p class="why">Value moved in both directions between deployer and funder.</p>
+                </li>
+                <li class="thr">
+                  <b class="n">03.</b>
+                  <p>The linked account promoted MOSS and TALLOW under earlier usernames, and posted "no team wallets" two minutes after the cluster finished buying.</p>
+                  <p class="evs"><a class="ev cap">S-01</a></p>
+                </li>
+              </ol>
+            </section>
+            <section class="lvs lv-ind">
+              <h3><i class="ln"></i>Indications · 2 <small>consistent pattern, an alternative remains</small></h3>
+              <ol>
+                <li class="thr loose">
+                  <b class="n">04.</b>
+                  <p>Cluster A acted in coordination: same funder, buys within four minutes, no earlier history, and one direct transfer between members.</p>
+                  <p class="why">Alternative: a payout service or OTC desk funding unrelated clients who all followed the same launch.</p>
+                </li>
+                <li class="thr loose">
+                  <b class="n">05.</b>
+                  <p>The deployer's earlier launches follow a pattern of fast, full exits (2 of 3).</p>
+                  <p class="why">Alternative: GRAIN's slower sell-off may reflect a different plan for this token.</p>
+                </li>
+              </ol>
+            </section>
+            <section class="lvs lv-hyp">
+              <h3><i class="ln"></i>Hypotheses · 2 <small>one missing fact would confirm it</small></h3>
+              <ol>
+                <li class="thr loose">
+                  <b class="n">06.</b>
+                  <p>The funder and the deployer are operated by the same person or team.</p>
+                  <p class="why">Would be supported by: a shared funding source upstream of <code class="a">8eZ1</code>, or the 40 SOL inflow resolving to the deployer.</p>
+                </li>
+                <li class="thr loose">
+                  <b class="n">07.</b>
+                  <p><code class="a">Kp2v…9sTx</code> belongs to the same operator.</p>
+                  <p class="why">Would be supported by: funding from <code class="a">5Lf1</code> or <code class="a">8eZ1</code>.</p>
+                </li>
+              </ol>
+            </section>
+          </div>
+        </article>
+
+        <article class="sw">
+          <div class="tab"><span class="ck ctx">[~]</span>N E E D S  C O N T E X T · 1</div>
+          <div class="slab">
+            <ul class="sigs">
+              <li class="sig lv-fact">
+                <span class="t">Liquidity: $96.3K, LP burned</span>
+                <span class="lv"><i class="ln"></i>fact</span>
+                <span class="go"><a class="ev">E-09</a><a class="nd">→ 04. security</a></span>
+                <span class="why">The migration burned the LP tokens, so the pool cannot be withdrawn by its creator. The pool is shallow against a $1.84M market cap: a 2% sell moves the price about 7%.</span>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="sw">
+          <div class="tab"><span class="ck ok">[·]</span>L O O K S  F I N E · 4</div>
+          <div class="slab">
+            <ul class="fine">
+              <li><span>Mint authority</span><span>Revoked</span></li>
+              <li><span>Freeze authority</span><span>Revoked</span></li>
+              <li><span>Metadata</span><span>Immutable</span></li>
+              <li><span>Transfer fees</span><span>Not applicable</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="sw">
+          <div class="tab">T I M E L I N E · U T C <small>→ 07. social</small></div>
+          <div class="slab">
+            <ol class="log">
+              <li><time>03-12 17:05</time><span>GRAIN created by <code class="a">D3a9…7e2c</code> <a class="ev">E-04</a></span></li>
+              <li><time>03-12 17:06</time><span><code class="a">5Lf1…a9F3</code> funds three fresh wallets; they buy 18.4% by 17:10 <a class="ev">E-08</a></span></li>
+              <li><time>03-12 17:12</time><span><span class="ac">account </span>"fair launch. no team wallets." <a class="ev cap">S-01</a></span></li>
+              <li><time>03-13 21:55</time><span>deployer sells 2.0% <a class="ev">E-10</a></span></li>
+              <li><time>03-13 23:30</time><span><span class="ac">account </span><s>"dev wallet locked"</s> <a class="ev cap">S-02</a><small>archived capture; deleted by 03-20</small></span></li>
+              <li><time>03-14 10:20</time><span>deployer sends 1.1% to the funder <a class="ev">E-13</a></span></li>
+            </ol>
+          </div>
+        </article>
+
+        <article class="sw">
+          <div class="tab"><span class="ck unv">[?]</span>S T I L L  T O  C H E C K · 6</div>
+          <div class="slab">
+            <ul class="todo">
+              <li><span class="ck unv">[?]</span><span class="tg">trace</span><span>40 SOL into <code class="a">8eZ1…44dQ</code> from <code class="a">Ua4r…Tx61</code>.</span></li>
+              <li><span class="ck unv">[?]</span><span class="tg">trace</span><span>Destination of the 91 SOL bridged out on 04-02.</span></li>
+              <li><span class="ck unv">[?]</span><span class="tg">link</span><span>Whether <code class="a">Kp2v…9sTx</code> shares a funding source with the deployer.</span></li>
+              <li><span class="ck unv">[?]</span><span class="tg">social</span><span>Profile captures for 03-13 to 04-01.</span></li>
+              <li><span class="ck unv">[?]</span><span class="tg">off-chain</span><span>Any team allocation outside the token's own wallets.</span></li>
+              <li><span class="ck unv">[?]</span><span class="tg">not read</span><span>07. social: archive-today did not answer on this read: 2 captures from that source are not in the timeline. The next refresh retries it.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <p class="note">Threadline explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety.</p>
+      </div>
+    </section>
+
+    <!-- THE PULLED THREAD -->
+    <aside class="col evc" aria-label="Evidence E-05">
+      <div class="bar" id="ev-anchor"><b>E V I D E N C E ▶ ▶ ▶</b><span class="pager"><i>▪</i><i class="on">●</i><i>▪</i><i>▪</i> 2/4 · [ESC]</span></div>
+      <div class="slab">
+        <p class="ek"><span class="lab-inv">TX</span>transaction · from verified 01.</p>
+        <div class="eid" id="ev-target"><b>E-05</b><span>2026-03-12<br><em>17:06 UTC</em></span></div>
+
+        <div class="flow">
+          <div class="w"><code>5Lf1…a9F3</code><small>funder</small></div>
+          <div class="hop"><b>18.00 SOL</b><span class="dim">transfer ▼</span></div>
+          <div class="w"><code>9cTe…4b7W</code><small>subject</small></div>
+        </div>
+
+        <div class="sig2"><span>signature</span><code>6sLd…p3Vn</code><a class="lab-inv">[C]</a></div>
+
+        <div class="wave">
+          <p class="wh"><span>OUT/<code>5Lf1</code> · 03-12</span><span>4 PASS · 80.00 SOL</span></p>
+          <ul>
+            <li><span>PASS/E-03</span><span>16:47</span><i style="--w:100%"></i><span>24.00</span></li>
+            <li class="on"><span>PASS/E-05</span><span>17:06</span><i style="--w:75%"></i><span>18.00</span></li>
+            <li><span>PASS/E-06</span><span>17:07</span><i style="--w:66.7%"></i><span>16.00</span></li>
+            <li><span>PASS/E-07</span><span>17:09</span><i style="--w:91.7%"></i><span>22.00</span></li>
+          </ul>
+        </div>
+
+        <p class="cav">Funding shows a relationship between the two wallets. On its own it does not show that one person controls both.</p>
+
+        <div class="acts">
+          <a><span>▶ verify on solscan</span><span>[S] ↗</span></a>
+          <a><span>▶ also in 03. holders · 06. funding</span><span>[H]</span></a>
+        </div>
+      </div>
+    </aside>
+
+    <svg class="guides" id="guides" aria-hidden="true"></svg>
+  </main>
+
+  <!-- ================= MOTD ================= -->
+  <footer class="motd">
+    <p class="m"><span class="bound">■</span>9/9 READ · 1 PARTIAL</p>
+    <div class="tech">
+      <span><i>©</i> 2026 THREADLINE™ · READ-ONLY FORENSICS<br>SOLANA MAINNET · SNAPSHOT 2026-10-19 14:22 UTC</span>
+      <span><i>■</i> MINT <code>7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump</code><br>NOT FINANCIAL ADVICE · NO SCORE IS A GUARANTEE</span>
+    </div>
+    <nav class="keys"><a><b>[L]</b> LOG</a><a><b>[?]</b> KEYS</a></nav>
+    <svg id="bc" role="img" aria-label="barcode of the mint"></svg>
+  </footer>
+</div>
+
+<script>
+/* Mockup wiring only: background ledger, barcode, and the Detroit guide lines (positions are measured). */
+const $ = s => document.querySelector(s);
+const EVIDENCE = [
+  ["E-01","2026-03-10 22:15","Exchange hot wallet 7 -> 8eZ1…44dQ · 120.00 SOL","2pXa…kW7c"],
+  ["E-02","2026-03-11 08:02","8eZ1…44dQ -> 5Lf1…a9F3 · 119.90 SOL","5mHr…u2Qe"],
+  ["E-03","2026-03-12 16:47","5Lf1…a9F3 -> D3a9…7e2c · 24.00 SOL","3vBn…r8Ka"],
+  ["E-04","2026-03-12 17:05","pump.fun create, creator D3a9…7e2c","4kTq…9hZa"],
+  ["E-05","2026-03-12 17:06","5Lf1…a9F3 -> 9cTe…4b7W · 18.00 SOL","6sLd…p3Vn"],
+  ["E-06","2026-03-12 17:07","5Lf1…a9F3 -> 3a7F…91c2 · 16.00 SOL","2wQe…h5Mt"],
+  ["E-07","2026-03-12 17:09","5Lf1…a9F3 -> E41x…Zb3d · 22.00 SOL","7nRf…c1Yb"],
+  ["E-08","2026-03-12 17:07 to 17:10","three bonding-curve buys, 18.4% of supply","3 transactions"],
+  ["E-09","2026-03-13 21:40","migration to PumpSwap, LP burned","9cKs…e4Wu"],
+  ["E-10","2026-03-13 21:55","D3a9…7e2c sells 2.0% for 38.40 SOL","8uJp…z6Dx"],
+  ["E-11","2026-03-13 23:12","3a7F…91c2 -> Hq7m…c2Pv · 2.1% GRAIN","4hYc…m9Lr"],
+  ["E-12","2026-03-14 09:41","5Lf1…a9F3 -> 9cTe…4b7W · 12.50 SOL","7be2…d4c0"],
+  ["E-13","2026-03-14 10:20","D3a9…7e2c -> 5Lf1…a9F3 · 1.1% GRAIN","3qNw…b8Hs"],
+  ["E-14","2026-03-22 14:03","9cTe…4b7W adds GRAIN/SOL liquidity","6dPz…v2Ck"],
+  ["E-15","2026-04-02 18:20","9cTe…4b7W -> bridge deposit · 91.00 SOL","5rTb…n7Ga"],
+  ["E-16","2026-10-18 22:03","3a7F…91c2 -> Pz8w…1kLs · 1.2% GRAIN","2kVm…q4Rd"],
+  ["S-01","2026-03-12 17:12","post by account 1749203381: \"fair launch. no team wallets.\"","archive capture 1 of 23"],
+  ["S-02","2026-03-13 23:30","post captured by archive, deleted by 03-20: \"dev wallet locked\"","archive capture 7 of 23"]
+];
+const ledgerLine = EVIDENCE.map(([id, at, t, ref]) => `${id.toLowerCase()} ${at} ${t} sig ${ref}`).join(" /// ") + " /// ";
+$("#ledger").textContent = ledgerLine.repeat(14);
+
+/* Barcode of the full mint: two bars per character, widths from its code. */
+(function barcode() {
+  const mint = "7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump";
+  let x = 4, out = `<rect x="0" y="0" width="1.5" height="40"/><rect x="2.5" y="0" width="1" height="40"/>`;
+  for (const ch of mint) {
+    const c = ch.charCodeAt(0);
+    const w1 = 1 + (c & 1), g1 = 1 + ((c >> 1) & 1), w2 = 1 + ((c >> 2) & 1) * 1.5, g2 = 1 + ((c >> 3) & 1);
+    out += `<rect x="${x}" y="0" width="${w1}" height="40"/>`; x += w1 + g1;
+    out += `<rect x="${x}" y="0" width="${w2}" height="40"/>`; x += w2 + g2;
+  }
+  out += `<rect x="${x}" y="0" width="1" height="40"/><rect x="${x + 2}" y="0" width="1.5" height="40"/>`;
+  const svg = $("#bc");
+  svg.setAttribute("viewBox", `0 0 ${x + 3.5} 40`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.innerHTML = out;
+})();
+
+/* Guide lines: summary -> the six nodes it is derived from; [E-05] -> the evidence it opened. */
+function fan() {
+  const box = $("#idx"), svg = $("#fan");
+  const B = box.getBoundingClientRect();
+  const pin = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - B.left, r.top + r.height / 2 - B.top]; };
+  const src = $("#n-summary").getBoundingClientRect();
+  const sx = 5, sy = src.top + src.height / 2 - B.top;
+  let d = `<circle cx="${sx}" cy="${sy}" r="2.5" class="d-ink"/>`;
+  document.querySelectorAll(".node.inv .pin").forEach(p => {
+    const [x, y] = pin(p);
+    d += `<path class="g-ink" d="M${sx} ${sy} L${x} ${y}"/>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${B.width} ${B.height}`);
+  svg.innerHTML = d;
+}
+function guide() {
+  const svg = $("#guides"), chipEl = $("#ev-open"), slabEl = chipEl.closest(".slab");
+  let pull = slabEl.querySelector(".pull");
+  if (!pull) { pull = document.createElement("i"); pull.className = "pull"; slabEl.prepend(pull); }
+  if (getComputedStyle(svg).display === "none") return;
+  const main = $("#main").getBoundingClientRect();
+  const chip = chipEl.getBoundingClientRect();
+  const sc = $("#scroll").getBoundingClientRect();
+  const slab = slabEl.getBoundingClientRect();
+  const dst = $("#ev-target").getBoundingClientRect();
+  const col = $("#ev-anchor").getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${main.width} ${main.height}`);
+  const cy = chip.top + chip.height / 2;
+  /* the thread runs from the knot to the slab's edge, behind the other knots */
+  pull.style.top = `${cy - slab.top}px`;
+  pull.style.left = `${chip.right - slab.left}px`;
+  pull.style.width = `${slab.right - chip.right}px`;
+  if (chip.top < sc.top + 4 || chip.bottom > sc.bottom - 4) { svg.innerHTML = ""; return; }
+  const X = v => v - main.left, Y = v => v - main.top;
+  const y = Y(cy), x1 = X(slab.right), xm = X((sc.right + col.left) / 2);
+  const yd = Y(dst.top + dst.height / 2), xd = X(col.left);
+  svg.innerHTML =
+    `<path class="g-ink" d="M${x1} ${y} H${xm} V${yd} H${xd}"/>` +
+    `<circle cx="${xm}" cy="${y}" r="2" class="d-ink"/><circle cx="${xm}" cy="${yd}" r="2" class="d-ink"/>`;
+}
+/* reading mode (desktop only; on a phone the document scrolls and the poster scrolls away) */
+function fold() {
+  const st = $("#stage"), y = $("#scroll").scrollTop;
+  if (matchMedia("(max-width: 720px), (orientation: portrait)").matches) return;
+  const on = st.classList.contains("reading");
+  if (!on && y > 60) { st.classList.add("reading"); requestAnimationFrame(draw); }
+  else if (on && y < 8) { st.classList.remove("reading"); requestAnimationFrame(draw); }
+}
+function draw() { fan(); guide(); }
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(draw);
+addEventListener("resize", draw);
+$("#scroll").addEventListener("scroll", () => { fold(); guide(); }, { passive: true });
+</script>
+</body>
+</html>

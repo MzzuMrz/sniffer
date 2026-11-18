@@ -41,6 +41,62 @@ export function Wordmark() {
   );
 }
 
+/* The mark in #, compact (the MUD's emblem): the stage's corner, where the eye starts. */
+export const EMBLEM = [
+  "#####################+:/.     '",
+  "####################+:/.    '/+",
+  "###################+:/.  '/:+##",
+  "######+:.              '/:+####",
+  "######+:   +:::::::+   :+######",
+  "######+:   :#######:   :+######",
+  "######+:   :#######:   :+######",
+  "######+:   +:::::::+   :+######",
+  "####+:/.              ':+######",
+  "##+:/.  '/:+###################",
+  "+/.    '/:+####################",
+  ".     '/:+#####################"
+].join("\n");
+
+/* The cat lives in the terminal (board p.5 and p.6): ANSI block pixels, holding the thread in cyan.
+   . empty, W white, L lilac, D outline, K eye, P pink, C the thread. */
+const CAT = [
+  "......DD..........DD..............",
+  ".....DPWD........DWPD.............",
+  ".....DPPWD......DWPPD.............",
+  "....DWPPWWDDDDDDWWPPWD............",
+  "....DWWWWWWWWWWWWWWWWD............",
+  "...DWWWWWWWWWWWWWWWWWWD...........",
+  "...DWWWKWWWWWWWWKWWWWWD.......DD..",
+  "...DWWKWKWWWWWWKWKWWWWD......DWWD.",
+  "..DWWWWWWWWWWWWWWWWWWWWD.....DWWD.",
+  "..DWPPWWWWWPWWWWWWPPWWWD.....DLWD.",
+  "...DWWWWWWKWKWWWWWWWWWD......DLLD.",
+  "....DWWWWWWWWWWWWWWWWD.......DWLD.",
+  ".....DDWWWWWWWWWWWWDD........DWWD.",
+  "......DWWWWWWWWWWWWWLLD......DLLD.",
+  ".....DWWWWWWWWWWWWWLLLLD.....DLWD.",
+  "....DWWWWWWWWWWWWWWWLLLLD....DWWD.",
+  "..DDDDWWWWWWWWWWWWWWWLLWWD...DWLD.",
+  "..DWWWWWWWWWWWWWWWWWWWWWWD...DLLD.",
+  "..CDDDDDDDWWWWWWWWWLLLLWWWD..DWWD.",
+  ".C.......DWWWWWWWWWWLLWWWWWD.DWLD.",
+  "..C......DWWWDWWWWWWWWWWLLWWWWD...",
+  ".C.......DWWWDWWWWWWWWWWLLWWD.....",
+  "C.......DDDDDDDDDDDDDDDDDD........"
+];
+const CAT_INK = { W: "#f3f0e8", L: "#a99ad8", D: "#5a4f86", K: "#141019", P: "#ff8aa5", C: "#00ffff" };
+const CAT_CELLS = CAT.flatMap((row, y) => [...row].flatMap((c, x) => (CAT_INK[c] ? [{ x, y, fill: CAT_INK[c] }] : [])));
+
+/** The terminal's cat, in block pixels. Drawn, never read: what it says is text beside it. */
+export function PixelCat({ size = 4 }) {
+  const w = CAT[0].length, h = CAT.length;
+  return (
+    <svg className="pixel-cat" width={w * size} height={h * size} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" aria-hidden="true">
+      {CAT_CELLS.map(({ x, y, fill }) => <rect key={`${x}.${y}`} x={x} y={y} width="1.02" height="1.02" fill={fill} />)}
+    </svg>
+  );
+}
+
 /** The static mark in the footer. */
 export function FootMark() {
   return <pre id="foot-mark" aria-hidden="true">{MARK.join("\n")}</pre>;

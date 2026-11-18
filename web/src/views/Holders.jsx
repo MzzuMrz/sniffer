@@ -1,69 +1,127 @@
-/* Holder connections: supply by group, the link graph and the "why this connection" panel. Each link
-   shows its evidence level by line shape (solid, dashed, dotted, faint), not by color alone, and the
-   evidence behind it is read through the API, never from the fixture. */
+/* 03. holders: who holds the supply, and which wallets are tied, drawn as a hypertext map. Each holder
+   is a window with its title bar; each link is an arrow that carries its reason written on it ("shared
+   funding source", "timing only") and its evidence level in the thread's grammar: the line's shape
+   (solid, dashed, dotted, faint) and its color (white a fact, amber not proven yet, dim a weak link).
+   The link being read is the thread pulled: cyan. Its evidence is read through the API, never from the
+   fixture, and listed under "why this connection" as a dated log. */
 import { Fragment } from "react";
 import { St, Ev, KV, Tag } from "../components/ui.jsx";
 
-const radius = n => (n.pct ? 7 + Math.sqrt(n.pct) * 8 : 8);
+const side = n => (n.pct ? 7 + Math.sqrt(n.pct) * 8 : 8);
+/* The map's text is 11px mono: about 6.6px a character. */
+const CHAR = 7.8;
+const TITLE = 14;
 
-/** The holder map (also drawn by the case in short, CaseSimple). */
+/** A link's line, cut short of both windows so its arrowhead lands on the target's edge. */
+function ends(p, q) {
+  const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+  const a = (side(p) / 2 + 4) / len, b = (side(q) / 2 + 7) / len;
+  return { x1: p.x + dx * a, y1: p.y + dy * a, x2: q.x - dx * b, y2: q.y - dy * b };
+}
+
+/** A holder as a window: a title bar with its label over a body sized by its share of supply. */
+function Window({ n }) {
+  const s = side(n);
+  const w = Math.max(s, n.label.length * CHAR + 10);
+  const top = n.y - s / 2 - TITLE - 2;
+  const hi = n.kind === "clu" || n.kind === "fund";
+  return (
+    <g className={`win ${n.kind || ""}`}>
+      <rect className="win-bar" x={n.x - w / 2} y={top} width={w} height={TITLE} />
+      <text className={hi ? "win-label hi" : "win-label"} x={n.x} y={top + 10.5} textAnchor="middle">{n.label}</text>
+      <rect className={`node ${n.kind || ""}`} x={n.x - s / 2} y={n.y - s / 2} width={s} height={s} />
+      {n.pct ? <text className="win-pct" x={n.x} y={n.y + s / 2 + 13} textAnchor="middle">{`${n.pct}%`}</text> : null}
+    </g>
+  );
+}
+
+const LEVELS = ["fact", "indication", "hypothesis", "weak", "on"];
+
+/** The map's frame: the windows' own bounds and a margin, so the map fills its panel at a readable size. */
+function frame(nodes) {
+  const all = Object.values(nodes);
+  if (!all.length) return "0 0 760 460";
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of all) {
+    const s = side(n), w = Math.max(s, n.label.length * CHAR + 10) / 2;
+    x0 = Math.min(x0, n.x - w); x1 = Math.max(x1, n.x + w);
+    y0 = Math.min(y0, n.y - s / 2 - TITLE - 2); y1 = Math.max(y1, n.y + s / 2 + 16);
+  }
+  const m = 16;
+  return `${Math.floor(x0 - m)} ${Math.floor(y0 - m)} ${Math.ceil(x1 - x0 + 2 * m)} ${Math.ceil(y1 - y0 + 2 * m)}`;
+}
+
+/** The holder map. Links first, windows over them: a link runs under a window, like a wire. */
 export function Graph({ d, selected, onSelect }) {
   const onKey = (e, id) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(id); }
   };
   return (
-    <svg className="graph" viewBox="0 0 760 460" role="group" aria-label="Holder connection map">
+    <svg className="graph" viewBox={frame(d.nodes)} role="group" aria-label="Holder connection map">
       <defs>
         <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="6" height="6" fill="#000" /><rect width="2" height="6" fill="#9a9e9c" />
         </pattern>
+        {/* One arrowhead per level (and the one being read): an SVG marker cannot take its line's color. */}
+        {LEVELS.map(l => (
+          <marker key={l} id={`arrow-${l}`} className={`arrow lvl-${l}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L8,4 L0,8 z" />
+          </marker>
+        ))}
       </defs>
-      {/* each wide transparent .hit line comes right before its visible .edge: the CSS uses `.hit:hover + .edge` */}
+      {/* Each wide transparent .hit line comes right before its visible .edge: the CSS uses `.hit:hover + .edge`. */}
       {d.links.map(e => {
         const p = d.nodes[e.from], q = d.nodes[e.to];
         if (!p || !q) return null;
-        const cls = `edge lvl-${e.level} ${e.level === "weak" ? "" : "strong"} ${e.id === selected ? "on" : ""}`;
+        const on = e.id === selected;
+        const line = ends(p, q);
+        const both = /<->/.test(e.title);
+        const marker = `url(#arrow-${on ? "on" : e.level})`;
         return (
           <Fragment key={e.id}>
-            <line className="hit" data-link={e.id} tabIndex={0} role="button" aria-label={`Connection ${e.title}: ${e.type}`}
-              x1={p.x} y1={p.y} x2={q.x} y2={q.y} onClick={() => onSelect(e.id)} onKeyDown={ev => onKey(ev, e.id)} />
-            <line className={cls} x1={p.x} y1={p.y} x2={q.x} y2={q.y} />
+            <line className="hit" data-link={e.id} tabIndex={0} role="button" aria-label={`Connection ${e.title}: ${e.type}, ${e.level}`}
+              {...line} onClick={() => onSelect(e.id)} onKeyDown={ev => onKey(ev, e.id)} />
+            <line className={`edge lvl-${e.level}${on ? " on" : ""}`} {...line} markerEnd={marker} markerStart={both ? marker : undefined} />
           </Fragment>
         );
       })}
-      {Object.entries(d.nodes).map(([key, n]) => {
-        const s = radius(n), hi = n.kind === "clu" || n.kind === "fund";
+      {/* The reason, written on its link: what ties the two, in a word or three. */}
+      {d.links.map(e => {
+        const p = d.nodes[e.from], q = d.nodes[e.to];
+        if (!p || !q) return null;
         return (
-          <Fragment key={key}>
-            <rect className={`node ${n.kind || ""}`} x={n.x - s / 2} y={n.y - s / 2} width={s} height={s} />
-            <text className={hi ? "hi" : ""} x={n.x} y={n.y + s / 2 + 15} textAnchor="middle">{n.label}</text>
-            {n.pct ? <text x={n.x} y={n.y + s / 2 + 29} textAnchor="middle">{`${n.pct}%`}</text> : null}
-          </Fragment>
+          <text key={`r-${e.id}`} className={`edge-reason lvl-${e.level}${e.id === selected ? " on" : ""}`} aria-hidden="true"
+            x={(p.x + q.x) / 2} y={(p.y + q.y) / 2 - 4} textAnchor="middle" onClick={() => onSelect(e.id)}>{e.type.toLowerCase()}</text>
         );
       })}
+      {Object.entries(d.nodes).map(([key, n]) => <Window key={key} n={n} />)}
     </svg>
   );
 }
 
+/** The link being read: what ties the pair, its level, its evidence as a dated log, and its caveat. */
 function WhyPanel({ link, evidence, route, showRoute }) {
   return (
-    <div className="why panel" id="why" data-route={route || undefined}>
+    <section className="why panel" id="why" data-route={route || undefined} aria-label="Why this connection">
       <span className="label">Why this connection</span>
       <h4>{link.title}</h4>
       <div><St kind={link.level}>{`${link.level} · ${link.type}`}</St></div>
       <p className="reason">{link.reason}</p>
       {link.ev.length ? (
-        <div className="list" style={{ gap: "6px" }}>
+        <ol className="log why-ev">
           {link.ev.map(id => (
-            <div key={id}><Ev id={id} /> <span className="dim" style={{ fontSize: ".75rem" }}>{evidence[id] ? `${evidence[id].at} · ${evidence[id].text}` : "open it to read it"}</span></div>
+            <li key={id}>
+              <time>{evidence[id] ? String(evidence[id].at).slice(5) : ""}</time>
+              <span><Ev id={id} />{" "}<span className="dim">{evidence[id] ? evidence[id].text : "open it to read it"}</span></span>
+            </li>
           ))}
-        </div>
+        </ol>
       ) : (
-        <div className="dim" style={{ fontSize: ".75rem" }}>no transaction links this pair directly</div>
+        <p className="dim why-none">No transaction links this pair directly.</p>
       )}
       <p className="caveat">{link.caveat}</p>
-      {route && showRoute ? <p className="dim" style={{ fontSize: ".7rem", marginTop: "10px" }}><code>{route}</code></p> : null}
-    </div>
+      {route && showRoute ? <p className="dim drawer-route"><code>{route}</code></p> : null}
+    </section>
   );
 }
 
@@ -71,8 +129,8 @@ export function Holders({ d, ctx, app }) {
   const selected = ctx.link?.id;
   return (
     <>
-      <div className="mod-head"><h3>Holder connections</h3><Tag>{d.holders}</Tag></div>
-      <p className="mod-sub">Supply distribution and the documented links between holders. Select a line to see why two wallets are connected: solid is a fact, dashed an indication, dotted a hypothesis, faint dots a weak link. Square size follows share of supply.</p>
+      <div className="mod-head"><Tag>{d.holders}</Tag></div>
+      <p className="mod-sub">Who holds the supply and which wallets are tied. Pick a link, on the map or in the list, to read why it exists: its line is its evidence level, a window's size its share of supply.</p>
       <span className="label">Supply by group</span>
       <div className="supply" aria-hidden="true">
         {d.supply.map(s => <i key={s.label} className={s.cls} style={{ width: `${s.pct}%` }} />)}
@@ -80,21 +138,24 @@ export function Holders({ d, ctx, app }) {
       <div className="supply-key">
         {d.supply.map(s => <span key={s.label}><b>{`${s.pct}%`}</b> {s.label}</span>)}
       </div>
-      <div className="grid-g" style={{ marginTop: "26px" }}>
-        <div className="panel" id="graph-wrap"><Graph d={d} selected={selected} onSelect={app.selectLink} /></div>
-        <div>
-          <div className="panel"><span className="label">Groups</span><KV rows={d.groups} /></div>
-          <div className="edge-list" style={{ marginTop: "18px", display: "grid", gap: "2px" }} id="edge-list">
+      <div className="grid-g">
+        <div className="grid-main">
+          <div className="panel" id="graph-wrap"><Graph d={d} selected={selected} onSelect={app.selectLink} /></div>
+          {/* The answer to the link just picked sits under the map that asked it, not two screens down. */}
+          {ctx.link ? <WhyPanel link={ctx.link} evidence={ctx.evidence || {}} route={ctx.linkRoute} showRoute={app.demo} /> : null}
+        </div>
+        <div className="grid-side">
+          <div className="edge-list" id="edge-list" aria-label="Links">
             {d.links.map(e => (
               <button key={e.id} type="button" data-link={e.id} aria-pressed={e.id === selected} onClick={() => app.selectLink(e.id)}>
                 <span>{e.title}</span><St kind={e.level}>{e.level}</St>
               </button>
             ))}
           </div>
+          <div className="panel"><span className="label">Groups</span><KV rows={d.groups} /></div>
         </div>
       </div>
       {d.links.length === 0 ? <p className="mod-sub" id="no-links">No links between these holders were found in what was read.</p> : null}
-      {ctx.link ? <WhyPanel link={ctx.link} evidence={ctx.evidence || {}} route={ctx.linkRoute} showRoute={app.demo} /> : null}
     </>
   );
 }

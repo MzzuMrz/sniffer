@@ -4,7 +4,6 @@
    or live. The prompt opens in line 1's place and its sheet opens over the stage: nothing moves. */
 import { Fragment, useEffect, useRef } from "react";
 import { LIVE } from "../contract.js";
-import { Wordmark } from "./Brand.jsx";
 import { WalletControl } from "./Wallet.jsx";
 import { InvestigateError, RecentCases } from "./Landing.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
@@ -101,8 +100,8 @@ export function CaseBar({ app, tour, reading, prompt, promptRef, onPrompt, onClo
 
   return (
     <header className="bar" id="case-bar">
-      <div className={prompt ? "bar-line prompting" : "bar-line"}>
-        <Wordmark />
+      {/* The identity, as bokuwatetsuo heads its page: the ticker over a teal band, then the mint. */}
+      <div className="id-row">
         <h1 className="ticker">
           {/* "…" is the sign for not read yet; a case that does not exist gets a dash, never a wait. */}
           {app.token
@@ -111,13 +110,16 @@ export function CaseBar({ app, tour, reading, prompt, promptRef, onPrompt, onClo
               ? <><span aria-hidden="true">—</span><span className="sr-only">No token</span></>
               : <><span aria-hidden="true">…</span><span className="sr-only">Token not read yet</span></>}
         </h1>
+        {app.mint ? (
+          <button className="cmd mint" id="app-ca" type="button" title={`${app.mint} · y copies it`} onClick={actions.copyMint}>
+            <span className="sr-only">Copy the mint </span>{short(app.mint)}
+          </button>
+        ) : null}
+      </div>
+      {/* The commands, as a MUD lists what you can type: the key in brackets, the word after it. */}
+      <div className={prompt ? "bar-line prompting" : "bar-line"}>
         {prompt ? <Prompt app={app} onInvestigate={onInvestigate} onClose={onClosePrompt} onCopyMint={actions.copyMint} /> : (
           <>
-            {app.mint ? (
-              <button className="cmd mint" id="app-ca" type="button" title={`${app.mint} · y copies it`} onClick={actions.copyMint}>
-                <span className="sr-only">Copy the mint </span>{short(app.mint)}
-              </button>
-            ) : null}
             <button className="cmd" id="prompt-btn" type="button" ref={promptRef} onClick={onPrompt}>
               <span className="key">[/]</span><span className="word"> analyze another token</span><span className="short" aria-hidden="true">new</span>
             </button>

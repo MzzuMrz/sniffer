@@ -35,7 +35,8 @@ async function boot() {
 /** The stage's frame as text: everything but the module's own view and what only a screen reader hears. */
 function frameText() {
   const clone = document.getElementById("app").cloneNode(true);
-  clone.querySelectorAll("#app-main, .sr-only").forEach(n => n.remove());
+  /* The prompts name the host, as a terminal does (threadline:0142$): not the brand said twice. */
+  clone.querySelectorAll("#app-main, .sr-only, .ps1").forEach(n => n.remove());
   return clone.textContent;
 }
 const times = (text, re) => (text.match(new RegExp(re.source, `${re.flags.replace("g", "")}g`)) || []).length;
@@ -162,7 +163,7 @@ describe("case shell", () => {
     expect(head().textContent).toBe("03. Holder connections");
     await waitFor(() => expect(document.getElementById("why").textContent).toContain("GET /cases/0142/links/f-subj"));
     fireEvent.click(main().querySelector('#edge-list [data-link="b7-c22"]'));
-    await waitFor(() => expect(document.getElementById("why").textContent).toContain("no transaction links this pair directly"));
+    await waitFor(() => expect(document.getElementById("why").textContent).toContain("No transaction links this pair directly."));
     expect(main().querySelector('#edge-list [data-link="b7-c22"]').getAttribute("aria-pressed")).toBe("true");
     expect(main().querySelector(".graph .edge.on")).not.toBeNull();
   });
@@ -269,7 +270,7 @@ describe("evidence drawer", () => {
       fireEvent.click(ev);
       await waitFor(() => expect(document.getElementById("cite-text")).toBeTruthy());
       const drawer = document.getElementById("drawer");
-      expect(drawer.closest(".stage-body > .evidence")).toBeTruthy();
+      expect(drawer.closest(".room > .evidence")).toBeTruthy();
       expect(drawer.getAttribute("role")).toBeNull();
       expect(drawer.getAttribute("aria-modal")).toBeNull();
       expect(drawer.getAttribute("aria-labelledby")).toBe("drawer-title");
@@ -303,8 +304,8 @@ describe("saved investigations", () => {
     const text = "<b>not markup</b> & a lead";
     fireEvent.change(main().querySelector("#note-text"), { target: { value: text } });
     fireEvent.submit(main().querySelector("#note-form"));
-    await waitFor(() => expect([...main().querySelectorAll(".list li")].some(li => li.textContent.includes(text))).toBe(true));
-    expect(main().querySelector(".list b")).toBeNull();
+    await waitFor(() => expect([...main().querySelectorAll(".notes li")].some(li => li.textContent.includes(text))).toBe(true));
+    expect(main().querySelector(".notes b")).toBeNull();
     expect(main().querySelector("#note-text").value).toBe("");
     expect(within(main()).queryByRole("alert")).toBeNull();
 
@@ -462,25 +463,26 @@ describe("guided tour", () => {
     const entries = history.length;
     act(() => { fireEvent.click(play); });
     expect(play.getAttribute("aria-pressed")).toBe("true");
-    expect(motd().textContent).toBe("TOUR 1/9 · 02. overview");
-    await opened("overview");
+    /* The tour walks the index's order: its count and the node's number agree. */
+    expect(motd().textContent).toBe("TOUR 1/9 · 01. summary");
+    await opened("summary");
     /* A walk, not a decision: the URL follows without adding to the history. */
-    expect(location.hash).toBe("#overview");
+    expect(location.hash).toBe("#summary");
     expect(history.length).toBe(entries);
     const line = document.getElementById("motd");
     // jsdom has no Web Audio: the tour runs on the page clock and says so
     await waitFor(() => expect(within(line).getByText("[m] sound unavailable")).toBeTruthy());
 
     fireEvent.click(within(line).getByText("[t] pause"));
-    expect(motd().textContent).toBe("TOUR 1/9 · 02. overview · PAUSED");
+    expect(motd().textContent).toBe("TOUR 1/9 · 01. summary · PAUSED");
     expect(play.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(within(line).getByText("[t] resume"));
     expect(play.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(node("summary"));
+    fireEvent.click(node("overview"));
     expect(play.getAttribute("aria-pressed")).toBe("false");
     expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
-    await opened("summary");
+    await opened("overview");
   });
 });
 
@@ -513,20 +515,14 @@ describe("one of each in the frame", () => {
     expect(document.getElementById("module-status").textContent).toBe("Research summary loaded");
   });
 
-  it("the question is the module's title: a view heading that only repeats the name is left to screen readers", async () => {
+  it("the question is the module's title: no view repeats the module's name in a heading of its own", async () => {
     await boot();
-    const echo = () => main().querySelector("h3[data-echo]");
-    /* The reading views no longer carry one; the summary's title is its question. */
-    expect(main().querySelector("h3")).toBeNull();
     expect(document.querySelector(".module-q").textContent).toBe(MODULES.find(m => m.id === "summary").answers);
-    fireEvent.click(node("holders"));
-    await opened("holders");
-    await waitFor(() => expect(echo()?.textContent).toBe("Holder connections"));
-    /* A heading that says more than the name (the deployer's address) stays as it is. */
-    fireEvent.click(node("deployer"));
-    await opened("deployer");
-    expect(main().querySelector(".mod-head h3").textContent).toMatch(/^Deployer /);
-    expect(echo()).toBeNull();
+    for (const m of MODULES) {
+      fireEvent.click(node(m.id));
+      await opened(m.id);
+      expect([...main().querySelectorAll("h3")].map(h => h.textContent.trim()), m.id).not.toContain(m.name);
+    }
   });
 
   it("frames the module: an inverted head, the meta line and the question, on every node", async () => {
@@ -669,7 +665,7 @@ describe("keyboard", () => {
 
       /* The prompt over the evidence, over the tour. */
       press("t");
-      await opened("overview");
+      await opened("summary");
       expect(motd().textContent).toMatch(/^TOUR 1\/9/);
       press("e");
       await waitFor(() => expect(document.getElementById("drawer")).toBeTruthy());

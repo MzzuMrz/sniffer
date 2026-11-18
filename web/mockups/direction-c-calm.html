@@ -1,0 +1,568 @@
+<!doctype html>
+<!--
+  Threadline · dirección C SERENA · MUD / BBS — la C con el ruido fuera: 3 fuentes, 5 colores con significado,
+  sin emblema, sin minimapa, sin estrellas, CRT suave, una sola línea de sistema, el gato o la evidencia (nunca los dos).
+  Qué toma de cada referencia:
+  · 3Kingdoms (board p.3): la pantalla es un login de MUD. Línea "<Entering …>", escena ASCII grande arriba
+    (banner + estrellas + etiquetas [entre corchetes] incrustadas), raya "----<tag>-<tag>---", cabeceras
+    centradas -=( X )=- con lo que sigue centrado debajo, líneas de sistema y UN solo prompt vivo.
+  · bokuwatetsuo.net: la columna de lectura (620px de texto, border-left 1px, margen izquierdo para la
+    "imagen"), h1 con degradé teal→transparente detrás y contorno negro, nav inline bold 20px, meta en
+    MAYÚSCULAS teal 12px con border-top dotted, hr dashed, links teal / hover cyan + bold, " 🡕" en
+    externos, update-log con sangría colgante para el timeline, scrollbar teal.
+  · board p.5: el prompt verde/azul ("threadline:0142$ cat cat.ans") y el globo de texto suelto con su "\".
+  · board p.6: el gato pixel blanco/lila (en ANSI block) tecleando junto a "código" pixelado: el MAPA del
+    módulo, donde cada línea es una barra y el color significa: rojo = [!] looks off, ámbar = [~] needs
+    context / lectura parcial, cian = el hilo que tenés en la mano (E-05), teal = hilos para tirar.
+  · board p.4: el arte de caracteres es la única imagen (emblema en #, banner en █╗═, gato en bloques).
+  · caitsith: el CRT — scanlines + franjas RGB (su .crt::before casi literal), viñeta, curvatura de bisel.
+  Gramática que se mantiene: fact ━ continuo, indication ╍ rayado, hypothesis ┈ punteado, weak · tenue;
+  casillas [!] [~] [·] [?]; [E-xx] son hilos (teal, hover cian), E-05 está tirado (cian, abierto a la derecha).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threadline MUD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&family=JetBrains+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #000;
+  --text: #e9e9e9;          /* bokuwatetsuo */
+  --grey: #b9b9b9;          /* 3Kingdoms terminal grey */
+  --dim: #7d7d7d;
+  --faint: #3f3f3f;
+  --accent: #008080;        /* bokuwatetsuo teal: bands, borders */
+  --teal: #10a3a3;          /* teal for small text on black (reads at 6:1) */
+  --cyan: #00ffff;          /* hover + the thread in your hand */
+  --red: #ff5b5b;           /* [!] looks off */
+  --amber: #f5c542;         /* [~] needs context, partial reads */
+  --lilac: #b8a9ec;         /* the cat's voice */
+  --green: #9cb43a;         /* p.5 prompt: who */
+  --blue: #4a8df0;          /* p.5 prompt: where */
+  --f-term: "VT323", monospace;
+  --f-read: Consolas, "Inconsolata", monospace;
+  --f-meta: "VT323", monospace;
+  --f-art: "JetBrains Mono", Menlo, monospace;
+  --f-disp: "VT323", monospace;
+  --glow: 0 0 1px rgba(255,255,255,.25), 0 0 6px rgba(150,255,255,.07);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+::selection { color: var(--bg); background: var(--text); }
+html, body { height: 100%; background: #0c0c0c; overflow: hidden; }
+body { font: 16px/1.25 var(--f-read); color: var(--text); }
+a { color: var(--teal); text-decoration: none; }
+a:hover { color: var(--cyan); font-weight: bold; }
+kbd { font: inherit; }
+
+/* ---- the tube ---------------------------------------------------------------------------- */
+.crt {
+  position: fixed; inset: 7px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #050807 0%, #000 70%);
+  border-radius: 22px / 28px;
+  box-shadow: 0 0 0 1px #1d1d1d, 0 0 0 7px #0c0c0c, 0 0 40px rgba(0,255,255,.04);
+  animation: on 1.2s ease-out both;
+}
+.crt::before { /* caitsith's scanlines + rgb stripes */
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none;
+  background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,.16) 50%);
+  background-size: 100% 3px;
+}
+.crt::after { /* curvature: vignette + glass */
+  content: ""; position: absolute; inset: 0; z-index: 21; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse 60% 40% at 28% 12%, rgba(255,255,255,.035), transparent 70%),
+              radial-gradient(ellipse at 50% 50%, transparent 72%, rgba(0,0,0,.3) 92%, rgba(0,0,0,.6) 100%);
+  box-shadow: inset 0 0 60px rgba(0,0,0,.85), inset 0 0 6px rgba(0,0,0,1);
+}
+.roll { position: absolute; left: 0; right: 0; top: -20%; height: 18%; z-index: 19; pointer-events: none;
+  background: linear-gradient(transparent, rgba(180,255,255,.025) 50%, transparent);
+  animation: roll 9s linear infinite; }
+@keyframes flicker { 0% { opacity: .92 } 7% { opacity: 1 } 51% { opacity: .96 } 52% { opacity: 1 } 88% { opacity: .94 } }
+@keyframes roll { to { top: 110% } }
+@keyframes on { 0% { opacity: 0; filter: brightness(2.2); } 30% { opacity: 1 } 100% { opacity: 1; filter: none } }
+@keyframes blink { 50% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .crt, .crt::before, .roll, .cur { animation: none !important; } }
+
+/* ---- the screen: fixed zones, only the module scrolls ------------------------------------- */
+.screen {
+  position: absolute; inset: 0; z-index: 1;
+  display: grid; grid-template-columns: 210px 660px minmax(0, 1fr); grid-template-rows: 30px minmax(0, 1fr) 44px;
+  padding: 14px 40px 10px 32px; text-shadow: var(--glow);
+}
+.term { font-family: var(--f-term); font-size: 20px; line-height: 1; color: var(--grey); letter-spacing: .01em; }
+.enter { grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: clip; color: var(--dim); }
+.enter b { font-weight: normal; color: var(--text); }
+
+/* left: the emblem (bokuwatetsuo's sidebar image, in #) and the index that hangs from it */
+.side { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; min-height: 0; padding: 8px 14px 0 0; }
+.emblem { font: 10.5px/10.5px var(--f-art); color: var(--grey); white-space: pre; margin: 2px 0 0 1px; }
+.emblem .k { color: var(--accent); }
+.hdr { font-family: var(--f-term); font-size: 20px; line-height: 20px; color: var(--grey); text-align: center; white-space: nowrap; }
+.tree { margin-top: 6px; }
+.tree ol { list-style: none; margin-top: 4px; font-family: var(--f-term); font-size: 20px; line-height: 21px; color: var(--grey); }
+.tree li { white-space: pre; display: flex; }
+.tree .br { color: var(--faint); }
+.tree .ty { color: var(--dim); }
+.tree a { color: var(--grey); padding: 0 3px; margin-left: 2px; }
+.tree a:hover { color: var(--cyan); font-weight: normal; }
+.tree li.here a { background: var(--text); color: #000; text-shadow: none; }
+.tree .st { margin-left: auto; font: 11px/21px var(--f-art); color: var(--dim); }
+.tree .st.p { color: var(--amber); }
+.tree li.gap { height: 9px; }
+.map { margin-top: auto; padding-bottom: 6px; }
+.mapbox { position: relative; height: 176px; margin-top: 6px; cursor: pointer; overflow: hidden; }
+.mapbox i { position: absolute; display: block; height: 2px; }
+.mapbox .win { position: absolute; left: -2px; right: -2px; border: 1px dotted var(--teal); background: rgba(0,128,128,.10); }
+
+/* center: the reading column, after bokuwatetsuo */
+.col { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; min-height: 0;
+  border-left: 1px solid var(--text); padding: 8px 0 0 8px; }
+.id { position: relative; }
+.id h1 {
+  display: flex; align-items: baseline; gap: 14px;
+  font: normal 58px/.8 var(--f-disp); color: var(--text); padding: 4px 0 0 8px; margin-left: -8px;
+  text-shadow: 2px 2px var(--bg), -2px -2px var(--bg), 2px -2px var(--bg), -2px 2px var(--bg), var(--glow);
+  background: linear-gradient(to right, var(--accent), transparent 30%) no-repeat center; background-size: 100% 31px;
+}
+.id h1 small { font: bold 15px/1 var(--f-read); color: var(--grey); text-shadow: 1px 1px #000, -1px -1px #000; }
+.id h1 small a { font-weight: bold; }
+.nav { list-style: none; display: flex; flex-wrap: wrap; gap: 0 18px; font: bold 19px/1.1 var(--f-read); margin-top: 3px;
+  text-shadow: 1px 1px var(--bg), -1px -1px var(--bg), 1px -1px var(--bg), -1px 1px var(--bg); }
+.nav li { white-space: nowrap; }
+.nav a { color: var(--text); }
+.nav a:hover { color: var(--text); text-decoration: underline dotted var(--cyan); text-underline-offset: 4px; }
+.nav kbd { color: var(--teal); }
+.meta { font: 17px/1.2 var(--f-meta); text-transform: uppercase; color: var(--teal); letter-spacing: .03em;
+  border-top: 1px dotted; margin: 1px 0 0 -8px; padding: 2px 0 0 8px; width: calc(100% + 0px); }
+
+.read { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 40px 0; margin-top: 2px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 24px), transparent); scrollbar-color: var(--accent) var(--bg); scrollbar-width: thin; }
+.read { container-type: inline-size; }
+.scene, .rule { font: min(11.6px, 100cqw / 88 / .6)/1.08 var(--f-art); white-space: pre; color: var(--grey); }
+.scene .b { color: var(--text); }
+.scene .n { color: var(--grey); }
+.scene .s { color: var(--dim); }
+.scene .l { color: var(--teal); }
+.rule { margin-top: 4px; color: var(--text); overflow: hidden; }
+.rule .ind { color: var(--grey); } .rule .hyp { color: var(--grey); } .rule .wk { color: var(--faint); }
+.rule .l { color: var(--teal); }
+
+.q { margin: 22px 0 4px; font: bold 19px/1.3 var(--f-read); }
+.sub { color: var(--dim); font-size: 15px; }
+
+.mud { font: 22px/1 var(--f-term); color: var(--text); text-align: center; margin: 30px 0 12px; white-space: nowrap; }
+.mud .r { color: var(--red); } .mud .a { color: var(--amber); }
+.thr { display: flex; align-items: center; gap: 0; }
+.thr::before, .thr::after { content: var(--line); flex: 1; overflow: hidden; white-space: nowrap; font: 13px/1 var(--f-art); color: var(--faint); }
+.thr::before { direction: rtl; text-align: right; }
+.thr.fact { --line: "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"; }
+.thr.ind  { --line: "━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ ━ "; }
+.thr.hyp  { --line: "··························································································"; }
+.thr.ind::before, .thr.ind::after, .thr.hyp::before, .thr.hyp::after { color: var(--faint); }
+
+.centered { list-style: none; }
+.centered li { margin: 3px 0; }
+.box { font-family: var(--f-art); font-size: 13px; }
+.box.off { color: var(--red); } .box.ctx { color: var(--amber); } .box.ok { color: var(--dim); } .box.na { color: var(--grey); }
+.lv { font: 13px var(--f-art); color: var(--grey); white-space: nowrap; margin-left: 8px; }
+.lv b { font-weight: normal; letter-spacing: -.5px; color: var(--text); }
+.why { margin-left: 8px; font-size: 14px; }
+.ev { font-size: 14px; white-space: nowrap; }
+.ev.on { background: var(--cyan); color: #000; text-shadow: none; font-weight: bold; padding: 0 1px; }
+.dim { color: var(--dim); }
+
+.finds { list-style: none; padding-left: 14px; margin-left: 4px; }
+.finds li { margin: 0 0 12px; }
+.finds li p.w { color: var(--dim); font-size: 15px; margin-top: 2px; }
+.finds.fact { border-left: 2px solid var(--text); }
+.finds.ind  { border-left: 2px dashed var(--grey); }
+.finds.hyp  { border-left: 2px dotted var(--grey); }
+.ctxnote { color: var(--dim); font-size: 15px; max-width: 560px; margin: 4px 0 0 4ch; }
+.archons { color: var(--grey); }
+
+hr { border: 0; border-top: 1px dashed var(--text); margin: 24px 0 0; }
+.log { list-style: none; padding-left: 18ch; }
+.log li { text-indent: -18ch; margin: 0 0 3px; }
+.log b { color: var(--text); }
+.log s { color: var(--dim); }
+.log small { display: block; text-indent: 0; color: var(--dim); font-size: 14px; }
+.mud .lnk { font: 15px var(--f-read); margin-left: 10px; }
+.gaps { list-style: none; }
+.gaps li { display: grid; grid-template-columns: 4ch 11ch 1fr; margin: 0 0 4px; }
+.gaps .tag { color: var(--dim); }
+.gaps .tag.p { color: var(--amber); }
+.note { color: var(--dim); font-size: 14px; margin-top: 12px; }
+.eof { font: 20px/1 var(--f-term); color: var(--dim); margin-top: 16px; }
+
+/* right: the room — the cat lives here, the pulled thread is read here */
+.room { grid-column: 3; grid-row: 2; min-height: 0; padding: 8px 0 0 22px; display: flex; flex-direction: column; overflow: hidden; }
+.hist { font: 19px/1 var(--f-term); color: var(--grey); opacity: .62; white-space: nowrap; }
+.who { color: var(--teal); } .where { color: var(--grey); }
+.cat { position: relative; height: 176px; max-width: 360px; margin: 8px 0 6px; }
+.cat svg { position: absolute; right: 4px; top: 0; filter: drop-shadow(0 0 3px rgba(200,190,255,.25)); }
+.say { position: absolute; left: 0; top: 14px; font: 19px/1 var(--f-term); color: var(--lilac); white-space: pre; }
+.say a { color: var(--cyan); }
+.ev-open { max-width: 460px; border: 1px solid var(--cyan); padding: 8px 12px 10px; margin-top: 10px; box-shadow: 0 0 8px rgba(0,255,255,.12), inset 0 0 12px rgba(0,255,255,.05); }
+.ev-open legend { font: 20px/1 var(--f-term); color: var(--cyan); padding: 0 6px; margin-left: -4px; }
+.ev-open legend .k { color: var(--grey); }
+.ev-open dl { display: grid; grid-template-columns: 8ch 1fr; row-gap: 1px; font-size: 15px; }
+.ev-open dt { color: var(--dim); }
+.ev-open dd .dim { font-size: 14px; }
+.ev-open .lvl { margin: 8px 0 4px; font: 13px var(--f-art); color: var(--text); }
+.ev-open .lvl span { font-family: var(--f-read); font-size: 14px; color: var(--dim); }
+.ev-open p { font-size: 15px; color: var(--grey); }
+.ev-open p + p { margin-top: 4px; }
+.ev-open .cited { font-size: 14px; color: var(--dim); margin-top: 8px; }
+.ev-open .keys { font: 18px/1 var(--f-term); color: var(--dim); margin-top: 8px; }
+a.x::after { content: " \2197"; font-weight: bold; line-height: .8; }
+
+/* bottom: system lines and the one live prompt (the MOTD lives on it) */
+.sys { grid-column: 1 / -1; grid-row: 3; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 6px; }
+.sys > * { flex-shrink: 0; }
+.sys .sep { font: 13px/1.35 var(--f-art); color: var(--faint); white-space: nowrap; overflow: hidden; margin-bottom: 4px; display: flex; }
+.sys .sep span:first-child { flex: 1; overflow: hidden; }
+.sys p.term { margin-top: 1px; }
+.prompt { display: flex; align-items: baseline; gap: 0; color: var(--text) !important; }
+.cur { display: inline-block; width: 10px; height: 18px; background: var(--text); margin-left: 6px; transform: translateY(3px); animation: blink 1.05s steps(1) infinite; box-shadow: 0 0 6px rgba(255,255,255,.4); }
+.motd { margin-left: auto; color: var(--text); }
+.motd .p { color: var(--amber); }
+.motd kbd { color: var(--teal); margin-left: 22px; }
+
+/* ---- narrower desks: the room narrows, the cat sits smaller ------------------------------- */
+@media (max-width: 1220px) and (min-width: 761px) {
+  .screen { grid-template-columns: 196px minmax(0, 1fr) 290px; padding-right: 26px; }
+  .tree ol { font-size: 18px; } .emblem { font-size: 9.2px; line-height: 9.2px; }
+  .nav { font-size: 16px; gap: 12px; } .id h1 { font-size: 42px; }
+  .cat svg { width: 150px; height: auto; } .say { font-size: 17px; }
+}
+
+/* ---- phone: the same terminal, stacked; the tube scrolls instead of the module ------------- */
+@media (max-width: 760px) {
+  .crt { inset: 0; border-radius: 0; box-shadow: none; }
+  .screen { display: block; overflow-y: auto; padding: 8px 14px 0; }
+  .enter { white-space: normal; font-size: 18px; line-height: 1.05; margin-bottom: 8px; }
+  .side { padding: 0; }
+  .emblem, .map { display: none; }
+  .tree { margin: 0 0 10px; }
+  .tree .hdr { text-align: left; }
+  .tree ol { display: flex; gap: 0 12px; overflow-x: auto; padding-bottom: 4px; }
+  .tree li { flex: none; } .tree li.gap { display: none; } .tree .br, .tree .st { display: none; }
+  .col { border-left: 1px solid var(--text); padding-left: 8px; }
+  .id h1 { font-size: 40px; }
+  .nav { flex-wrap: wrap; gap: 2px 14px; font-size: 16px; }
+  .read { overflow: visible; padding-right: 0; padding-bottom: 16px; }
+  .mud { font-size: 19px; white-space: normal; }
+  .lv { display: inline-block; }
+  .log { padding-left: 0; } .log li { text-indent: 0; } .log b { display: block; }
+  .gaps li { grid-template-columns: 4ch 1fr; } .gaps .tag { grid-column: 2; } .gaps li > span:last-child { grid-column: 2; }
+  .room { padding: 16px 0 0; overflow: visible; }
+  .cat { height: 190px; }
+  .sys { position: sticky; bottom: 0; background: #000; padding: 6px 0 8px; margin: 0 -14px; padding-inline: 14px; }
+  .sys .sep, .sys p.l1 { display: none; }
+  .motd kbd { display: none; }
+  .prompt { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+<div class="crt">
+<div class="screen">
+
+  <p class="enter term">&lt;Entering case 0142.  Pull any <b>[E-xx]</b> to follow its thread, or press <b>/</b> to open another token&gt;</p>
+
+  <!-- left · the emblem and the index hanging from it -->
+  <aside class="side" aria-label="Case index">
+    <nav class="tree" aria-label="Nodes">
+      <p class="hdr">-=( INDEX )=-</p>
+      <ol>
+        <li class="here"><span class="br">|-</span><span class="ty">[ANS]</span><a href="#summary" aria-current="page">01. summary</a><span class="st" title="ready">■</span></li>
+        <li class="gap"></li>
+        <li><span class="br">|-</span><span class="ty">[INV]</span><a href="#overview">02. overview</a><span class="st" title="ready">■</span></li>
+        <li><span class="br">|-</span><span class="ty">[INV]</span><a href="#holders">03. holders</a><span class="st" title="ready">■</span></li>
+        <li><span class="br">|-</span><span class="ty">[INV]</span><a href="#security">04. security</a><span class="st" title="ready">■</span></li>
+        <li><span class="br">|-</span><span class="ty">[INV]</span><a href="#deployer">05. deployer</a><span class="st" title="ready">■</span></li>
+        <li><span class="br">|-</span><span class="ty">[INV]</span><a href="#funding">06. funding</a><span class="st" title="ready">■</span></li>
+        <li><span class="br">|-</span><span class="ty">[INV]</span><a href="#social">07. social</a><span class="st p" title="partial: archive-today did not answer">◧</span></li>
+        <li class="gap"></li>
+        <li><span class="br">|-</span><span class="ty">[ACT]</span><a href="#watchlists">    watchlists</a><span class="st" title="ready">■</span></li>
+        <li><span class="br">`-</span><span class="ty">[ACT]</span><a href="#cases">    cases</a><span class="st" title="ready">■</span></li>
+      </ol>
+    </nav>
+  </aside>
+
+  <!-- center · the reading column -->
+  <main class="col">
+    <header class="id">
+      <h1>$GRAIN <small>Grain · <a href="#mint" title="7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump">7Gr4…pump</a></small></h1>
+      <ul class="nav">
+        <li><a href="#analyze"><kbd>[/]</kbd> analyze another token</a></li>
+        <li><a href="#watch"><kbd>[w]</kbd> watch</a></li>
+        <li><a href="#export"><kbd>[x]</kbd> export pdf</a></li>
+        <li><a href="#tour"><kbd>[t]</kbd> tour</a></li>
+      </ul>
+      <p class="meta">Case 0142 · read 2026-10-19 14:22 UTC · Solana mainnet · demo</p>
+    </header>
+
+    <div class="read" id="read" tabindex="0" aria-label="01. summary">
+<pre class="scene" aria-label="01 SUMMARY">
+     <i class="n">___  __</i>    <i class="b">███████╗██╗   ██╗███╗   ███╗███╗   ███╗ █████╗ ██████╗ ██╗   ██╗</i>
+    <i class="n">/ _ \/_ |</i>   <i class="b">██╔════╝██║   ██║████╗ ████║████╗ ████║██╔══██╗██╔══██╗╚██╗ ██╔╝</i>
+   <i class="n">| | | || |</i>   <i class="b">███████╗██║   ██║██╔████╔██║██╔████╔██║███████║██████╔╝ ╚████╔╝</i>
+   <i class="n">| |_| || |</i>   <i class="b">╚════██║██║   ██║██║╚██╔╝██║██║╚██╔╝██║██╔══██║██╔══██╗  ╚██╔╝</i>
+    <i class="n">\___/ |_|</i>   <i class="b">███████║╚██████╔╝██║ ╚═╝ ██║██║ ╚═╝ ██║██║  ██║██║  ██║   ██║</i>
+                <i class="b">╚══════╝ ╚═════╝ ╚═╝     ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝</i></pre>
+
+      <h2 class="q">What is established, what is suspected, what is missing?</h2>
+      <p class="sub">What the modules add up to, sorted by how well each point is supported. No score and no recommendation.</p>
+
+      <h3 class="mud">-=( <span class="r">LOOKS OFF</span> · 2 )=-</h3>
+      <ul class="centered">
+        <li class="off"><span class="box off">[!]</span> Linked wallets hold 18.4% of the supply <span class="lv"><b>━━</b> fact</span><a class="why" href="#why">why</a></li>
+        <li class="off"><span class="box off">[!]</span> Holder concentration: 34.6% in the top 10 <span class="lv"><b>━━</b> fact</span><a class="why" href="#why">why</a></li>
+      </ul>
+
+      <h3 class="mud thr fact">=( VERIFIED · 3 )=</h3>
+      <ul class="finds fact">
+        <li><p>5Lf1…a9F3 funded the deployer 18 min before launch, and three wallets that bought 18.4% within four minutes of it. <a class="ev" href="#E-03">[E-03]</a> <a class="ev" href="#E-05">[E-05]</a> <a class="ev" href="#E-06">[E-06]</a> <a class="ev" href="#E-07">[E-07]</a></p>
+          <p class="w">Why it matters: a fifth of supply started in wallets with a common source.</p></li>
+        <li><p>The deployer sent 1.1% of supply to the funder after selling 2.0%. <a class="ev" href="#E-10">[E-10]</a> <a class="ev" href="#E-13">[E-13]</a></p>
+          <p class="w">Value moved in both directions between deployer and funder.</p></li>
+        <li><p>The linked account promoted MOSS and TALLOW under earlier usernames, and posted "no team wallets" two minutes after the cluster finished buying. <a class="ev" href="#S-01">[S-01]</a></p></li>
+      </ul>
+
+      <h3 class="mud thr ind">=( INDICATIONS · 2 )=</h3>
+      <ul class="finds ind">
+        <li><p>Cluster A acted in coordination: same funder, buys within four minutes, no earlier history, and one direct transfer between members.</p>
+          <p class="w">Alternative: a payout service or OTC desk funding unrelated clients who all followed the same launch.</p></li>
+        <li><p>The deployer's earlier launches follow a pattern of fast, full exits (2 of 3).</p>
+          <p class="w">Alternative: GRAIN's slower sell-off may reflect a different plan for this token.</p></li>
+      </ul>
+
+      <h3 class="mud thr hyp">=( HYPOTHESES · 2 )=</h3>
+      <ul class="finds hyp">
+        <li><p>The funder and the deployer are operated by the same person or team.</p>
+          <p class="w">Would be supported by: a shared funding source upstream of 8eZ1, or the 40 SOL inflow resolving to the deployer.</p></li>
+        <li><p>Kp2v…9sTx belongs to the same operator.</p>
+          <p class="w">Would be supported by: funding from 5Lf1 or 8eZ1.</p></li>
+      </ul>
+
+      <h3 class="mud">-=( <span class="a">NEEDS CONTEXT</span> · 1 )=-</h3>
+      <ul class="centered">
+        <li class="ctx"><span class="box ctx">[~]</span> Liquidity: $96.3K, LP burned <span class="lv"><b>━━</b> fact</span> <a class="ev" href="#E-09">[E-09]</a></li>
+      </ul>
+      <p class="ctxnote">The pool cannot be withdrawn by its creator, but it is shallow against a $1.84M market cap: a 2% sell moves the price about 7%.</p>
+
+      <h3 class="mud">-=( LOOKS FINE · 4 )=-</h3>
+      <p class="archons"><span class="box ok">[·]</span> Mint authority revoked · Freeze authority revoked · Metadata immutable · Transfer fees not applicable</p>
+
+      <hr>
+      <h3 class="mud">-=( TIMELINE · UTC )=- <a class="lnk" href="#social">→ 07. social</a></h3>
+      <ul class="log">
+        <li><b>2026/03/12 17:05:</b> GRAIN created by D3a9…7e2c <a class="ev" href="#E-04">[E-04]</a></li>
+        <li><b>2026/03/12 17:06:</b> 5Lf1…a9F3 funds three fresh wallets; they buy 18.4% by 17:10 <a class="ev" href="#E-08">[E-08]</a></li>
+        <li><b>2026/03/12 17:12:</b> <span class="dim">account:</span> "fair launch. no team wallets." <a class="ev" href="#S-01">[S-01]</a></li>
+        <li><b>2026/03/13 21:55:</b> deployer sells 2.0% <a class="ev" href="#E-10">[E-10]</a></li>
+        <li><b>2026/03/13 23:30:</b> <span class="dim">account:</span> <s>"dev wallet locked"</s> <a class="ev" href="#S-02">[S-02]</a><small>archived capture; deleted by 03-20</small></li>
+        <li><b>2026/03/14 10:20:</b> deployer sends 1.1% to the funder <a class="ev" href="#E-13">[E-13]</a></li>
+      </ul>
+
+      <hr>
+      <h3 class="mud">-=( STILL TO CHECK · 6 )=-</h3>
+      <ul class="gaps">
+        <li><span class="box na">[?]</span><span class="tag">trace</span><span>40 SOL into 8eZ1…44dQ from Ua4r…Tx61.</span></li>
+        <li><span class="box na">[?]</span><span class="tag">trace</span><span>Destination of the 91 SOL bridged out on 04-02.</span></li>
+        <li><span class="box na">[?]</span><span class="tag">link</span><span>Whether Kp2v…9sTx shares a funding source with the deployer.</span></li>
+        <li><span class="box na">[?]</span><span class="tag">social</span><span>Profile captures for 03-13 to 04-01.</span></li>
+        <li><span class="box na">[?]</span><span class="tag">off-chain</span><span>Any team allocation outside the token's own wallets.</span></li>
+        <li class="ctx"><span class="box na">[?]</span><span class="tag p">not read</span><span>07. social: archive-today did not answer on this read; 2 captures are not in the timeline. The next refresh retries it.</span></li>
+      </ul>
+
+      <hr>
+      <p class="note">Threadline explains and cross-checks public data. It does not tell you whether to buy or sell, and no score here is a guarantee of safety.</p>
+      <p class="eof">-- end of 01. summary --  next: <a href="#overview">[n] 02. overview</a></p>
+    </div>
+  </main>
+
+  <!-- right · the room: the cat, and the thread you pulled -->
+  <section class="room" aria-label="Open evidence">
+    <div id="catblock">
+    <p class="hist"><span class="who">threadline</span>:<span class="where">0142</span>$ cat cat.ans</p>
+    <div class="cat">
+      <p class="say">2 things look
+off. pull a
+thread: any
+<a href="#E-05">[E-xx]</a>.
+           \
+            \</p>
+      <svg id="catsvg" aria-label="the terminal's cat" role="img"></svg>
+    </div>
+    </div>
+    <div id="pullblock" hidden>
+    <p class="hist"><span class="who">threadline</span>:<span class="where">0142</span>$ pull <span id="pulled">E-05</span></p>
+    <fieldset class="ev-open" id="evidence">
+      <legend>-=( E-05 )=- <span class="k">transaction</span></legend>
+      <dl>
+        <dt>when</dt><dd>2026-03-12 17:06 UTC</dd>
+        <dt>from</dt><dd>5Lf1…a9F3 <span class="dim">funder</span></dd>
+        <dt>to</dt><dd>9cTe…4b7W <span class="dim">subject · cluster A</span></dd>
+        <dt>amount</dt><dd>18.00 SOL</dd>
+        <dt>sig</dt><dd>6sLd…p3Vn <a class="x" href="https://solscan.io/" target="_blank" rel="noopener">verify on Solscan</a></dd>
+      </dl>
+      <p class="lvl">━━━━ fact <span>· a transaction proves it</span></p>
+      <p>Funded one minute before its first buy, and again with 12.50 SOL on 03-14.</p>
+      <p class="dim">Funding shows a relationship between the two wallets. On its own it does not show that one person controls both.</p>
+      <p class="cited">cited in <a href="#summary">01. summary</a> · <a href="#holders">03. holders</a> · <a href="#funding">06. funding</a></p>
+      <p class="keys">[c] copy signature   [esc] close</p>
+    </fieldset>
+    </div>
+  </section>
+
+  <!-- bottom · the MUD's system lines and its one prompt -->
+  <footer class="sys">
+    <div class="sep" aria-hidden="true"><span>----------------------------------------------------------------------------------------------------------------------------------------.---------------------------------------------------------------------------</span><span>&lt;read-only&gt;-&lt;public data&gt;-&lt;no advice&gt;---</span></div>
+    <p class="term prompt"><span class="who">threadline</span>:<span class="where">0142</span>$<i class="cur" aria-hidden="true"></i>
+      <span class="motd">9/9 READ · <span class="p">1 PARTIAL</span><kbd>[l] log</kbd><kbd>[?] keys</kbd></span></p>
+  </footer>
+</div>
+</div>
+
+<script>
+/* The cat, as ANSI block pixels (board p.6): . empty, W white, L lilac, D outline, K eye, P pink,
+   C the thread it holds (cyan: the thread in your hand). */
+const CAT = [
+"......DD..........DD..............",
+".....DPWD........DWPD.............",
+".....DPPWD......DWPPD.............",
+"....DWPPWWDDDDDDWWPPWD............",
+"....DWWWWWWWWWWWWWWWWD............",
+"...DWWWWWWWWWWWWWWWWWWD...........",
+"...DWWWWWWWWWWWWWWWWWWD...........",
+"...DWWWKWWWWWWWWKWWWWWD.......DD..",
+"...DWWKWKWWWWWWKWKWWWWD......DWWD.",
+"..DWWWWWWWWWWWWWWWWWWWWD.....DWWD.",
+"..DWPPWWWWWPWWWWWWPPWWWD.....DLWD.",
+"...DWWWWWWKWKWWWWWWWWWD......DLLD.",
+"....DWWWWWWWWWWWWWWWWD.......DWLD.",
+".....DDWWWWWWWWWWWWDD........DWWD.",
+"......DWWWWWWWWWWWWWLLD......DLLD.",
+".....DWWWWWWWWWWWWWLLLLD.....DLWD.",
+"....DWWWWWWWWWWWWWWWLLLLD....DWWD.",
+"..DDDDWWWWWWWWWWWWWWWLLWWD...DWLD.",
+"..DWWWWWWWWWWWWWWWWWWWWWWD...DLLD.",
+"..DWWWWWWWWWWWWWWWWWLLWWWWD..DWWD.",
+"..CDDDDDDDWWWWWWWWWLLLLWWWD..DWWD.",
+".C.......DWWWWWWWWWWLLWWWWWD.DWLD.",
+".C.......DWWWWWWWWWWWWWWWWWDDWWD..",
+"..C......DWWWDWWWWWWWWWWLLWWWWD...",
+"..C......DWWWDWWWWWWWWWLLLLWWD....",
+".C.......DWWWDWWWWWWWWWWLLWWD.....",
+"C.......DWWWWDWWWWWWWWWWWWD.......",
+"C.......DDDDDDDDDDDDDDDDDD........"
+];
+const PAL = { W: "#f3f0e8", L: "#a99ad8", D: "#5a4f86", K: "#141019", P: "#ff8aa5", C: "#00ffff" };
+(function drawCat() {
+  const px = 6, svg = document.getElementById("catsvg");
+  const w = Math.max(...CAT.map(r => r.length)), h = CAT.length;
+  svg.setAttribute("width", w * px); svg.setAttribute("height", h * px);
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("shape-rendering", "crispEdges");
+  let s = "";
+  CAT.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) s += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[c]}"/>`; }));
+  svg.innerHTML = s;
+})();
+
+/* The module's map (board p.6's "code"): every line of the reading column is a bar; colour says what it is. */
+(function map() {
+  const read = document.getElementById("read"), box = document.getElementById("map");
+  if (!read || !box || getComputedStyle(box.parentElement).display === "none") return;
+  const colorOf = el => {
+    if (el.closest(".ev.on")) return "#00ffff";
+    if (el.closest(".ev, .why, .lnk, .scene .l, .rule .l")) return "#10a3a3";
+    if (el.closest(".box.off, .mud .r")) return "#ff5b5b";
+    if (el.closest(".box.ctx, .mud .a, .tag.p")) return "#f5c542";
+    if (el.closest(".scene .b, .mud, .q, .log b")) return "#e9e9e9";
+    if (el.closest(".dim, .w, .sub, .note, .ctxnote, .scene .s, .tag, s, small")) return "#4e4e4e";
+    return "#8f8f8f";
+  };
+  let bars = [];
+  function build() {
+    box.innerHTML = "";
+    const H = box.clientHeight, W = box.clientWidth, base = read.getBoundingClientRect();
+    const k = H / read.scrollHeight, kx = W / read.clientWidth;
+    const walker = document.createTreeWalker(read, NodeFilter.SHOW_TEXT), range = document.createRange();
+    const frag = document.createDocumentFragment();
+    for (let n; (n = walker.nextNode());) {
+      if (!n.textContent.trim()) continue;
+      const color = colorOf(n.parentElement);
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) {
+        if (r.width < 2) continue;
+        const i = document.createElement("i");
+        const hot = color === "#ff5b5b" || color === "#f5c542" || color === "#00ffff";
+        i.style.cssText = `height:${hot ? 3 : 2}px;top:${((r.top - base.top + read.scrollTop) * k - (hot ? .5 : 0)).toFixed(1)}px;left:${Math.round((r.left - base.left) * kx / 2) * 2}px;width:${Math.max(2, Math.round(r.width * kx / 2) * 2)}px;background:${color}`;
+        frag.appendChild(i);
+      }
+    }
+    const win = document.createElement("div"); win.className = "win"; frag.appendChild(win);
+    box.appendChild(frag);
+    const sync = () => { win.style.top = read.scrollTop * k + "px"; win.style.height = read.clientHeight * k + "px"; };
+    read.onscroll = sync; sync();
+    box.onclick = e => { const y = e.clientY - box.getBoundingClientRect().top; read.scrollTo({ top: y / k - read.clientHeight / 2, behavior: "smooth" }); };
+  }
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    const y = new URLSearchParams(location.search).get("y"); /* ?y=900 opens the module scrolled (for review shots) */
+    if (y) read.scrollTop = +y;
+    build();
+  });
+  addEventListener("resize", build);
+})();
+/* Pull any thread: an [E-xx] opens in the room, lights up cyan, and the map follows. Fixture from web/js/data.js. */
+const EVIDENCE = {
+  "E-03": ["tx", "2026-03-12 16:47", "5Lf1…a9F3 -> D3a9…7e2c · 24.00 SOL", "3vBn…r8Ka"],
+  "E-04": ["tx", "2026-03-12 17:05", "pump.fun create, creator D3a9…7e2c", "4kTq…9hZa"],
+  "E-06": ["tx", "2026-03-12 17:07", "5Lf1…a9F3 -> 3a7F…91c2 · 16.00 SOL", "2wQe…h5Mt"],
+  "E-07": ["tx", "2026-03-12 17:09", "5Lf1…a9F3 -> E41x…Zb3d · 22.00 SOL", "7nRf…c1Yb"],
+  "E-08": ["tx", "2026-03-12 17:07 to 17:10", "three bonding-curve buys, 18.4% of supply", "3 transactions"],
+  "E-09": ["tx", "2026-03-13 21:40", "migration to PumpSwap, LP burned", "9cKs…e4Wu"],
+  "E-10": ["tx", "2026-03-13 21:55", "D3a9…7e2c sells 2.0% for 38.40 SOL", "8uJp…z6Dx"],
+  "E-13": ["tx", "2026-03-14 10:20", "D3a9…7e2c -> 5Lf1…a9F3 · 1.1% GRAIN", "3qNw…b8Hs"],
+  "S-01": ["social", "2026-03-12 17:12", "post by account 1749203381: \"fair launch. no team wallets.\"", "archive capture 1 of 23"],
+  "S-02": ["social", "2026-03-13 23:30", "post captured by archive, deleted by 03-20: \"dev wallet locked\"", "archive capture 7 of 23"]
+};
+(function threads() {
+  const box = document.getElementById("evidence"), first = box.innerHTML, pulled = document.getElementById("pulled");
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const cat = document.getElementById("catblock"), pull = document.getElementById("pullblock");
+  function close() {
+    document.querySelectorAll(".ev.on").forEach(a => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+    pull.hidden = true; cat.hidden = false;
+  }
+  function open(id) {
+    cat.hidden = true; pull.hidden = false;
+    document.querySelectorAll(".ev.on").forEach(a => { a.classList.remove("on"); a.removeAttribute("aria-current"); });
+    document.querySelectorAll(`.ev[href="#${id}"]`).forEach(a => { a.classList.add("on"); a.setAttribute("aria-current", "true"); });
+    pulled.textContent = id;
+    if (id === "E-05") { box.innerHTML = first; return dispatchEvent(new Event("resize")); }
+    const [kind, at, text, ref] = EVIDENCE[id], m = text.match(/^(.+?) -> (.+?) · (.+)$/), tx = kind === "tx";
+    box.innerHTML = `<legend>-=( ${id} )=- <span class="k">${tx ? "transaction" : "archived post"}</span></legend>
+      <dl><dt>when</dt><dd>${at} UTC</dd>${m ? `<dt>from</dt><dd>${esc(m[1])}</dd><dt>to</dt><dd>${esc(m[2])}</dd><dt>amount</dt><dd>${esc(m[3])}</dd>` : `<dt>what</dt><dd>${esc(text)}</dd>`}
+      <dt>${tx ? "sig" : "source"}</dt><dd>${esc(ref)} ${tx && ref.includes("…") ? '<a class="x" href="https://solscan.io/" target="_blank" rel="noopener">verify on Solscan</a>' : ""}</dd></dl>
+      <p class="lvl">━━━━ fact <span>· ${tx ? "a transaction proves it" : "a third-party capture shows it"}</span></p>
+      <p class="keys">${tx ? "[c] copy signature   " : ""}[esc] close</p>`;
+    dispatchEvent(new Event("resize"));
+  }
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#E-"], a[href^="#S-"]');
+    if (!a) return;
+    e.preventDefault();
+    const id = a.getAttribute("href").slice(1);
+    if (id === "E-05" || EVIDENCE[id]) open(id);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  const start = new URLSearchParams(location.search).get("pull");
+  if (start) open(start);
+})();
+</script>
+</body>
+</html>

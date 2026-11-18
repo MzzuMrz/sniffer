@@ -33,10 +33,15 @@ export function EvidenceProvider({ caseId, children }) {
   const marked = useRef(null);
 
   /* The line being proved keeps a mark (an attribute and a hairline, never inversion) while its evidence is open. */
+  const pulled = useRef(null);
   const mark = useCallback(el => {
     marked.current?.removeAttribute("data-ev-origin");
     marked.current = lineOf(el);
     marked.current?.setAttribute("data-ev-origin", "");
+    /* The id you pulled lights up: the thread in your hand. */
+    pulled.current?.removeAttribute("data-pulled");
+    pulled.current = el && el.matches?.("button.ev") ? el : null;
+    pulled.current?.setAttribute("data-pulled", "");
   }, []);
 
   /* The drawer opens at once, says it is reading, then shows the evidence or why it could not: a tap on an

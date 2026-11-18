@@ -171,7 +171,7 @@ describe("a case the API opened", () => {
     expect(document.getElementById("app-ca").textContent).toContain("9XUC…pump");
     fireEvent.click(node("cases"));
     await opened(NEW_CASE, "cases");
-    expect(main().textContent).toContain(`Case ${NEW_CASE} is open.`);
+    expect(main().textContent).toContain(`Notes · case ${NEW_CASE}`);
   });
 
   it("opens the case named in the URL", async () => {
@@ -692,7 +692,7 @@ describe("one wallet in the frame", () => {
     await opened(NEW_CASE, "summary");
     await waitFor(() => expect(wallet().dataset.state).toBe("signed-in"));
     const clone = document.getElementById("app").cloneNode(true);
-    clone.querySelectorAll("#app-main, .sr-only").forEach(n => n.remove());
+    clone.querySelectorAll("#app-main, .sr-only, .ps1").forEach(n => n.remove());
     const text = clone.textContent;
     const times = re => (text.match(re) || []).length;
     expect(document.querySelectorAll("#wallet-bar")).toHaveLength(1);
