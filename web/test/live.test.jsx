@@ -109,7 +109,7 @@ function renderInside() {
   fireEvent.click(document.getElementById("enter-example"));
 }
 
-/** Opens the contract prompt from the case bar (the / command). */
+/** Opens the contract prompt from the stage's foot (the / command). */
 function openPrompt() {
   fireEvent.click(document.getElementById("prompt-btn"));
   return document.getElementById("ca");
@@ -127,7 +127,7 @@ function allowance() {
   return document.querySelector("#prompt-sheet .fine").textContent;
 }
 
-/** Closes the prompt (its sheet covers the bar's commands, the wallet included). */
+/** Closes the prompt (its sheet lies over the stage). */
 const closePrompt = () => { if (document.getElementById("ca-form")) fireEvent.keyDown(document.getElementById("ca"), { key: "Escape" }); };
 
 beforeEach(() => {
@@ -438,7 +438,7 @@ describe("the gate", () => {
     await opened("0142", "summary");
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
     expect(wallet().textContent).toContain("FQbv…5Lzo");
-    /* The way to a new token: the bar's / command. */
+    /* The way to a new token: the prompt at the stage's foot (/). */
     expect(document.getElementById("prompt-btn")).toBeTruthy();
     expect(openPrompt()).toBeTruthy();
   });

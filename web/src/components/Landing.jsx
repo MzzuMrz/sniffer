@@ -1,7 +1,7 @@
 /* The gate: the mark assembling, what Threadline is in one line, the contract field (a token already
    analyzed opens without a wallet; a new one asks for it), the example case, and cases analyzed
    recently; below, three findings of the example case, the cluster game and the rules. The contract
-   field's error and the recent cases are shared with the stage's prompt (CaseBar). */
+   field's error and the recent cases are shared with the stage's prompt (Prompt.jsx). */
 import { useEffect, useRef, useState } from "react";
 import { A, LIVE, api } from "../contract.js";
 import { AsciiCat, GateMark, MarkIcon, MudHead, Wordmark } from "./Brand.jsx";
@@ -238,7 +238,7 @@ export function Principles() {
 /* What changed for the people who read cases, newest first (caitsith's and bokuwatetsuo's update log):
    dated, one line each, said in their words. */
 const CHANGELOG = [
-  ["2026/11/18", "A case reads like a MUD's room: one prompt, a banner for each node, the evidence beside the line it proves, and the terminal's cat."],
+  ["2026/11/18", "A case reads like a MUD's room: one prompt at its foot (/ or a click opens it), a banner for each node, the evidence beside the line it proves, and the terminal's cat."],
   ["2026/11/17", "Each finding carries its level as the thread's line, each check as [!] [~] [·] [?]. The summary is the case's answer."],
   ["2026/11/17", "Verify it yourself: every transaction of an evidence opens on Solscan."],
   ["2026/11/17", "Wallets seen in an earlier case are remembered: the summary says so, with that case's evidence."]

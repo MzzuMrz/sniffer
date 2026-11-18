@@ -17,9 +17,9 @@ La variante «serena» (`direction-c-calm.html`) se descartó por demasiado limp
 |---|---|---|
 | Línea de entrada | `<Entering the case. Pull any [E-xx] …, or press / …>` | 3Kingdoms (board p. 3) |
 | Costado | Emblema `#` chico y wordmark; `-=( INDEX )=-` con el árbol `├[ANS] 01. summary ■` | kry.pt (árbol tipado), 3Kingdoms |
-| Columna | Identidad (`$GRAIN` sobre la banda teal, mint, comandos `[/] [w] [x] [t]`, meta teal con regla punteada). Debajo, el módulo: `-=( 01. RESEARCH SUMMARY )=-` fijo arriba, el **banner ASCII** del nodo, fuentes, la pregunta y la respuesta | bokuwatetsuo (columna con border-left, h1 con degradé teal, meta en mayúsculas teal) |
+| Columna | Identidad (`$GRAIN` sobre la banda teal, mint, comandos `[w] [x] [t]`, meta teal con regla punteada). Debajo, el módulo: `-=( 01. RESEARCH SUMMARY )=-` fijo arriba, el **banner ASCII** del nodo, fuentes, la pregunta y la respuesta | bokuwatetsuo (columna con border-left, h1 con degradé teal, meta en mayúsculas teal) |
 | Sala | `-=( EVIDENCE )=-`. Si no hay ningún hilo tirado, está el **gato pixel** con su prompt `threadline:0142$ cat cat.ans` y una línea. Al tirar un `[E-xx]`, la evidencia toma su lugar en una caja cian | board p. 5 y p. 6 |
-| Pie | `----<read-only>-<public data>-<no advice>---` y **un solo prompt** `threadline:0142$ █`, con la MOTD a la derecha | 3Kingdoms |
+| Pie | `----<read-only>-<public data>-<no advice>---` y **un solo prompt**, real: `threadline:0142$ █ [/] analyze another token`, con la MOTD a la derecha | 3Kingdoms |
 
 ## Tipografía
 
@@ -72,3 +72,9 @@ Los niveles de evidencia **no llevan color**: son la línea del hilo (`━━━
   - el «why» se trae solo a la vista;
   - el texto ya no repite la pregunta.
 - **Detalles:** la leyenda de security parte entre ítems y nunca adentro de uno, y en el celular el comando de `/` dice «analyze».
+- **El prompt del pie es el real** (2026-11-18). El pie mostraba `threadline:0142$ █` con el cursor titilando, pero era decoración: no tomaba foco ni clicks, y el prompt de verdad abría arriba, desde `[/] analyze another token` en la barra. Había dos prompts, y el que parecía una consola no hacía nada. Ahora queda uno solo, en el pie:
+  - en reposo, la línea entera es el comando y dice qué hace: `threadline:0142$ █ [/] analyze another token`, con la palabra tenue;
+  - un click o `/` lo abre ahí mismo: el contrato se escribe después del `$` y quedan `[enter] investigate` y `[esc]`; la MOTD sale de la vista pero sigue anunciando, y los comandos de la línea vuelven al cerrarlo;
+  - su hoja (errores, la wallet, el último caso, los recientes) abre arriba del pie, como las de `l` y `?`;
+  - la barra ya no tiene `[/]`;
+  - en el celular el pie dice `0142$ █ analyze`, sin el host, y sus comandos van sin la tecla (`log`, `keys`), como la barra.

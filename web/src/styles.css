@@ -545,7 +545,6 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
   font-size: var(--step-0); font-weight: 400; letter-spacing: 0; white-space: nowrap; }
 .ticker b { font-size: var(--step-2); font-weight: 500; line-height: 1.2; }
 .bar-name { color: var(--gray); overflow: hidden; text-overflow: ellipsis; }
-.bar-line.prompting .ticker { flex: 0 1 auto; overflow: hidden; }
 /* The mint is a command like the others: gray at rest. Brightness on the bar means "on". */
 .cmd.mint { color: var(--gray); }
 .bar-acts { display: flex; align-items: center; gap: var(--sp-2); }
@@ -556,10 +555,8 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
 .bar-meta .read { display: inline-block; min-width: calc(25 * (1ch + var(--track-caps))); }
 /* The case's id as it was typed: capitals are the meta line's voice, not the id's. */
 .bar-meta .raw { text-transform: none; }
-/* The prompt: one line in the bar, ruled underneath like a terminal's input line. */
-.prompt-form { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-2);
-  border-bottom: 1px solid var(--edge); }
-.prompt-form .prompt { color: var(--fg); }
+/* The prompt, open: the contract is typed after the shell's $, on the stage's last line. */
+.prompt-form { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); }
 .prompt-form input { flex: 1; min-width: 0; padding: var(--sp-1) 0; font: inherit; font-size: var(--step--1); color: var(--fg);
   background: transparent; border: 0; }
 .prompt-form input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -573,8 +570,9 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
 .sheet .fine { color: var(--dim); max-width: 72ch; }
 .sheet .ca-error { margin-top: 0; }
 .sheet .recent { margin-top: 0; max-width: 72ch; }
-.prompt-sheet { top: 100%; }
-.motd-sheet { bottom: 100%; }
+/* Both open above the stage's last line; a sheet opened while the prompt is open lies over its sheet. */
+.prompt-sheet { bottom: 100%; }
+.motd-sheet { bottom: 100%; z-index: 16; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
 .keys-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
 .keys-col { display: grid; gap: var(--sp-3); align-content: start; }
@@ -685,7 +683,7 @@ kbd { font: inherit; color: var(--fg); }
 @media (max-width: 719px) {
   .bar-line { gap: var(--sp-2); }
   .ticker b { font-size: var(--step-1); }
-  .cmd.mint, .wallet-who, .bar-line.prompting .ticker { display: none; }
+  .cmd.mint, .wallet-who { display: none; }
   .cmd .key { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .cmd .short { margin-left: 0; }
   .stage-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -839,7 +837,22 @@ a:hover { color: var(--c-pulled); }
 .stage.tube .motd-text { text-align: right; color: var(--fg); }
 .stage.tube .motd-clock { color: var(--c-thread); }
 .stage.tube .motd-cmds .cmd { font: 20px/1 var(--f-term); color: var(--c-thread); min-height: 0; }
-.stage.tube .motd-sheet { background: #030505; border: 1px solid var(--line); }
+.stage.tube .motd-sheet, .stage.tube .prompt-sheet { background: #030505; border: 1px solid var(--line); }
+/* The prompt at rest: the whole shell line is its command, and it says what it does, so the cursor
+   keeps its promise. Open, it takes the line: the MOTD steps out of sight and keeps announcing. */
+.stage.tube .prompt-btn { display: inline-flex; align-items: baseline; gap: 14px; flex: none; min-width: 0; min-height: 0;
+  padding: 0; line-height: 1; color: var(--fg); }
+.prompt-hint { font: 700 15px/1 var(--f-read); color: var(--dim); }
+.prompt-hint .key { color: var(--c-thread); }
+.prompt-btn:hover .prompt-hint, .prompt-btn:focus-visible .prompt-hint { color: var(--fg); }
+.stage.tube .motd-line.prompting .motd-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stage.tube .prompt-form { gap: 14px; }
+.stage.tube .prompt-form input { padding: 2px 0; font: 20px/1 var(--f-term); letter-spacing: 0.02em; color: var(--fg); caret-color: var(--fg); }
+.stage.tube .prompt-form input:focus-visible { outline: 0; box-shadow: inset 0 -1px var(--c-thread); }
+.stage.tube .prompt-form .cmd { min-width: 0; min-height: 0; padding: 0; font: 700 15px/1 var(--f-read); color: var(--c-thread); }
+.stage.tube .prompt-form .cmd:hover { color: var(--fg); }
+/* Its sheet hangs from the line but reads like the other sheets: the reading face, wrapping. */
+.stage.tube .motd-line .prompt-sheet { font: var(--step--1)/1.35 var(--f-read); letter-spacing: normal; white-space: normal; }
 
 /* ---- the grammar in C's colors: levels by line, color for off / context / threads ---- */
 .st.indication, .st.hypothesis { color: var(--gray); }
@@ -1017,6 +1030,10 @@ dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-und
 @media (max-width: 719px) {
   .motd-line .ps1 { font-size: 15px; }
   .motd-line .ps1 .who, .motd-line .ps1 .where { display: inline; }
+  /* A phone's foot has room for the case, the prompt's word, the MOTD and its commands: the host goes. */
+  .motd-line .ps1 .host { display: none; }
+  .stage.tube .motd-line { gap: 10px; }
+  .stage.tube .prompt-btn, .stage.tube .prompt-form { gap: 10px; }
   .gate .mud { white-space: normal; font-size: 18px; }
   .gate-form { flex-wrap: wrap; }
   .gate-ask { flex-basis: 100%; }

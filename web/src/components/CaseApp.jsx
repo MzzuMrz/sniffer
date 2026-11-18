@@ -219,7 +219,7 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
   };
   const closePrompt = () => {
     setPrompt(false);
-    /* The prompt replaced the bar's commands: focus goes back to its own command once it is there again. */
+    /* The open prompt replaced its line at rest: focus goes back to that command once it is there again. */
     requestAnimationFrame(() => (opener.current?.isConnected ? opener.current : promptRef.current)?.focus());
   };
 
@@ -371,8 +371,7 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
         <AsciiCat where={app.caseId} says={catSays(app, reading)} id="side-cat" />
       </aside>
       <div className="col">
-        <CaseBar app={app} tour={tour} reading={reading} prompt={prompt} promptRef={promptRef} onPrompt={openPrompt} onClosePrompt={closePrompt}
-          onInvestigate={onInvestigate} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
+        <CaseBar app={app} tour={tour} reading={reading} watchLabel={watchLabel} actions={{ copyMint, watch, exportPdf, tour: playTour }} />
         <main className="module" id="module" ref={scrollRef} aria-labelledby="module-title" data-node={node?.id}
           data-banner-shown={bannerShown ? "" : undefined}>
           <h2 className="region-head" id="module-title" tabIndex={-1} ref={headRef}>{head}</h2>
@@ -391,7 +390,8 @@ export function CaseApp({ app, tour, onPick, onInvestigate }) {
         </main>
       </div>
       <Room slot={evidence.setSlot} />
-      <Motd app={app} tour={tour} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys} />
+      <Motd app={app} tour={tour} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys}
+        prompt={{ open: prompt, ref: promptRef, onOpen: openPrompt, onClose: closePrompt, onInvestigate, onCopyMint: copyMint }} />
     </div>
   );
 }

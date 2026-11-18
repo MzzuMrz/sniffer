@@ -1,12 +1,15 @@
-/* The MOTD: one line of process at the foot of the stage. It says what matters now, in this order: the
-   result of the reader's last action, the tour, the build (or the place in line), and at rest what was
-   read. It never carries the case's date (the meta line does). Only changes of state are announced: the
-   clock ticks outside the announcement. Its two sheets, the build log (l) and the keys (?), open over
-   the stage without moving it. */
+/* The stage's foot, as a MUD's: its rule, then the one live prompt (Prompt.jsx) with the MOTD at its
+   right. The MOTD is one line of process. It says what matters now, in this order: the result of the
+   reader's last action, the tour, the build (or the place in line), and at rest what was read. It never
+   carries the case's date (the meta line does). Only changes of state are announced: the clock ticks
+   outside the announcement. While the prompt is open it takes the whole line; the MOTD steps out of
+   sight and keeps announcing. The sheets (the prompt's, the build log l, the keys ?) open over the stage,
+   above the line, without moving it. */
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, MODULES } from "../contract.js";
 import { GLYPH, NODES, TERMINAL, nodeLabel, nodeOf } from "../lib/nodes.js";
 import { St } from "./ui.jsx";
+import { Prompt, PromptLine } from "./Prompt.jsx";
 import { GLOSSARY } from "../lib/glossary.js";
 
 const QUIET_MS = 15000;
@@ -43,9 +46,11 @@ function lineOf({ app, tour, notice, now }) {
 /**
  * @param {{ app: object, tour: object, notice: string, sheet: null | "keys" | "log",
  *           onSheet: (name: "keys" | "log") => void, onCloseSheet: () => void,
- *           keysOn: boolean, onKeysOn: (on: boolean) => void }} props
+ *           keysOn: boolean, onKeysOn: (on: boolean) => void,
+ *           prompt: { open: boolean, ref: { current: HTMLButtonElement | null }, onOpen: () => void, onClose: () => void,
+ *                     onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }>, onCopyMint: () => void } }} props
  */
-export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, onKeysOn }) {
+export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, onKeysOn, prompt }) {
   const running = Boolean(app.build && !app.build.doneAt);
   const [now, setNow] = useState(() => Date.now());
   /* The only thing on the stage that changes every second. */
@@ -63,30 +68,34 @@ export function Motd({ app, tour, notice, sheet, onSheet, onCloseSheet, keysOn, 
       {sheet === "log" ? <LogSheet build={app.build} onClose={onCloseSheet} /> : null}
       {/* The MUD's rule over its prompt, with what Threadline is, in three words. */}
       <p className="sys-sep" aria-hidden="true"><span className="dash" /><span>{"<read-only>-<public data>-<no advice>---"}</span></p>
-      <p className="motd-line">
-        {/* One live prompt: the host and the case, as a terminal names where you are. */}
-        <span className="ps1" aria-hidden="true"><span className="who">threadline</span>:<span className="where">{app.caseId}</span>$<i className="cur" /></span>
+      <div className={prompt.open ? "motd-line prompting" : "motd-line"}>
+        {/* The one live prompt: the host and the case, as a terminal names where you are, and what it does. */}
+        {prompt.open
+          ? <Prompt app={app} onInvestigate={prompt.onInvestigate} onClose={prompt.onClose} onCopyMint={prompt.onCopyMint} />
+          : <PromptLine where={app.caseId} promptRef={prompt.ref} onOpen={prompt.onOpen} />}
         <span className="motd-text" role="status" id="motd-status">
           {line.text}{line.meter ? <span className="motd-meter" aria-hidden="true">{` ${line.meter}`}</span> : null}{line.rest}
         </span>
-        {line.since ? <span className="motd-clock" id="motd-clock">{clock(now - line.since)}</span> : null}
-        <span className="motd-cmds">
+        {/* The prompt, open, has its own two commands ([enter], [esc]); the line's come back when it closes. */}
+        {line.since && !prompt.open ? <span className="motd-clock" id="motd-clock">{clock(now - line.since)}</span> : null}
+        {prompt.open ? null : <span className="motd-cmds">
           {line.tour ? (
             <>
-              <button className="cmd" type="button" onClick={tour.pause}>{tour.paused ? "[t] resume" : "[t] pause"}</button>
-              <button className="cmd" type="button" disabled={tour.sound === "unavailable"} onClick={tour.toggleMute}>{`[m] sound ${tour.sound}`}</button>
-              <button className="cmd" type="button" onClick={() => tour.stop()}>[esc] stop</button>
+              <button className="cmd" type="button" onClick={tour.pause}><span className="key">[t]</span>{tour.paused ? " resume" : " pause"}</button>
+              <button className="cmd" type="button" disabled={tour.sound === "unavailable"} onClick={tour.toggleMute}><span className="key">[m]</span>{` sound ${tour.sound}`}</button>
+              <button className="cmd" type="button" onClick={() => tour.stop()}><span className="key">[esc]</span> stop</button>
             </>
           ) : null}
-          {/* The same commands whatever the build is doing: the line never reflows on its own. */}
+          {/* The same commands whatever the build is doing: the line never reflows on its own. A phone has
+              no keys to name, so it shows the word alone (as the bar does). */}
           {!line.tour ? (
             <>
-              <button className="cmd" type="button" aria-expanded={sheet === "log"} onClick={() => onSheet("log")}>[l] log</button>
-              <button className="cmd" type="button" id="keys-btn" aria-expanded={sheet === "keys"} onClick={() => onSheet("keys")}>[?] keys</button>
+              <button className="cmd" type="button" aria-expanded={sheet === "log"} onClick={() => onSheet("log")}><span className="key">[l]</span> log</button>
+              <button className="cmd" type="button" id="keys-btn" aria-expanded={sheet === "keys"} onClick={() => onSheet("keys")}><span className="key">[?]</span> keys</button>
             </>
           ) : null}
-        </span>
-      </p>
+        </span>}
+      </div>
     </div>
   );
 }

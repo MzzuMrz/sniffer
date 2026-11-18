@@ -68,10 +68,18 @@ describe("gate", () => {
     expect(head().textContent).toBe("01. Research summary");
     expect(location.hash).toBe("#summary");
     expect(document.querySelector(".gate")).toBeNull();
-    /* The way to another token: one command in the bar, a prompt that opens empty (no Enter rebuilds a case by accident). */
-    fireEvent.click(document.getElementById("prompt-btn"));
-    expect(document.getElementById("ca-form")).toBeTruthy();
+    /* The way to another token: the stage's one prompt, at its foot. At rest it says what it does; open,
+       it starts empty (no Enter rebuilds a case by accident) and takes the line's place. */
+    const promptBtn = document.getElementById("prompt-btn");
+    expect(promptBtn.closest("#motd")).toBeTruthy();
+    expect(promptBtn.textContent).toContain("[/] analyze another token");
+    expect(document.getElementById("case-bar").textContent).not.toContain("analyze another token");
+    fireEvent.click(promptBtn);
+    expect(document.getElementById("ca-form").closest("#motd")).toBeTruthy();
     expect(document.getElementById("ca").value).toBe("");
+    expect(document.getElementById("keys-btn")).toBeNull();
+    /* The MOTD steps out of sight but still announces. */
+    expect(motd()).toBeTruthy();
   });
 
   it("a link to a case module skips the gate", async () => {
@@ -476,12 +484,12 @@ describe("guided tour", () => {
     expect(history.length).toBe(entries);
     const line = document.getElementById("motd");
     // jsdom has no Web Audio: the tour runs on the page clock and says so
-    await waitFor(() => expect(within(line).getByText("[m] sound unavailable")).toBeTruthy());
+    await waitFor(() => expect(within(line).getByRole("button", { name: "[m] sound unavailable" })).toBeTruthy());
 
-    fireEvent.click(within(line).getByText("[t] pause"));
+    fireEvent.click(within(line).getByRole("button", { name: "[t] pause" }));
     expect(motd().textContent).toBe("TOUR 1/9 · 01. summary · PAUSED");
     expect(play.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(within(line).getByText("[t] resume"));
+    fireEvent.click(within(line).getByRole("button", { name: "[t] resume" }));
     expect(play.getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(node("overview"));
@@ -675,15 +683,16 @@ describe("keyboard", () => {
     globalThis.matchMedia = wide;
     try {
       await boot();
-      /* A sheet opened from the MOTD's command, over the prompt, over the evidence. */
+      /* A sheet opened from the MOTD's command over the evidence, then the prompt over it. The prompt takes
+         the MOTD's line, so no sheet opens from there while it is open. */
       press("e");
       await waitFor(() => expect(document.getElementById("drawer")).toBeTruthy());
-      press("/");
-      expect(document.getElementById("ca-form")).toBeTruthy();
       fireEvent.click(document.getElementById("keys-btn"));
       expect(document.getElementById("sheet-keys")).toBeTruthy();
       press("Escape");
       expect(document.getElementById("sheet-keys")).toBeNull();
+      expect(document.getElementById("drawer")).toBeTruthy();
+      press("/");
       expect(document.getElementById("ca-form")).toBeTruthy();
       press("Escape");
       expect(document.getElementById("ca-form")).toBeNull();
