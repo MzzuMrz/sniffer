@@ -101,6 +101,13 @@ function Sheet({ id, title, onClose, children }) {
   );
 }
 
+const CHECKS = [
+  ["detected", "an issue was found"],
+  ["context", "needs context to read"],
+  ["clear", "checked, no issue"],
+  ["unverified", "could not be checked"]
+];
+
 const KEYS = [
   ["j / k", "next / previous node"],
   ["↑ ↓ home end", "move in the index, while it has focus"],
@@ -122,6 +129,9 @@ const KEYS = [
 function KeysSheet({ onClose, keysOn, onKeysOn }) {
   return (
     <Sheet id="sheet-keys" title="Keys" onClose={onClose}>
+      {/* The keys on one side, the grammar on the other: both fit without scrolling on a laptop. */}
+      <div className="keys-body">
+      <div className="keys-col">
       <dl className="keys">
         {KEYS.map(([k, d]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{d}</dd></div>)}
       </dl>
@@ -130,15 +140,30 @@ function KeysSheet({ onClose, keysOn, onKeysOn }) {
           single-key shortcuts<span aria-hidden="true">{keysOn ? " · on" : " · off"}</span>
         </button>
       </p>
+      <p className="fine">Threadline does not give financial advice or trading recommendations.</p>
+      </div>
+      <div className="keys-col">
       <span className="label">Status of a node</span>
       <ul className="glyphs">
         {Object.entries(GLYPH).map(([s, g]) => <li key={s}><span className="glyph" aria-hidden="true">{g}</span> {s}</li>)}
       </ul>
-      <span className="label">Evidence levels</span>
+      <span className="label">Evidence levels: the thread's line</span>
       <ul className="levels">
         {LEVELS.map(([k, d]) => <li key={k}><St kind={k} /> {d}</li>)}
       </ul>
-      <p className="fine">Threadline does not give financial advice or trading recommendations.</p>
+      <span className="label">Checks</span>
+      <ul className="levels" id="keys-checks">
+        {CHECKS.map(([k, d]) => <li key={k}><St kind={k} /> {d}</li>)}
+      </ul>
+      <span className="label">Color, one meaning each</span>
+      <ul className="levels" id="keys-colors">
+        <li><span className="swatch" data-c="fg" aria-hidden="true">■</span> established</li>
+        <li><span className="swatch" data-c="unproven" aria-hidden="true">■</span> a claim not proven yet</li>
+        <li><span className="swatch" data-c="off" aria-hidden="true">■</span> something looks off</li>
+        <li><span className="swatch" data-c="thread" aria-hidden="true">■</span> a thread to pull: evidence, a source ↗</li>
+      </ul>
+      </div>
+      </div>
     </Sheet>
   );
 }

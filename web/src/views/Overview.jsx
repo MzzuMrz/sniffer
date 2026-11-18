@@ -1,4 +1,4 @@
-import { St, KV, FindingList, GapList, joined } from "../components/ui.jsx";
+import { KV, FindingList, GapList, Tag, joined } from "../components/ui.jsx";
 import { solscanToken } from "../lib/explorer.js";
 
 export function Overview({ d, app }) {
@@ -9,7 +9,7 @@ export function Overview({ d, app }) {
     <>
       <div className="mod-head">
         <h3>{d.name} <span className="muted">{d.symbol}</span></h3>
-        {joined(d.chips.map(c => <St key={c} kind="clear">{c}</St>))}
+        {joined(d.chips.map(c => <Tag key={c}>{c}</Tag>))}
       </div>
       <p className="mod-sub">Token overview. {d.intro}</p>
       <div className="grid2">

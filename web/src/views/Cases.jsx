@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { St, GapList, Evs } from "../components/ui.jsx";
+import { GapList, Evs, Tag } from "../components/ui.jsx";
 import { CopyButton } from "../components/CopyButton.jsx";
 import { SummaryBlocks } from "./common.jsx";
 
@@ -12,7 +12,7 @@ function ShareView({ s, onClose }) {
         <span>This is what people with the link see: findings, gaps, sources and read dates. Your notes stay out.</span>
         <button className="btn ghost small" type="button" id="share-close" onClick={onClose}>Back to the case</button>
       </div>
-      <div className="mod-head"><h3>Case {s.case_id} · findings</h3><St kind="clear">shared view</St></div>
+      <div className="mod-head"><h3>Case {s.case_id} · findings</h3><Tag>shared view</Tag></div>
       {s.readAt ? <p className="mod-sub">Read {s.readAt.slice(0, 16).replace("T", " ")} UTC.</p> : null}
       <div className="copy-row" style={{ margin: "6px 0 22px" }}>
         <code id="share-link" ref={linkRef}>{s.link}</code>
@@ -67,7 +67,7 @@ export function Cases({ d, ctx, app }) {
                 <td className="k">{c.opened}</td>
                 <td className="k">{c.last}</td>
                 <td>{c.current ? `${c.evidence} · ${notes.length} notes` : c.evidence}</td>
-                <td><St kind={c.status === "open" ? "context" : "clear"}>{c.status}</St></td>
+                <td><Tag on={c.status === "open"}>{c.status}</Tag></td>
               </tr>
             ))}
           </tbody>

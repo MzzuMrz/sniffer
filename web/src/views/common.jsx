@@ -75,7 +75,8 @@ export function SummaryBlocks({ blocks, withWhy }) {
     <div className="sum-cols">
       {blocks.map(b => (
         <div className="panel" key={b.title}>
-          <span className="label"><St kind={b.level} /> {b.title}</span>
+          {/* The level's line and color say it; the word is said once, with how many lines it holds. */}
+          <span className="label"><St kind={b.level}>{`${b.title} · ${b.items.length}`}</St></span>
           {b.items.map(i => (
             <div className="sum-item" key={i.text}>
               {i.text}<Evs ids={i.ev} />

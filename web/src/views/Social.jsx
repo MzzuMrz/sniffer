@@ -1,4 +1,4 @@
-import { St, KV, Evs } from "../components/ui.jsx";
+import { KV, Evs, Tag } from "../components/ui.jsx";
 
 function AccountCell({ r }) {
   return (
@@ -13,7 +13,7 @@ function AccountCell({ r }) {
 export function Social({ d }) {
   return (
     <>
-      <div className="mod-head"><h3>Social history</h3><St kind="clear">{d.account_id}</St></div>
+      <div className="mod-head"><h3>Social history</h3><Tag>{d.account_id}</Tag></div>
       <p className="mod-sub">Public accounts tied to the token by evidence, with what they changed and said. History covers only what was captured.</p>
       <div className="grid2">
         <div className="panel"><span className="label">Account</span><KV rows={d.account} /></div>
@@ -21,7 +21,7 @@ export function Social({ d }) {
           <span className="label">Username history</span>
           <ul className="list">
             {d.handles.map(h => (
-              <li key={h.date}><span className="dim">{h.date}</span><span>{h.text}{h.chip ? <> <St kind="context">{h.chip}</St></> : null}</span></li>
+              <li key={h.date}><span className="dim">{h.date}</span><span>{h.text}{h.chip ? <> <Tag>{h.chip}</Tag></> : null}</span></li>
             ))}
           </ul>
           <p className="muted" style={{ fontSize: ".75rem", marginTop: "14px" }}>Dates are the first capture showing each change. The real change may have happened earlier.</p>

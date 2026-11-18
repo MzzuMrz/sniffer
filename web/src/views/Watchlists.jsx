@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { WATCH_RULES } from "../contract.js";
-import { St, Evs } from "../components/ui.jsx";
+import { Evs, Tag } from "../components/ui.jsx";
 
 export function Watchlists({ ctx, app }) {
   const { watches, alerts } = ctx;
@@ -21,7 +21,7 @@ export function Watchlists({ ctx, app }) {
   return (
     <>
       <div className="mod-head">
-        <h3>Watchlists &amp; alerts</h3>{unseen ? <St kind="detected">{`${unseen} new`}</St> : <St kind="clear">all seen</St>}
+        <h3>Watchlists &amp; alerts</h3>{unseen ? <Tag on>{`${unseen} new`}</Tag> : <Tag>all seen</Tag>}
       </div>
       <p className="mod-sub">Tokens, wallets and accounts saved from this case, with the changes that trigger an alert.</p>
       <div className="grid2">
@@ -66,7 +66,7 @@ export function Watchlists({ ctx, app }) {
             {alerts.map(a => (
               <li key={a.id} className={a.seen ? "seen" : ""}>
                 <span className="dim">{a.at}</span>
-                <span>{a.seen ? null : <><St kind="detected">new</St>{" "}</>}{a.text}<Evs ids={a.ev} /></span>
+                <span>{a.seen ? null : <><Tag on>new</Tag>{" "}</>}{a.text}<Evs ids={a.ev} /></span>
               </li>
             ))}
           </ul>

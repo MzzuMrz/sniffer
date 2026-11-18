@@ -2,7 +2,7 @@
    shows its evidence level by line shape (solid, dashed, dotted, faint), not by color alone, and the
    evidence behind it is read through the API, never from the fixture. */
 import { Fragment } from "react";
-import { St, Ev, KV } from "../components/ui.jsx";
+import { St, Ev, KV, Tag } from "../components/ui.jsx";
 
 const radius = n => (n.pct ? 7 + Math.sqrt(n.pct) * 8 : 8);
 
@@ -71,7 +71,7 @@ export function Holders({ d, ctx, app }) {
   const selected = ctx.link?.id;
   return (
     <>
-      <div className="mod-head"><h3>Holder connections</h3><St kind="clear">{d.holders}</St></div>
+      <div className="mod-head"><h3>Holder connections</h3><Tag>{d.holders}</Tag></div>
       <p className="mod-sub">Supply distribution and the documented links between holders. Select a line to see why two wallets are connected: solid is a fact, dashed an indication, dotted a hypothesis, faint dots a weak link. Square size follows share of supply.</p>
       <span className="label">Supply by group</span>
       <div className="supply" aria-hidden="true">

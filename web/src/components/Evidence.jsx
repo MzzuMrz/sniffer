@@ -148,7 +148,7 @@ function ExplorerLinks({ e, caseId }) {
       <span className="label">Verify it yourself</span>
       <ul className="list">
         {links.map(([s, href]) => (
-          <li key={s}><a href={href} target="_blank" rel="noopener noreferrer">{`${shortSig(s)} on Solscan ↗`}</a></li>
+          <li key={s}><a href={href} target="_blank" rel="noopener noreferrer">{`${shortSig(s)} on Solscan`}</a></li>
         ))}
       </ul>
     </div>
@@ -161,9 +161,13 @@ function Body({ e, meta, caseId }) {
   const citation = `${e.id} · ${e.at} UTC · ${e.text} · ${tx ? "tx " : ""}${e.ref} · case ${caseId}, read ${meta.read_at.slice(0, 10)}`;
   return (
     <>
+      {/* The evidence reads as one entry of a log: when it happened in a fixed column, what happened
+          hanging from it. Then what proves it and where it is cited. */}
+      <ol className="log ev-entry" id="drawer-entry">
+        {/* The date over the hour, as the funding trace's log keeps them: the fact gets the width. */}
+        <li><time dateTime={e.at}>{String(e.at).slice(0, 10)}<br />{`${String(e.at).slice(11)} UTC`}</time><span>{e.text}</span></li>
+      </ol>
       <dl className="kv">
-        <dt>When</dt><dd>{e.at} UTC</dd>
-        <dt>What</dt><dd>{e.text}</dd>
         <dt>{tx ? "Transaction" : "Capture"}</dt><dd><code>{e.ref}</code></dd>
         <dt>Cited in</dt><dd>{e.cited_in.join(" · ") || "no module yet"}</dd>
       </dl>

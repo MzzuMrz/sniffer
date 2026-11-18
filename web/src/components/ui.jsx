@@ -3,9 +3,23 @@
 import { Fragment } from "react";
 import { useEvidence } from "./Evidence.jsx";
 
-/** A state marker: evidence level, check state or tag. Shape and text carry the meaning, never color alone. */
+/**
+ * A state, in its vocabulary's own shape: an evidence level as the thread's line (fact, indication,
+ * hypothesis, weak) or a check's result as a checkbox (detected, context, clear, unverified). The word
+ * always says it; shape and color only repeat it.
+ */
 export function St({ kind, children }) {
   return <span className={`st ${kind}`}>{children || kind}</span>;
+}
+
+/** A neutral tag (a count, an account id, a status word): plain text, not a state. */
+export function Tag({ children, on = false }) {
+  return <span className={on ? "tag on" : "tag"}>{children}</span>;
+}
+
+/** What is still missing, by kind: a hollow mark, never a state. */
+export function Gap({ children }) {
+  return <span className="gap">{children}</span>;
 }
 
 /** An evidence id that opens the drawer. */
@@ -58,7 +72,7 @@ export function FindingList({ items }) {
 export function GapList({ items }) {
   return (
     <ul className="list">
-      {items.map(g => <li key={g.text}><St kind="unverified">{g.tag}</St><span>{g.text}<Evs ids={g.ev} /></span></li>)}
+      {items.map(g => <li key={g.text}><Gap>{g.tag}</Gap><span>{g.text}<Evs ids={g.ev} /></span></li>)}
     </ul>
   );
 }
