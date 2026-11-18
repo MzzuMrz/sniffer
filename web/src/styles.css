@@ -950,3 +950,15 @@ section.quiet .mud, #spot .mud { text-align: left; color: var(--gray); margin: 0
 #spot .sec-head h2 { font-size: var(--step-2); }
 #spot .sec-head p { color: var(--gray); }
 .ev-ref { color: var(--dim); font-size: 14px; }
+/* Step 6: a defined word is underlined with dots; the keys sheet lists the words. */
+dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-underline-offset: 3px; cursor: help; }
+.words { display: grid; gap: 4px; margin: 0; }
+.words div { display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: var(--sp-3); }
+.words dt { color: var(--fg); }
+.words dd { margin: 0; color: var(--gray); }
+/* The update log, after bokuwatetsuo: the date in bold, the line hanging from it. */
+.update-log { list-style: none; margin: 0; padding: 0 0 0 13ch; max-width: 96ch; }
+.update-log li { text-indent: -13ch; margin: 0 0 6px; color: var(--gray); }
+.update-log b { color: var(--fg); }
+#changelog .wrap { padding-block: 72px 48px; }
+@media (max-width: 560px) { .update-log { padding-left: 0; } .update-log li { text-indent: 0; } .update-log b { display: block; } }

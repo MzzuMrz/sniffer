@@ -100,7 +100,7 @@ export function Graph({ d, selected, onSelect }) {
 }
 
 /** The link being read: what ties the pair, its level, its evidence as a dated log, and its caveat. */
-function WhyPanel({ link, evidence, route, showRoute }) {
+function WhyPanel({ link, evidence, route }) {
   return (
     <section className="why panel" id="why" data-route={route || undefined} aria-label="Why this connection">
       <span className="label">Why this connection</span>
@@ -120,7 +120,6 @@ function WhyPanel({ link, evidence, route, showRoute }) {
         <p className="dim why-none">No transaction links this pair directly.</p>
       )}
       <p className="caveat">{link.caveat}</p>
-      {route && showRoute ? <p className="dim drawer-route"><code>{route}</code></p> : null}
     </section>
   );
 }
@@ -142,7 +141,7 @@ export function Holders({ d, ctx, app }) {
         <div className="grid-main">
           <div className="panel" id="graph-wrap"><Graph d={d} selected={selected} onSelect={app.selectLink} /></div>
           {/* The answer to the link just picked sits under the map that asked it, not two screens down. */}
-          {ctx.link ? <WhyPanel link={ctx.link} evidence={ctx.evidence || {}} route={ctx.linkRoute} showRoute={app.demo} /> : null}
+          {ctx.link ? <WhyPanel link={ctx.link} evidence={ctx.evidence || {}} route={ctx.linkRoute} /> : null}
         </div>
         <div className="grid-side">
           <div className="edge-list" id="edge-list" aria-label="Links">

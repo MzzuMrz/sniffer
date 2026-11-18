@@ -180,8 +180,6 @@ function Body({ e, meta, caseId }) {
       <span className="label">Citation</span>
       <div className="cite" id="cite-text" ref={citeRef}>{citation}</div>
       <CopyButton target={citeRef} className="btn ghost small" id="cite-copy" style={{ justifySelf: "start" }}>Copy citation</CopyButton>
-      {/* The example case shows the route it was read from (it demonstrates the contract); a real case does not. */}
-      {caseId === api.DEMO_CASE ? <p className="dim drawer-route"><code>{meta.route}</code></p> : null}
     </>
   );
 }

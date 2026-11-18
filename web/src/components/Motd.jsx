@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { LEVELS, MODULES } from "../contract.js";
 import { GLYPH, NODES, TERMINAL, nodeLabel, nodeOf } from "../lib/nodes.js";
 import { St } from "./ui.jsx";
+import { GLOSSARY } from "../lib/glossary.js";
 
 const QUIET_MS = 15000;
 const clock = ms => {
@@ -166,6 +167,10 @@ function KeysSheet({ onClose, keysOn, onKeysOn }) {
         <li><span className="swatch" data-c="thread" aria-hidden="true">■</span> a thread to pull: evidence, a source ↗</li>
         <li><span className="swatch" data-c="pulled" aria-hidden="true">■</span> the thread you pulled</li>
       </ul>
+      <span className="label">Words</span>
+      <dl className="words" id="keys-words">
+        {Object.entries(GLOSSARY).map(([w, d]) => <div key={w}><dt>{w}</dt><dd>{d}</dd></div>)}
+      </dl>
       </div>
       </div>
     </Sheet>

@@ -240,6 +240,28 @@ export function Principles() {
   );
 }
 
+/* What changed for the people who read cases, newest first (caitsith's and bokuwatetsuo's update log):
+   dated, one line each, said in their words. */
+const CHANGELOG = [
+  ["2026/11/18", "A case reads like a MUD's room: one prompt, a banner for each node, the evidence beside the line it proves, and the terminal's cat."],
+  ["2026/11/17", "Each finding carries its level as the thread's line, each check as [!] [~] [·] [?]. The summary is the case's answer."],
+  ["2026/11/17", "Verify it yourself: every transaction of an evidence opens on Solscan."],
+  ["2026/11/17", "An address seen in an earlier case is remembered, and the new case says so."]
+];
+
+export function Changelog() {
+  return (
+    <section className="quiet" id="changelog">
+      <div className="wrap">
+        <MudHead>recent updates</MudHead>
+        <ul className="update-log">
+          {CHANGELOG.map(([date, text]) => <li key={`${date} ${text}`}><b>{`${date}:`}</b> {text}</li>)}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer>

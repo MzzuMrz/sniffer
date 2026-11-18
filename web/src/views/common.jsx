@@ -69,14 +69,17 @@ export function ModuleGaps({ view, onPick }) {
   );
 }
 
-/** Verified / indications / hypotheses columns, shared by the summary and the shared view. */
+const LEVEL_WORD = { fact: "Facts", indication: "Indications", hypothesis: "Hypotheses", weak: "Weak links" };
+
+/** Facts / indications / hypotheses, shared by the summary and the shared view. */
 export function SummaryBlocks({ blocks, withWhy }) {
   return (
     <div className="sum-cols">
       {blocks.map(b => (
         <div className="panel" key={b.title} data-level={b.level}>
           {/* The level's line and color say it; the word is said once, with how many lines it holds. */}
-          <span className="label"><St kind={b.level}>{`${b.title} · ${b.items.length}`}</St></span>
+          {/* One name per mark: the level's own word ("facts"), whatever title the contract gives the block. */}
+          <span className="label"><St kind={b.level}>{`${LEVEL_WORD[b.level] || b.title} · ${b.items.length}`}</St></span>
           {b.items.map(i => (
             <div className="sum-item" key={i.text}>
               {i.text}<Evs ids={i.ev} />

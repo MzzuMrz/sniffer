@@ -164,7 +164,9 @@ describe("case shell", () => {
     fireEvent.click(node("holders"));
     await opened("holders");
     expect(head().textContent).toBe("03. Holder connections");
-    await waitFor(() => expect(document.getElementById("why").textContent).toContain("GET /cases/0142/links/f-subj"));
+    /* The route stays out of the reading (it is in the network tab): only as data on the panel. */
+    await waitFor(() => expect(document.getElementById("why").dataset.route).toBe("GET /cases/0142/links/f-subj"));
+    expect(document.getElementById("why").textContent).not.toContain("GET /cases/");
     fireEvent.click(main().querySelector('#edge-list [data-link="b7-c22"]'));
     await waitFor(() => expect(document.getElementById("why").textContent).toContain("No transaction links this pair directly."));
     expect(main().querySelector('#edge-list [data-link="b7-c22"]').getAttribute("aria-pressed")).toBe("true");
@@ -486,6 +488,29 @@ describe("guided tour", () => {
     expect(play.getAttribute("aria-pressed")).toBe("false");
     expect(motd().textContent).toBe("9/9 READ · 1 PARTIAL");
     await opened("overview");
+  });
+});
+
+describe("the words", () => {
+  it("a word a reader may not know says what it means, and the keys sheet lists them all", async () => {
+    await boot();
+    fireEvent.click(node("overview"));
+    await opened("overview");
+    const mint = [...main().querySelectorAll("dt dfn")].find(d => d.textContent === "Mint");
+    expect(mint.getAttribute("title")).toMatch(/token's address/);
+    press("?");
+    const words = document.getElementById("keys-words");
+    expect(words.textContent).toContain("Bonding curve");
+    expect(words.textContent).toContain("LP");
+    /* No API route is read out anywhere on the stage. */
+    expect(document.getElementById("app").textContent).not.toContain("GET /cases/");
+  });
+
+  it("the gate keeps a dated log of what changed, newest first", () => {
+    render(<App />);
+    const log = document.querySelectorAll("#changelog .update-log li");
+    expect(log.length).toBeGreaterThan(2);
+    expect(log[0].querySelector("b").textContent).toMatch(/^\d{4}\/\d\d\/\d\d:$/);
   });
 });
 

@@ -2,6 +2,7 @@
    person typed (notes, watch targets) can become markup. */
 import { Fragment } from "react";
 import { useEvidence } from "./Evidence.jsx";
+import { GLOSSARY } from "../lib/glossary.js";
 
 /**
  * A state, in its vocabulary's own shape: an evidence level as the thread's line (fact, indication,
@@ -47,7 +48,8 @@ export function KV({ rows }) {
     <dl className="kv">
       {rows.map(r => (
         <Fragment key={r.k}>
-          <dt>{r.k}</dt>
+          {/* A word a reader may not know says what it means on hover, and the keys sheet lists them all. */}
+          <dt>{GLOSSARY[r.k] ? <dfn title={GLOSSARY[r.k]}>{r.k}</dfn> : r.k}</dt>
           <dd>
             {r.code ? <code>{r.v}</code> : r.addr ? <span className="addr">{r.v}</span> : r.v}
             <Evs ids={r.ev} />
