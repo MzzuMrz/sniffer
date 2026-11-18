@@ -1,6 +1,6 @@
 > Copia exportada el 11/11/2026 del Claude Doc vivo: https://claude.ai/artifact/HwcTjgJBdayuX5N3kDMfYy. Los 1 diagrama(s) no se exportan; verlos en el doc.
 
-# Threadline · Docs técnicos
+# Sniffer · Docs técnicos
 
 Oct 20, 2026 · @Thiago
 
@@ -20,7 +20,7 @@ Todo vive en un repo, `~/Projects/threadline-promo`, con dos mundos: la web (HTM
 | `out/` | Todo lo exportado: MP4, logos, música, frames de control | Entregables |
 | `build/` | Intermedios de cada render (video mudo, mezclas sin normalizar) | Nadie, se regenera |
 
-Documentos relacionados: el PRD del producto vive en otro doc (Threadline · PRD) y define el contrato que esta web ya consume.
+Documentos relacionados: el PRD del producto vive en otro doc (Sniffer · PRD) y define el contrato que esta web ya consume.
 
 ## Correrlo en local
 

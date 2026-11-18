@@ -149,7 +149,7 @@ los que cambies. Las señales de bundles están aparte, en la sección 7.
 
 **Texto**
 - Nombres o símbolos con palabras como "SAFE", "VERIFIED", "RUG" o con emojis: siempre por `quote()`, nunca como
-  frase propia. Un token llamado "Verified by Threadline" no puede aparecer sin comillas.
+  frase propia. Un token llamado "Verified by Sniffer" no puede aparecer sin comillas.
 - Ningún `title` pasa de 70 caracteres aunque los datos sean largos: si no entra, se recortan los huecos
   (direcciones, nombres), nunca el verbo.
 - Política de lenguaje sobre el texto **ya renderizado** (con datos reales adentro): ni "scam", ni "rug", ni

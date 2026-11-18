@@ -1,4 +1,4 @@
-# Threadline · lanzamiento y tokenomics
+# Sniffer · lanzamiento y tokenomics
 
 > Estado: borrador de diseño (20/10/2026). Todo lo marcado **[propuesta]** está abierto a cambios; lo marcado **[decidido]** lo definió Thiago.
 

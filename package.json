@@ -1,5 +1,5 @@
 {
-  "name": "threadline",
+  "name": "sniffer",
   "private": true,
   "description": "Entry points for the whole project. api/ and web/ keep their own dependencies; nothing is installed here.",
   "scripts": {

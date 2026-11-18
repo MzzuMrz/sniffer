@@ -54,6 +54,21 @@ El tono es silencioso, preciso y forense: monocromo sobre negro, con los corchet
 - **Arte ASCII como única imagen** (p. 4).
 - **Acentos de código** (p. 6): cian, rojo, ámbar.
 
+## Agregado el 18/11/2026 (paso 7)
+
+El usuario pidió tomar más de las mismas referencias. De la maqueta `web/mockups/c-soul-*.html` aprobó cuatro movimientos; el detalle está en `step-7-references.md`.
+
+- **kry.pt + 3Kingdoms:** la **retícula** alrededor del banner de la respuesta, con esquinas, grilla de puntos y palabras entre corchetes con datos del caso.
+- **Board p. 1 (Storyspace) + p. 2:** **el hilo**, dibujado de la línea que cita a la caja de la evidencia, con su nivel escrito.
+- **Board p. 2 (Detroit):** el índice como **lámina**, en placas y con minimedidores, más marcas de corte y reglas en el borde del tubo.
+- **Board p. 3 (3Kingdoms):** el gate como **escena** de login a lo ancho, con arte, cielo, suelo, regla, cabeceras, líneas de sistema y un prompt.
+
+No se toman, por decisión del usuario:
+- el bloom y el fondo teñido del Global System;
+- la lente (desenfoque y entrada) de kry.pt;
+- el código de barras de Detroit;
+- el campo de texto de emptiness.
+
 ## Tensión abierta (paso 2)
 
 "Un solo color de acento" y "acentos de código" se concilian con una regla: **cada color significa una sola cosa, y nunca hay color sin significado**. La asignación concreta se decide en el paso 2.

@@ -1,12 +1,12 @@
 > Copia exportada el 11/11/2026 del Claude Doc vivo: https://claude.ai/artifact/3r2iSKgFSeCKAqG2fUvfz4. Los 2 diagrama(s) no se exportan; verlos en el doc.
 
-# Threadline · PRD
+# Sniffer · PRD
 
 Oct 20, 2026 · @Thiago
 
 ## Resumen
 
-Threadline arma un expediente de investigación de un token de Solana a partir de un solo contrato pegado: token, holders, deployer, flujo de fondos y cuentas sociales, con la evidencia detrás de cada vínculo.
+Sniffer arma un expediente de investigación de un token de Solana a partir de un solo contrato pegado: token, holders, deployer, flujo de fondos y cuentas sociales, con la evidencia detrás de cada vínculo.
 
 **Problema.** Hoy investigar un lanzamiento de pump.fun pide unas doce pestañas: mapas de holders, escáneres de seguridad, exploradores, archivos de redes. Cada herramienta muestra una parte, nadie cruza los datos y casi ninguna dice qué tan firme es cada conclusión.
 
