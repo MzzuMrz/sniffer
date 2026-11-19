@@ -26,6 +26,15 @@ import { BANNER } from "../lib/banners.js";
 const KEYS_KEY = "tl-keys";
 /* A node counts as opened once the reader stops on it, not when j walks past it. */
 const OPENED_MS = 400;
+/* The evidence column's width and whether it is folded: the reader's, kept across cases. */
+const ROOM_KEY = "tl-room";
+const ROOM_MIN = 280;
+const ROOM_DEFAULT = 420;
+const ROOM_FOLDED = 36;
+const readRoom = () => {
+  try { const v = JSON.parse(readStored(ROOM_KEY) || "null"); if (v && Number.isFinite(v.w)) return { w: v.w, folded: Boolean(v.folded) }; } catch { /* bad value */ }
+  return { w: ROOM_DEFAULT, folded: false };
+};
 const minute = iso => (typeof iso === "string" ? iso.slice(0, 16).replace("T", " ") : "");
 const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
 
@@ -90,12 +99,53 @@ function Reticle({ view, bannerRef, children }) {
  * The room, right of the reading column, only while a thread is pulled: the evidence reads there, beside
  * the line it proves. With none pulled the reading column takes the whole width.
  */
-function Room({ slot }) {
+function Room({ slot, folded, onFold }) {
   return (
-    <section className="room" aria-label="Evidence">
+    <section className="room" aria-label="Evidence" data-folded={folded ? "" : undefined}>
+      <button className="room-fold" type="button" onClick={onFold} aria-expanded={!folded}
+        aria-label={folded ? "Expand the evidence column" : "Fold the evidence column"} title={folded ? "expand" : "fold"}>
+        {folded ? "◂" : "▸"}
+      </button>
       <h2 className="mud room-head">evidence</h2>
       <div className="evidence" ref={slot} />
     </section>
+  );
+}
+
+/** The seam between the reading column and the room: drag it (or use the arrow keys) to size the room. */
+function RoomGrip({ stageRef, width, onSize }) {
+  const limit = () => Math.max(ROOM_MIN, Math.min(900, (stageRef.current?.clientWidth || 1200) - 210 - 320));
+  const drag = e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture?.(e.pointerId);
+    document.body.classList.add("resizing");
+    const move = ev => {
+      const r = stageRef.current.getBoundingClientRect();
+      onSize(Math.max(ROOM_MIN, Math.min(limit(), r.right - ev.clientX - 30)));
+    };
+    const stop = () => {
+      document.body.classList.remove("resizing");
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", stop);
+      el.removeEventListener("pointercancel", stop);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", stop);
+    el.addEventListener("pointercancel", stop);
+  };
+  const key = e => {
+    const d = e.key === "ArrowLeft" ? 24 : e.key === "ArrowRight" ? -24 : 0;
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onSize(Math.max(ROOM_MIN, Math.min(limit(), width + d)));
+  };
+  return (
+    <div className="room-grip" role="separator" aria-orientation="vertical" aria-label="Resize the evidence column"
+      aria-valuemin={ROOM_MIN} aria-valuenow={Math.round(width)} tabIndex={0} onPointerDown={drag} onKeyDown={key}
+      onDoubleClick={() => onSize(ROOM_DEFAULT)} />
   );
 }
 
@@ -383,8 +433,17 @@ export function CaseApp({ app, onPick, onInvestigate, onHome }) {
 
   const docked = Boolean(evidence.docked && evidence.shownId);
   const stageRef = useRef(null);
+  const [room, setRoom] = useState(readRoom);
+  const saveRoom = next => { setRoom(next); writeStored(ROOM_KEY, JSON.stringify(next)); };
+  /* Evidence asked for while the room is folded opens it: a click on a proof must show the proof. */
+  useEffect(() => {
+    if (docked && evidence.shownId && room.folded) saveRoom({ ...room, folded: false });
+  }, [evidence.shownId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const roomFolded = docked && room.folded;
   return (
     <div className="stage tube" id="app" ref={stageRef} data-evidence={docked ? "open" : undefined}
+      data-room={roomFolded ? "folded" : undefined}
+      style={{ "--room-w": `${roomFolded ? ROOM_FOLDED : room.w}px` }}
       data-case-error={app.caseError ? "" : undefined}>
       <a className="skip" href="#module-title" onClick={e => { e.preventDefault(); headRef.current?.focus(); }}>Skip to module</a>
       <Crop />
@@ -423,7 +482,8 @@ export function CaseApp({ app, onPick, onInvestigate, onHome }) {
           <p className="sr-only" id="module-status" aria-live="polite">{opened}</p>
         </main>
       </div>
-      <Room slot={evidence.setSlot} />
+      {docked && !roomFolded ? <RoomGrip stageRef={stageRef} width={room.w} onSize={w => saveRoom({ ...room, w })} /> : null}
+      <Room slot={evidence.setSlot} folded={roomFolded} onFold={() => saveRoom({ ...room, folded: !room.folded })} />
       <Motd app={app} notice={notice} sheet={sheet} onSheet={openSheet} onCloseSheet={closeSheet} keysOn={keysOn} onKeysOn={setKeys}
         prompt={{ open: prompt, ref: promptRef, onOpen: openPrompt, onClose: closePrompt, onInvestigate, onCopyMint: copyMint }} />
     </div>

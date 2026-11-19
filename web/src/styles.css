@@ -909,9 +909,19 @@ dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-und
 /* ---- after the user's look (2026-11-18): the whole width for reading, the room only while a thread is
    pulled, and the cat in plain line art (board p.5), on the gate (step 8 took it off the index) ---- */
 .stage.tube { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "side col" "sys sys"; }
-.stage.tube[data-evidence="open"] { grid-template-columns: 210px minmax(0, 1fr) minmax(320px, 30%); grid-template-areas: "side col room" "sys sys sys"; }
+.stage.tube[data-evidence="open"] { grid-template-columns: 210px minmax(0, 1fr) var(--room-w, 420px); grid-template-areas: "side col room" "sys sys sys"; }
 .stage.tube .room { display: none; }
-.stage.tube[data-evidence="open"] .room { display: flex; }
+.stage.tube[data-evidence="open"] .room { display: flex; position: relative; }
+/* ---- the room is the reader's: fold it to a rail, or drag its seam to give the reading column more ---- */
+.room-grip { grid-area: room; justify-self: start; align-self: stretch; width: 12px; margin-left: -6px; z-index: 5; cursor: col-resize; touch-action: none; }
+.room-grip::after { content: ""; position: absolute; inset: 0 5px; background: transparent; transition: background 0.12s; }
+.room-grip:hover::after, .room-grip:focus-visible::after, body.resizing .room-grip::after { background: var(--c-thread); }
+body.resizing { cursor: col-resize; user-select: none; }
+.room-fold { position: absolute; top: 0; right: 0; z-index: 4; background: none; border: 0; color: var(--gray); font: 18px/1 var(--f-term); cursor: pointer; padding: 2px 6px; }
+.room-fold:hover, .room-fold:focus-visible { color: var(--c-thread); }
+.room[data-folded] { padding: 0; overflow: hidden; }
+.room[data-folded] > :not(.room-fold) { display: none; }
+.room[data-folded] .room-fold { position: static; align-self: center; }
 .brandmark { flex-direction: row; align-items: center; gap: 10px; margin: 0 0 14px; }
 .brandmark .mk { width: 28px; height: 28px; color: var(--fg); }
 .brandmark .wm { height: 13px; color: var(--fg); }
@@ -1558,3 +1568,62 @@ footer .legal { font-size: var(--t-with); }
   transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none; }
 .sniff-nose.on { opacity: 1; transform: none; filter: drop-shadow(0 0 3px rgb(0 255 255 / 0.35)); }
 @media (prefers-reduced-motion: reduce) { .sniff-nose { transition: none; transform: none; } }
+
+/* =====================================================================================================
+   A phone, lighter and smoother (2026-11-19). The top of the case took four rows before the first word
+   of the answer, the foot cut its own prompt, and two floating words sat over the text. Here the head is
+   one row, the foot keeps the prompt and one command, the rows stack, and the column scrolls like a page.
+   ===================================================================================================== */
+@media (max-width: 719px) {
+  html { -webkit-tap-highlight-color: transparent; }
+  button, a, .cmd, [role="button"] { touch-action: manipulation; }
+
+  /* Nothing floats over the reading: the toys are drag-and-drop for a mouse, the music has the gate. */
+  .toybox-layer, .music-toggle.at-stage { display: none; }
+
+  /* The column scrolls on its own, with momentum, and never drags the page behind it. */
+  .stage.tube .col, .module { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding-top: 8px; }
+  .stage.tube { padding: 6px 14px 4px; }
+
+  /* The index: one line, no "INDEX" label above it. */
+  .index > .region-head, .side .index > .region-head { display: none; }
+  .index-line { padding: 2px 0; }
+  .side { padding-bottom: 2px; }
+  .side > .wallet { display: none; }
+
+  /* The identity: ticker and mint on one row, the actions and the case in the line below. */
+  .ticker, .ticker b { font-size: 34px; }
+  .col .id-row { gap: 4px 12px; flex-wrap: wrap; align-items: baseline; }
+  .col .bar-line { padding: 0; gap: 4px 18px; }
+  .col .bar-line .cmd, .col .bar-line .wallet .cmd { font-size: 17px; min-height: 36px; display: inline-flex; align-items: center; }
+  .col .bar-meta { margin: 0; padding: 2px 0; border-top: 0; font-size: 15px; color: var(--dim); }
+  /* The case's number is in the foot's prompt; the read time and the net are in the PDF. */
+  .col .bar-meta { display: none; }
+
+  /* The answer's banner: less frame, same sight. */
+  .reticle { margin: 2px 0 10px; padding: 18px 16px; }
+  .reticle::before { inset: 6px; }
+  .reticle .rc { width: 12px; height: 12px; }
+  .col .module-q { font-size: 18px; margin: 8px 0 12px; }
+  .col .module-meta { margin: 0 0 6px; }
+
+  /* Rows stack: the label over what it says, not two columns with a gap between. */
+  .checks .check { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-block: 10px; }
+  .list li:has(> .st:first-child), .list li:has(> .gap:first-child) { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .sum-item, .sig-line, .gaps-all .list > li { max-width: none; }
+  .grid2, .grid-g { gap: 18px; }
+
+  /* The foot: the prompt, whole, and the log. The status line and the keys are for a desk. */
+  .stage.tube .motd-line { min-height: 44px; gap: 12px; flex-wrap: nowrap; border-top: 1px solid var(--faint); }
+  .stage.tube .prompt-hint .word { display: none; }
+  .stage.tube .prompt-hint .short { display: inline; margin-left: 0; }
+  .motd-text, .motd-clock, #keys-btn { display: none; }
+  .motd-cmds { margin-left: auto; align-self: center; }
+  .stage.tube .motd-cmds .cmd { line-height: 1; display: inline-flex; align-items: center; }
+  .stage.tube .motd-cmds .cmd { min-height: 40px; padding: 0 4px; font-size: 17px; }
+  .stage.tube .prompt-btn { min-height: 44px; flex: 1 1 auto; min-width: 0; }
+  .sys-sep { display: none; }
+}
+@media (max-width: 719px) and (prefers-reduced-motion: no-preference) {
+  .module { scroll-behavior: smooth; }
+}
