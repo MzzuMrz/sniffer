@@ -51,6 +51,8 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5180,
     strictPort: true,
+    /* Quick tunnels (cloudflared) get a new random subdomain each run: allow the whole domain to open the dev page on a phone. */
+    allowedHosts: [".trycloudflare.com"],
     fs: { allow: [REPO] },
     proxy: { "/api": { target: API_TARGET, rewrite: path => path.replace(/^\/api/, "") } }
   },

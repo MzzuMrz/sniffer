@@ -913,7 +913,7 @@ dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-und
 .stage.tube .room { display: none; }
 .stage.tube[data-evidence="open"] .room { display: flex; position: relative; }
 /* ---- the room is the reader's: fold it to a rail, or drag its seam to give the reading column more ---- */
-.room-grip { grid-area: room; justify-self: start; align-self: stretch; width: 12px; margin-left: -6px; z-index: 5; cursor: col-resize; touch-action: none; }
+.room-grip { position: relative; grid-area: room; justify-self: start; align-self: stretch; width: 12px; margin-left: -6px; z-index: 5; cursor: col-resize; touch-action: none; }
 .room-grip::after { content: ""; position: absolute; inset: 0 5px; background: transparent; transition: background 0.12s; }
 .room-grip:hover::after, .room-grip:focus-visible::after, body.resizing .room-grip::after { background: var(--c-thread); }
 body.resizing { cursor: col-resize; user-select: none; }
