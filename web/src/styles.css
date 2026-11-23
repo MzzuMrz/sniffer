@@ -1386,6 +1386,7 @@ table.term { font-size: var(--t-with); }
 .gate-form input { font: 400 18px var(--f-read); }
 .gate-form .btn { font: 700 var(--t-read)/1 var(--f-read); }
 .gate-alt .cmd { font: 400 var(--t-read)/1.3 var(--f-read); }
+.gate-wallet { font: 400 var(--t-read)/1.3 var(--f-read); color: var(--gray); white-space: nowrap; }
 .gate-note { font: 400 var(--t-with)/1.3 var(--f-read); }
 .gate-page .findings p, .gate-page .spot-lead p { font-size: var(--t-read); }
 .rules li { font: 700 var(--t-read)/1.5 var(--f-read); }

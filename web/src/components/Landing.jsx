@@ -3,7 +3,7 @@
    recently; below, three findings of the example case, the cluster game and the rules. The contract
    field's error and the recent cases are shared with the stage's prompt (Prompt.jsx). Each thing is said
    once and nothing explains the page to its reader (step 8, docs/design/step-8-clean.md). */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { A, LIVE, api } from "../contract.js";
 import { MarkIcon, MudHead } from "./Brand.jsx";
 import { GateLogotype } from "./Logotype.jsx";
@@ -144,17 +144,24 @@ export function Gate({ app, onInvestigate, onEnter, onConnect, hunt = null, onOp
   const inv = useInvestigate({ app, onInvestigate });
   useEffect(() => { track("gate_viewed"); }, []);
 
+  /* Connected here: the page stays, and the contract field takes the cursor, since that is what the
+     wallet was connected for. */
+  const connect = useCallback(async () => {
+    const res = await onConnect();
+    if (res?.ok) input.current?.focus();
+  }, [onConnect]);
+
   /* One prompt, and two keys for the other ways in: e the example, c a wallet. Never while typing. */
   useEffect(() => {
     const onKey = e => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.target instanceof Element && e.target.closest("input, textarea, select")) return;
       if (e.key === "e") { e.preventDefault(); onEnter(); }
-      else if (e.key === "c" && app.canSignIn && !app.me.wallet && !app.me.signing) { e.preventDefault(); onConnect(); }
+      else if (e.key === "c" && app.canSignIn && !app.me.wallet && !app.me.signing) { e.preventDefault(); connect(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onEnter, onConnect, app.canSignIn, app.me.wallet, app.me.signing]);
+  }, [onEnter, connect, app.canSignIn, app.me.wallet, app.me.signing]);
 
   function submit(e) {
     e.preventDefault();
@@ -196,10 +203,14 @@ export function Gate({ app, onInvestigate, onEnter, onConnect, hunt = null, onOp
           <div className="gate-alt">
             <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {app.canSignIn && !app.me.wallet ? (
-              <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={onConnect}
+              <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={connect}
                 title="The wallet signs a message, never a transaction">
                 {app.me.signing ? "check your wallet…" : <><Key>c</Key> connect a wallet first</>}
               </button>
+            ) : null}
+            {/* Connected (here or on an earlier visit): the wallet in place of the button, so the gate says it took. */}
+            {app.canSignIn && app.me.wallet ? (
+              <span className="gate-wallet" id="gate-wallet" title={app.me.wallet}>signed in as {short(app.me.wallet)}</span>
             ) : null}
             <p className="gate-note" id="gate-note">{gateNote(app)}</p>
           </div>
