@@ -430,7 +430,7 @@ describe("the wallet", () => {
 });
 
 describe("the gate", () => {
-  it("opens on the gate, and connecting a wallet goes straight to the workspace", async () => {
+  it("opens on the gate, and connecting a wallet stays there, on the contract field (not the example)", async () => {
     globalThis.phantom = { solana: {
       connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
       signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
@@ -439,12 +439,23 @@ describe("the gate", () => {
     expect(main()).toBeNull();
     expect(document.getElementById("ca-form")).toBeNull();
     fireEvent.click(document.getElementById("gate-connect"));
-    await opened("0142", "summary");
+    await waitFor(() => expect(document.getElementById("gate-wallet").textContent).toBe("signed in as FQbv…5Lzo"));
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
-    expect(wallet().textContent).toContain("FQbv…5Lzo");
-    /* The way to a new token: the prompt at the stage's foot (/). */
-    expect(document.getElementById("prompt-btn")).toBeTruthy();
-    expect(openPrompt()).toBeTruthy();
+    expect(document.getElementById("gate-connect")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(document.getElementById("gate-ca")));
+    expect(main()).toBeNull();
+    expect(location.search).not.toContain("case=");
+  });
+
+  it("the c key connects from the gate and stays there too", async () => {
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage: async () => ({ signature: new Uint8Array(64).fill(7) }),
+    } };
+    render(<App />);
+    fireEvent.keyDown(document.body, { key: "c" });
+    await waitFor(() => expect(document.getElementById("gate-wallet")).toBeTruthy());
+    expect(main()).toBeNull();
   });
 
   it("a session from an earlier visit still opens on the gate: the bare address is the home", async () => {

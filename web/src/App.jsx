@@ -1,9 +1,9 @@
 /* The page has two stages. The gate: what Sniffer is, the contract field, the example case, cases
    analyzed recently, then three findings, the cluster game and the rules. The stage: the case file,
-   fixed to the viewport. A link to a case or a module goes straight to the stage; the example,
-   connecting a wallet and asking for a case from the gate go there too. A session from an earlier visit
-   does not: the bare address is the home. Any way in paints the stage on the node asked
-   for: nothing scrolls to it.
+   fixed to the viewport. A link to a case or a module goes straight to the stage; the example and
+   asking for a case from the gate go there too. Connecting a wallet does not (it stays on the gate, on
+   the contract field), nor does a session from an earlier visit: the bare address is the home. Any way
+   in paints the stage on the node asked for: nothing scrolls to it.
    The case file's state lives in useCaseApp. */
 import { useCallback, useEffect, useState } from "react";
 import { MODULES } from "./contract.js";
@@ -42,7 +42,7 @@ export default function App() {
   /* A case asked for from the gate is read with the gate on screen, as its loader (the cat hunts): `hunt`
      names it and when it was asked for.
      A session from an earlier visit does not skip the gate: the bare address is the home, always. The stage
-     opens from a link to a case, from the example, from connecting a wallet here, or from asking for a case. */
+     opens from a link to a case, from the example, or from asking for a case. */
   const [hunt, setHunt] = useState(null);
 
   /* The name goes home: a bare address, on the gate. A history entry, so back returns to the case. */
@@ -66,10 +66,9 @@ export default function App() {
     setStage("work");
   }, []);
 
-  const connect = useCallback(async () => {
-    const res = await app.signIn();
-    if (res.ok) enter();
-  }, [app.signIn, enter]);
+  /* Connecting from the gate stays on the gate: the wallet is there to ask for a new token, so the
+     next step is the contract field (Landing.jsx focuses it), not the example case. */
+  const connect = useCallback(() => app.signIn(), [app.signIn]);
 
   const investigate = useCallback(async mint => {
     const res = await app.investigate(mint);
