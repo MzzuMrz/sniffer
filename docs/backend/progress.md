@@ -1225,3 +1225,46 @@ Llena un hueco que el módulo 04 ya mostraba: `peak` siempre en "not read" y el 
   analyses…") ya fallaban antes de este cambio.
 - Para la entrega: capturas, video de hasta 3 min, mergear PR #1 y luego este, y producción con
   `COINGECKO_ENABLED=true` hasta el 2026-12-31.
+
+## Sesión 2026-12-02 · todo a `main`, estable (PRs #1, #2 y #3 de `MzzuMrz/sniffer`)
+
+Antes de mergear se pasó todo a nivel producción: una revisión independiente de los dos PRs y la batería
+completa sobre el árbol que queda en `main`. `main` no pasaba sus propios tests; ahora sí.
+
+- **PR #3, `main` en verde.**
+  - Web: 2 de 114 tests fallaban en `main` desde el 2026-11-18. "No tour" sacó la tecla `t`, y "la dirección
+    pelada es la home" hizo que una sesión previa ya no saltee el gate. Los tests siguen ahora al código; no se
+    aflojó ninguna aserción.
+  - `BuildStore.setStatus` dejaba volver un módulo de `failed` a `building`. Pasaba cuando un job arrancaba
+    después de que la cola cerrara el build por tiempo, y el módulo además leía su fuente con el slot ya libre.
+    Ahora un módulo terminado queda como terminó, y el runner no lee nada (`build-store.test.ts`, que falla
+    sin el fix).
+  - Dos carreras de `parity.test.ts`, que bajo carga fallaban una de cada tres corridas.
+- **PR #1 (ADR 0036).** Un mint Token-2022 sin la extensión de metadata lee su cuenta Metaplex. Antes tomaba
+  como símbolo las 4 primeras letras del mint y security decía "no metadata found".
+- **PR #2 (ADR 0037).**
+  - La key de CoinGecko rechazada (401/403; la de la hackatón vence el 2026-12-31) deja un gap `not_queried`,
+    como apagada, y no se le pide nada más. Antes, cada caso quedaba `partial` con "se reintenta". Es lo que
+    el ADR ya prometía.
+  - Un 404 de `tokens/pools` es "no lista pool" (gap abierto), no una falla.
+  - Montos desde 1e21: `toFixed` escribía exponente y el módulo entero fallaba (regla 4). Ahora van en
+    dólares enteros.
+  - La señal dice "At least half" (se dispara al 50 %), no "Most".
+  - `.env.example` sin claves vacías: una vacía no arranca la API.
+  - El job de la imagen también busca la key de CoinGecko.
+
+**Verificado** sobre `main` + #3 + #1 + #2, mergeados como lo hace GitHub:
+- `pnpm verify` en `api/`: 699 tests.
+- `pnpm test` en `web/`: 114 tests. `web/dist` es lo que genera el código fuente.
+- `pnpm test:e2e`: 4 tests.
+- La imagen (`docker build -f api/Dockerfile .`) corre como UID aleatorio y responde health, ready, el caso 0142
+  y métricas. Logs JSON sin secretos; sin `.env` ni keys en la imagen ni en sus capas.
+- El estado intermedio (`main` + #3 + #1): `pnpm verify` con 667 tests.
+
+**Abierto.**
+- En `MzzuMrz/sniffer` GitHub Actions está habilitado pero no corrió nunca (0 runs). La verificación fue local.
+- Los commits de #2 estaban con un email personal en una copia pública; se reescribieron al noreply antes del
+  merge. El repo local usa el noreply.
+- `akathiago/threadline` no tiene todavía ni ADR 0036 ni ADR 0037 ni estos fixes.
+- El worktree `meme-autopsy` (2026-11-25) no es un PR ni parte del producto: queda afuera.
+- Entrega de la hackatón: capturas, video, y producción con `COINGECKO_ENABLED=true` hasta el 2026-12-31.
