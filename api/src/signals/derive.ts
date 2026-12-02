@@ -206,7 +206,8 @@ function checkLines(p: Presenting): Signal[] {
         break;
     }
   });
-  if (p.facts.token.migrated_at === null) {
+  /* Only a pump.fun coin has a curve to still be on (ADR 0036). */
+  if (p.facts.token.migrated_at === null && p.facts.token.bonding_curve !== null) {
     lines.push({ id: "liquidity-curve", kind: "na", title: T.curve({}), why: T.curveWhy({}), level: null, ev: [], module: "overview", priority: 190 });
   }
   return lines;

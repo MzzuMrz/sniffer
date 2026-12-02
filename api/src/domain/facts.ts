@@ -96,11 +96,18 @@ export const tokenFactSchema = z.strictObject({
   decimals: z.number().int().nonnegative(),
   supply_raw: rawSchema,
   token_program: addressSchema,
-  launchpad: z.literal("pump.fun"),
+  /**
+   * The launchpad whose program ran in the creation transaction (ADR 0036): "pump.fun", "MetaDAO"…
+   * Null when none Sniffer knows did: a mint created directly, or through a launchpad not listed.
+   */
+  launchpad: z.string().min(1).nullable(),
   created_at: instantSchema,
+  /** The transaction that created the token: the pump.fun create, or the mint's initialization. */
   create_signature: signatureSchema,
+  /** pump.fun: the create's signing user. Any other token: the wallet that signed and paid for the mint's creation. */
   creator: addressSchema,
-  bonding_curve: addressSchema,
+  /** pump.fun only: the coin's bonding curve. Null for a token not launched on pump.fun. */
+  bonding_curve: addressSchema.nullable(),
   migrated_at: instantSchema.nullable(),
   migrate_signature: signatureSchema.nullable(),
   pool: addressSchema.nullable(),
@@ -369,7 +376,7 @@ export const caseFactsSchema = z.strictObject({
 
 /**
  * An address of this case as an earlier case saw it (cross-case memory, ADR 0032): its role there, the
- * token, and the transaction that shows it. It counts only what Sniffer analyzed, not all of pump.fun.
+ * token, and the transaction that shows it. It counts only what Sniffer analyzed, not every token on Solana.
  */
 export const priorObservationSchema = z.strictObject({
   address: addressSchema,

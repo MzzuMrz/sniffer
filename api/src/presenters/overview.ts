@@ -26,6 +26,23 @@ const deployerNote = template(
   () => "identified as the signing creator of the pump.fun create instruction",
   [{}],
 );
+/* A token not launched on pump.fun (ADR 0036): its deployer and its launchpad come from the mint's creation. */
+const payerNote = template(
+  "present.overview.deployer_payer",
+  () => "the wallet that signed and paid for the mint's creation; a launchpad that pays for its users' creations shows up here instead of them",
+  [{}],
+);
+const launchpadNote = template(
+  "present.overview.launchpad_program",
+  (p: { launchpad: string }) => `the ${p.launchpad} program ran in the mint's creation transaction`,
+  [{ launchpad: "MetaDAO" }],
+);
+const noLaunchpad = template("present.overview.launchpad_none", () => "none identified", [{}]);
+const noLaunchpadNote = template(
+  "present.overview.launchpad_none_note",
+  () => "no launchpad program Sniffer knows ran in the mint's creation transaction",
+  [{}],
+);
 const linksNote = template("present.overview.links", () => "from the token metadata at creation", [{}]);
 const poolNote = template("present.overview.pool", (p: { pair: string }) => `PumpSwap ${p.pair} pool`, [{ pair: "GRAIN/SOL" }]);
 
@@ -67,16 +84,25 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
   const opened = p.facts.snapshots.find(s => s.taken_by === "system");
   const links = [token.links.website, token.links.x, token.links.telegram].filter((l): l is string => l !== undefined);
   const program = token.token_program === "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" ? "SPL Token" : "Token-2022";
+  /* A pump.fun coin has its bonding curve; any other token is read from its mint's creation (ADR 0036). */
+  const pump = token.bonding_curve !== null;
 
   const rows: Record<string, unknown>[] = [
     { k: "Mint", v: token.mint, code: true },
     { k: "Network", v: `Solana mainnet · ${program}` },
     { k: "Created", v: `${screenDateTime(token.created_at)} UTC`, ...p.evField(ev(token.create_signature)) },
-    {
-      k: "Launchpad",
-      v: "pump.fun bonding curve",
-      ...(token.migrated_at === null ? {} : { note: migrated({ when: screenDateTime(token.migrated_at) }), ...p.evField(ev(token.migrate_signature), "noteEv") }),
-    },
+    pump
+      ? {
+          k: "Launchpad",
+          v: "pump.fun bonding curve",
+          ...(token.migrated_at === null ? {} : { note: migrated({ when: screenDateTime(token.migrated_at) }), ...p.evField(ev(token.migrate_signature), "noteEv") }),
+        }
+      : {
+          k: "Launchpad",
+          v: token.launchpad ?? noLaunchpad({}),
+          note: token.launchpad === null ? noLaunchpadNote({}) : launchpadNote({ launchpad: token.launchpad }),
+          ...p.evField(ev(token.create_signature), "noteEv"),
+        },
     {
       k: "Market cap",
       v: marketCap === undefined ? "not read" : usd(marketCap.value),
@@ -88,7 +114,11 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
       v: liquidity === undefined ? "not read" : usd(liquidity.value),
       ...(liquidity?.pool === undefined
         ? {}
-        : { note: p.labelOf(liquidity.pool)?.startsWith("PumpSwap ") === true ? (p.labelOf(liquidity.pool) ?? "") : poolNote({ pair: `${p.symbol()}/SOL` }) }),
+        : p.labelOf(liquidity.pool)?.startsWith("PumpSwap ") === true
+          ? { note: p.labelOf(liquidity.pool) ?? "" }
+          : pump
+            ? { note: poolNote({ pair: `${p.symbol()}/SOL` }) }
+            : {}),
     },
     {
       k: "Holders",
@@ -101,7 +131,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
             ? { note: perSource({ source: "Jupiter" }) }
             : {}),
     },
-    { k: "Deployer", v: short(token.creator), addr: true, note: deployerNote({}), ...p.evField(ev(token.create_signature), "noteEv") },
+    { k: "Deployer", v: short(token.creator), addr: true, note: pump ? deployerNote({}) : payerNote({}), ...p.evField(ev(token.create_signature), "noteEv") },
     ...(links.length === 0 ? [] : [{ k: "Public links", v: links.join(" · "), note: linksNote({}) }]),
   ];
 
@@ -114,7 +144,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     payload: {
       name: token.name,
       symbol: `$${token.symbol}`,
-      chips: ["Solana", token.migrated_at === null ? "pump.fun" : "pump.fun -> PumpSwap"],
+      chips: ["Solana", ...(pump ? [token.migrated_at === null ? "pump.fun" : "pump.fun -> PumpSwap"] : token.launchpad === null ? [] : [token.launchpad])],
       intro: intro({}),
       token: rows,
       findings,

@@ -73,6 +73,20 @@ export function pumpCreate(tx: FullTransaction, mint: string): { user: string; g
   return null;
 }
 
+/**
+ * Whether this transaction initialized `mint` (InitializeMint or InitializeMint2 of SPL Token or
+ * Token-2022): the creation of any token, whatever launched it.
+ */
+export function initializesMint(tx: FullTransaction, mint: string): boolean {
+  return allInstructions(tx).some(instruction => {
+    if (!TOKEN_PROGRAMS.has(instruction.programId)) return false;
+    const parsed = parsedSchema.safeParse(instruction.parsed);
+    if (!parsed.success || (parsed.data.type !== "initializeMint" && parsed.data.type !== "initializeMint2")) return false;
+    const info = z.object({ mint: z.string() }).loose().safeParse(parsed.data.info);
+    return info.success && info.data.mint === mint;
+  });
+}
+
 /** Whether this transaction completed the migration of a coin to PumpSwap (by its event). */
 export const isPumpMigration = (tx: FullTransaction): boolean =>
   allInstructions(tx).some(i => i.programId === PUMP_PROGRAM && isEvent(i.data, DISCRIMINATORS.completeMigrationEvent));
@@ -131,7 +145,8 @@ export function movesOf(tx: FullTransaction): MoveFact[] {
 
 /**
  * The transaction as a fact, or null when it failed, has no time, or moved nothing the engine reads.
- * Kind: the pump.fun create or migration by their instruction or event; a swap when the case token
+ * Kind: the pump.fun create or migration by their instruction or event, or the case mint's
+ * initialization (any token's creation); a swap when the case token
  * moves to or from a pool, a curve or another program-controlled account; a transfer otherwise.
  */
 export function toTransactionFact(tx: FullTransaction, options: ParseOptions): TransactionFact | null {
@@ -147,7 +162,7 @@ export function toTransactionFact(tx: FullTransaction, options: ParseOptions): T
   const bridged = bridge === undefined || options.subject === undefined ? null : bridgeMove(tx, options.subject, bridge);
   let kind: TransactionKind = "transfer";
   let kept: MoveFact[] = moves;
-  if (pumpCreate(tx, options.mint) !== null) kind = "create";
+  if (pumpCreate(tx, options.mint) !== null || initializesMint(tx, options.mint)) kind = "create";
   else if (isPumpMigration(tx)) kind = "migrate";
   else if (bridged !== null) {
     /* SOL into a bridge, or out of one: what the wallet's balance says, with the bridge program as the other side. */

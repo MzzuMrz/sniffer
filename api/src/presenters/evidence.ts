@@ -17,9 +17,9 @@ const T = {
   ),
   create: template(
     "present.evidence.create",
-    (p: { launchpad: string; symbol?: string; creator: string }) =>
-      `${p.launchpad} create${p.symbol === undefined ? "" : ` of ${p.symbol}`}, creator ${p.creator}`,
-    [{ launchpad: "pump.fun", creator: "D3a9…7e2c" }, { launchpad: "pump.fun", symbol: "MOSS", creator: "D3a9…7e2c" }],
+    (p: { launchpad?: string; symbol?: string; creator: string }) =>
+      `${p.launchpad === undefined ? "mint creation" : `${p.launchpad} create`}${p.symbol === undefined ? "" : ` of ${p.symbol}`}, creator ${p.creator}`,
+    [{ launchpad: "pump.fun", creator: "D3a9…7e2c" }, { launchpad: "pump.fun", symbol: "MOSS", creator: "D3a9…7e2c" }, { launchpad: "MetaDAO", creator: "LRrT…tARt" }, { creator: "LRrT…tARt" }],
   ),
   migrate: template(
     "present.evidence.migrate",
@@ -160,7 +160,7 @@ function groupedBuys(p: Presenting, txs: TransactionFact[]): string {
   const mint = p.facts.token.mint;
   const bought = txs.flatMap(tx => tx.moves.filter(m => m.asset === mint && m.to === tx.fee_payer));
   const raw = bought.reduce((sum, m) => sum + BigInt(m.raw), 0n);
-  const curve = bought.every(m => m.from === p.facts.token.bonding_curve);
+  const curve = p.facts.token.bonding_curve !== null && bought.every(m => m.from === p.facts.token.bonding_curve);
   return T.buys({ count: word(txs.length), venue: curve ? "bonding-curve" : "pool", share: share(raw, p.supply) });
 }
 
@@ -187,8 +187,10 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
   switch (tx.kind) {
     case "create": {
       const created = tokenMoves[0]?.asset ?? mint;
+      /* An earlier launch of the deployer is a pump.fun create: those are the only launches read (ADR 0036). */
+      const launchpad = created === mint ? p.facts.token.launchpad : "pump.fun";
       return T.create({
-        launchpad: p.facts.token.launchpad,
+        ...(launchpad === null ? {} : { launchpad }),
         ...(created === mint ? {} : { symbol: symbolOf(created) }),
         creator: short(payer),
       });

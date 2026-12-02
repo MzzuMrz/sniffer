@@ -74,9 +74,9 @@ Toda lectura que no termina en `ok` o `not_found` produce un Gap (regla 4).
 | `token_program` | `Address` | owner del mint: SPL Token o Token-2022 |
 | `mint_authority`, `freeze_authority` | `Address \| null` | cuenta del mint |
 | `metadata_mutable` | `boolean \| null` | `null` si la lectura falló (caso C) |
-| `launchpad` | `pump.fun` | |
-| `created_at`, `create_signature`, `creator` | `Instant`, `Signature`, `Address` | transacción `create`/`create_v2` del programa pump |
-| `bonding_curve` | `Address` | PDA `["bonding-curve", mint]` |
+| `launchpad` | texto `\| null` | `pump.fun`, o el launchpad conocido cuyo programa corrió en la creación del mint (ADR 0036); `null` si ninguno |
+| `created_at`, `create_signature`, `creator` | `Instant`, `Signature`, `Address` | pump.fun: transacción `create`/`create_v2` del programa pump. Otro token: la transacción que inicializó el mint, y `creator` es quien la firmó y pagó (ADR 0036) |
+| `bonding_curve` | `Address \| null` | PDA `["bonding-curve", mint]`; `null` si no es un coin de pump.fun |
 | `migrated_at`, `migrate_signature`, `pool` | nullable | instrucción `migrate`/`migrate_v2` y su CPI a `create_pool` |
 | `lp_burned` | `boolean \| null` | burn de los LP en la migración |
 | `links` | `{ website?, x?, telegram? }` | metadata off-chain al crear |

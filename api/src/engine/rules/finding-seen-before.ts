@@ -39,7 +39,7 @@ const text = template(
 const roleOf = template(`${id}.role`, (p: { role: string; symbol: string }) => `${p.role} of ${p.symbol}`, [{ role: "the creator", symbol: "$MOSS" }]);
 const why = template(
   `${id}.why`,
-  () => "Counted over the tokens Sniffer has analyzed, not over all of pump.fun: an address can have done more elsewhere.",
+  () => "Counted over the tokens Sniffer has analyzed, not over every token on Solana: an address can have done more elsewhere.",
   [{}],
 );
 

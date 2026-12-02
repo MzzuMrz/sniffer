@@ -21,10 +21,10 @@ import {
   decodeMetaplexMetadata,
   isProgramDerived,
   pumpAddresses,
-  type PumpAddresses,
 } from "./pump.js";
 import { readHistory } from "./history.js";
-import { isPumpMigration, lpBurned, pumpCreate, toTransactionFact } from "./transactions.js";
+import { initializesMint, isPumpMigration, lpBurned, pumpCreate, toTransactionFact } from "./transactions.js";
+import { launchpadOf } from "./launchpads.js";
 import { readLaunchWindow } from "./launch-window.js";
 
 export { SOURCE, failedRead, type ReadContext } from "./read-context.js";
@@ -65,28 +65,20 @@ export type TokenRead =
       token: TokenFact;
       /** The URI the onchain metadata points to (off-chain JSON with the creator's links), if any. */
       metadataUri: string | null;
-      pump: PumpAddresses;
       accountReads: AccountRead[];
       transactions: TransactionFact[];
       wallets: WalletFact[];
       sourceReads: SourceRead[];
-      curveComplete: boolean;
-      /** What the curve's first page shows around the create (ADR 0033), from the read above: no extra request. */
+      /** What the curve's first page shows around the create (ADR 0033), from the read above: no extra request. Null off pump.fun. */
       launchWindow: LaunchWindowFact | null;
     }
-  | { ok: false; reason: "not_found" | "not_pump" | "unavailable"; detail: string; sourceReads: SourceRead[] };
+  | { ok: false; reason: "not_found" | "unavailable"; detail: string; sourceReads: SourceRead[] };
 
 const base64Data = (account: RpcAccount | null): Uint8Array | null => {
   const parsed = z.tuple([z.string(), z.literal("base64")]).safeParse(account?.data);
   return parsed.success ? base64Bytes(parsed.data[0]) : null;
 };
 
-/**
- * The token: mint, metadata, bonding curve and canonical pool in one read at one slot, then the
- * create transaction (first successful transaction of the curve) and, if the pool exists, the
- * migration (first transaction of the pool authority that emits the migration event) with its LP
- * burn. Without the mint read there is no token: `unavailable` with the provider's failure.
- */
 /**
  * Whether `mint` is a token mint account on chain (hardening B12: a live case is opened only for
  * one). One standard call (1 credit), counted against the day's cap. Null: the chain did not answer.
@@ -103,6 +95,13 @@ export async function isMintAccount(helius: HeliusClient, mint: string, ctx: Cal
   }
 }
 
+/**
+ * The token: mint, metadata, bonding curve and canonical pool in one read at one slot. A pump.fun
+ * coin (its bonding curve exists) then reads its create transaction (first successful transaction of
+ * the curve) and, if the pool exists, the migration (first transaction of the pool authority that
+ * emits the migration event) with its LP burn. Any other token reads the transaction that created
+ * its mint (ADR 0036). Without the mint read there is no token: `unavailable` with the provider's failure.
+ */
 export async function readToken(r: ReadContext, mint: string, module: ModuleId): Promise<TokenRead> {
   const pump = await pumpAddresses(mint);
   let accounts;
@@ -118,9 +117,6 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   const parsed = parsedMint.safeParse(mintAccount?.data);
   if (mintAccount === null || mintAccount === undefined || !parsed.success) {
     return { ok: false, reason: "not_found", detail: "no token mint at this address", sourceReads: [] };
-  }
-  if (curveAccount === null || curveAccount === undefined || curveAccount.owner !== PUMP_PROGRAM) {
-    return { ok: false, reason: "not_pump", detail: "no pump.fun bonding curve for this mint", sourceReads: [] };
   }
   const info = parsed.data.parsed.info;
   const program = mintAccount.owner;
@@ -154,6 +150,30 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
       r.raws.set(`account:${pump.metadata}:${slot}`, accounts.raw);
     }
   }
+  const accountReads: AccountRead[] = [
+    {
+      account: mint,
+      kind: "mint",
+      slot,
+      outcome: "ok",
+      observed: {
+        mint_authority: info.mintAuthority ?? null,
+        freeze_authority: info.freezeAuthority ?? null,
+        owner_program: program,
+        extensions: extensions.map(e => e.extension),
+      },
+      source: SOURCE.rpc,
+      read_at: readAt,
+    },
+    isMutable === undefined
+      ? { account: metadataAccount, kind: "metadata", slot: null, outcome: "error", detail: "no metadata found for this mint", observed: {}, source: SOURCE.rpc, read_at: readAt }
+      : { account: metadataAccount, kind: "metadata", slot, outcome: "ok", observed: { is_mutable: isMutable }, source: SOURCE.rpc, read_at: readAt },
+  ];
+
+  /* Not a pump.fun coin: there is no curve to read the launch from, so the mint's own creation (ADR 0036). */
+  if (curveAccount === null || curveAccount === undefined || curveAccount.owner !== PUMP_PROGRAM) {
+    return readCreation(r, mint, module, { info, program, name, symbol, metadataUri, accountReads, readAt });
+  }
   const curveData = base64Data(curveAccount);
   const curve = curveData === null ? { complete: false, creator: null, quoteMint: WSOL_MINT } : decodeBondingCurve(curveData);
   /* The canonical pool depends on the quote mint: SOL for most coins, sometimes USDC or another coin. */
@@ -174,26 +194,6 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     }
   }
   const migrated = poolAccount !== null && poolAccount !== undefined && poolAccount.owner === PUMP_AMM_PROGRAM;
-
-  const accountReads: AccountRead[] = [
-    {
-      account: mint,
-      kind: "mint",
-      slot,
-      outcome: "ok",
-      observed: {
-        mint_authority: info.mintAuthority ?? null,
-        freeze_authority: info.freezeAuthority ?? null,
-        owner_program: program,
-        extensions: extensions.map(e => e.extension),
-      },
-      source: SOURCE.rpc,
-      read_at: readAt,
-    },
-    isMutable === undefined
-      ? { account: metadataAccount, kind: "metadata", slot: null, outcome: "error", detail: "no metadata found for this mint", observed: {}, source: SOURCE.rpc, read_at: readAt }
-      : { account: metadataAccount, kind: "metadata", slot, outcome: "ok", observed: { is_mutable: isMutable }, source: SOURCE.rpc, read_at: readAt },
-  ];
 
   const sourceReads: SourceRead[] = [...sourceReadsEarly];
   const known = (address: string) => address === pump.bondingCurve || address === pool.pool;
@@ -310,7 +310,80 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
       source: SOURCE.history,
     };
   }
-  return { ok: true, token, metadataUri, pump: pool, accountReads, transactions, wallets, sourceReads, curveComplete: curve.complete, launchWindow };
+  return { ok: true, token, metadataUri, accountReads, transactions, wallets, sourceReads, launchWindow };
+}
+
+/**
+ * A token that is not a pump.fun coin (ADR 0036): its creation is the transaction that initialized
+ * the mint, among the mint's first transactions, and its deployer is the wallet that signed and
+ * paid for it (a launchpad that pays for its users' creations shows up there instead of them). The
+ * launchpad is the known launchpad program that ran in that transaction, if any. Curve, migration,
+ * launch window and LP burn are pump.fun's: not read, and the overview and security modules say so.
+ */
+async function readCreation(
+  r: ReadContext,
+  mint: string,
+  module: ModuleId,
+  read: { info: { decimals: number; supply: string }; program: string; name: string; symbol: string; metadataUri: string | null; accountReads: AccountRead[]; readAt: string },
+): Promise<TokenRead> {
+  let page;
+  try {
+    page = await r.helius.transactions(mint, { sortOrder: "asc", limit: LAUNCH_PAGE, succeededOnly: true }, r.ctx, r.signal);
+  } catch (error) {
+    return { ok: false, reason: "unavailable", detail: errorText(error), sourceReads: [failedRead(r, module, "the creation transaction", error)] };
+  }
+  const createTx = page.data.data.find(tx => initializesMint(tx, mint));
+  const signature = createTx?.transaction.signatures[0];
+  const creator = createTx?.transaction.message.accountKeys[0]?.pubkey;
+  if (createTx === undefined || createTx.blockTime === null || signature === undefined || creator === undefined) {
+    const detail = `not in the first ${LAUNCH_PAGE} transactions of the mint`;
+    return {
+      ok: false,
+      reason: "unavailable",
+      detail: `the transaction that created this mint was ${detail}`,
+      sourceReads: [{ module, what: "the creation transaction", outcome: "not_found", detail, source: SOURCE.history, read_at: read.readAt }],
+    };
+  }
+  const pageReadAt = iso(page.raw.fetchedAt);
+  const fact = toTransactionFact(createTx, { mint, isKnownAccount: () => false, source: SOURCE.history, readAt: pageReadAt });
+  /* A creation that moved nothing the engine reads is not a fact; the token still keeps its signature and time. */
+  if (fact !== null) r.raws.set(`tx:${fact.signature}`, page.raw);
+  const launchpad = launchpadOf(createTx);
+  const token: TokenFact = {
+    mint,
+    name: read.name.trim() === "" ? mint.slice(0, 4) : read.name.trim(),
+    symbol: read.symbol.trim() === "" ? mint.slice(0, 4) : read.symbol.trim(),
+    decimals: read.info.decimals,
+    supply_raw: read.info.supply,
+    token_program: read.program === TOKEN_2022_PROGRAM ? TOKEN_2022_PROGRAM : TOKEN_PROGRAM,
+    launchpad,
+    created_at: iso(new Date(createTx.blockTime * 1000)),
+    create_signature: signature,
+    creator,
+    bonding_curve: null,
+    migrated_at: null,
+    migrate_signature: null,
+    pool: null,
+    lp_burned: null,
+    links: {},
+    source: SOURCE.rpc,
+    read_at: read.readAt,
+  };
+  /* What is not read is said where it matters: the token's launch facts and its security checks. */
+  const sourceReads: SourceRead[] =
+    module === "overview" || module === "security"
+      ? [
+          {
+            module,
+            what: launchpad === null ? "the launch" : `the launch on ${launchpad}`,
+            outcome: "not_queried",
+            detail: "Sniffer reads the bonding curve, the migration, the launch window and the LP burn of pump.fun coins only, and this token has no pump.fun bonding curve",
+            source: SOURCE.rpc,
+            read_at: read.readAt,
+          },
+        ]
+      : [];
+  return { ok: true, token, metadataUri: read.metadataUri, accountReads: read.accountReads, transactions: fact === null ? [] : [fact], wallets: [], sourceReads, launchWindow: null };
 }
 
 /* ---- market --------------------------------------------------------------------------------- */
