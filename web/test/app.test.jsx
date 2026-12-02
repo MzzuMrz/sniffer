@@ -1007,7 +1007,8 @@ describe("clean (step 8)", () => {
   it("draws every key as a key and keeps the brackets for the evidence", async () => {
     await boot();
     const keys = [...document.querySelectorAll("#app kbd.key")].map(k => k.textContent);
-    expect(keys).toEqual(expect.arrayContaining(["w", "x", "t", "/", "l", "?"]));
+    /* t went with the tour (no tour); y copies the mint from the case bar. */
+    expect(keys).toEqual(expect.arrayContaining(["w", "x", "y", "/", "l", "?"]));
     /* No key in brackets anywhere on the frame; an evidence id keeps its own. */
     expect(frameText()).not.toMatch(/\[[a-z?/]{1,5}\]/);
     fireEvent.click(main().querySelector("button.ev"));

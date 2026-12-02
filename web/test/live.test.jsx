@@ -408,7 +408,8 @@ describe("the wallet", () => {
 
   it("says how many free analyses are left, and that the wallet's is used once it analyzed a token", async () => {
     state.signedIn = true;
-    render(<App />);
+    /* A session from an earlier visit opens on the gate (the bare address is the home): in through the example. */
+    renderInside();
     await opened("0142", "summary");
     await waitFor(() => expect(allowance()).toContain("1 free analysis (63 of 100 left this week)"));
     const asked = state.calls.filter(c => c === "getMe").length;
