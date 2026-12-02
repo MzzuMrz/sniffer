@@ -12,7 +12,7 @@ Sniffer never gives a verdict: it says what the chain shows, what it does not sh
 ## Long Tail hackathon (CoinGecko API): what is new since December 1
 
 Track: Analytics, Data & Media. The submission is one feature, built from 2026-12-02 on branch
-`feat/launch-track-record` ([the pull request](https://github.com/MzzuMrz/sniffer/pulls) holds the whole diff).
+`feat/launch-track-record` ([pull request #2](https://github.com/MzzuMrz/sniffer/pull/2) holds the whole diff).
 Everything else in this repository predates December 1. That includes reading any Solana token
 (`feat/universal-tokens`, ADR 0036), which was written in November and committed separately.
 
