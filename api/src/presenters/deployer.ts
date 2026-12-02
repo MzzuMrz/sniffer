@@ -198,7 +198,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       launches,
       attribution: live
         ? T.attributionLive({ deployer: short(deployer) })
-        : T.attribution({ launchpad: p.facts.token.launchpad, deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
+        : T.attribution({ launchpad: p.facts.token.launchpad ?? "pump.fun", deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
       connections,
     },
     sources: p.sources([...facts.transactions.map(t => t.source), ...facts.holdings.map(h => h.source)]),

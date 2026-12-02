@@ -1,6 +1,7 @@
 # Sniffer · backend (`api/`)
 
-Sniffer arma el expediente de investigación de un token de Solana (pump.fun) a partir de su mint:
+Sniffer arma el expediente de investigación de cualquier token de Solana a partir de su mint (ADR 0036; de
+pump.fun lee además la curva, la migración y la ventana de lanzamiento):
 token, holders, deployer, flujo de fondos y cuentas sociales, con la evidencia detrás de cada vínculo.
 Solo lectura, sin wallet, sin veredictos de compra.
 

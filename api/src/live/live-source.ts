@@ -92,11 +92,6 @@ export type LiveDeps = {
 };
 
 const T = {
-  notPump: template(
-    "live.reason.not_pump",
-    () => "Not a pump.fun coin: this mint has no pump.fun bonding curve. Live mode reads pump.fun coins only.",
-    [{}],
-  ),
   notFound: template("live.reason.not_found", () => "No token mint exists at this address.", [{}]),
   unavailable: template(
     "live.reason.unavailable",
@@ -193,7 +188,7 @@ export class LiveModuleSource implements ModuleSource {
     const token = await readToken(r, build.mint, module);
     if (!token.ok) {
       const market = module === "overview" ? await readMarket(r, build.mint, module) : { readings: [] };
-      const reason = token.reason === "not_pump" ? T.notPump({}) : token.reason === "not_found" ? T.notFound({}) : T.unavailable({ detail: token.detail });
+      const reason = token.reason === "not_found" ? T.notFound({}) : T.unavailable({ detail: token.detail });
       return this.reading(presentUnavailable(module, { mint: build.mint, reason, market: market.readings }));
     }
 

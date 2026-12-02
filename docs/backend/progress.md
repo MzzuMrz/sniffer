@@ -1130,3 +1130,42 @@ barrera y la IP como red secundaria, con tope holgado.
 - `docs/tokenomics.md` (de Thiago) sigue diciendo "una transacción previa".
 - Siguiente etapa: el fondeador común entre wallets que piden gratis.
 - 1.8.1 no se publicó (`openapi:publish`).
+
+## Sesión 2026-11-25 · cualquier token de Solana (ADR 0036)
+
+La autoridad técnica pidió que Sniffer sea un buscador universal. Disparador: `4WSZ…nmeta` ("Final", $FINAL, creado
+por el launchpad de MetaDAO). `POST /cases` lo aceptaba y consumía el análisis gratis, pero los nueve módulos
+respondían "Not a pump.fun coin".
+
+- **Lectura del token.** Sin bonding curve, `readToken` ya no corta con `not_pump`. Busca la transacción que
+  inicializó el mint entre sus primeras 10 (`initializesMint`, misma llamada y costo que la página de la curva).
+  - `creator` es quien firmó y pagó esa transacción.
+  - `launchpad` sale del programa que corrió ahí (`src/live/launchpads.ts`): pump.fun, Raydium LaunchLab,
+    Meteora DBC, Moonshot, MetaDAO v0.7; `null` si ninguno.
+  - Curva, migración, ventana de lanzamiento y burn del LP quedan en `null`, con un gap abierto
+    (`not_queried`) en overview y security.
+  - Esa transacción es de tipo `create` en `toTransactionFact`, así que se puede citar como evidencia.
+- **Facts.** `launchpad` pasa a texto o `null` y `bonding_curve` admite `null`. No cambia el contrato
+  (OpenAPI sin cambios).
+- **Presenters y señales.**
+  - Chips con el launchpad. La fila Launchpad lo cita en la creación.
+  - La nota del deployer dice que es quien pagó y que un launchpad que paga por sus usuarios aparece en su lugar.
+  - La evidencia de la creación dice "mint creation" si no hay launchpad.
+  - La señal "Still on pump.fun's curve" sale solo con curva.
+  - Una creación anterior del deployer siempre se rotula pump.fun.
+  - `finding.seen_before` dice "every token on Solana".
+- **Tests.** `src/live/universal.test.ts` (5) sobre respuestas reales grabadas
+  (`fixtures/4WSZ-metadao-creation.json`, 2 pedidos, sin key). Cubre la creación encontrada, el token leído,
+  el gap en overview y security (no en holders), el overview presentado (chips, Launchpad citado, deployer,
+  gap) y la ausencia de la señal de curva. Ningún test existente se tocó.
+
+**Verificado.** `pnpm verify` en verde (664 tests, 5 nuevos; OpenAPI 1.8.1 sin cambios).
+
+**Abierto.**
+- No corrí un armado live completo de un token que no es de pump.fun. Holders, deployer, traza y social
+  quedaron cubiertos por el código compartido con pump.fun, no por una grabación de este mint.
+- El stack del túnel corre la imagen anterior: hay que reconstruirlo para que tome el cambio.
+- El placeholder del front ("pump.fun mints end in pump") y el PRD ("No entra: otros launchpads") son de Thiago.
+- Leer la mecánica propia de cada launchpad (curvas de LaunchLab y DBC, presales de MetaDAO) queda para cuando
+  haga falta.
+

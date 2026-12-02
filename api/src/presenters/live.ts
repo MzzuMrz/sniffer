@@ -6,7 +6,7 @@ import { template } from "../text/templates.js";
 /*
  * What live mode shows where the engine has nothing to work on: modules that do not read live data
  * yet (saved cases), and the live modules when the token itself
- * could not be read (a provider down, a mint that is not a pump.fun coin). Never GRAIN's data.
+ * could not be read (a provider down, an address that is not a token mint). Never GRAIN's data.
  */
 
 export const LIVE_MODULES: readonly ModuleId[] = ["overview", "security", "holders", "deployer", "funding", "social", "summary", "watchlists", "cases"];
