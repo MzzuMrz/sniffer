@@ -41,7 +41,9 @@ export class ModuleRunner {
     const simulate = this.deps.simulateLatency !== false;
     const latency = simulate ? this.deps.buildMs[job.module] : 0;
     if (simulate) await sleepUntil(job.enqueuedAt + (START_MS + BUILDING_SHARE * latency) / timeScale);
-    await this.move(job, "building");
+    /* Closed before it started (the queue's time limit): nothing to read, the module keeps how it ended. */
+    const started = await this.move(job, "building");
+    if (started !== "building") return started;
 
     const controller = new AbortController();
     const deadline = setTimeout(
@@ -85,8 +87,11 @@ export class ModuleRunner {
     return this.move(job, "failed");
   }
 
+  /** Moves the module and says where it is: how it already ended, if the build was closed meanwhile. */
   private async move(job: ModuleJob, status: ModuleStatus): Promise<ModuleStatus> {
     const change = await this.deps.builds.setStatus(job.buildId, job.module, status);
+    const now = change.modules[job.module];
+    if (now !== status) return now;
     await this.deps.bus.publish(change);
     if (status === "ready" || status === "partial" || status === "failed") {
       const ms = Date.now() - job.enqueuedAt;

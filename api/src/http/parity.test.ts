@@ -247,8 +247,10 @@ const scenarios: Record<string, () => Promise<void>> = {
     const pair = fresh();
     await same(pair, "getCase", [caseId]);
     await same(pair, "getCase", ["9999"]);
-    await same(pair, "createCase", [OTHER_MINT]);
+    /* Listening before the mock builds: it does not replay its status, and at its pace it can finish
+       while the API is still answering createCase (seen under load: "the mock never finished"). */
     const mockBuilt = mockEvents(pair.mock);
+    await same(pair, "createCase", [OTHER_MINT]);
     await waitUntilBuilt(pair.http, caseId);
     await mockBuilt;
     await same(pair, "getCase", [caseId]);
@@ -260,12 +262,20 @@ const scenarios: Record<string, () => Promise<void>> = {
     await same(pair, "getModule", [caseId, "nope"]);
     await same(pair, "getModule", ["9999", "overview"]);
 
-    /* A module still building: the mock at its own pace (summary starts building ~1.8 s in) and the API
-       at a fifth of it (~0.4 s) are both still queued when asked at once. At different paces the
-       answer depended on which side was asked first (CI: the mock had moved on, the API had not). */
-    const building = { mock: loadWebContract({ differences: GRAIN_DIFFERENCES, timeScale: 1 }), http: new HttpSession(api.url) };
-    await same(building, "createCase", [OTHER_MINT]);
-    await same(building, "getModule", [caseId, "summary"]);
+    /* A module still building: the mock and an API of its own, both at the mock's own pace (summary
+       starts building ~1.4 s in), are both still queued when asked. At different paces the answer
+       depended on which side was asked first and how loaded the machine was (CI: the mock had moved
+       on, the API had not; under load the API at a fifth of the pace, ~0.3 s, had moved on). A demo
+       build belongs to its session, so this API and the suite's do not see each other's. */
+    const slow = await startTestApi({ databaseUrl: db.url, timeScale: 1 });
+    try {
+      const building = { mock: loadWebContract({ differences: GRAIN_DIFFERENCES, timeScale: 1 }), http: new HttpSession(slow.url) };
+      await same(building, "createCase", [OTHER_MINT]);
+      await same(building, "getModule", [caseId, "summary"]);
+      await waitUntilBuilt(building.http, caseId);
+    } finally {
+      await slow.close();
+    }
   },
 
   async getLink() {
