@@ -222,9 +222,21 @@ export class BuildStore {
   /**
    * Moves one module to `status`. The build row is locked first, so sequence numbers follow the
    * order in which changes commit and every map includes all changes with a lower number.
+   *
+   * A module that already ended (ready, partial, failed) stays as it ended: a job (attempts: 1) that
+   * reaches it after the queue closed its build at the time limit must not move it back to building.
+   * Then nothing is written, and the change is the current map at the current number, which a status
+   * stream that already sent it ignores.
    */
   async setStatus(buildId: string, module: ModuleId, status: ModuleStatus): Promise<StatusChange> {
     return this.db.transaction(async tx => {
+      const [locked] = await tx.select({ seq: builds.seq, caseId: builds.caseId }).from(builds).where(eq(builds.id, buildId)).for("update");
+      if (locked === undefined) throw new Error(`no build ${buildId}`);
+      const before = await tx.select().from(moduleRuns).where(eq(moduleRuns.buildId, buildId));
+      const current = before.find(run => run.module === module);
+      if (current !== undefined && TERMINAL.includes(moduleStatusSchema.parse(current.status))) {
+        return { buildId, caseId: locked.caseId, seq: locked.seq, modules: toStatusMap(before) };
+      }
       const [build] = await tx
         .update(builds)
         .set({ seq: sql`${builds.seq} + 1` })
