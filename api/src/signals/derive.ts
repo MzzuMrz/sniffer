@@ -48,8 +48,9 @@ const T = {
   twoWayShort: title("two_way.short", () => "value moved back from the creator to its funder", [{}]),
   pattern: title("creator_history", () => "The creator's earlier launches show a pattern", [{}]),
   patternShort: title("creator_history.short", () => "the creator's earlier launches show a pattern", [{}]),
-  launchOutcomes: title("launch_outcomes", () => "Most of the creator's earlier launches stopped trading soon after launch", [{}]),
-  launchOutcomesShort: title("launch_outcomes.short", () => "most of the creator's earlier launches stopped trading soon after launch", [{}]),
+  /* The finding speaks from half of them (launchFadeMinShare 50): "most" would overstate 3 of 6. */
+  launchOutcomes: title("launch_outcomes", () => "At least half of the creator's earlier launches stopped trading soon after launch", [{}]),
+  launchOutcomesShort: title("launch_outcomes.short", () => "at least half of the creator's earlier launches stopped trading soon after launch", [{}]),
   postVsChain: title("post_vs_chain", () => "A post of the linked account next to what the chain shows", [{}]),
   promotions: title("promotions", () => "The linked account promoted earlier launches under other names", [{}]),
   discrepancy: title("third_party_discrepancy", () => "A third-party check disagrees with the chain", [{}]),

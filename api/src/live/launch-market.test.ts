@@ -7,6 +7,7 @@ import { ProviderHttp } from "../providers/http.js";
 import { MemoryMeter } from "../providers/meter.js";
 import { MemoryRawStore } from "../providers/raw-store.js";
 import { replayFetch, requestKey, type Recording } from "../testing/replay.js";
+import { usdValueSchema } from "../domain/primitives.js";
 import { historyOf, mergeDays, pumpPools, readMarketHistories, targetsOfLaunches, usdText, type MarketTarget } from "./launch-market.js";
 import type { ReadContext } from "./read-context.js";
 
@@ -27,9 +28,12 @@ const LAUNCHES = [
 ];
 const OPTIONS = { activeVolumePct: 1, lookedUpPools: 3 };
 
-function reader(options: { coingecko?: boolean; fail?: (key: string) => boolean } = {}): { r: ReadContext; asked: string[] } {
+function reader(options: { coingecko?: boolean; fail?: (key: string) => boolean; status?: (key: string) => number | undefined } = {}): { r: ReadContext; asked: string[] } {
   const asked: string[] = [];
-  const replay = replayFetch(recording, key => (options.fail?.(key) === true ? new Response("upstream error", { status: 500 }) : undefined));
+  const replay = replayFetch(recording, key => {
+    const status = options.status?.(key) ?? (options.fail?.(key) === true ? 500 : undefined);
+    return status === undefined ? undefined : new Response("upstream error", { status });
+  });
   const http = new ProviderHttp({
     fetch: async (input, init) => {
       asked.push(requestKey(input, init));
@@ -117,6 +121,44 @@ describe("market history of earlier launches (ADR 0037)", () => {
   });
 });
 
+describe("CoinGecko refusing the key, or not knowing a token", () => {
+  const SUBJECT = "the peak market cap and last active day of the earlier launches";
+  const coingeckoCalls = (asked: string[]) => asked.filter(key => key.includes("coingecko.com"));
+
+  it("a refused key (its access ended) is one open gap, as when it is off, and nothing more is asked of it", async () => {
+    const { histories, asked } = await read({ status: key => (key.includes("coingecko.com") ? 401 : undefined) });
+    expect(histories.histories.size).toBe(0);
+    expect(histories.sourceReads).toEqual([
+      { module: "deployer", what: SUBJECT, outcome: "not_queried", detail: expect.stringContaining("refused this deployment's key (HTTP 401)") as unknown, source: "coingecko", read_at: "2026-12-02T18:00:00Z" },
+    ]);
+    expect(coingeckoCalls(asked)).toHaveLength(1);
+  });
+
+  it("refused while reading the candles: no history is kept from the reads before it", async () => {
+    const { histories, asked } = await read({ status: key => (key.includes("/ohlcv/") ? 403 : undefined) });
+    expect(histories.histories.size).toBe(0);
+    expect(histories.sourceReads).toEqual([expect.objectContaining({ what: SUBJECT, outcome: "not_queried", detail: expect.stringContaining("HTTP 403") as unknown })]);
+    expect(coingeckoCalls(asked).some(key => key.includes("/ohlcv/"))).toBe(true);
+  });
+
+  const looked = async (status: number) => {
+    const { r } = reader({ status: key => (key.includes("/tokens/") ? status : undefined) });
+    const target: MarketTarget = { mint: "4WSZkN6p4wfqGqQSwTnvpCTnjNMdazDebYQJu14nmeta", created_at: "2026-11-20T10:00:00Z", supply: { raw: 10n ** 15n, decimals: 6 }, pools: null };
+    return readMarketHistories(r, "overview", [target], "FINAL", OPTIONS);
+  };
+
+  it("a token CoinGecko does not know (404) has no pool listed: an open gap, not a failure to retry", async () => {
+    const { histories, sourceReads } = await looked(404);
+    expect(histories.size).toBe(0);
+    expect(sourceReads).toEqual([expect.objectContaining({ module: "overview", what: "the peak market cap and last active day of FINAL", outcome: "not_found", detail: "CoinGecko lists no pool for this token" })]);
+  });
+
+  it("a server error looking its pools up is still a failure the next refresh retries", async () => {
+    const { sourceReads } = await looked(500);
+    expect(sourceReads).toEqual([expect.objectContaining({ module: "overview", what: "the pools of FINAL", outcome: "error" })]);
+  });
+});
+
 describe("history from candles", () => {
   const day = (iso: string) => Date.parse(iso) / 1000;
   const candle = (iso: string, high: number, volume: number): Candle => [day(iso), high, high, high, high, volume];
@@ -148,5 +190,17 @@ describe("history from candles", () => {
 
   it("writes USD amounts as the facts keep them", () => {
     expect([usdText(9091.4938), usdText(100), usdText(10.5), usdText(0.001)]).toEqual(["9091.49", "100", "10.5", "0"]);
+  });
+
+  it("a glitched price on a huge supply is still a figure the facts keep, never an exponent that fails the module", () => {
+    expect(usdText(1.5e21)).toBe("1500000000000000000000");
+    const huge = historyOf(target, mergeDays([[candle("2026-03-01T00:00:00Z", 1e13, 1)]]), [pool("CURVE", "1e13", "1")], 1, read);
+    expect(huge.peak?.value).toBe("10000000000000000000000");
+    expect(usdValueSchema.safeParse(huge.peak?.value).success).toBe(true);
+    expect(usdValueSchema.safeParse(huge.now?.value).success).toBe(true);
+    /* Past what a number holds: no figure, rather than a made-up one. */
+    const beyond = historyOf(target, mergeDays([[candle("2026-03-01T00:00:00Z", Number.MAX_VALUE, 1)]]), [pool("CURVE", "1", "1")], 1, read);
+    expect(beyond.peak).toBeNull();
+    expect(beyond.now).toEqual({ value: "1000000000" });
   });
 });

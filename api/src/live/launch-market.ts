@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ModuleId } from "../contract/index.js";
 import type { SourceRead, TokenFact } from "../domain/facts.js";
 import { mintOfTokenId, POOLS_PER_CALL, type Candle, type CoinGeckoPool } from "../providers/coingecko.js";
+import { ProviderError } from "../providers/errors.js";
 import { pumpAddresses } from "./pump.js";
 import { failedRead, SOURCE, type ReadContext } from "./read-context.js";
 
@@ -50,13 +51,31 @@ export type HistoryOptions = {
 };
 
 const OFF = "CoinGecko is off in this deployment";
+/**
+ * CoinGecko refused the key (401/403: the access ended or was revoked; the hackathon key ends on
+ * 2026-12-31). Retrying cannot help, so the build goes back to what it reads without CoinGecko, with
+ * the same open gap as off (ADR 0037), and asks CoinGecko nothing more.
+ */
+const refusedKey = (error: unknown): error is ProviderError =>
+  error instanceof ProviderError && error.failure === "http" && (error.status === 401 || error.status === 403);
+const REFUSED = (error: ProviderError): string => `CoinGecko refused this deployment's key (HTTP ${error.status ?? "4xx"}): its access ended or was revoked`;
+/** CoinGecko's onchain API answers 404 for a token it does not know: no pool listed, not a failure. */
+const unknownToken = (error: unknown): boolean => error instanceof ProviderError && error.failure === "http" && error.status === 404;
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
 const dayOf = (seconds: number): string => iso(new Date(seconds * 1000));
 
-/** A USD amount as the facts keep it: a decimal as text, at most two places. */
+/**
+ * A USD amount as the facts keep it: a decimal as text, at most two places. From 1e21 up `toFixed`
+ * writes an exponent ("1e+21"), which the facts refuse: a glitched price on a token with a huge supply
+ * would fail the whole module. Such an amount is written in whole dollars instead.
+ */
 export function usdText(value: number): string {
+  if (value >= 1e21) return BigInt(Math.round(value)).toString();
   return value.toFixed(2).replace(/\.?0+$/, "") || "0";
 }
+
+/** A market cap that can be kept: finite and not negative. Anything else is no figure, not a made-up one. */
+const usdOf = (value: number): string | null => (Number.isFinite(value) && value >= 0 ? usdText(value) : null);
 
 const number = (value: string | number | null | undefined): number | undefined => {
   const n = typeof value === "number" ? value : value === null || value === undefined ? Number.NaN : Number(value);
@@ -143,10 +162,12 @@ export function historyOf(
   const deepest = [...pools].sort((a, b) => (number(b.attributes.reserve_in_usd) ?? 0) - (number(a.attributes.reserve_in_usd) ?? 0))[0];
   const price = number(deepest?.attributes.base_token_price_usd);
   const last = active.at(-1);
+  const peak = top === undefined || supply === undefined ? null : usdOf(top.high * supply);
+  const now = price === undefined || supply === undefined ? null : usdOf(price * supply);
   return {
     mint: target.mint,
-    peak: top === undefined || supply === undefined ? null : { value: usdText(top.high * supply), at: dayOf(top.at) },
-    now: price === undefined || supply === undefined ? null : { value: usdText(price * supply) },
+    peak: peak === null || top === undefined ? null : { value: peak, at: dayOf(top.at) },
+    now: now === null ? null : { value: now },
     last_active_at: last === undefined ? null : dayOf(last.at),
     active_days: active.length,
     ...read,
@@ -173,6 +194,11 @@ export async function readMarketHistories(
     sourceReads.push({ module, what: subject, outcome: "not_queried", detail: OFF, source: SOURCE.coingecko, read_at: iso(r.now()) });
     return { histories, sourceReads };
   }
+  /* The key refused: one open gap for the whole read, and nothing read from CoinGecko is kept. */
+  const refused = (error: ProviderError): HistoriesRead => ({
+    histories: new Map(),
+    sourceReads: [...sourceReads.filter(read => read.source !== SOURCE.coingecko), { module, what: subject, outcome: "not_queried", detail: REFUSED(error), source: SOURCE.coingecko, read_at: iso(r.now()) }],
+  });
 
   /* 1. Which pools exist: derived ones in batches, the others looked up token by token. */
   const poolsOf = new Map<string, CoinGeckoPool[]>();
@@ -188,6 +214,7 @@ export async function readMarketHistories(
       poolsReadAt = poolsReadAt ?? iso(answer.raw.fetchedAt);
       for (const pool of answer.data) known.set(pool.attributes.address, pool);
     } catch (error) {
+      if (refusedKey(error)) return refused(error);
       sourceReads.push(failedRead(r, module, `the pools of ${what}`, error));
       for (const t of derived) unread.add(t.mint);
       break;
@@ -208,6 +235,11 @@ export async function readMarketHistories(
       poolsOf.set(t.mint, own);
       readAts.set(t.mint, [iso(answer.raw.fetchedAt)]);
     } catch (error) {
+      if (refusedKey(error)) return refused(error);
+      if (unknownToken(error)) {
+        poolsOf.set(t.mint, []);
+        continue;
+      }
       sourceReads.push(failedRead(r, module, `the pools of ${targets.length === 1 ? what : t.mint}`, error));
       unread.add(t.mint);
     }
@@ -217,6 +249,7 @@ export async function readMarketHistories(
   const listed = targets.filter(t => !unread.has(t.mint) && (poolsOf.get(t.mint)?.length ?? 0) > 0);
   const missing = targets.filter(t => !unread.has(t.mint) && (poolsOf.get(t.mint)?.length ?? 0) === 0);
   const failed: string[] = [];
+  let refusal: ProviderError | undefined;
   await Promise.all(
     listed.map(async t => {
       const pools = poolsOf.get(t.mint) ?? [];
@@ -225,11 +258,16 @@ export async function readMarketHistories(
         const at = [...(readAts.get(t.mint) ?? []), ...answers.map(a => iso(a.raw.fetchedAt))].sort()[0] ?? iso(r.now());
         histories.set(t.mint, historyOf(t, mergeDays(answers.map(a => a.data)), pools, options.activeVolumePct, { source: SOURCE.coingecko, read_at: at }));
       } catch (error) {
+        if (refusedKey(error)) {
+          refusal = error;
+          return;
+        }
         failed.push(t.mint);
         if (failed.length === 1) sourceReads.push(failedRead(r, module, `the daily prices of ${targets.length === 1 ? what : `${what} (${t.mint.slice(0, 4)}… and any other that failed)`}`, error));
       }
     }),
   );
+  if (refusal !== undefined) return refused(refusal);
   if (missing.length > 0) {
     sourceReads.push({
       module,

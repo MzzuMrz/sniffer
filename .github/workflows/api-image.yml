@@ -80,12 +80,12 @@ jobs:
           docker logs api > api.log 2>&1 || true
           head -3 api.log
           # `! grep` would not fail the step under `set -e`: say it explicitly.
-          if grep -E 'api-key=[^<&" ]|HELIUS_API_KEY=|WATCH_WEBHOOK_AUTH=' api.log; then echo "a secret is in the logs"; exit 1; fi
+          if grep -E 'api-key=[^<&" ]|HELIUS_API_KEY=|COINGECKO_API_KEY=|x-cg-pro-api-key|WATCH_WEBHOOK_AUTH=' api.log; then echo "a secret is in the logs"; exit 1; fi
       - name: No secret in the image
         run: |
           mkdir fs && docker export api | tar -x -C fs
           test -z "$(find fs/app -name '.env*' -not -path '*/node_modules/*')"
-          if grep -rIlE 'HELIUS_API_KEY=[A-Za-z0-9]|api-key=[0-9a-f]{8}-|X_BEARER_TOKEN=[A-Za-z0-9]|WATCH_WEBHOOK_AUTH=[A-Za-z0-9]' fs/app --exclude-dir=node_modules; then echo "a secret is in the image"; exit 1; fi
+          if grep -rIlE 'HELIUS_API_KEY=[A-Za-z0-9]|COINGECKO_API_KEY=[A-Za-z0-9]|api-key=[0-9a-f]{8}-|X_BEARER_TOKEN=[A-Za-z0-9]|WATCH_WEBHOOK_AUTH=[A-Za-z0-9]' fs/app --exclude-dir=node_modules; then echo "a secret is in the image"; exit 1; fi
           if docker history --no-trunc threadline-api:ci | grep -iE 'api[_-]?key=|token=|secret='; then echo "a secret is in a layer"; exit 1; fi
       - name: Publish (main only)
         id: push
