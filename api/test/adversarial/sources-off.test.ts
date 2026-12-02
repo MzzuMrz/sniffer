@@ -9,12 +9,13 @@ import { signIn, testWallet } from "../../src/testing/wallet.js";
  * Sources whose terms do not yet allow this use in writing (audit, Anexo C; hardening B15): in live
  * mode GoPlus, Jupiter's holder count and the Wayback Machine are off unless their flag is on. Off,
  * nothing is sent to them, and each module says what it did not read, as an open gap. X needs its
- * approval on file, named in config.
+ * approval on file, named in config. CoinGecko (ADR 0037) is off unless COINGECKO_ENABLED, and on it needs
+ * its key.
  */
 
 const MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const recording = JSON.parse(readFileSync(new URL("../../src/live/fixtures/9XUC-spl-curve.json", import.meta.url), "utf8")) as Recording;
-const OFF_HOSTS = ["gopluslabs.io", "jup.ag", "web.archive.org"];
+const OFF_HOSTS = ["gopluslabs.io", "jup.ag", "web.archive.org", "coingecko.com"];
 
 describe("third-party sources off by default", () => {
   let db: TestDatabase;
@@ -42,9 +43,12 @@ describe("third-party sources off by default", () => {
 
   it("are off in the default configuration", () => {
     expect(loadConfig({}).live.sources).toEqual({ goplus: false, jupiterHolders: false, socialArchive: false });
+    expect(loadConfig({}).live.coingecko).toBeNull();
+    /* A key alone does not turn it on. */
+    expect(loadConfig({ COINGECKO_API_KEY: "fake-coingecko-key" }).live.coingecko).toBeNull();
   });
 
-  it("send nothing to GoPlus, Jupiter or the Wayback Machine", () => {
+  it("send nothing to GoPlus, Jupiter, the Wayback Machine or CoinGecko", () => {
     expect(asked.length).toBeGreaterThan(0);
     for (const host of OFF_HOSTS) expect(asked.filter(url => url.includes(host)), host).toEqual([]);
   });
@@ -54,6 +58,18 @@ describe("third-party sources off by default", () => {
     expect(await text("security")).toContain("GoPlus was not asked: it is off in this deployment until its terms allow this use.");
     expect(await text("overview")).toContain("The holder count was not read: Jupiter is off in this deployment until its terms allow this use.");
     expect(await text("social")).toContain("the Wayback Machine is off in this deployment until its terms allow this use");
+  });
+
+  it("CoinGecko: on without its key does not start", () => {
+    expect(() => loadConfig({ COINGECKO_ENABLED: "true" })).toThrow(/COINGECKO_API_KEY/);
+    expect(loadConfig({ COINGECKO_ENABLED: "true", COINGECKO_API_KEY: "fake-coingecko-key" }).live.coingecko).toMatchObject({ apiKey: "fake-coingecko-key" });
+  });
+
+  it("CoinGecko off: the market history the deployer module would show is an open gap, never a made-up figure", async () => {
+    const text = JSON.stringify((await session.call("GET", `/cases/${caseId}/modules/deployer`)).body);
+    expect(text).not.toContain("data provided by CoinGecko");
+    expect(text).not.toContain("Powered by CoinGecko");
+    expect(text).not.toMatch(/"active":/);
   });
 
   it("X: approved without the reference to its written approval does not start", () => {

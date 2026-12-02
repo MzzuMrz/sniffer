@@ -8,6 +8,7 @@ import { analyzeCase, leavesIncomplete } from "../engine/analyze.js";
 import { ENGINE_CONFIG, type EngineConfig } from "../engine/config.js";
 import { presentModule } from "../presenters/index.js";
 import { LIVE_MODULES, presentNotLive, presentUnavailable, type LivePresented } from "../presenters/live.js";
+import type { CoinGeckoClient } from "../providers/coingecko.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
 import type { GoPlusClient } from "../providers/goplus.js";
 import type { HeliusClient } from "../providers/helius.js";
@@ -20,6 +21,7 @@ import { addressesToRecall, type MemoryStore } from "../store/memory-store.js";
 import { count, percent, shareValue } from "../format/index.js";
 import { template } from "../text/templates.js";
 import { readHistory } from "./history.js";
+import { readMarketHistories, targetOfToken, type HistoryOptions } from "./launch-market.js";
 import { readLaunches } from "./launches.js";
 import { readLinks, readSocial, type LinksRead, type SocialRead } from "./social.js";
 import { readThirdParty } from "./third-party.js";
@@ -71,6 +73,10 @@ export type LiveConfig = {
   scanMaxTransactions: number;
   /** Pages of the scan of what the deployer did with its earlier launches. */
   launchActivityPages: number;
+  /** Share of a token's busiest day's volume a day needs to count as active (ADR 0037). */
+  launchActiveVolumePct: number;
+  /** Pools read for a token whose pools are not derived (ADR 0037). */
+  launchLookedUpPools: number;
 };
 
 export type LiveDeps = {
@@ -82,6 +88,8 @@ export type LiveDeps = {
   wayback?: WaybackClient;
   metadata?: TokenMetadataClient;
   x?: XClient;
+  /** Market history after launch (ADR 0037): the peak and last active day of the token and of the deployer's launches. */
+  coingecko?: CoinGeckoClient;
   evidence: EvidenceStore;
   /** Cross-case memory (ADR 0032): what earlier cases saw of this case's addresses, and what this one adds. */
   memory?: MemoryStore;
@@ -178,6 +186,7 @@ export class LiveModuleSource implements ModuleSource {
       ...(this.deps.wayback === undefined ? {} : { wayback: this.deps.wayback }),
       ...(this.deps.metadata === undefined ? {} : { metadata: this.deps.metadata }),
       ...(this.deps.x === undefined ? {} : { x: this.deps.x }),
+      ...(this.deps.coingecko === undefined ? {} : { coingecko: this.deps.coingecko }),
       dex: this.deps.dex,
       ...(this.deps.jupiter === undefined ? {} : { jupiter: this.deps.jupiter }),
       ctx: { caseId: build.caseId, buildId: build.id, module, ...(build.refresh === true ? { fresh: true } : {}) },
@@ -334,6 +343,7 @@ export class LiveModuleSource implements ModuleSource {
         maxLaunches: this.deps.config.maxLaunches,
         maxScanned: this.deps.config.scanMaxTransactions,
         activityPages: this.deps.config.launchActivityPages,
+        history: this.historyOptions(),
       });
       parts.push({ ...EMPTY, transactions: launches.transactions, wallets: launches.wallets, launches: launches.launches, sourceReads: launches.sourceReads });
       const list = await this.holderList(r, token.token, build, "deployer");
@@ -407,9 +417,28 @@ export class LiveModuleSource implements ModuleSource {
     if (module === "deployer" || module === "summary" || module === "social") reads.push(this.deployerPart(r, token, build));
     if (module === "funding" || module === "summary") reads.push(this.tracePart(r, token, build, caseId, started));
     if (module === "security" || module === "summary") reads.push(this.thirdPartyPart(r, token, build));
+    if (module === "overview" || module === "deployer") reads.push(this.historyPart(r, token, build));
     if (module === "overview" || module === "social" || module === "summary") reads.push(this.linksPart(r, token, build));
     const parts = await Promise.all(reads);
     return this.facts(token, caseId, joinParts(parts), await this.deps.evidence.aliases(caseId));
+  }
+
+  private historyOptions(): HistoryOptions {
+    return { activeVolumePct: this.deps.config.launchActiveVolumePct, lookedUpPools: this.deps.config.launchLookedUpPools };
+  }
+
+  /**
+   * The case token's peak market cap and its day (ADR 0037), once per build (overview and deployer).
+   * Without CoinGecko nothing is read and nothing is claimed: the overview never says a peak it did not read.
+   */
+  private historyPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }): Promise<Part> {
+    return this.once(build, "market-history", async () => {
+      if (r.coingecko === undefined) return EMPTY;
+      const read = await readMarketHistories(r, "overview", [await targetOfToken(token.token)], token.token.symbol, this.historyOptions());
+      const h = read.histories.get(token.token.mint);
+      const market: MarketReading[] = h?.peak === null || h?.peak === undefined ? [] : [{ field: "peak_market_cap_usd", value: h.peak.value, at: h.peak.at, source: h.source, read_at: h.read_at }];
+      return { ...EMPTY, market, sourceReads: read.sourceReads };
+    });
   }
 
   /** GoPlus's check of the token, once per build (security and summary). */

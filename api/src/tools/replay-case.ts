@@ -99,6 +99,8 @@ async function withOfflineRuntime<T>(options: ReplayOptions, work: (runtime: Run
     ...(options.redisUrl === undefined ? {} : { REDIS_URL: options.redisUrl }),
     DATA_MODE: "live",
     HELIUS_API_KEY: PLACEHOLDER_KEY,
+    /* CoinGecko stays as configured (on or off); with it on, its key is a placeholder too: nothing is sent. */
+    COINGECKO_API_KEY: PLACEHOLDER_KEY,
     CACHE_CHAIN_TTL_MS: FOREVER_MS,
     CACHE_MARKET_TTL_MS: FOREVER_MS,
     PROVIDER_RETRIES: "0",
@@ -198,7 +200,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   /* The sources' switches as configured for this database's builds (api/.env); the key in it is never used. */
   loadDotEnv();
-  const { HELIUS_API_KEY: _key, X_BEARER_TOKEN: _x, ...env } = process.env;
+  const { HELIUS_API_KEY: _key, X_BEARER_TOKEN: _x, COINGECKO_API_KEY: _cg, ...env } = process.env;
   const databaseUrl = args.databaseUrl ?? env["DATABASE_URL"];
   if (databaseUrl === undefined) throw new Error("no database: --db <url> or DATABASE_URL");
   const results = await replayCases({ databaseUrl, caseIds: args.caseIds, env });

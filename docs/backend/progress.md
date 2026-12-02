@@ -14,7 +14,7 @@ Estados: `pendiente`, `en curso`, `hecha`, `bloqueada`.
 | 5 | Jobs y stream | en curso | 2026-11-12 | Hecho: cola por módulo, SSE con replay y `done`, `partial` y `failed` con gaps persistidos (5-01 a 5-04). Limitador por proveedor en proceso (fase 1); presupuesto por armado en Redis (fase 2). Falta el summary como padre del flujo (5-05) y llevar el limitador a Redis (5-06). Producción: límites por proveedor compartidos en Redis para todos los procesos (5-06) y la cola de análisis con despacho de a 5 (ADR 0023). |
 | 6 | Fuentes onchain: overview y security | en curso | 2026-11-12 | Fase 1 live (rama `api/phase-1`): token, metadata, create, migración, LP, mercado y chequeos desde la cadena, con medidor, caché y evidence store (6-01, 6-03, 6-05, 6-06). 20 tokens reales: overview p95 2,1 s, 423 créditos por caso. Fase 3: el chequeo de GoPlus como contraste, citado y nunca combinado, con un hallazgo de discrepancia si contradice la cadena (ADR 0020). Falta 6-02 (discriminador desconocido como gap); 6-04 queda en el chequeo de GoPlus, sin puntaje: ningún proveedor autoriza mostrar el suyo. |
 | 7 | Holders, vínculos y grupos | en curso | 2026-11-12 | Motor sobre hechos de prueba (7-02, 7-03, 7-04, 7-06) y, desde la fase 1, sobre la lista real de holders con layout para casos sin vista (7-01, 7-05). Medido en vivo: faltan un mínimo para transferencias del token y el fondeador común fuera del caso (`research/phase1-report.md`). Etiquetas de verdad propuestas para 10 tokens y `pnpm labels:eval` (`labels/README.md`): línea base de la fase 3, precisión 81,8 % y recall 45,8 % en links no débiles, sin revisar. |
-| 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Fase 3 (rama `api/phase-3`): social con la metadata del token y Wayback, cobertura por fuente y X apagado hasta la aprobación escrita (8-04, 8-05; ADR 0019). Falta el pico de market cap. |
+| 8 | Deployer, funding, social y summary | en curso | 2026-11-12 | Fase 2 live (rama `api/phase-2`): deployer, funding trace y summary con datos reales (8-01, 8-02, 8-03, 8-06), con presupuesto por caso. 20 tokens: caso completo p95 38,2 s, 609 créditos por caso (p50). Fase 3 (rama `api/phase-3`): social con la metadata del token y Wayback, cobertura por fuente y X apagado hasta la aprobación escrita (8-04, 8-05; ADR 0019). Pico de market cap y trayectoria de los lanzamientos con CoinGecko, apagado por defecto (ADR 0037, 2026-12-02). |
 | 9 | Watches, alertas, notas, snapshots, share y auth | en curso | 2026-11-12 | Notas, snapshots, watches y alertas en Postgres por sesión anónima (cookie), share sin notas. Fase 3: watch service aparte con webhooks de Helius y jobs, reglas por `rule_id` y alertas con evidencia y deduplicadas (9-04, 9-05; ADR 0021). Falta auth (9-01), token de share (9-06) y rate limit (9-07). Producción: acceso con wallet (9-01, con firma de mensaje en vez de email: ADR 0022), notas privadas por usuario (9-02) y rate limit por usuario y por IP (9-07). Falta el token revocable del share (9-06). |
 | 10 | Producción: cola gratis, imagen, deploy, observabilidad | hecha | 2026-11-13 | Rama `api/production`: semana gratis (100, FIFO, uno por wallet, 5 a la vez), imagen con UID arbitrario, manifests de OpenShift, logs JSON y métricas, OpenAPI versionado con chequeo en CI, prueba de carga (ADR 0022 a 0026). |
 | 11 | Hardening contra el informe de auditoría | hecha | 2026-11-13 | Rama `api/hardening`: P1 a P9 del Anexo A como tests permanentes, motor (polvo, coordinación, texto de terceros, golden rule en la base, `read_at`), seguridad y costo (SSRF, `x-demo-fault`, tope diario, CSRF, sesiones, mint en cadena, topes, diagnóstico, `.env`, fuentes sin permiso apagadas, retención). OpenAPI 1.1.0. |
@@ -1169,3 +1169,59 @@ respondían "Not a pump.fun coin".
 - Leer la mecánica propia de cada launchpad (curvas de LaunchLab y DBC, presales de MetaDAO) queda para cuando
   haga falta.
 
+## Sesión 2026-12-02 · la trayectoria de los lanzamientos, con CoinGecko (ADR 0037)
+
+Es la feature para la hackatón Long Tail (CoinGecko + Superteam, track Analytics, cierre 2026-12-15). Rama
+`feat/launch-track-record`, en la copia pública `MzzuMrz/sniffer`, apilada sobre `feat/universal-tokens`.
+Llena un hueco que el módulo 04 ya mostraba: `peak` siempre en "not read" y el gap "no source of past prices".
+
+- **Términos.** Términos de la API de CoinGecko (5 Sept 2025) leídos y anotados en ADR 0020. Se cierra la
+  pregunta #47. Se cumplen así:
+  - Respuestas crudas a 24 h (`COINGECKO_RAW_RETENTION_HOURS`, en `Retention`).
+  - Atribución junto al dato.
+  - Apagado por defecto (`COINGECKO_ENABLED`). Encendido sin key, no arranca.
+- **Proveedor y lector.** `src/providers/coingecko.ts` lee `pools/multi`, `tokens/{mint}/pools` y
+  `pools/{pool}/ohlcv/day`. La key viaja en header y la query es determinista. `src/live/launch-market.ts`:
+  - Deriva la curva y el pool de PumpSwap. A los demás tokens les busca hasta 3 pools.
+  - Lee el supply de la cadena: 1 crédito por hasta 100 mints.
+  - Une las velas por día.
+  - Calcula el pico, el valor actual y el último día activo (volumen de al menos 1 % del día de más volumen).
+- **Facts.** `LaunchFact.activity` es opcional. `peak_market_cap_usd` y `market_cap_usd` salen de CoinGecko,
+  una fuente por fila. El token del caso emite `peak_market_cap_usd` con su día. Se quita el gap fijo del pico.
+- **Motor.**
+  - `finding.launch_outcomes` (indication, deployer, en el resumen).
+  - Umbrales `launchFadeDays` (7) y `launchFadeMinShare` (50 %), documentados en `engine.md`.
+  - Señal "Most of the creator's earlier launches stopped trading soon after launch".
+  - El conteo vive en `src/engine/launch-outcomes.ts`, compartido con el presenter.
+- **Contrato C33 (1.9.0, publicada).** `launches[].active` es opcional. El Profile suma dos filas `kv`. La nota
+  del pico en el overview nombra a CoinGecko cuando viene de ahí. `meta.sources` incluye `coingecko`.
+- **Front.**
+  - "Powered by CoinGecko" con link en la línea de fuentes del módulo.
+  - El PDF suma `active` en cada lanzamiento y la atribución en 10 pt.
+  - `web/dist` reconstruido.
+- **Tests.**
+  - `src/live/launch-market.test.ts` (10), sobre respuestas reales grabadas (`fixtures/coingecko-launch-markets.json`,
+    8 pedidos, sin key; picos contrastados con `meme-autopsy`).
+  - `src/engine/launch-outcomes.test.ts` (11): umbrales en su borde, redacción, sin palabras de veredicto,
+    presenter.
+  - Extendidos `sources-off` (CoinGecko apagado, y encendido sin key no arranca), `retention` (24 h) y
+    `thresholds` (40 reglas).
+
+**Verificado.**
+- `pnpm verify` en verde (691 tests).
+- `pnpm test:e2e` en verde (4).
+- En vivo con la key, dos casos:
+  - Desk (`27TZ…`): 6 llamadas a CoinGecko.
+  - Pockyify (`GTPV…`): deployer con 20 lanzamientos anteriores. 26 llamadas. El finding dice "In 17 of its 20
+    earlier launches … faded within 7 days".
+- `replayCase` del segundo caso: 88 respuestas servidas, 0 faltantes, 0 pagadas.
+
+**Abierto.**
+- El demo (caso 0142) no muestra la feature: sus cifras no serían de CoinGecko, y la paridad con `data.js` se mantiene.
+- Si DexScreener no lista pool, el market cap actual del token del caso sigue en "not read", aunque CoinGecko
+  lo tenga. Usarlo como respaldo mezclaría fuentes en la fila del overview; no lo decidí.
+- Pasadas las 24 h, un rearmado ya no encuentra las respuestas crudas de CoinGecko (ADR 0037).
+- Los 2 tests de la web que fallan (`app.test.jsx` "draws every key…" y `live.test.jsx` "says how many free
+  analyses…") ya fallaban antes de este cambio.
+- Para la entrega: capturas, video de hasta 3 min, mergear PR #1 y luego este, y producción con
+  `COINGECKO_ENABLED=true` hasta el 2026-12-31.

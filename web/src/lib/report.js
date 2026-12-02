@@ -112,6 +112,8 @@ export async function buildCaseReport(api, c) {
   /* Two states, as on the screen: still open, or a source that was not read. */
   const gaps = list => list.forEach(g => doc.text(`${/not read|partial/.test(g.tag || "") ? "NOT READ" : "OPEN"}  ${g.text}${evs(g.ev)}`, { size: 9, color: GRAY, gap: 3 }));
   const note = t => { if (t) doc.text(t, { size: 8.5, color: GRAY, gap: 6 }); };
+  /* CoinGecko's attribution, at 10 pt or more (its terms 4.3; ADR 0037), under each section that shows its data. */
+  const COINGECKO = "Market history: Powered by CoinGecko (coingecko.com).";
 
   /* ---- summary -------------------------------------------------------------------------------------- */
   const sum = modules.summary?.data;
@@ -151,6 +153,7 @@ export async function buildCaseReport(api, c) {
   if (ov) {
     heading("Token overview");
     kv(ov.token || []);
+    if ((modules.overview?.meta?.sources || []).includes("coingecko")) doc.text(COINGECKO, { size: 10, color: GRAY, gap: 6 });
     (ov.findings || []).forEach(f => leveled(f.level, f.text, f.ev));
     gaps(ov.gaps || []);
   }
@@ -192,7 +195,9 @@ export async function buildCaseReport(api, c) {
     if (dep.pattern?.text) leveled(dep.pattern.level, dep.pattern.text, dep.pattern.ev);
     if (dep.pattern?.criterion) doc.text(dep.pattern.criterion, { size: 8.5, color: GRAY, indent: 12, gap: 4 });
     if (dep.launches?.length) doc.text("Tokens created by this address", { size: 10, bold: true, gap: 3 });
-    (dep.launches || []).forEach(l => doc.text(`${l.token} · created ${l.created} · peak ${l.peak} · now ${l.now} · dev ${l.dev} · promoted by ${l.by || "no linked account"}`, { size: 8.5, gap: 1 }));
+    (dep.launches || []).forEach(l => doc.text(`${l.token} · created ${l.created} · peak ${l.peak} · now ${l.now}${l.active ? ` · ${l.active}` : ""} · dev ${l.dev} · promoted by ${l.by || "no linked account"}`, { size: 8.5, gap: 1 }));
+    /* CoinGecko's attribution goes next to its data (its terms 4.3; ADR 0037). */
+    if ((modules.deployer?.meta?.sources || []).includes("coingecko")) doc.text(COINGECKO, { size: 10, color: GRAY, gap: 6 });
     note(dep.attribution);
     if (dep.connections?.length) doc.text("Documented connections", { size: 10, bold: true, gap: 3 });
     (dep.connections || []).forEach(x => leveled(x.level, x.text, x.ev));

@@ -16,6 +16,7 @@ import { TokenMetadataClient } from "./providers/token-metadata.js";
 import { WaybackClient } from "./providers/wayback.js";
 import { XClient } from "./providers/x.js";
 import { LiveModuleSource } from "./live/live-source.js";
+import { CoinGeckoClient } from "./providers/coingecko.js";
 import { DexScreenerClient } from "./providers/dexscreener.js";
 import { HeliusClient } from "./providers/helius.js";
 import { JupiterClient } from "./providers/jupiter.js";
@@ -103,7 +104,7 @@ export type Runtime = {
 
 /** Every secret the configuration holds: redacted from logs and provider errors. */
 export const secretsOf = (config: AppConfig): string[] =>
-  [config.live.heliusApiKey, config.live.xBearerToken, config.watch.webhookAuth, passwordOf(config.databaseUrl), passwordOf(config.redisUrl)].filter(
+  [config.live.heliusApiKey, config.live.xBearerToken, config.live.coingecko?.apiKey, config.watch.webhookAuth, passwordOf(config.databaseUrl), passwordOf(config.redisUrl)].filter(
     (secret): secret is string => secret !== undefined && secret !== "",
   );
 
@@ -160,7 +161,7 @@ export async function createRuntime(
       retries: config.live.providerRetries,
       backoffMs: 300,
       maxBackoffMs: 3_000,
-      rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5, goplus: 1, wayback: 2, "token-metadata": 4, "x-api": 1 },
+      rateLimits: { helius: config.live.heliusRps, dexscreener: 4, jupiter: 0.5, goplus: 1, wayback: 2, "token-metadata": 4, "x-api": 1, coingecko: config.live.coingecko?.rps ?? 8 },
       /* One counter per build in Redis: every process that runs the build's modules shares it. */
       budget: { ledger, credits: config.live.budgetCredits, dailyCredits: config.live.dailyCredits },
     });
@@ -176,6 +177,8 @@ export async function createRuntime(
         ...(config.live.sources.jupiterHolders ? { jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs) } : {}),
         ...(config.live.sources.goplus ? { goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs) } : {}),
         ...(wayback === undefined ? {} : { wayback }),
+        /* With its key, on only when COINGECKO_ENABLED (ADR 0037); its answers refresh within 24 h (its terms, 6.1.1). */
+        ...(config.live.coingecko === null ? {} : { coingecko: new CoinGeckoClient(http, config.live.coingecko.url, config.live.coingecko.apiKey, config.live.cacheChainTtlMs) }),
         metadata: new TokenMetadataClient(http, config.live.ipfsGateways, config.live.cacheChainTtlMs),
         x: new XClient(
           http,

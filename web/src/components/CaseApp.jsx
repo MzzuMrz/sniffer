@@ -46,7 +46,12 @@ function ModuleMeta({ app, node, view }) {
   const parts = [];
   if (view?.meta) {
     /* The summary's source names modules by the contract's numbers: said in the index's, or the thread lies. */
-    if (view.meta.sources?.length) parts.push(["sources", <><span className="meta-word">Sources </span>{view.meta.sources.map(inIndexTerms).join(", ")}</>]);
+    /* CoinGecko's data is attributed with its own words and a link, next to the module that shows it (its terms 4.3; ADR 0037). */
+    const listed = (view.meta.sources || []).filter(id => id !== "coingecko");
+    if (listed.length) parts.push(["sources", <><span className="meta-word">Sources </span>{listed.map(inIndexTerms).join(", ")}</>]);
+    if (view.meta.sources?.includes("coingecko")) {
+      parts.push(["coingecko", <a className="meta-link" href="https://www.coingecko.com/?utm_source=sniffer&utm_medium=referral" target="_blank" rel="noopener noreferrer">Powered by CoinGecko</a>]);
+    }
     if (view.meta.read_at && minute(view.meta.read_at) !== minute(app.readAt)) parts.push(["read", `Read ${minute(view.meta.read_at)} UTC`]);
   }
   const state = view && !view.building ? view.status : app.statuses[node.id];

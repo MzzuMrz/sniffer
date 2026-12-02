@@ -814,3 +814,28 @@ Lo que necesito que apruebes, en orden de urgencia (los primeros bloquean la eta
 16. **C24 y ADR 0027**: análisis pagos. Sin aprobar y sin código: es un documento de opciones.
 
 Hasta que respondas, el backend implementa el contrato actual sin estos campos.
+
+## C33 · `launches[].active`: cuánto tiempo siguió operando cada lanzamiento · aprobado e implementado (1.9.0)
+
+**Problema.** El módulo 04 tenía `peak` y `now` por lanzamiento, pero en live siempre decían "not read" (ADR 0037).
+Con CoinGecko se llenan. Falta lo que más dice de un lanzamiento anterior: hasta cuándo se operó de verdad.
+
+**Cambio.** Campo opcional `active` en cada fila de `launches` (texto de pantalla), con CoinGecko encendido:
+
+```jsonc
+{ "token": "MOSS", "created": "2026-03-01", "peak": "$310K", "now": "$4.1K",
+  "active": "last active 2026-03-04 · 3 days after launch", "dev": "sold 100% in 6 h", "by": "" }
+```
+
+- **Valores:** "still trading", "last active on launch day", "last active DATE · N days after launch" o
+  "no day of real trading".
+- **Día activo:** uno cuyo volumen llega al 1 % del día de más volumen del lanzamiento.
+- **Cuándo falta:** sin CoinGecko, en la fila del token del caso y en payloads guardados antes de este cambio.
+
+El Profile del deployer suma dos filas `kv`. Es el mismo esquema, así que no cambia el contrato:
+
+- "Earlier launches' best peak" (`$310K`), con nota "MOSS on 2026-03-02 · daily high times today's supply · data
+  provided by CoinGecko".
+- "Still trading after 7 days" ("3 of 12 earlier launches"), con el criterio del día activo en la nota.
+
+**No rompe la UI.** Es un campo opcional nuevo. El PDF lo suma a la línea de cada lanzamiento.

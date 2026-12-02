@@ -8,10 +8,12 @@ import { events, evidenceRaw, rawResponses, sessions, users } from "../db/schema
  * shows stays verifiable for as long as the case exists. Expired sessions are deleted with their
  * rows (anonymous notes, snapshots, watches, alerts; ADR 0011's "se puede revocar"); a user's data
  * session never expires and is never deleted here. Anonymous funnel events go after EVENTS_RETENTION_DAYS
- * (ADR 0030).
+ * (ADR 0030). A provider whose terms limit how long its answers are kept has its own hours: CoinGecko's
+ * answers go 24 h after their last fetch (its terms, 6.1.1; ADR 0037). No case cites them as evidence
+ * (a case cites transactions), so none is kept past that.
  */
 
-export type RetentionConfig = { rawDays: number; eventDays: number; intervalMs: number };
+export type RetentionConfig = { rawDays: number; eventDays: number; intervalMs: number; providerHours?: Record<string, number> };
 export type Purged = { raw: number; sessions: number; events: number };
 
 /** Arbitrary key of the advisory lock: one process purges at a time. */
@@ -37,13 +39,22 @@ export class Retention {
         delete from ${rawResponses} r
         where r.last_fetched_at < ${before}
           and not exists (select 1 from ${evidenceRaw} e where e.raw_id = r.id)`);
+      let short = 0;
+      for (const [provider, hours] of Object.entries(this.config.providerHours ?? {})) {
+        const cutoff = new Date(now.getTime() - hours * 3600 * 1000);
+        const purged = await tx.execute(sql`
+          delete from ${rawResponses} r
+          where r.provider = ${provider} and r.last_fetched_at < ${cutoff}
+            and not exists (select 1 from ${evidenceRaw} e where e.raw_id = r.id)`);
+        short += purged.rowCount ?? 0;
+      }
       const gone = await tx.execute(sql`
         delete from ${sessions} s
         where s.expires_at is not null and s.expires_at <= ${now}
           and not exists (select 1 from ${users} u where u.data_session_id = s.id)`);
       const eventsBefore = new Date(now.getTime() - this.config.eventDays * 24 * 3600 * 1000);
       const old = await tx.execute(sql`delete from ${events} where ${events.at} < ${eventsBefore}`);
-      return { raw: raw.rowCount ?? 0, sessions: gone.rowCount ?? 0, events: old.rowCount ?? 0 };
+      return { raw: (raw.rowCount ?? 0) + short, sessions: gone.rowCount ?? 0, events: old.rowCount ?? 0 };
     });
   }
 

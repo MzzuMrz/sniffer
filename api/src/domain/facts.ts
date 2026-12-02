@@ -214,6 +214,11 @@ export const launchFactSchema = z.strictObject({
   peak_market_cap_usd: z.strictObject({ value: usdValueSchema, at: instantSchema, ...read }).nullable(),
   /** Null when no market source lists the token. */
   market_cap_usd: z.strictObject({ value: usdValueSchema, ...read }).nullable(),
+  /**
+   * How long its market traded in earnest (ADR 0037): the last day whose volume reached a share of the
+   * busiest day's (null: no trades at all) and how many days did. Absent when no market history was read.
+   */
+  activity: z.strictObject({ last_active_at: instantSchema.nullable(), active_days: z.number().int().nonnegative(), ...read }).nullable().optional(),
   ...read,
 });
 export type LaunchFact = z.infer<typeof launchFactSchema>;

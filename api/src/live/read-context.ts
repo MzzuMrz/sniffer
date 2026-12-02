@@ -1,5 +1,6 @@
 import type { ModuleId } from "../contract/index.js";
 import type { SourceRead } from "../domain/facts.js";
+import type { CoinGeckoClient } from "../providers/coingecko.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
 import { ProviderError } from "../providers/errors.js";
 import type { GoPlusClient } from "../providers/goplus.js";
@@ -21,6 +22,8 @@ export type ReadContext = {
   wayback?: WaybackClient;
   metadata?: TokenMetadataClient;
   x?: XClient;
+  /** Market history after launch (ADR 0037); off unless COINGECKO_ENABLED, with its key. */
+  coingecko?: CoinGeckoClient;
   ctx: CallContext;
   signal?: AbortSignal;
   now: () => Date;
@@ -37,6 +40,7 @@ export const SOURCE = {
   wayback: "wayback",
   metadata: "token-metadata",
   x: "x-api",
+  coingecko: "coingecko",
 } as const;
 
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -59,7 +63,7 @@ export function failedRead(r: ReadContext, module: ModuleId, what: string, error
     error instanceof ProviderError ? (error.failure === "budget" ? error.detail : error.message) : error instanceof Error ? error.message : String(error);
   const source =
     error instanceof ProviderError
-      ? (({ dexscreener: SOURCE.market, jupiter: SOURCE.jupiter, goplus: SOURCE.goplus, wayback: SOURCE.wayback, "token-metadata": SOURCE.metadata, "x-api": SOURCE.x }) as Record<string, string>)[error.provider] ?? SOURCE.rpc
+      ? (({ dexscreener: SOURCE.market, jupiter: SOURCE.jupiter, goplus: SOURCE.goplus, wayback: SOURCE.wayback, "token-metadata": SOURCE.metadata, "x-api": SOURCE.x, coingecko: SOURCE.coingecko }) as Record<string, string>)[error.provider] ?? SOURCE.rpc
       : SOURCE.rpc;
   return { module, what, outcome, detail, source, read_at: at(r) };
 }
