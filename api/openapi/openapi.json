@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sniffer API",
-    "version": "1.8.1",
+    "version": "1.9.0",
     "description": "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md."
   },
   "servers": [
@@ -4409,6 +4409,10 @@
                                     "minLength": 1
                                   },
                                   "now": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "active": {
                                     "type": "string",
                                     "minLength": 1
                                   },

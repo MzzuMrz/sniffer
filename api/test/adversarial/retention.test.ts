@@ -5,7 +5,7 @@ import { signIn, testWallet } from "../../src/testing/wallet.js";
 /*
  * Retention (audit, Anexo B; hardening B16): raw provider answers older than RAW_RETENTION_DAYS are
  * deleted unless a case cites them as evidence; expired sessions go with their rows; a user's data
- * session and a live session stay.
+ * session and a live session stay. CoinGecko's answers go after 24 h (its terms 6.1; ADR 0037).
  */
 
 const DAY = 24 * 3600 * 1000;
@@ -22,11 +22,11 @@ describe("retention purge", () => {
     await db.drop();
   });
 
-  const insertRaw = async (hash: string, lastFetched: Date): Promise<string> => {
+  const insertRaw = async (hash: string, lastFetched: Date, provider = "helius"): Promise<string> => {
     const result = await api.runtime.database.pool.query<{ id: string }>(
       `insert into raw_responses (provider, endpoint, query, query_hash, body, body_hash, bytes, first_fetched_at, last_fetched_at)
-       values ('helius', 'getAccountInfo', '{}', $1, '{}', $1, 2, $2, $2) returning id`,
-      [hash, lastFetched],
+       values ($3, 'getAccountInfo', '{}', $1, '{}', $1, 2, $2, $2) returning id`,
+      [hash, lastFetched, provider],
     );
     return result.rows[0]?.id ?? "";
   };
@@ -44,6 +44,19 @@ describe("retention purge", () => {
     expect(await exists("raw_responses", old)).toBe(false);
     expect(await exists("raw_responses", cited)).toBe(true);
     expect(await exists("raw_responses", recent)).toBe(true);
+  });
+
+  it("deletes CoinGecko's uncited answers after 24 h, and keeps other providers' of the same age", async () => {
+    const now = new Date();
+    const HOUR = 3600 * 1000;
+    const stale = await insertRaw("cg-stale", new Date(now.getTime() - 25 * HOUR), "coingecko");
+    const fresh = await insertRaw("cg-fresh", new Date(now.getTime() - 23 * HOUR), "coingecko");
+    const helius = await insertRaw("helius-25h", new Date(now.getTime() - 25 * HOUR));
+    const purged = await api.runtime.retention.purge(now);
+    expect(purged.raw).toBeGreaterThanOrEqual(1);
+    expect(await exists("raw_responses", stale)).toBe(false);
+    expect(await exists("raw_responses", fresh)).toBe(true);
+    expect(await exists("raw_responses", helius)).toBe(true);
   });
 
   it("deletes expired sessions with their notes; keeps live ones and a user's data session", async () => {

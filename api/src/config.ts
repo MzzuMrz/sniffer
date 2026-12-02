@@ -77,6 +77,18 @@ const envSchema = z.object({
    * Wayback Machine (the social module's archive captures, and the watch service's).
    */
   GOPLUS_ENABLED: booleanFlag.default(false),
+  /**
+   * CoinGecko's Pro API (ADR 0037): the peak market cap and last active day of the token and of the
+   * deployer's earlier launches. Its terms allow this use (ADR 0020) but it needs a key: off by default,
+   * and on without COINGECKO_API_KEY does not start. The key lives only in api/.env.
+   */
+  COINGECKO_ENABLED: booleanFlag.default(false),
+  COINGECKO_API_KEY: z.string().min(1).optional(),
+  COINGECKO_URL: z.url().default("https://pro-api.coingecko.com/api/v3/"),
+  /** Requests per second to CoinGecko (the hackathon's Analyst access allows 500 per minute). */
+  COINGECKO_RPS: z.coerce.number().positive().default(8),
+  /** CoinGecko's answers are deleted this many hours after their last fetch (its terms, 6.1.1: refresh at least every 24 h). */
+  COINGECKO_RAW_RETENTION_HOURS: z.coerce.number().int().positive().max(24).default(24),
   JUPITER_HOLDERS_ENABLED: booleanFlag.default(false),
   SOCIAL_ARCHIVE_ENABLED: booleanFlag.default(false),
   /** Credits one case build may spend with Helius; past it, modules end partial with the reason (ADR 0018). */
@@ -199,6 +211,8 @@ export type AppConfig = {
     xApiApproved: boolean;
     xApiApprovalRef: string | null;
     sources: { goplus: boolean; jupiterHolders: boolean; socialArchive: boolean };
+    /** Null when off (ADR 0037). */
+    coingecko: { apiKey: string; url: string; rps: number } | null;
     traceDepthBackward: number;
     traceDepthForward: number;
   };
@@ -210,7 +224,7 @@ export type AppConfig = {
   queue: { freeTotal: number; closesAt: Date | null; walletFirstTxBefore: Date | null; perIp: number; concurrency: number; buildTimeoutMs: number; tickMs: number };
   rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
   limits: { notesPerSession: number; snapshotsPerCase: number; watchesPerSession: number; watchTargetMax: number };
-  retention: { rawDays: number; eventDays: number; intervalMs: number };
+  retention: { rawDays: number; eventDays: number; intervalMs: number; providerHours: Record<string, number> };
   logFormat: "json" | "text";
   metricsPort: number;
   watch: {
@@ -237,6 +251,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   /* X is read only with its approval on file, named here (ADR 0019, hardening B15). */
   if (e.X_API_APPROVED && e.X_API_APPROVAL_REF === undefined) {
     throw new Error("Invalid environment: X_API_APPROVED=true needs X_API_APPROVAL_REF (where X's written approval is filed)");
+  }
+  /* CoinGecko on needs its key, named here (ADR 0037). */
+  if (e.COINGECKO_ENABLED && e.COINGECKO_API_KEY === undefined) {
+    throw new Error("Invalid environment: COINGECKO_ENABLED=true needs COINGECKO_API_KEY (set it in api/.env)");
   }
   /* The internal routes show costs, timings and raw answers: never without a token (hardening B13). */
   if (e.INTERNAL_DIAGNOSTICS && e.ADMIN_TOKEN === undefined) {
@@ -287,6 +305,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       xApiApproved: e.X_API_APPROVED,
       xApiApprovalRef: e.X_API_APPROVAL_REF ?? null,
       sources: { goplus: e.GOPLUS_ENABLED, jupiterHolders: e.JUPITER_HOLDERS_ENABLED, socialArchive: e.SOCIAL_ARCHIVE_ENABLED },
+      coingecko: e.COINGECKO_ENABLED && e.COINGECKO_API_KEY !== undefined ? { apiKey: e.COINGECKO_API_KEY, url: e.COINGECKO_URL, rps: e.COINGECKO_RPS } : null,
       traceDepthBackward: e.TRACE_DEPTH_BACKWARD,
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },
@@ -310,7 +329,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       newCasePerMin: e.RATE_LIMIT_NEW_CASE_PER_MIN,
       authPerMin: e.RATE_LIMIT_AUTH_PER_MIN,
     },
-    retention: { rawDays: e.RAW_RETENTION_DAYS, eventDays: e.EVENTS_RETENTION_DAYS, intervalMs: e.RETENTION_INTERVAL_MS },
+    retention: { rawDays: e.RAW_RETENTION_DAYS, eventDays: e.EVENTS_RETENTION_DAYS, intervalMs: e.RETENTION_INTERVAL_MS, providerHours: { coingecko: e.COINGECKO_RAW_RETENTION_HOURS } },
     limits: { notesPerSession: e.NOTES_PER_SESSION, snapshotsPerCase: e.SNAPSHOTS_PER_CASE, watchesPerSession: e.WATCHES_PER_SESSION, watchTargetMax: e.WATCH_TARGET_MAX },
     logFormat: e.LOG_FORMAT,
     metricsPort: e.METRICS_PORT,

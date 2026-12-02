@@ -1,5 +1,6 @@
 import type { LaunchFact, SourceRead, TokenFact, TransactionFact, WalletFact } from "../domain/facts.js";
 import type { ParsedTransaction } from "../providers/helius.js";
+import { readMarketHistories, targetsOfLaunches, type HistoryOptions, type MarketHistory } from "./launch-market.js";
 import { accountNamed, PARSED_SOURCE, parsedToFact } from "./parsed.js";
 import { PUMP_PROGRAM } from "./pump.js";
 import { failedRead, SOURCE, type ReadContext } from "./read-context.js";
@@ -12,8 +13,10 @@ import { failedRead, SOURCE, type ReadContext } from "./read-context.js";
  * 2. What it did with each allocation: one scan of its history from the oldest of those creates on,
  *    for transactions that move any of those mints: what it sold (swaps), sent (transfers) and
  *    received after the create.
- * 3. Each one's market cap now (DexScreener, one call for up to 30 mints). Peak market cap and the
- *    social accounts of each launch are not read in this phase: both are gaps.
+ * 3. What happened to each one's market (ADR 0037): with CoinGecko, its peak market cap and the day of
+ *    it, its market cap now and its last active day, every value of a launch from that one source.
+ *    Without CoinGecko, or for a launch it does not list, the market cap now from DexScreener (one call
+ *    for up to 30 mints). The social accounts of each launch are not read in this phase: a gap.
  * Every limit of the read (scan size, number of launches) is a gap of the module, never silent.
  */
 
@@ -24,6 +27,8 @@ export type LaunchOptions = {
   maxScanned: number;
   /** Pages of the activity scan (each up to 100 matching transactions). */
   activityPages: number;
+  /** How the market history of each launch is read (ADR 0037). */
+  history: HistoryOptions;
 };
 
 export type LaunchesRead = { launches: LaunchFact[]; transactions: TransactionFact[]; wallets: WalletFact[]; sourceReads: SourceRead[] };
@@ -197,30 +202,44 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
     sourceReads.push(failedRead(r, "deployer", "what the deployer did with its earlier launches", error));
   }
 
-  /* 3. Market cap now; the peak is not read. */
+  /* 3. Their markets: CoinGecko's history (ADR 0037), then DexScreener's market cap for any launch without one. */
+  const targets =
+    r.coingecko === undefined
+      ? creates.map(c => ({ mint: c.mint, created_at: c.at, supply: null, pools: [] }))
+      : await targetsOfLaunches(r, "deployer", creates.map(c => ({ mint: c.mint, created_at: c.at, curve: c.curve }))).then(read => {
+          sourceReads.push(...read.sourceReads);
+          return read.targets;
+        });
+  const history = await readMarketHistories(r, "deployer", targets, "the earlier launches", options.history);
+  const histories: Map<string, MarketHistory> = history.histories;
+  sourceReads.push(...history.sourceReads);
   const marketCaps = new Map<string, { value: string; read_at: string }>();
-  try {
-    const answer = await r.dex.pairsOf(creates.map(c => c.mint), r.ctx, r.signal);
-    const at = readAtOf(answer.raw.fetchedAt);
-    for (const pair of answer.data) {
-      const value = pair.marketCap ?? pair.fdv;
-      if (pair.chainId !== "solana" || value === undefined || !Number.isFinite(value) || value < 0) continue;
-      const known = marketCaps.get(pair.baseToken.address);
-      if (known === undefined || Number(known.value) < value) marketCaps.set(pair.baseToken.address, { value: value.toFixed(2).replace(/\.?0+$/, "") || "0", read_at: at });
+  const withoutNow = creates.filter(c => (histories.get(c.mint)?.now ?? null) === null);
+  if (withoutNow.length > 0) {
+    try {
+      const answer = await r.dex.pairsOf(withoutNow.map(c => c.mint), r.ctx, r.signal);
+      const at = readAtOf(answer.raw.fetchedAt);
+      for (const pair of answer.data) {
+        const value = pair.marketCap ?? pair.fdv;
+        if (pair.chainId !== "solana" || value === undefined || !Number.isFinite(value) || value < 0) continue;
+        const known = marketCaps.get(pair.baseToken.address);
+        if (known === undefined || Number(known.value) < value) marketCaps.set(pair.baseToken.address, { value: value.toFixed(2).replace(/\.?0+$/, "") || "0", read_at: at });
+      }
+    } catch (error) {
+      sourceReads.push(failedRead(r, "deployer", "market caps of the earlier launches", error));
     }
-  } catch (error) {
-    sourceReads.push(failedRead(r, "deployer", "market caps of the earlier launches", error));
   }
-  sourceReads.push(
-    { module: "deployer", what: "peak market cap of each earlier launch", outcome: "not_found", detail: "no source of past prices is read in this phase", source: SOURCE.market, read_at: readAt },
-    { module: "deployer", what: "the social accounts of each launch", outcome: "not_found", detail: "read with social history (stage 7), not live yet", source: PARSED_SOURCE, read_at: readAt },
-  );
+  sourceReads.push({ module: "deployer", what: "the social accounts of each launch", outcome: "not_found", detail: "read with social history (stage 7), not live yet", source: PARSED_SOURCE, read_at: readAt });
 
   const launches: LaunchFact[] = creates.map(c => {
     const flow = flows.get(c.mint) ?? { sold: [], sent: 0n, received: 0n };
     const soldRaw = flow.sold.reduce((sum, s) => sum + BigInt(s.raw), 0n);
     const holds = c.bought + flow.received - soldRaw - flow.sent;
     const cap = marketCaps.get(c.mint);
+    const h = histories.get(c.mint);
+    const fromHistory = (value: { value: string } | null | undefined) =>
+      value === null || value === undefined || h === undefined ? null : { value: value.value, source: h.source, read_at: h.read_at };
+    const now = fromHistory(h?.now);
     return {
       mint: c.mint,
       symbol: c.symbol,
@@ -230,8 +249,9 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
       dev_bought_raw: c.bought.toString(),
       dev_holds_raw: (holds > 0n ? holds : 0n).toString(),
       dev_sells: flow.sold.sort((a, b) => a.at.localeCompare(b.at)),
-      peak_market_cap_usd: null,
-      market_cap_usd: cap === undefined ? null : { value: cap.value, source: SOURCE.market, read_at: cap.read_at },
+      peak_market_cap_usd: h?.peak === null || h?.peak === undefined ? null : { value: h.peak.value, at: h.peak.at, source: h.source, read_at: h.read_at },
+      market_cap_usd: now ?? (cap === undefined ? null : { value: cap.value, source: SOURCE.market, read_at: cap.read_at }),
+      ...(h === undefined ? {} : { activity: { last_active_at: h.last_active_at, active_days: h.active_days, source: h.source, read_at: h.read_at } }),
       source: PARSED_SOURCE,
       read_at: readAt,
     };

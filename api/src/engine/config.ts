@@ -90,6 +90,18 @@ export const ENGINE_CONFIG = {
     source: "data.js deployer.pattern criterion",
     why: "The pattern counts launches where the deployer sold its whole allocation within 24 hours of creation.",
   },
+  launchFadeDays: {
+    value: 7,
+    unit: "d",
+    source: "ADR 0037",
+    why: "An earlier launch faded when its last active day (volume at least 1% of its busiest day, per CoinGecko) came less than seven days after its creation. Launches younger than seven days at the read are not counted either way.",
+  },
+  launchFadeMinShare: {
+    value: 50,
+    unit: "% of launches",
+    source: "ADR 0037",
+    why: "The finding speaks when at least half of the earlier launches with a market history faded; fewer is how launches usually go, not something about this deployer.",
+  },
   holderMapMinPct: {
     value: 2,
     unit: "% of supply",

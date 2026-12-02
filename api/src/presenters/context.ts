@@ -46,6 +46,7 @@ const SOURCE_ORDER = [
   "helius-wallet-identity",
   "insightx-labels",
   "market-aggregator",
+  "coingecko",
   "helius-das",
   "demo-score-provider",
   "x-account",

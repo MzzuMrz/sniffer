@@ -1,5 +1,8 @@
 import { count, minutesBetween, screenDate, sellDuration, share, short, sol, usd, wholePercent } from "../format/index.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
+import { activeDays, bestPeak, launchOutcomes, withHistory } from "../engine/launch-outcomes.js";
+import { LIVE_DEFAULTS } from "../live/config.js";
+import { SOURCE } from "../live/read-context.js";
 import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
 
@@ -34,6 +37,31 @@ const T = {
     [{ deployer: "VgRH…5SGq" }],
   ),
   devNone: template("present.deployer.dev_none", () => "no dev buy at creation", [{}]),
+  activeStill: template("present.deployer.active_still", () => "still trading", [{}]),
+  activeNone: template("present.deployer.active_none", () => "no day of real trading", [{}]),
+  activeLaunchDay: template("present.deployer.active_launch_day", () => "last active on launch day", [{}]),
+  activeUntil: template(
+    "present.deployer.active_until",
+    (p: { day: string; after: number }) => `last active ${p.day} · ${p.after} day${p.after === 1 ? "" : "s"} after launch`,
+    [{ day: "2026-03-04", after: 3 }, { day: "2026-03-02", after: 1 }],
+  ),
+  bestPeakLabel: template("present.deployer.best_peak_label", () => "Earlier launches' best peak", [{}]),
+  bestPeakNote: template(
+    "present.deployer.best_peak_note",
+    (p: { symbol: string; day: string }) => `${p.symbol} on ${p.day} · daily high times today's supply · data provided by CoinGecko`,
+    [{ symbol: "MOSS", day: "2026-03-02" }],
+  ),
+  tradingLabel: template("present.deployer.trading_label", (p: { days: number }) => `Still trading after ${p.days} days`, [{ days: 7 }]),
+  tradingValue: template(
+    "present.deployer.trading_value",
+    (p: { still: number; total: number }) => `${p.still} of ${p.total} earlier launch${p.total === 1 ? "" : "es"}`,
+    [{ still: 3, total: 12 }, { still: 0, total: 1 }],
+  ),
+  tradingNote: template(
+    "present.deployer.trading_note",
+    (p: { pct: number }) => `a day counts when its volume reaches ${p.pct}% of the launch's busiest day · data provided by CoinGecko`,
+    [{ pct: 1 }],
+  ),
   txNote: template("present.deployer.tx_note", () => "activity volume is not a risk signal by itself", [{}]),
   held: template("present.deployer.held", (p: { pct: string }) => `${p.pct} today`, [{ pct: "0%" }]),
   heldNote: template(
@@ -145,6 +173,19 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
   }
 
   const earlier = facts.launches.filter(l => l.creator === deployer && l.created_at < createdAt);
+  /* What happened to their markets (ADR 0037): only from launches whose market history was read. */
+  const best = bestPeak(withHistory(earlier));
+  if (best !== undefined) {
+    profile.push({ k: T.bestPeakLabel({}), v: usd(best.peak_market_cap_usd.value), note: T.bestPeakNote({ symbol: best.symbol, day: screenDate(best.peak_market_cap_usd.at) }) });
+  }
+  const outcomes = launchOutcomes(earlier, ENGINE_CONFIG.launchFadeDays.value);
+  if (outcomes.told.length > 0) {
+    profile.push({
+      k: T.tradingLabel({ days: ENGINE_CONFIG.launchFadeDays.value }),
+      v: T.tradingValue({ still: outcomes.told.length - outcomes.faded.length, total: outcomes.told.length }),
+      note: T.tradingNote({ pct: LIVE_DEFAULTS.launchActiveVolumePct }),
+    });
+  }
   const patternFinding = p.findings("finding.deployer_pattern")[0];
   const pattern =
     patternFinding !== undefined
@@ -158,11 +199,24 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
     const soldTotal = l.dev_sells.reduce((s, x) => s + BigInt(x.raw), 0n);
     const pctSold = Number((soldTotal * 100n) / (BigInt(l.dev_bought_raw) || 1n));
     const last = l.dev_sells.at(-1);
+    const active = activeDays(l);
     return {
       token: l.symbol,
       created: screenDate(l.created_at),
       peak: l.peak_market_cap_usd === null ? "not read" : usd(l.peak_market_cap_usd.value),
       now: l.market_cap_usd === null ? "not read" : usd(l.market_cap_usd.value),
+      ...(active === undefined
+        ? {}
+        : {
+            active:
+              active.kind === "still"
+                ? T.activeStill({})
+                : active.kind === "none"
+                  ? T.activeNone({})
+                  : active.after === 0
+                    ? T.activeLaunchDay({})
+                    : T.activeUntil({ day: active.day, after: active.after }),
+          }),
       dev:
         BigInt(l.dev_bought_raw) === 0n
           ? T.devNone({})
@@ -201,6 +255,12 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
         : T.attribution({ launchpad: p.facts.token.launchpad ?? "pump.fun", deployer: short(deployer), ...(usernames > 1 ? { usernames: WORDS[usernames] ?? String(usernames) } : {}) }),
       connections,
     },
-    sources: p.sources([...facts.transactions.map(t => t.source), ...facts.holdings.map(h => h.source)]),
+    sources: p.sources([
+      ...facts.transactions.map(t => t.source),
+      ...facts.holdings.map(h => h.source),
+      /* The market histories it shows (ADR 0037), so their attribution sits under the module. Other market figures were never listed here. */
+      ...earlier.flatMap(l => (l.activity === null || l.activity === undefined ? [] : [l.activity.source])),
+      ...(peak?.source === SOURCE.coingecko ? [peak.source] : []),
+    ]),
   };
 }

@@ -1,0 +1,1539 @@
+{
+ "note": "Real mainnet answers recorded on 2026-12-02 for ADR 0037 (no keys: the CoinGecko key travels in a header, Helius' api-key is stripped). Four pump.fun launches: GTPV (faded on the curve), 27TZ Desk (migrated to PumpSwap), 96KRB UTANG (revived months later and migrated to PumpSwap on 2026-11-28), 9XUC BARCORE (two days of trades in 2025).",
+ "requests": [
+  {
+   "key": "mainnet.helius-rpc.com/|{\"method\":\"getMultipleAccounts\",\"params\":[[\"GTPVxLWnE5Q8WD6CpcGq6Gvn3bYGn8SgmL4Z6Bk3pump\",\"27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump\",\"96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump\",\"9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump\"],{\"commitment\":\"confirmed\",\"encoding\":\"jsonParsed\"}]}",
+   "status": 200,
+   "body": {
+    "jsonrpc": "2.0",
+    "result": {
+     "context": {
+      "slot": 476668459,
+      "apiVersion": "4.3.0-alpha.2"
+     },
+     "value": [
+      {
+       "lamports": 2697480,
+       "data": {
+        "program": "spl-token-2022",
+        "parsed": {
+         "info": {
+          "decimals": 6,
+          "extensions": [
+           {
+            "extension": "metadataPointer",
+            "state": {
+             "authority": null,
+             "metadataAddress": "GTPVxLWnE5Q8WD6CpcGq6Gvn3bYGn8SgmL4Z6Bk3pump"
+            }
+           },
+           {
+            "extension": "tokenMetadata",
+            "state": {
+             "additionalMetadata": [],
+             "mint": "GTPVxLWnE5Q8WD6CpcGq6Gvn3bYGn8SgmL4Z6Bk3pump",
+             "name": "Pockyfication",
+             "symbol": "Pockyify",
+             "updateAuthority": null,
+             "uri": "https://meta.uxento.io/data/f57e7b4e-f306-49be-b729-f4134f3e164d"
+            }
+           }
+          ],
+          "freezeAuthority": null,
+          "isInitialized": true,
+          "mintAuthority": null,
+          "supply": "1000000000000000"
+         },
+         "type": "mint"
+        },
+        "space": 403
+       },
+       "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+       "executable": false,
+       "rentEpoch": 18446744073709552000,
+       "space": 403
+      },
+      {
+       "lamports": 2712720,
+       "data": {
+        "program": "spl-token-2022",
+        "parsed": {
+         "info": {
+          "decimals": 6,
+          "extensions": [
+           {
+            "extension": "metadataPointer",
+            "state": {
+             "authority": null,
+             "metadataAddress": "27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump"
+            }
+           },
+           {
+            "extension": "tokenMetadata",
+            "state": {
+             "additionalMetadata": [],
+             "mint": "27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump",
+             "name": "Desk",
+             "symbol": "Desk",
+             "updateAuthority": null,
+             "uri": "https://ipfs.io/ipfs/bafkreicdauqgykhva3e2uzseb45et46s2z66y5rs6ip3xqzhsc5leav3ce"
+            }
+           }
+          ],
+          "freezeAuthority": null,
+          "isInitialized": true,
+          "mintAuthority": null,
+          "supply": "964148381444326"
+         },
+         "type": "mint"
+        },
+        "space": 406
+       },
+       "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+       "executable": false,
+       "rentEpoch": 18446744073709552000,
+       "space": 406
+      },
+      {
+       "lamports": 3758400,
+       "data": {
+        "program": "spl-token-2022",
+        "parsed": {
+         "info": {
+          "decimals": 6,
+          "extensions": [
+           {
+            "extension": "metadataPointer",
+            "state": {
+             "authority": null,
+             "metadataAddress": "96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump"
+            }
+           },
+           {
+            "extension": "tokenMetadata",
+            "state": {
+             "additionalMetadata": [],
+             "mint": "96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump",
+             "name": "\uc6b0\ub545\uc774",
+             "symbol": "UTANG",
+             "updateAuthority": null,
+             "uri": "https://ipfs.io/ipfs/bafkreiccxssom2cmumdp3l6nba6ev3u3okbpjiqbevaxtnrs66q3nq75qi"
+            }
+           }
+          ],
+          "freezeAuthority": null,
+          "isInitialized": true,
+          "mintAuthority": null,
+          "supply": "956665048694140"
+         },
+         "type": "mint"
+        },
+        "space": 412
+       },
+       "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+       "executable": false,
+       "rentEpoch": 18446744073709552000,
+       "space": 412
+      },
+      {
+       "lamports": 1461600,
+       "data": {
+        "program": "spl-token",
+        "parsed": {
+         "info": {
+          "decimals": 6,
+          "freezeAuthority": null,
+          "isInitialized": true,
+          "mintAuthority": null,
+          "supply": "999999999924251"
+         },
+         "type": "mint"
+        },
+        "space": 82
+       },
+       "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+       "executable": false,
+       "rentEpoch": 18446744073709552000,
+       "space": 82
+      }
+     ]
+    },
+    "id": 1
+   }
+  },
+  {
+   "key": "pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/multi/ED8SrrtjfMRsZFhBE5zsYHTZhSZFtXDUNNSCWK9aWnUK,3AUuyZCMrYcR4cicqidsvEWKTCZ4sjmtzeHNwkiT9xda,45a5gszhQin9yxRGui8u8qkfbE1NJJmB66sdPbrrq2C3,6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW,4gpcJeH5WWdwEVZUkWNaUwzhohchJvYe5ShqXkrXMgyx,H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ,FW8NqQrx2sSG8aUGHnCyCNRpS5vFmVWKou7bVYGjiP8G,2hWndb9Hzuyw7zdM9jwvzAa2moEnSi7QVV12Qxg6nnKg|null",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "solana_ED8SrrtjfMRsZFhBE5zsYHTZhSZFtXDUNNSCWK9aWnUK",
+      "type": "pool",
+      "attributes": {
+       "base_token_price_usd": "0.000002013323477",
+       "base_token_price_native_currency": "0.0000000282398834900362",
+       "quote_token_price_usd": "71.2936184084",
+       "quote_token_price_native_currency": "1.0",
+       "base_token_price_quote_token": "0.00000002823988349",
+       "quote_token_price_base_token": "35410910.9675621",
+       "address": "ED8SrrtjfMRsZFhBE5zsYHTZhSZFtXDUNNSCWK9aWnUK",
+       "name": "Pockyify / SOL",
+       "pool_name": "Pockyify / SOL",
+       "pool_fee_percentage": null,
+       "pool_created_at": "2026-11-12T21:13:41Z",
+       "fdv_usd": "2013.323477",
+       "market_cap_usd": null,
+       "price_change_percentage": {
+        "m5": "0",
+        "m15": "0",
+        "m30": "0",
+        "h1": "0",
+        "h6": "0",
+        "h24": "0"
+       },
+       "transactions": {
+        "m5": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m15": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m30": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h1": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h6": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h24": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        }
+       },
+       "volume_usd": {
+        "m5": "0.0",
+        "m15": "0.0",
+        "m30": "0.0",
+        "h1": "0.0",
+        "h6": "0.0",
+        "h24": "0.0"
+       },
+       "reserve_in_usd": "1578.8316",
+       "locked_liquidity_percentage": "100.0",
+       "launchpad_details": {
+        "graduation_percentage": 0.03,
+        "completed": false,
+        "completed_at": null,
+        "migrated_destination_pool_address": null
+       }
+      },
+      "relationships": {
+       "base_token": {
+        "data": {
+         "id": "solana_GTPVxLWnE5Q8WD6CpcGq6Gvn3bYGn8SgmL4Z6Bk3pump",
+         "type": "token"
+        }
+       },
+       "quote_token": {
+        "data": {
+         "id": "solana_So11111111111111111111111111111111111111112",
+         "type": "token"
+        }
+       },
+       "dex": {
+        "data": {
+         "id": "pump-fun",
+         "type": "dex"
+        }
+       }
+      }
+     },
+     {
+      "id": "solana_45a5gszhQin9yxRGui8u8qkfbE1NJJmB66sdPbrrq2C3",
+      "type": "pool",
+      "attributes": {
+       "base_token_price_usd": "0.00002802344718",
+       "base_token_price_native_currency": "0.000000298987591440086",
+       "quote_token_price_usd": "72.2313982705",
+       "quote_token_price_native_currency": "1.0",
+       "base_token_price_quote_token": "0.0000002989875914",
+       "quote_token_price_base_token": "3344620.40776829",
+       "address": "45a5gszhQin9yxRGui8u8qkfbE1NJJmB66sdPbrrq2C3",
+       "name": "Desk / SOL",
+       "pool_name": "Desk / SOL",
+       "pool_fee_percentage": null,
+       "pool_created_at": "2026-11-12T22:31:27Z",
+       "fdv_usd": "28023.44718",
+       "market_cap_usd": null,
+       "price_change_percentage": {
+        "m5": "0",
+        "m15": "0",
+        "m30": "0",
+        "h1": "0",
+        "h6": "0",
+        "h24": "0"
+       },
+       "transactions": {
+        "m5": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m15": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m30": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h1": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h6": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h24": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        }
+       },
+       "volume_usd": {
+        "m5": "0.0",
+        "m15": "0.0",
+        "m30": "0.0",
+        "h1": "0.0",
+        "h6": "0.0",
+        "h24": "0.0"
+       },
+       "reserve_in_usd": "0.0",
+       "locked_liquidity_percentage": null,
+       "launchpad_details": {
+        "graduation_percentage": 100,
+        "completed": true,
+        "completed_at": "2026-11-16T00:20:21.000Z",
+        "migrated_destination_pool_address": "6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW"
+       }
+      },
+      "relationships": {
+       "base_token": {
+        "data": {
+         "id": "solana_27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump",
+         "type": "token"
+        }
+       },
+       "quote_token": {
+        "data": {
+         "id": "solana_So11111111111111111111111111111111111111112",
+         "type": "token"
+        }
+       },
+       "dex": {
+        "data": {
+         "id": "pump-fun",
+         "type": "dex"
+        }
+       }
+      }
+     },
+     {
+      "id": "solana_6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW",
+      "type": "pool",
+      "attributes": {
+       "base_token_price_usd": "0.0000014100097",
+       "base_token_price_native_currency": "0.0000000189399212315757",
+       "quote_token_price_usd": "75.2602665745",
+       "quote_token_price_native_currency": "1.0",
+       "base_token_price_quote_token": "0.00000001893992123",
+       "quote_token_price_base_token": "52798530.0346893",
+       "address": "6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW",
+       "name": "Desk / SOL",
+       "pool_name": "Desk / SOL",
+       "pool_fee_percentage": null,
+       "pool_created_at": "2026-11-16T00:20:21Z",
+       "fdv_usd": "1410.0097",
+       "market_cap_usd": null,
+       "price_change_percentage": {
+        "m5": "0",
+        "m15": "0",
+        "m30": "0",
+        "h1": "0",
+        "h6": "0",
+        "h24": "0"
+       },
+       "transactions": {
+        "m5": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m15": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m30": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h1": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h6": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h24": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        }
+       },
+       "volume_usd": {
+        "m5": "0.0",
+        "m15": "0.0",
+        "m30": "0.0",
+        "h1": "0.0",
+        "h6": "0.0",
+        "h24": "0.0"
+       },
+       "reserve_in_usd": "1380.8002",
+       "locked_liquidity_percentage": null
+      },
+      "relationships": {
+       "base_token": {
+        "data": {
+         "id": "solana_27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump",
+         "type": "token"
+        }
+       },
+       "quote_token": {
+        "data": {
+         "id": "solana_So11111111111111111111111111111111111111112",
+         "type": "token"
+        }
+       },
+       "dex": {
+        "data": {
+         "id": "pumpswap",
+         "type": "dex"
+        }
+       }
+      }
+     },
+     {
+      "id": "solana_4gpcJeH5WWdwEVZUkWNaUwzhohchJvYe5ShqXkrXMgyx",
+      "type": "pool",
+      "attributes": {
+       "base_token_price_usd": "0.00002844202498",
+       "base_token_price_native_currency": "0.000000317072136900948",
+       "quote_token_price_usd": "70.469117645",
+       "quote_token_price_native_currency": "1.0",
+       "base_token_price_quote_token": "0.0000003170721369",
+       "quote_token_price_base_token": "3153856.4371312",
+       "address": "4gpcJeH5WWdwEVZUkWNaUwzhohchJvYe5ShqXkrXMgyx",
+       "name": "UTANG / SOL",
+       "pool_name": "UTANG / SOL",
+       "pool_fee_percentage": null,
+       "pool_created_at": "2026-07-24T10:51:36Z",
+       "fdv_usd": "28442.02498",
+       "market_cap_usd": null,
+       "price_change_percentage": {
+        "m5": "0",
+        "m15": "0",
+        "m30": "0",
+        "h1": "0",
+        "h6": "0",
+        "h24": "0"
+       },
+       "transactions": {
+        "m5": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m15": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m30": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h1": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h6": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "h24": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        }
+       },
+       "volume_usd": {
+        "m5": "0.0",
+        "m15": "0.0",
+        "m30": "0.0",
+        "h1": "0.0",
+        "h6": "0.0",
+        "h24": "0.0"
+       },
+       "reserve_in_usd": "0.0",
+       "locked_liquidity_percentage": null,
+       "launchpad_details": {
+        "graduation_percentage": 100,
+        "completed": true,
+        "completed_at": "2026-11-28T20:59:28.000Z",
+        "migrated_destination_pool_address": "H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ"
+       }
+      },
+      "relationships": {
+       "base_token": {
+        "data": {
+         "id": "solana_96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump",
+         "type": "token"
+        }
+       },
+       "quote_token": {
+        "data": {
+         "id": "solana_So11111111111111111111111111111111111111112",
+         "type": "token"
+        }
+       },
+       "dex": {
+        "data": {
+         "id": "pump-fun",
+         "type": "dex"
+        }
+       }
+      }
+     },
+     {
+      "id": "solana_H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ",
+      "type": "pool",
+      "attributes": {
+       "base_token_price_usd": "0.0000061016202450915521609177842705256980380850127964404537341459206",
+       "base_token_price_native_currency": "0.0000000862334146098283",
+       "quote_token_price_usd": "72.105402075588557502411958209571758025405670043",
+       "quote_token_price_native_currency": "1.0",
+       "base_token_price_quote_token": "0.00000008623341461",
+       "quote_token_price_base_token": "11596432.8273976",
+       "address": "H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ",
+       "name": "UTANG / SOL",
+       "pool_name": "UTANG / SOL",
+       "pool_fee_percentage": null,
+       "pool_created_at": "2026-11-28T20:59:29Z",
+       "fdv_usd": "6101.620245",
+       "market_cap_usd": null,
+       "price_change_percentage": {
+        "m5": "0",
+        "m15": "0",
+        "m30": "0",
+        "h1": "0",
+        "h6": "-10.666",
+        "h24": "-28.848"
+       },
+       "transactions": {
+        "m5": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m15": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": 0
+        },
+        "m30": {
+         "buys": 1,
+         "sells": 0,
+         "buyers": 1,
+         "sellers": 0,
+         "unique_traders": 1
+        },
+        "h1": {
+         "buys": 1,
+         "sells": 0,
+         "buyers": 1,
+         "sellers": 0,
+         "unique_traders": 1
+        },
+        "h6": {
+         "buys": 5,
+         "sells": 29,
+         "buyers": 3,
+         "sellers": 11,
+         "unique_traders": 14
+        },
+        "h24": {
+         "buys": 10,
+         "sells": 45,
+         "buyers": 7,
+         "sellers": 26,
+         "unique_traders": 32
+        }
+       },
+       "volume_usd": {
+        "m5": "0.0",
+        "m15": "0.0",
+        "m30": "0.09640903258",
+        "h1": "0.09640903258",
+        "h6": "268.3363347667",
+        "h24": "769.2558506856"
+       },
+       "reserve_in_usd": "4436.6189",
+       "locked_liquidity_percentage": "100.0"
+      },
+      "relationships": {
+       "base_token": {
+        "data": {
+         "id": "solana_96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump",
+         "type": "token"
+        }
+       },
+       "quote_token": {
+        "data": {
+         "id": "solana_So11111111111111111111111111111111111111112",
+         "type": "token"
+        }
+       },
+       "dex": {
+        "data": {
+         "id": "pumpswap",
+         "type": "dex"
+        }
+       }
+      }
+     },
+     {
+      "id": "solana_FW8NqQrx2sSG8aUGHnCyCNRpS5vFmVWKou7bVYGjiP8G",
+      "type": "pool",
+      "attributes": {
+       "base_token_price_usd": "0.000005834083308",
+       "base_token_price_native_currency": "0.0000000280561837013025",
+       "quote_token_price_usd": "207.9428681357",
+       "quote_token_price_native_currency": "1.0",
+       "base_token_price_quote_token": "0.0000000280561837",
+       "quote_token_price_base_token": "35642766.3379455",
+       "address": "FW8NqQrx2sSG8aUGHnCyCNRpS5vFmVWKou7bVYGjiP8G",
+       "name": "BARCORE / SOL",
+       "pool_name": "BARCORE / SOL",
+       "pool_fee_percentage": null,
+       "pool_created_at": "2025-10-09T08:53:03Z",
+       "fdv_usd": "5834.0833075581",
+       "market_cap_usd": null,
+       "price_change_percentage": {
+        "m5": "0",
+        "m15": "0",
+        "m30": "0",
+        "h1": "0",
+        "h6": "0",
+        "h24": "0"
+       },
+       "transactions": {
+        "m5": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": null
+        },
+        "m15": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": null
+        },
+        "m30": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": null
+        },
+        "h1": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": null
+        },
+        "h6": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": null
+        },
+        "h24": {
+         "buys": 0,
+         "sells": 0,
+         "buyers": 0,
+         "sellers": 0,
+         "unique_traders": null
+        }
+       },
+       "volume_usd": {
+        "m5": "0.0",
+        "m15": "0.0",
+        "m30": "0.0",
+        "h1": "0.0",
+        "h6": "0.0",
+        "h24": "0.0"
+       },
+       "reserve_in_usd": "4347.9906",
+       "locked_liquidity_percentage": null,
+       "launchpad_details": {
+        "graduation_percentage": 0.22,
+        "completed": false,
+        "completed_at": null,
+        "migrated_destination_pool_address": null
+       }
+      },
+      "relationships": {
+       "base_token": {
+        "data": {
+         "id": "solana_9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump",
+         "type": "token"
+        }
+       },
+       "quote_token": {
+        "data": {
+         "id": "solana_So11111111111111111111111111111111111111112",
+         "type": "token"
+        }
+       },
+       "dex": {
+        "data": {
+         "id": "pump-fun",
+         "type": "dex"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "key": "pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/ED8SrrtjfMRsZFhBE5zsYHTZhSZFtXDUNNSCWK9aWnUK/ohlcv/day?currency=usd&limit=1000|null",
+   "status": 200,
+   "body": {
+    "data": {
+     "id": "997afccb-73c1-49bd-9bef-6f898da8cf15",
+     "type": "ohlcv_request_response",
+     "attributes": {
+      "ohlcv_list": [
+       [
+        1795651200,
+        1.9709855055861977e-06,
+        2.806665798130586e-06,
+        1.9709855055861977e-06,
+        2.013323477435734e-06,
+        1241.9168631332877
+       ],
+       [
+        1794700800,
+        2.1666745280285555e-06,
+        2.1666745280285555e-06,
+        1.9709855055861977e-06,
+        1.9709855055861977e-06,
+        2.3076317083525786
+       ],
+       [
+        1794614400,
+        2.5085530754506153e-06,
+        2.7491638346164653e-06,
+        2.1191200011985185e-06,
+        2.1666745280285555e-06,
+        910.7708939107843
+       ],
+       [
+        1794528000,
+        6.891693194424189e-06,
+        8.107399689939547e-06,
+        2.21446973961054e-06,
+        2.5085530754506153e-06,
+        24617.942935579355
+       ],
+       [
+        1794441600,
+        3.914384770471772e-06,
+        1.6497917189002564e-05,
+        2.7625555637424124e-06,
+        6.891693194424189e-06,
+        58367.25946302435
+       ]
+      ]
+     }
+    },
+    "meta": {
+     "base": {
+      "name": "Pockyfication",
+      "symbol": "Pockyify",
+      "coingecko_coin_id": null,
+      "address": "GTPVxLWnE5Q8WD6CpcGq6Gvn3bYGn8SgmL4Z6Bk3pump"
+     },
+     "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+     }
+    }
+   }
+  },
+  {
+   "key": "pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/45a5gszhQin9yxRGui8u8qkfbE1NJJmB66sdPbrrq2C3/ohlcv/day?currency=usd&limit=1000|null",
+   "status": 200,
+   "body": {
+    "data": {
+     "id": "0a45ff2f-c1a8-4e86-9d77-8610d772ee94",
+     "type": "ohlcv_request_response",
+     "attributes": {
+      "ohlcv_list": [
+       [
+        1794787200,
+        2.0329109239925096e-06,
+        2.8023447183288536e-05,
+        2.0329109239925096e-06,
+        2.8023447183288536e-05,
+        6228.406652123739
+       ],
+       [
+        1794700800,
+        2.1074797638617176e-06,
+        2.1074797638617176e-06,
+        2.0329109239925096e-06,
+        2.0329109239925096e-06,
+        4.477661980143642
+       ],
+       [
+        1794614400,
+        2.530149525550151e-06,
+        2.5328891895616053e-06,
+        2.1074797638617176e-06,
+        2.1074797638617176e-06,
+        176.70856408206902
+       ],
+       [
+        1794528000,
+        3.0253477652226227e-06,
+        5.974777313514188e-06,
+        2.530149525550151e-06,
+        2.530149525550151e-06,
+        5212.429711752895
+       ],
+       [
+        1794441600,
+        8.207387557916745e-06,
+        1.6910410307918767e-05,
+        2.7972386702046097e-06,
+        3.0253477652226227e-06,
+        75491.97159972946
+       ]
+      ]
+     }
+    },
+    "meta": {
+     "base": {
+      "name": "Desk",
+      "symbol": "Desk",
+      "coingecko_coin_id": null,
+      "address": "27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump"
+     },
+     "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+     }
+    }
+   }
+  },
+  {
+   "key": "pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/4gpcJeH5WWdwEVZUkWNaUwzhohchJvYe5ShqXkrXMgyx/ohlcv/day?currency=usd&limit=1000|null",
+   "status": 200,
+   "body": {
+    "data": {
+     "id": "38e710e5-430a-4f3d-8958-fd69664a095b",
+     "type": "ohlcv_request_response",
+     "attributes": {
+      "ohlcv_list": [
+       [
+        1795824000,
+        5.316854610669848e-06,
+        2.8442024975509948e-05,
+        4.763003424205035e-06,
+        2.8442024975509948e-05,
+        18378.14712284125
+       ],
+       [
+        1795737600,
+        8.562856937161622e-06,
+        9.74514202171593e-06,
+        5.316854610669848e-06,
+        5.316854610669848e-06,
+        7161.514276516437
+       ],
+       [
+        1795651200,
+        4.886684322331826e-06,
+        1.1053821390611563e-05,
+        4.886684322331826e-06,
+        8.562856937161622e-06,
+        10697.488954022967
+       ],
+       [
+        1795564800,
+        4.261784292194363e-06,
+        4.886684322331826e-06,
+        4.237098250517047e-06,
+        4.886684322331826e-06,
+        264.5038329350953
+       ],
+       [
+        1795478400,
+        4.104450195429528e-06,
+        5.229225146426635e-06,
+        3.751375394927432e-06,
+        4.261784292194363e-06,
+        1606.5146144366536
+       ],
+       [
+        1795392000,
+        4.892790586662872e-06,
+        5.8375496588012025e-06,
+        4.104450195429528e-06,
+        4.104450195429528e-06,
+        1890.4039334200993
+       ],
+       [
+        1795305600,
+        6.9911660653262814e-06,
+        6.9911660653262814e-06,
+        4.4378696052237345e-06,
+        4.892790586662872e-06,
+        2353.092028107352
+       ],
+       [
+        1795219200,
+        8.84890113892584e-06,
+        1.3657145021944768e-05,
+        4.433472469755906e-06,
+        6.9911660653262814e-06,
+        13013.828160578581
+       ],
+       [
+        1795132800,
+        3.916479312027605e-06,
+        1.4719990095840337e-05,
+        3.457493150743176e-06,
+        8.84890113892584e-06,
+        17272.484005201633
+       ],
+       [
+        1795046400,
+        3.6770576196103406e-06,
+        3.932723066160864e-06,
+        3.6770576196103406e-06,
+        3.916479312027605e-06,
+        130.1772639060148
+       ],
+       [
+        1794960000,
+        4.440931131043404e-06,
+        4.5015513085538615e-06,
+        3.6770576196103406e-06,
+        3.6770576196103406e-06,
+        570.1896685612734
+       ],
+       [
+        1794873600,
+        4.831674056159527e-06,
+        4.831674056159527e-06,
+        4.440931131043404e-06,
+        4.440931131043404e-06,
+        238.5484823346279
+       ],
+       [
+        1794787200,
+        5.6386717434312e-06,
+        5.6787790509726706e-06,
+        4.831674056159527e-06,
+        4.831674056159527e-06,
+        884.4402972246106
+       ],
+       [
+        1794700800,
+        4.80379070372398e-06,
+        6.945877827748382e-06,
+        4.743023776910989e-06,
+        5.6386717434312e-06,
+        2169.6004602752523
+       ],
+       [
+        1794614400,
+        4.381119641920822e-06,
+        5.052609161036868e-06,
+        4.010684851972592e-06,
+        4.80379070372398e-06,
+        1481.5074282015155
+       ],
+       [
+        1794528000,
+        7.387640893665725e-06,
+        1.1927722311894556e-05,
+        4.381119641920822e-06,
+        4.381119641920822e-06,
+        6581.668220040727
+       ],
+       [
+        1794441600,
+        1.4361650510060573e-05,
+        1.4361650510060573e-05,
+        4.78493687455428e-06,
+        7.387640893665725e-06,
+        11017.97765821195
+       ],
+       [
+        1794355200,
+        3.0220862338080137e-06,
+        1.6139352405527176e-05,
+        2.7540174602451136e-06,
+        1.4361650510060573e-05,
+        33859.64127541742
+       ],
+       [
+        1794182400,
+        4.519341567607605e-06,
+        4.519341567607605e-06,
+        2.8921543610596785e-06,
+        3.0220862338080137e-06,
+        714.0184788740974
+       ],
+       [
+        1794096000,
+        4.63740273608766e-06,
+        4.63740273608766e-06,
+        4.519341567607605e-06,
+        4.519341567607605e-06,
+        39.2551089537507
+       ],
+       [
+        1793836800,
+        5.1108539350821604e-06,
+        5.1108539350821604e-06,
+        4.63740273608766e-06,
+        4.63740273608766e-06,
+        46.94178696838591
+       ],
+       [
+        1793404800,
+        5.702865354806442e-06,
+        5.702865354806442e-06,
+        5.1108539350821604e-06,
+        5.1108539350821604e-06,
+        113.03019965791043
+       ],
+       [
+        1793145600,
+        5.613980412100262e-06,
+        5.702865354806442e-06,
+        5.613980412100262e-06,
+        5.702865354806442e-06,
+        1.301257258911476
+       ],
+       [
+        1793059200,
+        6.234555533134502e-06,
+        6.515240140347241e-06,
+        5.6094755168109374e-06,
+        5.613980412100262e-06,
+        473.41996358076113
+       ],
+       [
+        1792972800,
+        5.941344282103252e-06,
+        8.545505044225693e-06,
+        5.821456275501681e-06,
+        6.234555533134502e-06,
+        4698.012803695937
+       ],
+       [
+        1792886400,
+        9.565528095167743e-06,
+        1.0533845374856766e-05,
+        5.941344282103252e-06,
+        5.941344282103252e-06,
+        9999.336128677378
+       ],
+       [
+        1792800000,
+        3.0877242541688507e-06,
+        1.69584928035511e-05,
+        2.852208874523062e-06,
+        9.565528095167743e-06,
+        69237.3092337579
+       ],
+       [
+        1791504000,
+        3.0952163930503427e-06,
+        3.0952163930503427e-06,
+        3.0877242541688507e-06,
+        3.0877242541688507e-06,
+        25.186627530709234
+       ],
+       [
+        1791417600,
+        3.855273269232398e-06,
+        4.129714305310756e-06,
+        3.0952163930503427e-06,
+        3.0952163930503427e-06,
+        1405.345514087411
+       ],
+       [
+        1791331200,
+        3.399685421988586e-06,
+        3.855273269232398e-06,
+        3.3988032050933706e-06,
+        3.855273269232398e-06,
+        687.7108568617357
+       ],
+       [
+        1790380800,
+        3.3294715247833243e-06,
+        3.399685421988586e-06,
+        3.3294715247833243e-06,
+        3.399685421988586e-06,
+        0.4879952161078201
+       ],
+       [
+        1790035200,
+        2.545461470250994e-06,
+        3.3294715247833243e-06,
+        2.545461470250994e-06,
+        3.3294715247833243e-06,
+        0.9772197490725661
+       ],
+       [
+        1787270400,
+        2.3192031783754957e-06,
+        2.545461470250994e-06,
+        2.3192031783754957e-06,
+        2.545461470250994e-06,
+        2.5646227599324405
+       ],
+       [
+        1787097600,
+        2.2750693957665615e-06,
+        2.4068713024400917e-06,
+        2.2750693957665615e-06,
+        2.3192031783754957e-06,
+        310.3275426928283
+       ],
+       [
+        1787011200,
+        2.203654515256397e-06,
+        2.275205850381763e-06,
+        2.203654515256397e-06,
+        2.2750693957665615e-06,
+        296.7252315993557
+       ],
+       [
+        1786406400,
+        2.3215637170379106e-06,
+        2.3215637170379106e-06,
+        2.203654515256397e-06,
+        2.203654515256397e-06,
+        58.25453876128348
+       ],
+       [
+        1786320000,
+        2.405458474079201e-06,
+        2.405458474079201e-06,
+        2.3215637170379106e-06,
+        2.3215637170379106e-06,
+        72.36786182014606
+       ],
+       [
+        1786147200,
+        2.632502033266965e-06,
+        2.632502033266965e-06,
+        2.405458474079201e-06,
+        2.405458474079201e-06,
+        0.2429513058819993
+       ],
+       [
+        1785974400,
+        3.1481608899571935e-06,
+        3.1481608899571935e-06,
+        2.3559716922671713e-06,
+        2.632502033266965e-06,
+        379.1770077833711
+       ],
+       [
+        1785888000,
+        2.7024215018457845e-06,
+        3.3259402340199284e-06,
+        2.6962630446182046e-06,
+        3.1481608899571935e-06,
+        360.09759108110853
+       ],
+       [
+        1785801600,
+        2.6945229620581703e-06,
+        2.7024215018457845e-06,
+        2.6945229620581703e-06,
+        2.7024215018457845e-06,
+        1.7145427413821426
+       ],
+       [
+        1785715200,
+        2.96571797706513e-06,
+        2.991128435763833e-06,
+        2.6945229620581703e-06,
+        2.6945229620581703e-06,
+        194.7628086532177
+       ],
+       [
+        1785628800,
+        2.8379873010705025e-06,
+        2.96571797706513e-06,
+        2.8379873010705025e-06,
+        2.96571797706513e-06,
+        45.2024121569585
+       ],
+       [
+        1785542400,
+        2.8995397848491677e-06,
+        2.8995397848491677e-06,
+        2.8379873010705025e-06,
+        2.8379873010705025e-06,
+        23.355664843635846
+       ],
+       [
+        1785456000,
+        2.9055498590387955e-06,
+        4.533076600887142e-06,
+        2.4862365534551565e-06,
+        2.8995397848491677e-06,
+        3632.9527037004127
+       ],
+       [
+        1785369600,
+        2.0944072455156187e-06,
+        3.574366648231991e-06,
+        2.085187069915069e-06,
+        2.9055498590387955e-06,
+        2429.110220303754
+       ],
+       [
+        1785283200,
+        2.0916030898959526e-06,
+        2.0944072455156187e-06,
+        2.0823724532716728e-06,
+        2.0944072455156187e-06,
+        8.928881355512212
+       ],
+       [
+        1785196800,
+        3.2111062176735776e-06,
+        3.2111062176735776e-06,
+        2.0916030898959526e-06,
+        2.0916030898959526e-06,
+        490.8478374271527
+       ],
+       [
+        1785110400,
+        4.066871610536003e-06,
+        4.066871610536003e-06,
+        3.2111062176735776e-06,
+        3.2111062176735776e-06,
+        391.40013942695873
+       ],
+       [
+        1785024000,
+        2.1089222240865634e-06,
+        1.1675535042139746e-05,
+        2.1089222240865634e-06,
+        4.066871610536003e-06,
+        57227.02009970716
+       ],
+       [
+        1784937600,
+        2.441129529585507e-06,
+        3.0387678147144e-06,
+        2.1089222240865634e-06,
+        2.1089222240865634e-06,
+        1178.2395034655885
+       ],
+       [
+        1784851200,
+        3.029662585386124e-06,
+        2.3745586455937686e-05,
+        2.1809354458175764e-06,
+        2.441129529585507e-06,
+        69601.45376715143
+       ]
+      ]
+     }
+    },
+    "meta": {
+     "base": {
+      "name": "\uc6b0\ub545\uc774",
+      "symbol": "UTANG",
+      "coingecko_coin_id": null,
+      "address": "96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump"
+     },
+     "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+     }
+    }
+   }
+  },
+  {
+   "key": "pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ/ohlcv/day?currency=usd&limit=1000|null",
+   "status": 200,
+   "body": {
+    "data": {
+     "id": "e893519d-24b6-401e-ace7-3f0c20b99c99",
+     "type": "ohlcv_request_response",
+     "attributes": {
+      "ohlcv_list": [
+       [
+        1796169600,
+        7.298772142356842e-06,
+        7.805869792755989e-06,
+        6.101620245091551e-06,
+        6.101620245091551e-06,
+        522.5996653944339
+       ],
+       [
+        1796083200,
+        9.492154693955685e-06,
+        1.1297448981256732e-05,
+        7.298772142356842e-06,
+        7.298772142356842e-06,
+        2509.757640639034
+       ],
+       [
+        1795996800,
+        6.3810697641752916e-06,
+        1.5562709966520494e-05,
+        5.8972154445334094e-06,
+        9.492154693955685e-06,
+        12597.770264175364
+       ],
+       [
+        1795910400,
+        2.0307246316515352e-05,
+        2.5499666006082946e-05,
+        6.369142347565554e-06,
+        6.3810697641752916e-06,
+        37842.99203849943
+       ],
+       [
+        1795824000,
+        2.4786644543809692e-05,
+        6.210160921848564e-05,
+        1.6258820302988184e-05,
+        2.0307246316515352e-05,
+        144110.8797172982
+       ]
+      ]
+     }
+    },
+    "meta": {
+     "base": {
+      "name": "\uc6b0\ub545\uc774",
+      "symbol": "UTANG",
+      "coingecko_coin_id": null,
+      "address": "96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump"
+     },
+     "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+     }
+    }
+   }
+  },
+  {
+   "key": "pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/FW8NqQrx2sSG8aUGHnCyCNRpS5vFmVWKou7bVYGjiP8G/ohlcv/day?currency=usd&limit=1000|null",
+   "status": 200,
+   "body": {
+    "data": {
+     "id": "24a5d160-ec81-40e5-9804-c1cebcc53b7f",
+     "type": "ohlcv_request_response",
+     "attributes": {
+      "ohlcv_list": [
+       [
+        1760313600,
+        6.170933594443192e-06,
+        6.170933594443192e-06,
+        5.834083307789719e-06,
+        5.834083307789719e-06,
+        1.1321520156221032
+       ],
+       [
+        1759968000,
+        6.3443933380638645e-06,
+        9.091493831470565e-06,
+        6.170933594443192e-06,
+        6.170933594443192e-06,
+        5795.34339436597
+       ]
+      ]
+     }
+    },
+    "meta": {
+     "base": {
+      "name": "Barbone Core",
+      "symbol": "BARCORE",
+      "coingecko_coin_id": null,
+      "address": "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump"
+     },
+     "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+     }
+    }
+   }
+  },
+  {
+   "key": "pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW/ohlcv/day?currency=usd&limit=1000|null",
+   "status": 200,
+   "body": {
+    "data": {
+     "id": "df4f1fc3-a6c7-4740-9ae6-9fa1935bbfc0",
+     "type": "ohlcv_request_response",
+     "attributes": {
+      "ohlcv_list": [
+       [
+        1794960000,
+        1.3689336894375218e-06,
+        1.4100097003008816e-06,
+        1.3689336894375218e-06,
+        1.4100097003008816e-06,
+        0.7261592184817254
+       ],
+       [
+        1794787200,
+        3.054805579855674e-05,
+        4.0438570748111656e-05,
+        1.3689336894375218e-06,
+        1.3689336894375218e-06,
+        7469.30586220773
+       ]
+      ]
+     }
+    },
+    "meta": {
+     "base": {
+      "name": "Desk",
+      "symbol": "Desk",
+      "coingecko_coin_id": null,
+      "address": "27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump"
+     },
+     "quote": {
+      "name": "Wrapped SOL",
+      "symbol": "SOL",
+      "coingecko_coin_id": "wrapped-solana",
+      "address": "So11111111111111111111111111111111111111112"
+     }
+    }
+   }
+  }
+ ]
+}

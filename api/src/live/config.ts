@@ -31,6 +31,13 @@ import type { LiveConfig } from "./live-source.js";
  * - socialProfileReads 4, socialPostReads 4: Wayback captures read per case (one to five seconds
  *   each, free); the rest are listed and counted in the coverage, not read.
  * - socialCdxLimit 200: captures listed per query.
+ *
+ * Launch track record (ADR 0037):
+ * - launchActiveVolumePct 1: a day counts as active when its volume reaches 1% of the token's busiest
+ *   day; the daily form of meme-autopsy's rule (24 hours each under 1% of the busiest hour), so dust
+ *   trades after the market faded do not keep a launch "active".
+ * - launchLookedUpPools 3: a token whose pools are not derived (not pump.fun) is read on its 3 most
+ *   liquid pools where it is the base token.
  */
 export const LIVE_DEFAULTS: LiveConfig = {
   topHolders: 20,
@@ -50,4 +57,6 @@ export const LIVE_DEFAULTS: LiveConfig = {
   socialProfileReads: 4,
   socialPostReads: 4,
   socialCdxLimit: 200,
+  launchActiveVolumePct: 1,
+  launchLookedUpPools: 3,
 };

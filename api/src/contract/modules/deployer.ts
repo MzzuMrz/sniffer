@@ -11,12 +11,16 @@ export const deployerPatternSchema = z.strictObject({
 });
 export type DeployerPattern = z.infer<typeof deployerPatternSchema>;
 
-/** A token created by the deployer. `by` is the promoting account, empty when none is known. */
+/**
+ * A token created by the deployer. `by` is the promoting account, empty when none is known. `active`
+ * (C33): how long its market kept trading in earnest, when its market history was read (ADR 0037).
+ */
 export const launchSchema = z.strictObject({
   token: displayTextSchema,
   created: screenDateSchema,
   peak: displayTextSchema,
   now: displayTextSchema,
+  active: displayTextSchema.optional(),
   dev: displayTextSchema,
   by: z.string(),
   current: z.boolean().optional(),

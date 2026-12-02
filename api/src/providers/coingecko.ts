@@ -1,0 +1,105 @@
+import { z } from "zod";
+import type { Fetched, ProviderHttp } from "./http.js";
+import type { CallContext } from "./meter.js";
+
+/*
+ * CoinGecko's Pro API, onchain endpoints (ADR 0037): what happened to a token's market after launch.
+ * Its pools and their daily candles, from the launch on. CoinGecko indexes a pump.fun bonding curve as
+ * a pool (`pump-fun`) at the curve's own address, and the canonical PumpSwap pool (`pumpswap`) at the
+ * PDA the case already derives.
+ *
+ * The key travels in a header, never in the query (the query is hashed and stored). Terms (5 Sept
+ * 2025, ADR 0020): a product that incorporates the API may charge for itself, access is never resold,
+ * stored answers are refreshed at least every 24 h, and the data is attributed next to where it is
+ * shown. Calls are counted, not charged against Helius's credits: CoinGecko is a separate quota.
+ */
+
+export const PROVIDER = "coingecko";
+
+/** Pools per `pools/multi` call (CoinGecko's limit). */
+export const POOLS_PER_CALL = 30;
+
+const decimalText = z.union([z.string(), z.number()]).nullish();
+
+const poolSchema = z
+  .object({
+    id: z.string(),
+    attributes: z
+      .object({
+        address: z.string(),
+        base_token_price_usd: decimalText,
+        reserve_in_usd: decimalText,
+        pool_created_at: z.string().nullish(),
+      })
+      .loose(),
+    relationships: z
+      .object({
+        base_token: z.object({ data: z.object({ id: z.string() }).loose() }).loose(),
+        dex: z.object({ data: z.object({ id: z.string() }).loose() }).loose(),
+      })
+      .loose(),
+  })
+  .loose();
+export type CoinGeckoPool = z.infer<typeof poolSchema>;
+
+const poolsSchema = z.object({ data: z.array(poolSchema) }).loose();
+
+/** `[timestamp (s), open, high, low, close, volume]`, newest first, in USD. */
+const candleSchema = z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]);
+export type Candle = z.infer<typeof candleSchema>;
+
+const ohlcvSchema = z
+  .object({ data: z.object({ attributes: z.object({ ohlcv_list: z.array(candleSchema) }).loose() }).loose() })
+  .loose();
+
+/** The mint behind CoinGecko's token id (`solana_<mint>`). */
+export const mintOfTokenId = (id: string): string => id.replace(/^solana_/, "");
+
+export class CoinGeckoClient {
+  constructor(
+    private readonly http: ProviderHttp,
+    private readonly baseUrl: string,
+    private readonly apiKey: string,
+    private readonly ttlMs: number,
+  ) {}
+
+  /** The pools CoinGecko knows among up to 30 addresses: one that does not exist is simply missing. */
+  pools(addresses: readonly string[], ctx: CallContext, signal?: AbortSignal): Promise<Fetched<CoinGeckoPool[]>> {
+    if (addresses.length === 0 || addresses.length > POOLS_PER_CALL) throw new Error(`CoinGecko pools/multi takes 1 to ${POOLS_PER_CALL} addresses`);
+    const path = `onchain/networks/solana/pools/multi/${addresses.join(",")}`;
+    return this.get(path, "pools/multi", {}, poolsSchema.transform(answer => answer.data), ctx, signal);
+  }
+
+  /** A token's pools, most liquid first (the first page): for a token whose pools are not derived. */
+  tokenPools(mint: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<CoinGeckoPool[]>> {
+    const path = `onchain/networks/solana/tokens/${mint}/pools`;
+    return this.get(path, "tokens/pools", {}, poolsSchema.transform(answer => answer.data), ctx, signal);
+  }
+
+  /** A pool's daily candles in USD, newest first: one per day with trades, up to 1,000 days. */
+  dailyCandles(pool: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<Candle[]>> {
+    const path = `onchain/networks/solana/pools/${pool}/ohlcv/day`;
+    return this.get(path, "pools/ohlcv/day", { currency: "usd", limit: "1000" }, ohlcvSchema.transform(answer => answer.data.attributes.ohlcv_list), ctx, signal);
+  }
+
+  private get<T>(path: string, endpoint: string, params: Record<string, string>, schema: z.ZodType<T>, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<T>> {
+    const url = new URL(path, this.baseUrl.replace(/\/?$/, "/"));
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+    return this.http.request(
+      {
+        provider: PROVIDER,
+        endpoint,
+        url: url.toString(),
+        method: "GET",
+        /* Deterministic (no "now"): a replay finds the same stored answer. */
+        query: { path, ...params },
+        ttlMs: this.ttlMs,
+        schema,
+        credits: () => 0,
+        headers: { "x-cg-pro-api-key": this.apiKey, accept: "application/json" },
+      },
+      ctx,
+      signal,
+    );
+  }
+}

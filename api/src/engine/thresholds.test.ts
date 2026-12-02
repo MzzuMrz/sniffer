@@ -240,8 +240,16 @@ describe("every rule runs on at least one of GRAIN, B and C and explains what it
     for (const finding of remembered.findings) produced.add(finding.rule);
     expect(remembered.findings.find(f => f.rule === "finding.seen_before")).toMatchObject({ level: "fact", module: "deployer" });
     expect(launch.findings.find(f => f.rule === "finding.launch_same_block")).toMatchObject({ level: "indication", alternatives: [expect.stringContaining("sniping bot")] });
+    /* GRAIN with a market history for the deployer's earlier launches (ADR 0037): each faded within days. */
+    const histories = variant(grainFacts(), f => {
+      for (const launch of f.launches.filter(l => l.creator === W.deployer)) {
+        launch.activity = { last_active_at: launch.created_at.slice(0, 10) + "T00:00:00Z", active_days: 1, source: "coingecko", read_at: f.cutoff };
+      }
+    });
+    for (const finding of histories.findings) produced.add(finding.rule);
+    expect(histories.findings.find(f => f.rule === "finding.launch_outcomes")).toMatchObject({ level: "indication", module: "deployer" });
     const ruleIds = RULES.map(rule => rule.id);
-    expect(ruleIds).toHaveLength(39);
+    expect(ruleIds).toHaveLength(40);
     for (const rule of ruleIds) expect(produced.has(rule), rule).toBe(true);
   });
 

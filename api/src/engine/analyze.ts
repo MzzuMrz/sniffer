@@ -19,6 +19,7 @@ import * as findingAccountPromotions from "./rules/finding-account-promotions.js
 import * as findingAuthorities from "./rules/finding-authorities.js";
 import * as findingCommonFunder from "./rules/finding-common-funder.js";
 import * as findingDeployerFunder from "./rules/finding-deployer-funder.js";
+import * as findingLaunchOutcomes from "./rules/finding-launch-outcomes.js";
 import * as findingDeployerPattern from "./rules/finding-deployer-pattern.js";
 import * as findingDevBuy from "./rules/finding-dev-buy.js";
 import * as findingEarlierLaunches from "./rules/finding-earlier-launches.js";
@@ -84,6 +85,7 @@ export const RULES: readonly Rule[] = [
   { id: feePayerId, run: runFeePayer },
   { id: sameBlockId, run: runSameBlock },
   findingDeployerPattern,
+  findingLaunchOutcomes,
   findingCommonSource,
   findingSiblingLauncher,
   findingEarlierLaunches,

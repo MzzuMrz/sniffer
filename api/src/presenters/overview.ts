@@ -16,6 +16,8 @@ const migrated = template(
   [{ when: "2026-03-13 21:40" }],
 );
 const peak = template("present.overview.peak", (p: { value: string; day: string }) => `peak ${p.value} on ${p.day}`, [{ value: "$3.2M", day: "2026-03-16" }]);
+/* The peak read from CoinGecko names it next to the number (its attribution guide; ADR 0037). */
+const peakCoinGecko = template("present.overview.peak_coingecko", (p: { value: string; day: string }) => `peak ${p.value} on ${p.day} · data provided by CoinGecko`, [{ value: "$3.2M", day: "2026-03-16" }]);
 const snapshot = template(
   "present.overview.snapshot",
   (p: { value: string; day: string }) => `${p.value} on ${p.day} (case snapshot)`,
@@ -106,7 +108,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     {
       k: "Market cap",
       v: marketCap === undefined ? "not read" : usd(marketCap.value),
-      ...(top?.at === undefined ? {} : { note: peak({ value: usd(top.value), day: screenDate(top.at) }) }),
+      ...(top?.at === undefined ? {} : { note: (top.source === "coingecko" ? peakCoinGecko : peak)({ value: usd(top.value), day: screenDate(top.at) }) }),
     },
     { k: "Volume 24h", v: volume === undefined ? "not read" : usd(volume.value) },
     {
@@ -138,7 +140,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
   const findings = overviewFindings(p).map(f => ({ level: f.level, text: f.headline_text ?? f.text, ...p.evField(f.headline_evidence) }));
   const gaps = overviewGaps(p).map(g => ({ tag: g.kind === "source_unavailable" ? "partial" : "open", text: g.overview_text ?? g.text, ...p.evField(g.evidence) }));
 
-  const marketSources = [marketCap, volume, liquidity].filter(m => m !== undefined).map(m => m.source);
+  const marketSources = [marketCap, volume, liquidity, p.market("peak_market_cap_usd")].filter(m => m !== undefined).map(m => m.source);
   const mintRead = p.facts.account_reads.find(r => r.kind === "mint");
   return {
     payload: {

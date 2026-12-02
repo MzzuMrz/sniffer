@@ -23,6 +23,7 @@ Términos revisados (`research/sources.md`, columna "Términos", y relectura el 
 | Solana Tracker | 6.4: se pueden mostrar datos derivados, no redistribuir crudos. Pide key | No integrado en esta fase: no hay key; no da un chequeo de authorities sino un puntaje de riesgo |
 | Jupiter (`audit`, `organicScore`) | 8.4: exige "Powered by Jupiter" y prohíbe combinar su contenido con contenido obtenido por otros medios | No integrado como chequeo: una tabla de security junto a lecturas propias puede ser "combinar". Hace falta una lectura legal |
 | GMGN | Términos no encontrados | No integrado |
+| CoinGecko (API Pro, onchain) | Términos del 5 Sept 2025, leídos el 2026-12-02. 4.1.6: se puede cobrar por un producto que la incorpora; no se puede revender ni redistribuir el acceso. 4.3: "Powered by CoinGecko" visible, en tamaño 10 o más; la guía pide "Data provided by CoinGecko" con link, cerca del dato. 6.1: si se guarda, refrescar al menos cada 24 h. 6.1.4 y 10.4.3: borrar lo guardado al terminar el acceso. Pide key | **Integrado** para la trayectoria de los lanzamientos (ADR 0037), con key y apagado por defecto (`COINGECKO_ENABLED`). Respuestas crudas a 24 h, atribución bajo el módulo |
 
 ## Decisión
 

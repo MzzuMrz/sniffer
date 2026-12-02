@@ -9,6 +9,26 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.9.0 · 2026-12-02 · hasta cuándo se operó cada lanzamiento (aditiva)
+
+Cada fila de `launches` en `GET /cases/{id}/modules/deployer` puede sumar `active` (C33, ADR 0037): cuánto
+tiempo siguió operándose ese lanzamiento, leído de las velas diarias de CoinGecko. Valores: "still trading",
+"last active on launch day", "last active 2026-03-04 · 3 days after launch" o "no day of real trading".
+Falta sin CoinGecko, en la fila del token del caso y en payloads guardados antes de este cambio.
+
+Con CoinGecko encendido también cambian valores, no formas:
+
+- `peak` y `now` de cada lanzamiento dejan de decir "not read".
+- El Profile del deployer suma dos filas `kv`: "Earlier launches' best peak" y "Still trading after 7 days".
+- La nota del pico en el overview nombra a CoinGecko.
+- `meta.sources` del módulo incluye `coingecko`.
+
+Qué hacer en la UI:
+
+- Mostrar `active` donde se muestra la fila (hoy, el PDF).
+- Si `meta.sources` incluye `coingecko`, mostrar "Powered by CoinGecko" con link a coingecko.com junto al
+  módulo, en tamaño 10 o más (términos de CoinGecko 4.3).
+
 ## 1.8.1 · 2026-11-18 · la semana gratis contra muchas wallets (sin cambio de forma)
 
 Rutas, campos y códigos no cambian (ADR 0035). `POST /cases` rechaza en dos casos nuevos, con códigos que ya

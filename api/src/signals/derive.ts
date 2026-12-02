@@ -48,6 +48,9 @@ const T = {
   twoWayShort: title("two_way.short", () => "value moved back from the creator to its funder", [{}]),
   pattern: title("creator_history", () => "The creator's earlier launches show a pattern", [{}]),
   patternShort: title("creator_history.short", () => "the creator's earlier launches show a pattern", [{}]),
+  /* The finding speaks from half of them (launchFadeMinShare 50): "most" would overstate 3 of 6. */
+  launchOutcomes: title("launch_outcomes", () => "At least half of the creator's earlier launches stopped trading soon after launch", [{}]),
+  launchOutcomesShort: title("launch_outcomes.short", () => "at least half of the creator's earlier launches stopped trading soon after launch", [{}]),
   postVsChain: title("post_vs_chain", () => "A post of the linked account next to what the chain shows", [{}]),
   promotions: title("promotions", () => "The linked account promoted earlier launches under other names", [{}]),
   discrepancy: title("third_party_discrepancy", () => "A third-party check disagrees with the chain", [{}]),
@@ -108,6 +111,7 @@ const FINDING_LINES: Record<string, { kind: SignalKind; priority: number; title:
   "finding.group_coordination": { kind: "off", priority: 20, title: () => T.coordination({}) },
   "finding.two_way_flow": { kind: "off", priority: 30, title: () => T.twoWay({}), short: () => T.twoWayShort({}) },
   "finding.deployer_pattern": { kind: "off", priority: 40, title: () => T.pattern({}), short: () => T.patternShort({}) },
+  "finding.launch_outcomes": { kind: "off", priority: 45, title: () => T.launchOutcomes({}), short: () => T.launchOutcomesShort({}) },
   "finding.post_vs_chain": { kind: "off", priority: 50, title: () => T.postVsChain({}) },
   "finding.account_promotions": { kind: "off", priority: 60, title: () => T.promotions({}) },
   "finding.third_party_discrepancy": { kind: "off", priority: 70, title: () => T.discrepancy({}) },

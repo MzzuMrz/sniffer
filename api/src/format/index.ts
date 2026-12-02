@@ -157,6 +157,7 @@ const SOURCE_NAMES: Record<string, string> = {
   "helius-rpc": "Helius RPC",
   "insightx-labels": "InsightX",
   "market-aggregator": "market aggregator",
+  coingecko: "CoinGecko",
   "x-api": "X API",
   "x-account": "X API",
   "archive-today": "archive-today",
