@@ -14,6 +14,7 @@ import { LAUNCHPAD_PROGRAMS, launchpadOf } from "./launchpads.js";
 import type { ReadContext } from "./read-context.js";
 import { readToken } from "./readers.js";
 import { initializesMint } from "./transactions.js";
+import { TOKEN_2022_PROGRAM } from "./pump.js";
 
 /*
  * Any Solana token, not only pump.fun coins (ADR 0036), on real mainnet answers recorded once
@@ -28,9 +29,9 @@ const CREATE = "iPPEXjqSVL1kEK7UpPMG5XGqMuUzHYHinMcmbPyBoJxooozurkQqWHj2ssKC4Zj7
 const PAYER = "LRrTQLqFzAPxjschuAKQAqH1XHBuBgHqwhybENStARt";
 const recording = JSON.parse(readFileSync(new URL("./fixtures/4WSZ-metadao-creation.json", import.meta.url), "utf8")) as Recording;
 
-function reader(): ReadContext {
+function reader(answers: Recording = recording): ReadContext {
   const http = new ProviderHttp({
-    fetch: replayFetch(recording),
+    fetch: replayFetch(answers),
     store: new MemoryRawStore(),
     meter: new MemoryMeter(),
     secrets: [],
@@ -143,5 +144,31 @@ describe("a token created through MetaDAO's launchpad (recorded mainnet answers)
 
   it("knows each launchpad by one program id", () => {
     expect(new Set(Object.values(LAUNCHPAD_PROGRAMS)).size).toBe(Object.keys(LAUNCHPAD_PROGRAMS).length);
+  });
+});
+
+describe("a Token-2022 mint without the metadata extension", () => {
+  /* The same recorded answers, with the mint owned by Token-2022 and no extension: its metadata is the Metaplex account. */
+  const asToken2022: Recording = {
+    requests: recording.requests.map(request => {
+      if (!request.key.includes('"getMultipleAccounts"')) return request;
+      const body = JSON.stringify(request.body);
+      const changed = body.replace('"owner":"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"', `"owner":"${TOKEN_2022_PROGRAM}"`).replace('"program":"spl-token"', '"program":"spl-token-2022"');
+      if (changed === body) throw new Error("the recorded mint account is an SPL token mint");
+      return { ...request, body: JSON.parse(changed) as unknown };
+    }),
+  };
+
+  it("reads its name, symbol, links and mutability from its Metaplex account", async () => {
+    const spl = await readOk("security");
+    const read = await readToken(reader(asToken2022), MINT, "security");
+    if (!read.ok) throw new Error(`the token was not read: ${read.reason} (${read.detail})`);
+    expect(read.token.symbol).toBe(spl.token.symbol);
+    expect(read.token.name).toBe(spl.token.name);
+    expect(read.token.symbol).not.toBe(MINT.slice(0, 4));
+    expect(read.metadataUri).toBe(spl.metadataUri);
+    expect(read.metadataUri).not.toBeNull();
+    const metadata = read.accountReads.find(a => a.kind === "metadata");
+    expect(metadata).toMatchObject({ outcome: "ok", observed: spl.accountReads.find(a => a.kind === "metadata")?.observed });
   });
 });

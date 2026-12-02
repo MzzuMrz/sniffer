@@ -128,16 +128,17 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   let isMutable: boolean | undefined;
   let metadataUri: string | null = null;
   let metadataAccount = mint;
-  if (program === TOKEN_2022_PROGRAM) {
-    const metadata = tokenMetadataState.safeParse(extensions.find(e => e.extension === "tokenMetadata")?.state);
+  /* A Token-2022 mint keeps its metadata in its own extension; one without it (as many created
+     before the extension existed) has a Metaplex account like any SPL token, read in the same call. */
+  const extension = program === TOKEN_2022_PROGRAM ? tokenMetadataState.safeParse(extensions.find(e => e.extension === "tokenMetadata")?.state) : undefined;
+  if (extension?.success === true) {
+    const metadata = extension.data;
     const pointer = metadataPointerState.safeParse(extensions.find(e => e.extension === "metadataPointer")?.state);
-    if (metadata.success) {
-      name = metadata.data.name;
-      metadataUri = metadata.data.uri === undefined || metadata.data.uri.trim() === "" ? null : metadata.data.uri.trim();
-      symbol = metadata.data.symbol;
-      const pointerLocked = !pointer.success || ((pointer.data.authority ?? null) === null && (pointer.data.metadataAddress ?? mint) === mint);
-      isMutable = !((metadata.data.updateAuthority ?? null) === null && pointerLocked);
-    }
+    name = metadata.name;
+    metadataUri = metadata.uri === undefined || metadata.uri.trim() === "" ? null : metadata.uri.trim();
+    symbol = metadata.symbol;
+    const pointerLocked = !pointer.success || ((pointer.data.authority ?? null) === null && (pointer.data.metadataAddress ?? mint) === mint);
+    isMutable = !((metadata.updateAuthority ?? null) === null && pointerLocked);
   } else {
     const data = base64Data(metaplexAccount ?? null);
     const metadata = data === null ? null : decodeMetaplexMetadata(data);
