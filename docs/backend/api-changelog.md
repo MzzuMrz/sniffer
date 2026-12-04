@@ -9,6 +9,37 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.10.0 · 2026-12-03 · el estudio de supervivencia por launchpad y los mini-gráficos (aditiva)
+
+Dos rutas públicas nuevas (C34, ADR 0038): cuánto siguen operándose los tokens de cada launchpad. Son
+lecturas sobre nadie: no abren sesión, no devuelven `x-csrf-token` y llevan `Cache-Control: public,
+max-age=60`.
+
+- `GET /launch-survival[?at=YYYY-MM-DD]`: la foto más reciente del estudio, o la última de ese día (un
+  link compartido no cambia sus números). Por launchpad: lanzados (pump.fun, contados en cadena), seguidos,
+  listados, con al menos un día de operación, graduados, operando a 1, 7 y 30 días (sobre todos y sobre los
+  que operaron), la curva día 0 a 30 y el pico. Además el corte por lanzamientos previos del creador
+  (`deployers`, pump.fun) y la semana. Cada tasa es `{told, count, pct, low, high}`: `pct`, `low` y `high`
+  (intervalo de Wilson al 95 %) son null con menos de 30 casos. 404 `not_found` si todavía no hay foto.
+- `GET /launch-survival/tokens?launchpad&outcome&deployers&cursor&limit`: los tokens detrás de una cifra,
+  del más nuevo al más viejo, cada uno con su forma (`path`), su pool en GeckoTerminal (`pool_url`) y el
+  caso público si hay uno (`case_id`). `outcome` es `d1`, `d7`, `d30` o `faded7`; `deployers`, `0`, `1-9` o
+  `10+`. 400 `bad_request` ante un filtro desconocido.
+
+Cada fila de `launches` en `GET /cases/{id}/modules/deployer` puede sumar `chart` (C35): la forma de los
+primeros 30 días del lanzamiento, `points` como `[día, milésimas del pico]`, más `peak_day`,
+`last_active_day`, `pool_url` y `read_at`. Falta sin CoinGecko, en la fila del token del caso y en payloads
+anteriores. El Profile del deployer suma la fila "Still trading after 30 days" cuando CoinGecko está prendido.
+
+Todas las demás respuestas pasan a llevar `Cache-Control: no-store` (un proxy que cachea por defecto no sirve
+la respuesta de un visitante a otro, ADR 0039).
+
+Qué hacer en la UI:
+
+- Página pública del estudio con las cifras, su intervalo, fuente y fecha, y "Powered by CoinGecko" con link,
+  en tamaño 10 o más, junto al dato (`attribution`).
+- Un mini-gráfico por lanzamiento en Deployer research cuando la fila trae `chart`; sin `chart`, el texto de hoy.
+
 ## 1.9.0 · 2026-12-02 · hasta cuándo se operó cada lanzamiento (aditiva)
 
 Cada fila de `launches` en `GET /cases/{id}/modules/deployer` puede sumar `active` (C33, ADR 0037): cuánto

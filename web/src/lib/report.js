@@ -6,6 +6,7 @@ import { ICON_PATH } from "../components/Brand.jsx";
 import { layoutHolderMap } from "./holder-map.js";
 import { PdfDoc } from "./pdf.js";
 import { deriveSignals } from "./signals.js";
+import { sparkColumns, sparkLabel, WINDOW_DAYS } from "./survival.js";
 
 const BLACK = [0.06, 0.06, 0.06];
 const GRAY = [0.42, 0.43, 0.43];
@@ -99,6 +100,22 @@ export async function buildCaseReport(api, c) {
     doc.text("FICTIONAL DEMO DATA. This is the demo case: every token, address and amount in it is invented.", { size: 11, bold: true, gap: 10 });
   }
   doc.text("How to read it: every statement carries its evidence level (FACT: a transaction proves it; INDICATION: a consistent pattern, an alternative remains; HYPOTHESIS: one missing fact would confirm it; WEAK: timing or a shared service only) and the evidence ids it rests on, listed at the end with their transactions. What could not be checked is listed as such. Sniffer gives no verdicts and no trading advice.", { size: 8.5, color: GRAY, gap: 14 });
+
+  /* A launch's first 30 days (C35): a column per day with trades, as high as that day's top price against
+     the peak, ticks at days 1, 7 and 30, and what it says in words beside it. */
+  const spark = chart => {
+    const H = 14, P = 3;
+    doc.need(H + 8);
+    const x0 = doc.margin + 12;
+    const base = doc.y - H - 2;
+    const columns = sparkColumns(chart.points, { height: H, pitch: P, gap: 1 });
+    const top = Math.max(0, ...columns.map(c => c.permille));
+    doc.line(x0, base, x0 + (WINDOW_DAYS + 1) * P, base, LIGHT, 0.5);
+    for (const d of [1, 7, 30]) doc.line(x0 + d * P + 1, base, x0 + d * P + 1, base - 2.5, GRAY, 0.5);
+    for (const c of columns) doc.rect(x0 + c.x, base, c.w, c.h, c.permille === top ? BLACK : GRAY);
+    doc.textAt(x0 + (WINDOW_DAYS + 1) * P + 8, base + 2, `${sparkLabel(chart)}${chart.pool_url ? " · pool on GeckoTerminal" : ""}`, { size: 8, color: GRAY });
+    doc.y = base - 7;
+  };
 
   const heading = text => {
     doc.need(40);
@@ -195,7 +212,10 @@ export async function buildCaseReport(api, c) {
     if (dep.pattern?.text) leveled(dep.pattern.level, dep.pattern.text, dep.pattern.ev);
     if (dep.pattern?.criterion) doc.text(dep.pattern.criterion, { size: 8.5, color: GRAY, indent: 12, gap: 4 });
     if (dep.launches?.length) doc.text("Tokens created by this address", { size: 10, bold: true, gap: 3 });
-    (dep.launches || []).forEach(l => doc.text(`${l.token} · created ${l.created} · peak ${l.peak} · now ${l.now}${l.active ? ` · ${l.active}` : ""} · dev ${l.dev} · promoted by ${l.by || "no linked account"}`, { size: 8.5, gap: 1 }));
+    (dep.launches || []).forEach(l => {
+      doc.text(`${l.token} · created ${l.created} · peak ${l.peak} · now ${l.now}${l.active ? ` · ${l.active}` : ""} · dev ${l.dev} · promoted by ${l.by || "no linked account"}`, { size: 8.5, gap: 1 });
+      if (l.chart) spark(l.chart);
+    });
     /* CoinGecko's attribution goes next to its data (its terms 4.3; ADR 0037). */
     if ((modules.deployer?.meta?.sources || []).includes("coingecko")) doc.text(COINGECKO, { size: 10, color: GRAY, gap: 6 });
     note(dep.attribution);

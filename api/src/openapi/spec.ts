@@ -1,3 +1,4 @@
+import { STUDY_TOKENS_DEFAULT, STUDY_TOKENS_MAX } from "../contract/study.js";
 import { z } from "zod";
 import {
   allRoutes,
@@ -72,6 +73,26 @@ export const ROUTE_DOCS: Record<RouteName, RouteDoc> = {
     /* navigator.sendBeacon sends its body as text/plain. */
     bodyTypes: ["application/json", "text/plain"],
     tag: "events",
+  },
+  getLaunchSurvival: {
+    method: "get",
+    path: "/launch-survival",
+    summary: "The launch survival study (ADR 0038): how long tokens keep trading, by launchpad, from CoinGecko's onchain data; public, cacheable",
+    tag: "study",
+    query: [{ name: "at", description: "A day (YYYY-MM-DD): that day's latest picture instead of the latest.", schema: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" } }],
+  },
+  listStudyTokens: {
+    method: "get",
+    path: "/launch-survival/tokens",
+    summary: "The followed tokens behind the study's figures, newest first, each linked to its pool on GeckoTerminal",
+    tag: "study",
+    query: [
+      { name: "launchpad", description: "A launchpad id: pump.fun or a CoinGecko dex id.", schema: { type: "string" } },
+      { name: "outcome", description: "d1, d7 or d30 (still trading then) or faded7.", schema: { type: "string", enum: ["d1", "d7", "d30", "faded7"] } },
+      { name: "deployers", description: "pump.fun: tokens the creator launched in the 7 days before.", schema: { type: "string", enum: ["0", "1-9", "10+"] } },
+      { name: "cursor", description: "next_cursor of the last page.", schema: { type: "string" } },
+      { name: "limit", description: `How many, 1 to ${STUDY_TOKENS_MAX}.`, schema: { type: "integer", minimum: 1, maximum: STUDY_TOKENS_MAX, default: STUDY_TOKENS_DEFAULT } },
+    ],
   },
 };
 

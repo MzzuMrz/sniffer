@@ -218,7 +218,18 @@ export const launchFactSchema = z.strictObject({
    * How long its market traded in earnest (ADR 0037): the last day whose volume reached a share of the
    * busiest day's (null: no trades at all) and how many days did. Absent when no market history was read.
    */
-  activity: z.strictObject({ last_active_at: instantSchema.nullable(), active_days: z.number().int().nonnegative(), ...read }).nullable().optional(),
+  activity: z
+    .strictObject({
+      last_active_at: instantSchema.nullable(),
+      active_days: z.number().int().nonnegative(),
+      /** The first 30 days' shape (ADR 0038): `[days since the creation day, thousandths of the peak]`. */
+      path: z.array(z.tuple([z.number().int().min(0).max(30), z.number().int().min(0).max(1000)])).max(31).optional(),
+      /** The pool with the most liquidity CoinGecko lists for it. */
+      pool: addressSchema.nullable().optional(),
+      ...read,
+    })
+    .nullable()
+    .optional(),
   ...read,
 });
 export type LaunchFact = z.infer<typeof launchFactSchema>;

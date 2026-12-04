@@ -130,6 +130,16 @@ export class PublicController {
   async recordEvents(@Res() reply: FastifyReply, @Body() body: unknown): Promise<void> {
     await send(reply, this.runtime, this.api.recordEvents(body));
   }
+
+  @Get("launch-survival")
+  async getLaunchSurvival(@Res() reply: FastifyReply, @Query("at") at: string | undefined): Promise<void> {
+    await send(reply, this.runtime, this.api.getLaunchSurvival(at));
+  }
+
+  @Get("launch-survival/tokens")
+  async listStudyTokens(@Res() reply: FastifyReply, @Query() query: Record<string, unknown>): Promise<void> {
+    await send(reply, this.runtime, this.api.listStudyTokens(query));
+  }
 }
 
 @Controller()

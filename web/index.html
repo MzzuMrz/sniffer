@@ -7,8 +7,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" type="image/svg+xml" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 22 22" shape-rendering="crispEdges"%3E%3Crect x="-3" y="-3" width="22" height="22" rx="3" fill="%23000"/%3E%3Cpath fill="%23fff" d="M6 2h6v1h-6zM4 3h9v1h-9zM3 4h4v1h-4zM11 4h3v1h-3zM3 5h4v1h-4zM12 5h2v1h-2zM3 6h6v1h-6zM4 7h9v1h-9zM4 8h9v1h-9zM8 9h6v1h-6zM3 10h2v1h-2zM10 10h4v1h-4zM3 11h3v1h-3zM10 11h4v1h-4zM4 12h9v1h-9zM5 13h6v1h-6z"/%3E%3C/svg%3E'>
 <meta name="description" content="Sniffer: onchain research, in one place. Paste a Solana contract and get the token, its holders, its deployer and linked public accounts in one readable case file.">
-<!-- Link previews (X, Telegram). The image and the page's own URL need the site's address: the server
-     that publishes it adds og:image, twitter:image and og:url (deploy/tunnel/nginx.conf). -->
+<!-- Link previews (X, Telegram). The image and the page's own URL need the site's address: the build adds
+     og:image, twitter:image and og:url when VITE_SITE_URL is set (vite.config.js, Vercel), and the tunnel's
+     server adds them per request (deploy/tunnel/nginx.conf). -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sniffer">
 <meta property="og:title" content="Sniffer · onchain research, in one place">

@@ -1,0 +1,95 @@
+# Sniffer's API on one free VM (ADR 0039): the API with its module workers and the study's hourly job,
+# Postgres, Redis, and Caddy in front with HTTPS. Only Caddy listens outside (80 and 443), and it lets
+# through only Vercel's /api rewrite, which carries the origin secret.
+#
+# On the VM, /opt/sniffer holds this file, the Caddyfile, `.env` (POSTGRES_PASSWORD, made on the VM by
+# bootstrap.sh, and API_IMAGE, written by deploy.sh) and `api.env` (the API's variables, mode 600, sent by
+# deploy.sh). Both files feed the ${…} below:
+#
+#   docker compose --env-file .env --env-file api.env up -d
+#
+# Sized for an e2-micro (1 GB of RAM and 2 GB of swap): a small V8 heap, a small Postgres.
+name: sniffer
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  api:
+    image: ${API_IMAGE:?deploy.sh sets API_IMAGE}
+    restart: unless-stopped
+    env_file: api.env
+    environment:
+      DATABASE_URL: postgres://sniffer:${POSTGRES_PASSWORD:?bootstrap.sh sets POSTGRES_PASSWORD}@postgres:5432/sniffer
+      REDIS_URL: redis://redis:6379
+      # One process: HTTP, the module workers, the dispatcher and the study's hourly job.
+      RUN_WORKERS: "true"
+      MIGRATE_ON_START: "true"
+      NODE_OPTIONS: --max-old-space-size=384
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    # The image writes nothing to disk (api/Dockerfile).
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:8080/ready').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sniffer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?bootstrap.sh sets POSTGRES_PASSWORD}
+      POSTGRES_DB: sniffer
+    # The API's pool is 10 connections; a study run (deploy.sh study) opens another 10.
+    command: [postgres, -c, shared_buffers=64MB, -c, effective_cache_size=256MB, -c, work_mem=4MB, -c, maintenance_work_mem=32MB, -c, max_connections=30, -c, max_wal_size=512MB]
+    shm_size: 128mb
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sniffer -d sniffer"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # BullMQ needs every key kept (noeviction); the append-only file brings the queues back after a restart.
+    command: [redis-server, --appendonly, "yes", --maxmemory, 96mb, --maxmemory-policy, noeviction]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      API_HOST: ${API_HOST:?api.env sets API_HOST}
+      ORIGIN_SECRET: ${ORIGIN_SECRET:?api.env sets ORIGIN_SECRET}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api]
+    logging: *logging
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

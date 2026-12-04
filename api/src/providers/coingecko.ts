@@ -52,6 +52,33 @@ const ohlcvSchema = z
   .object({ data: z.object({ attributes: z.object({ ohlcv_list: z.array(candleSchema) }).loose() }).loose() })
   .loose();
 
+/** Tokens per `tokens/multi` call (Analyst plan). */
+export const TOKENS_PER_CALL = 50;
+
+const tokenSchema = z
+  .object({
+    id: z.string(),
+    attributes: z
+      .object({
+        address: z.string(),
+        name: z.string().nullish(),
+        symbol: z.string().nullish(),
+        launchpad_details: z.object({ completed: z.boolean().nullish(), completed_at: z.string().nullish() }).loose().nullish(),
+      })
+      .loose(),
+  })
+  .loose();
+export type CoinGeckoToken = z.infer<typeof tokenSchema>;
+const tokensSchema = z.object({ data: z.array(tokenSchema) }).loose();
+
+const megafilterSchema = z
+  .object({
+    data: z.array(poolSchema),
+    included: z.array(z.object({ id: z.string(), type: z.string(), attributes: z.object({ name: z.string().nullish(), symbol: z.string().nullish() }).loose() }).loose()).optional(),
+  })
+  .loose();
+export type MegafilterPage = z.infer<typeof megafilterSchema>;
+
 /** The mint behind CoinGecko's token id (`solana_<mint>`). */
 export const mintOfTokenId = (id: string): string => id.replace(/^solana_/, "");
 
@@ -80,6 +107,42 @@ export class CoinGeckoClient {
   dailyCandles(pool: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<Candle[]>> {
     const path = `onchain/networks/solana/pools/${pool}/ohlcv/day`;
     return this.get(path, "pools/ohlcv/day", { currency: "usd", limit: "1000" }, ohlcvSchema.transform(answer => answer.data.attributes.ohlcv_list), ctx, signal);
+  }
+
+  /**
+   * A pool's hourly candles in USD, newest first: up to 1,000 hours (41 days) up to `before` (unix
+   * seconds; the latest when not given). The survival study reads a launch's first 30 days with them,
+   * counted from its creation rather than by calendar day (ADR 0038).
+   */
+  hourlyCandles(pool: string, before: number | undefined, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<Candle[]>> {
+    const path = `onchain/networks/solana/pools/${pool}/ohlcv/hour`;
+    const params = { currency: "usd", limit: "1000", ...(before === undefined ? {} : { before_timestamp: String(before) }) };
+    return this.get(path, "pools/ohlcv/hour", params, ohlcvSchema.transform(answer => answer.data.attributes.ohlcv_list), ctx, signal);
+  }
+
+  /**
+   * Pools of one Solana dex created within an age window in hours, newest first, 20 per page
+   * (megafilter, Analyst plan). Megafilter leaves out pools with no trade and, after a few days, most
+   * old pools: the survival study asks it only while pools are young (ADR 0038).
+   */
+  megafilter(dex: string, ageHours: { min: number; max: number }, page: number, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<MegafilterPage>> {
+    const params = {
+      networks: "solana",
+      dexes: dex,
+      sort: "pool_created_at_desc",
+      pool_created_hour_min: String(ageHours.min),
+      pool_created_hour_max: String(ageHours.max),
+      include: "base_token",
+      page: String(page),
+    };
+    return this.get("onchain/pools/megafilter", "pools/megafilter", params, megafilterSchema, ctx, signal);
+  }
+
+  /** Up to 50 tokens: their names and, for a launchpad token, whether it graduated (`launchpad_details`). */
+  tokensMulti(mints: readonly string[], ctx: CallContext, signal?: AbortSignal): Promise<Fetched<CoinGeckoToken[]>> {
+    if (mints.length === 0 || mints.length > TOKENS_PER_CALL) throw new Error(`CoinGecko tokens/multi takes 1 to ${TOKENS_PER_CALL} addresses`);
+    const path = `onchain/networks/solana/tokens/multi/${mints.join(",")}`;
+    return this.get(path, "tokens/multi", {}, tokensSchema.transform(answer => answer.data), ctx, signal);
   }
 
   private get<T>(path: string, endpoint: string, params: Record<string, string>, schema: z.ZodType<T>, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<T>> {

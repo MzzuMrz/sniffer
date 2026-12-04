@@ -89,8 +89,41 @@ const envSchema = z.object({
   COINGECKO_RPS: z.coerce.number().positive().default(8),
   /** CoinGecko's answers are deleted this many hours after their last fetch (its terms, 6.1.1: refresh at least every 24 h). */
   COINGECKO_RAW_RETENTION_HOURS: z.coerce.number().int().positive().max(24).default(24),
+  /**
+   * The launch survival study (ADR 0038): an hourly job that counts launches, follows a sample with
+   * CoinGecko and keeps a daily picture. Off by default; on needs live mode and CoinGecko on.
+   */
+  STUDY_ENABLED: booleanFlag.default(false),
+  /** Followed launches per thousand, by launchpad (`pump.fun:25,meteora-dbc:250`); unnamed ones follow all. */
+  STUDY_SAMPLE_PERMILLE: z
+    .string()
+    .default("pump.fun:25,meteora-dbc:250")
+    .transform((value, ctx) => {
+      const out: Record<string, number> = {};
+      for (const part of value.split(",").map(p => p.trim()).filter(p => p !== "")) {
+        const [pad, rate] = part.split(":");
+        const n = Number(rate);
+        if (pad === undefined || pad === "" || !Number.isInteger(n) || n < 0 || n > 1000) {
+          ctx.addIssue({ code: "custom", message: `STUDY_SAMPLE_PERMILLE: "${part}" is not launchpad:0-1000` });
+          return z.NEVER;
+        }
+        out[pad] = n;
+      }
+      return out;
+    }),
+  /** Helius credits the study may spend in a UTC day (still inside DAILY_CREDIT_CAP). */
+  STUDY_DAILY_CREDITS: z.coerce.number().int().nonnegative().default(15_000),
+  /** CoinGecko calls the study may make in a UTC day, leaving the rest to cases. */
+  STUDY_COINGECKO_DAILY_CALLS: z.coerce.number().int().nonnegative().default(12_000),
+  /** The first day of pump.fun creations the study counts on chain. */
+  STUDY_FROM: z.iso.date().default("2026-11-01"),
   JUPITER_HOLDERS_ENABLED: booleanFlag.default(false),
   SOCIAL_ARCHIVE_ENABLED: booleanFlag.default(false),
+  /**
+   * Behind a proxy that adds it (Vercel's rewrite to the API, ADR 0039): a request without this
+   * header is refused, so nobody reaches the API directly with a forged X-Forwarded-For. Unset: no check.
+   */
+  ORIGIN_SECRET: z.string().min(32).optional(),
   /** Credits one case build may spend with Helius; past it, modules end partial with the reason (ADR 0018). */
   CASE_BUDGET_CREDITS: z.coerce.number().int().positive().default(2_000),
   /** Credits every paid request together may spend per UTC day, builds or not (hardening B10). */
@@ -216,6 +249,10 @@ export type AppConfig = {
     traceDepthBackward: number;
     traceDepthForward: number;
   };
+  /** The header a fronting proxy adds (ADR 0039); null: requests are not checked for it. */
+  originSecret: string | null;
+  /** The launch survival study (ADR 0038); null when off. */
+  study: { samplePermille: Record<string, number>; dailyCredits: number; coingeckoDailyCalls: number; from: string } | null;
   internalDiagnostics: boolean;
   adminToken: string | null;
   auth: { domain: string; uri: string; nonceTtlMs: number; sessionMaxAgeS: number };
@@ -255,6 +292,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   /* CoinGecko on needs its key, named here (ADR 0037). */
   if (e.COINGECKO_ENABLED && e.COINGECKO_API_KEY === undefined) {
     throw new Error("Invalid environment: COINGECKO_ENABLED=true needs COINGECKO_API_KEY (set it in api/.env)");
+  }
+  /* The survival study reads live sources with CoinGecko (ADR 0038). */
+  if (e.STUDY_ENABLED && (e.DATA_MODE !== "live" || !e.COINGECKO_ENABLED)) {
+    throw new Error("Invalid environment: STUDY_ENABLED=true needs DATA_MODE=live and COINGECKO_ENABLED=true");
   }
   /* The internal routes show costs, timings and raw answers: never without a token (hardening B13). */
   if (e.INTERNAL_DIAGNOSTICS && e.ADMIN_TOKEN === undefined) {
@@ -309,6 +350,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       traceDepthBackward: e.TRACE_DEPTH_BACKWARD,
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },
+    originSecret: e.ORIGIN_SECRET ?? null,
+    study: e.STUDY_ENABLED ? { samplePermille: e.STUDY_SAMPLE_PERMILLE, dailyCredits: e.STUDY_DAILY_CREDITS, coingeckoDailyCalls: e.STUDY_COINGECKO_DAILY_CALLS, from: e.STUDY_FROM } : null,
     internalDiagnostics: e.INTERNAL_DIAGNOSTICS,
     adminToken: e.ADMIN_TOKEN ?? null,
     auth: { domain: e.AUTH_DOMAIN, uri: e.AUTH_URI, nonceTtlMs: e.AUTH_NONCE_TTL_MS, sessionMaxAgeS: e.SESSION_MAX_AGE_S },

@@ -1,0 +1,39 @@
+# Caddy in front of the API on the VM (ADR 0039). HTTPS with a Let's Encrypt certificate for API_HOST, and
+# only Vercel's /api rewrite gets through: it sets x-origin-secret on every request it forwards. The API
+# checks the secret again, in constant time.
+{
+	# Vercel overwrites X-Forwarded-For with the visitor's address, and Caddy appends Vercel's. A request
+	# without the secret is turned away below before it reaches the API, so trusting the header here is safe.
+	servers {
+		trusted_proxies static 0.0.0.0/0 ::/0
+	}
+}
+
+{$API_HOST} {
+	# Liveness and readiness, for an uptime monitor.
+	@probe path /health /ready
+	handle @probe {
+		reverse_proxy api:8080
+	}
+
+	@vercel header X-Origin-Secret {$ORIGIN_SECRET}
+	handle @vercel {
+		# What reaches the API, to set TRUST_PROXY_HOPS: the X-Forwarded-For Vercel sent and Vercel's address.
+		# The visitor sees only their own address and Vercel's.
+		handle /_edge {
+			header Cache-Control no-store
+			respond "x-forwarded-for: {http.request.header.X-Forwarded-For}   vercel: {http.request.remote.host}" 200
+		}
+		handle {
+			reverse_proxy api:8080 {
+				# Server-sent events go out as they are written.
+				flush_interval -1
+			}
+		}
+	}
+
+	handle {
+		header Cache-Control no-store
+		respond 421
+	}
+}

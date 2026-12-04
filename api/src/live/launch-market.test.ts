@@ -8,7 +8,7 @@ import { MemoryMeter } from "../providers/meter.js";
 import { MemoryRawStore } from "../providers/raw-store.js";
 import { replayFetch, requestKey, type Recording } from "../testing/replay.js";
 import { usdValueSchema } from "../domain/primitives.js";
-import { historyOf, mergeDays, pumpPools, readMarketHistories, targetsOfLaunches, usdText, type MarketTarget } from "./launch-market.js";
+import { historyOf, mergeDays, pathOf, pumpPools, readMarketHistories, targetsOfLaunches, usdText, type MarketTarget } from "./launch-market.js";
 import type { ReadContext } from "./read-context.js";
 
 /*
@@ -118,6 +118,9 @@ describe("market history of earlier launches (ADR 0037)", () => {
     expect(histories.histories.size).toBe(3);
     expect(histories.sourceReads).toHaveLength(1);
     expect(histories.sourceReads[0]).toMatchObject({ module: "deployer", outcome: "error", source: "coingecko" });
+    /* The survival study (ADR 0038) tells a failed read apart from a token CoinGecko does not list. */
+    expect([...histories.failed].map(m => m.slice(0, 4))).toEqual(["27TZ"]);
+    expect(histories.unlisted.size).toBe(0);
   });
 });
 
@@ -148,14 +151,18 @@ describe("CoinGecko refusing the key, or not knowing a token", () => {
   };
 
   it("a token CoinGecko does not know (404) has no pool listed: an open gap, not a failure to retry", async () => {
-    const { histories, sourceReads } = await looked(404);
+    const { histories, sourceReads, unlisted, failed } = await looked(404);
     expect(histories.size).toBe(0);
+    expect([...unlisted]).toEqual(["4WSZkN6p4wfqGqQSwTnvpCTnjNMdazDebYQJu14nmeta"]);
+    expect(failed.size).toBe(0);
     expect(sourceReads).toEqual([expect.objectContaining({ module: "overview", what: "the peak market cap and last active day of FINAL", outcome: "not_found", detail: "CoinGecko lists no pool for this token" })]);
   });
 
   it("a server error looking its pools up is still a failure the next refresh retries", async () => {
-    const { sourceReads } = await looked(500);
+    const { sourceReads, failed, unlisted } = await looked(500);
     expect(sourceReads).toEqual([expect.objectContaining({ module: "overview", what: "the pools of FINAL", outcome: "error" })]);
+    expect([...failed]).toEqual(["4WSZkN6p4wfqGqQSwTnvpCTnjNMdazDebYQJu14nmeta"]);
+    expect(unlisted.size).toBe(0);
   });
 });
 
@@ -178,7 +185,7 @@ describe("history from candles", () => {
   it("a day under 1% of the busiest day's volume is not active: dust trades do not keep a launch alive", () => {
     const days = mergeDays([[candle("2026-03-01T00:00:00Z", 0.0003, 10_000), candle("2026-03-04T00:00:00Z", 0.0001, 100), candle("2026-03-20T00:00:00Z", 0.00001, 99.99)]]);
     const h = historyOf(target, days, [pool("CURVE", "0.000002", "10"), pool("POOL", "0.000004", "900")], 1, read);
-    expect(h).toEqual({ mint: "MINT", peak: { value: "300000", at: "2026-03-01T00:00:00Z" }, now: { value: "4000" }, last_active_at: "2026-03-04T00:00:00Z", active_days: 2, ...read });
+    expect(h).toEqual({ mint: "MINT", peak: { value: "300000", at: "2026-03-01T00:00:00Z" }, now: { value: "4000" }, last_active_at: "2026-03-04T00:00:00Z", active_days: 2, path: [[0, 1000], [3, 333], [19, 33]], pool: "POOL", listed: ["CURVE", "POOL"], ...read });
   });
 
   it("without the supply, no market cap is said", () => {
@@ -186,6 +193,14 @@ describe("history from candles", () => {
     expect(h.peak).toBeNull();
     expect(h.now).toBeNull();
     expect(h.last_active_at).toBe("2026-03-01T00:00:00Z");
+  });
+
+  it("keeps the first 30 days' shape in thousandths of the peak, counted from the creation day (ADR 0038)", () => {
+    /* Created 2026-03-01 10:00: that day is day 0 even though its candle starts before the creation. */
+    const days = mergeDays([[candle("2026-03-01T00:00:00Z", 0.0001, 5), candle("2026-03-02T00:00:00Z", 0.0004, 50), candle("2026-03-31T00:00:00Z", 0.0002, 1), candle("2026-04-01T00:00:00Z", 0.0003, 1)]]);
+    expect(historyOf(target, days, [], 1, read).path).toEqual([[0, 250], [1, 1000], [30, 500]]);
+    expect(pathOf("2026-03-01T10:00:00Z", [], undefined)).toEqual([]);
+    expect(pathOf("2026-03-01T10:00:00Z", [{ at: Date.parse("2026-03-01T00:00:00Z") / 1000, high: 0 }], 0)).toEqual([]);
   });
 
   it("writes USD amounts as the facts keep them", () => {

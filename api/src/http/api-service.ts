@@ -29,6 +29,14 @@ import { isoInstant } from "../store/time.js";
 import { fail, messages, ok, type RouteResult } from "./envelope.js";
 import { shareLink, type Site } from "./site.js";
 import { answerOf } from "../signals/derive.js";
+import { DEPLOYER_BUCKETS, STUDY_OUTCOMES, STUDY_TOKENS_DEFAULT, STUDY_TOKENS_MAX } from "../contract/study.js";
+import { GECKOTERMINAL_POOL } from "../contract/modules/deployer.js";
+import { StudyStore } from "../study/store.js";
+
+/** The study's answers are about no one: a shared cache keeps them a minute, a CDN ten (C34). */
+const STUDY_CACHE = { "cache-control": "public, max-age=60", "cdn-cache-control": "public, max-age=600" };
+/** The study's first day when it is off in this process (its pictures are still served). */
+const STUDY_DEFAULT_FROM = "2026-11-01";
 
 /** The watch rule that reads a token's groups of related wallets (ADR 0021). */
 const CLUSTER_RULE = "token.cluster_change_over";
@@ -403,6 +411,78 @@ export class ApiService {
     }));
     const newest = rows.reduce<Date | undefined>((latest, row) => (latest === undefined || row.readAt > latest ? row.readAt : latest), undefined);
     return ok("listRecentCases", route, data, { sources: ["case-store"], ...(newest === undefined ? {} : { readAt: newest }) });
+  }
+
+  /**
+   * GET /launch-survival (C34, ADR 0038): the survival study's latest picture, or a day's. Public and
+   * cacheable: a shared link keeps its numbers by its day.
+   */
+  async getLaunchSurvival(atParam: unknown): Promise<RouteResult> {
+    const route = "GET /launch-survival";
+    const day = atParam === undefined || atParam === "" ? undefined : String(atParam);
+    if (day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail("getLaunchSurvival", route, "bad_request", messages.badStudyDay);
+    const found = await new StudyStore(this.rt.database.db).snapshot(day);
+    if (found === undefined) return fail("getLaunchSurvival", route, "not_found", messages.noStudySnapshot(day));
+    return ok("getLaunchSurvival", route, found.payload, { sources: ["coingecko", "helius-history"], readAt: found.takenAt, headers: STUDY_CACHE });
+  }
+
+  /** GET /launch-survival/tokens (C34): the followed tokens behind a figure, newest first. */
+  async listStudyTokens(query: Record<string, unknown>): Promise<RouteResult> {
+    const route = "GET /launch-survival/tokens";
+    const text = (key: string): string | undefined => (query[key] === undefined || query[key] === "" ? undefined : String(query[key]));
+    const limitText = text("limit");
+    const limit = limitText === undefined ? STUDY_TOKENS_DEFAULT : Number(limitText);
+    if (!Number.isInteger(limit) || limit < 1 || limit > STUDY_TOKENS_MAX) return fail("listStudyTokens", route, "bad_request", messages.badLimit(STUDY_TOKENS_MAX));
+    const launchpad = text("launchpad");
+    const outcome = text("outcome");
+    const deployers = text("deployers");
+    const cursorText = text("cursor");
+    const cursorMatch = cursorText === undefined ? null : /^(\d{10,16}):([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(cursorText);
+    if (
+      (launchpad !== undefined && !/^[a-z0-9.-]{1,40}$/.test(launchpad)) ||
+      (outcome !== undefined && !(STUDY_OUTCOMES as readonly string[]).includes(outcome)) ||
+      (deployers !== undefined && !(DEPLOYER_BUCKETS as readonly string[]).includes(deployers)) ||
+      (cursorText !== undefined && cursorMatch === null)
+    ) {
+      return fail("listStudyTokens", route, "bad_request", messages.badStudyFilter);
+    }
+    const rows = await new StudyStore(this.rt.database.db).tokens({
+      ...(launchpad === undefined ? {} : { launchpad }),
+      ...(outcome === undefined ? {} : { outcome: outcome as (typeof STUDY_OUTCOMES)[number] }),
+      ...(deployers === undefined ? {} : { deployers: deployers as (typeof DEPLOYER_BUCKETS)[number] }),
+      ...(cursorMatch === null ? {} : { cursor: { at: new Date(Number(cursorMatch[1])), mint: cursorMatch[2] ?? "" } }),
+      limit,
+      from: new Date(`${this.rt.config.study?.from ?? STUDY_DEFAULT_FROM}T00:00:00Z`),
+    });
+    const page = rows.slice(0, limit);
+    const last = page.at(-1);
+    const items = page.map(row => ({
+      mint: row.mint,
+      name: listText(row.name),
+      symbol: listText(row.symbol),
+      launchpad: row.launchpad,
+      created_at: isoInstant(row.createdAt),
+      creator: row.creator,
+      earlier_launches_7d: row.earlier === null ? null : Number(row.earlier),
+      state: row.state === "unlisted" ? ("unlisted" as const) : ("history" as const),
+      peak_usd: row.peakUsd,
+      peak_at: row.peakAt === null ? null : isoInstant(row.peakAt),
+      last_active_at: row.lastActiveAt === null ? null : isoInstant(row.lastActiveAt),
+      trading: { d1: row.d1, d7: row.d7, d30: row.d30 },
+      graduated: row.graduated,
+      path: row.path ?? [],
+      pool_url: row.pool === null ? null : `${GECKOTERMINAL_POOL}${row.pool}`,
+      case_id: row.caseId,
+      source: "coingecko" as const,
+      read_at: isoInstant(row.readAt),
+    }));
+    const newest = page.reduce<Date | undefined>((latest, row) => (latest === undefined || row.readAt > latest ? row.readAt : latest), undefined);
+    return ok(
+      "listStudyTokens",
+      route,
+      { items, next_cursor: rows.length > limit && last !== undefined ? `${last.createdAt.getTime()}:${last.mint}` : null },
+      { sources: ["coingecko", "helius-history"], ...(newest === undefined ? {} : { readAt: newest }), headers: STUDY_CACHE },
+    );
   }
 
   /**

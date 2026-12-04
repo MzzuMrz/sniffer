@@ -41,6 +41,10 @@ export const messages = {
   csrfInvalid: "This request is missing its session token. Reload the page and try again.",
   /* C31, C32. */
   badLimit: (max: number) => `limit is a whole number from 1 to ${max}.`,
+  /* C34. */
+  badStudyDay: "at is a day as YYYY-MM-DD.",
+  noStudySnapshot: (day: string | undefined) => (day === undefined ? "The survival study has no picture yet." : `The survival study has no picture of ${day}.`),
+  badStudyFilter: "launchpad is a launchpad id, outcome one of d1, d7, d30 or faded7, deployers one of 0, 1-9 or 10+, and cursor one given by the last page.",
   badEvents: "Send a visit id, the mode and 1 to 20 events of the known names, each with at most 6 small props.",
   bodyTooLarge: (max: number) => `This request is too large: at most ${max.toLocaleString("en-US")} bytes.`,
   /* Hardening B12. */
@@ -104,10 +108,11 @@ export const ok = (
   name: RouteName,
   route: string,
   data: unknown,
-  options: { sources?: string[]; readAt?: Date; status?: number } = {},
+  options: { sources?: string[]; readAt?: Date; status?: number; headers?: Record<string, string> } = {},
 ): RouteResult => ({
   name,
   status: options.status ?? 200,
+  ...(options.headers === undefined ? {} : { headers: options.headers }),
   body: {
     ok: true,
     data,

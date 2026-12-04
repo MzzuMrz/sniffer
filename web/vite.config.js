@@ -40,13 +40,34 @@ function contractModules() {
   };
 }
 
+/* Link previews need absolute addresses: with VITE_SITE_URL at build time (Vercel, ADR 0039) the page
+   gets og:url, og:image and twitter:image on the site's address. Without it (the committed mock build, the
+   tunnel) nothing is added; the tunnel's nginx adds them per request (deploy/tunnel/nginx.conf). */
+function siteMeta() {
+  const site = (process.env.VITE_SITE_URL ?? "").replace(/\/+$/, "");
+  return {
+    name: "sniffer-site-meta",
+    transformIndexHtml(html) {
+      if (!/^https:\/\/[^\s"<>]+$/.test(site)) return html;
+      const tags = [
+        ["property", "og:url", `${site}/`],
+        ["property", "og:image", `${site}/og.png`],
+        ["property", "og:image:width", "1600"],
+        ["property", "og:image:height", "900"],
+        ["name", "twitter:image", `${site}/og.png`]
+      ];
+      return html.replace("</head>", `${tags.map(([k, n, v]) => `<meta ${k}="${n}" content="${v}">`).join("\n")}\n</head>`);
+    }
+  };
+}
+
 /* `pnpm dev` with VITE_API_URL=/api (scripts/dev.sh): the page and the API share one origin through this
    proxy, so the session cookie (SameSite=Lax) and the CSRF header need nothing else. */
 const API_TARGET = process.env.THREADLINE_API_TARGET ?? "http://127.0.0.1:8787";
 
 export default defineConfig({
   base: "./",
-  plugins: [contractModules(), react()],
+  plugins: [contractModules(), react(), siteMeta()],
   server: {
     host: "127.0.0.1",
     port: 5180,

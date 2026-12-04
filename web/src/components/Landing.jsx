@@ -202,6 +202,8 @@ export function Gate({ app, onInvestigate, onEnter, onConnect, hunt = null, onOp
           <InvestigateError inv={inv} id="gate-ca" />
           <div className="gate-alt">
             <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
+            {/* The survival study: public, no wallet (ADR 0038). */}
+            <a className="cmd" id="gate-study" href="launchpads">launchpad survival · no wallet</a>
             {app.canSignIn && !app.me.wallet ? (
               <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={connect}
                 title="The wallet signs a message, never a transaction">

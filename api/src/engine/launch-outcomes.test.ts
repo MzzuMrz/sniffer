@@ -94,9 +94,10 @@ describe("the deployer's profile and launch rows with market histories (C33)", (
   it("adds the best earlier peak and how many still traded after 7 days, attributed to CoinGecko", () => {
     const module = deployer(withHistories({ ...FADED, BRINE: "2026-10-18T00:00:00Z" }));
     const profile = module.payload["profile"] as { k: string; v: string; note?: string }[];
-    expect(profile.slice(-2)).toEqual([
+    expect(profile.slice(-3)).toEqual([
       { k: "Earlier launches' best peak", v: "$1.1M", note: "BRINE on 2026-02-24 · daily high times today's supply · data provided by CoinGecko" },
       { k: "Still trading after 7 days", v: "1 of 3 earlier launches", note: "a day counts when its volume reaches 1% of the launch's busiest day · data provided by CoinGecko" },
+      { k: "Still trading after 30 days", v: "1 of 3 earlier launches", note: "a day counts when its volume reaches 1% of the launch's busiest day · data provided by CoinGecko" },
     ]);
     expect(module.sources).toContain("coingecko");
   });
@@ -111,6 +112,28 @@ describe("the deployer's profile and launch rows with market histories (C33)", (
       [expect.any(String), undefined],
     ]);
     expect(launches.at(-1)?.current).toBe(true);
+  });
+
+  it("a launch read with its first days' shape carries a mini-chart (C35) linked to its pool; one without keeps only its text", () => {
+    const module = deployer(
+      withHistories({ ...FADED, BRINE: "2026-10-18T00:00:00Z" }, facts => {
+        const moss = facts.launches.find(l => l.symbol === "MOSS");
+        if (moss?.activity === null || moss?.activity === undefined) throw new Error("MOSS has a history");
+        moss.activity.path = [[0, 1000], [1, 420]];
+        moss.activity.pool = W.brine;
+      }),
+    );
+    const launches = module.payload["launches"] as { token: string; chart?: Record<string, unknown> }[];
+    const moss = launches.find(l => l.token === "MOSS");
+    expect(moss?.chart).toEqual({
+      window_days: 30,
+      points: [[0, 1000], [1, 420]],
+      peak_day: expect.any(Number),
+      last_active_day: 1,
+      pool_url: `https://www.geckoterminal.com/solana/pools/${W.brine}`,
+      read_at: READ_AT,
+    });
+    expect(launches.find(l => l.token === "TALLOW")?.chart).toBeUndefined();
   });
 
   it("without histories, the payload is as before: no rows, no `active`, no CoinGecko", () => {

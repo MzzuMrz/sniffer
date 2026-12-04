@@ -399,8 +399,10 @@ export const providerCalls = pgTable(
     cached: boolean("cached").notNull(),
     attempts: integer("attempts").notNull(),
     rawId: uuid("raw_id"),
+    /* A job that is not a case's build (the survival study, ADR 0038): its own daily caps count these. */
+    job: text("job"),
   },
-  table => [index("provider_calls_build_idx").on(table.buildId), index("provider_calls_case_idx").on(table.caseId)],
+  table => [index("provider_calls_build_idx").on(table.buildId), index("provider_calls_case_idx").on(table.caseId), index("provider_calls_job_idx").on(table.job, table.at)],
 );
 
 /** The alias each piece of evidence has in a case (ADR 0013): stable across builds. */
@@ -527,4 +529,93 @@ export const addressObservations = pgTable(
     check("address_observations_role_check", sql.raw(`${table.role.name} in (${OBSERVATION_ROLES.map(r => `'${r}'`).join(",")})`)),
     index("address_observations_address_idx").on(table.address),
   ],
+);
+
+/*
+ * The launch survival study (ADR 0038). Derived values only, each with its source and when it was read:
+ * no raw answer is kept here (CoinGecko's raw answers go after 24 h with the rest).
+ */
+
+/** A launch the study counted: every pump.fun create read on chain, and the pools megafilter listed young. */
+export const studyLaunches = pgTable(
+  "study_launches",
+  {
+    mint: text("mint").primaryKey(),
+    /* Launchpad id: "pump.fun" or CoinGecko's dex id (`meteora-dbc`, `letsbonk-fun`, …). */
+    launchpad: text("launchpad").notNull(),
+    /* `chain`: counted from the creations on chain. `listed`: a pool CoinGecko listed while young. */
+    cohort: text("cohort").$type<"chain" | "listed">().notNull(),
+    createdAt: instant("created_at").notNull(),
+    /* The account that signed the create (pump.fun); null when the cohort does not say. */
+    creator: text("creator"),
+    signature: text("signature"),
+    /* Pools to read: a pump.fun curve and its canonical pool, or the pool megafilter listed. */
+    pools: jsonb("pools").$type<string[]>().notNull(),
+    name: text("name"),
+    symbol: text("symbol"),
+    sampled: boolean("sampled").notNull(),
+    source: text("source").notNull(),
+    discoveredAt: instant("discovered_at").notNull(),
+  },
+  table => [
+    check("study_launches_cohort_check", sql`${table.cohort} in ('chain','listed')`),
+    index("study_launches_pad_created_idx").on(table.launchpad, table.createdAt),
+    index("study_launches_creator_idx").on(table.creator, table.createdAt),
+  ],
+);
+
+/** What the study read of a followed launch's market (ADR 0038), replaced at each read. */
+export const studyOutcomes = pgTable(
+  "study_outcomes",
+  {
+    mint: text("mint")
+      .primaryKey()
+      .references(() => studyLaunches.mint, { onDelete: "cascade" }),
+    /* `history`: candles read (maybe none). `unlisted`: CoinGecko lists no pool for it. `failed`: the read failed. */
+    state: text("state").$type<"history" | "unlisted" | "failed">().notNull(),
+    readAt: instant("read_at").notNull(),
+    ageDays: doublePrecision("age_days").notNull(),
+    peakUsd: text("peak_usd"),
+    peakAt: instant("peak_at"),
+    nowUsd: text("now_usd"),
+    lastActiveAt: instant("last_active_at"),
+    activeDays: integer("active_days"),
+    tradingD1: boolean("trading_d1"),
+    tradingD7: boolean("trading_d7"),
+    tradingD30: boolean("trading_d30"),
+    graduated: boolean("graduated"),
+    path: jsonb("path").$type<[number, number][]>(),
+    pool: text("pool"),
+    source: text("source").notNull(),
+    reads: integer("reads").notNull().default(1),
+    /* When to read it again (the next of 1, 7 and 30 days of age); null once its 30 days were read. */
+    nextReadAt: instant("next_read_at"),
+  },
+  table => [check("study_outcomes_state_check", sql`${table.state} in ('history','unlisted','failed')`), index("study_outcomes_next_idx").on(table.nextReadAt)],
+);
+
+/** How many launches a launchpad had in a UTC hour, and where the count comes from. */
+export const studyHours = pgTable(
+  "study_hours",
+  {
+    launchpad: text("launchpad").notNull(),
+    hour: instant("hour").notNull(),
+    launched: integer("launched").notNull(),
+    source: text("source").notNull(),
+    readAt: instant("read_at").notNull(),
+  },
+  table => [primaryKey({ columns: [table.launchpad, table.hour] })],
+);
+
+/** A dated picture of the study (rule 5: never overwritten; an UPDATE fails, see the migration). */
+export const studySnapshots = pgTable(
+  "study_snapshots",
+  {
+    seq: bigserial("seq", { mode: "number" }).primaryKey(),
+    takenAt: instant("taken_at").notNull(),
+    day: text("day").notNull(),
+    methodVersion: text("method_version").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+  },
+  table => [index("study_snapshots_day_idx").on(table.day, table.takenAt)],
 );

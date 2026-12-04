@@ -1268,3 +1268,82 @@ completa sobre el árbol que queda en `main`. `main` no pasaba sus propios tests
 - `akathiago/threadline` no tiene todavía ni ADR 0036 ni ADR 0037 ni estos fixes.
 - El worktree `meme-autopsy` (2026-11-25) no es un PR ni parte del producto: queda afuera.
 - Entrega de la hackatón: capturas, video, y producción con `COINGECKO_ENABLED=true` hasta el 2026-12-31.
+
+## Sesión 2026-12-03 · supervivencia por launchpad (ADR 0038), mini-gráficos (C35) y deploy (ADR 0039)
+
+Rama `feat/launch-survival`, sin commitear. Es el plan para la hackatón Long Tail que aprobó la autoridad técnica.
+
+**Spike** (`research/notes/launch-survival-spike.md`). Megafilter solo no alcanza:
+- deja afuera los tokens que nunca operaron (cubre el 94,7 % de los creates de una hora);
+- después de unos días ya no devuelve pools viejos.
+
+Por eso pump.fun se cuenta en cadena, desde la mint authority, y los demás launchpads se capturan mientras son jóvenes.
+
+**Backend:**
+- **Tablas** `study_*`, migración 0015. Las fotos son append-only, con trigger.
+- **Pipeline** `api/src/study/`:
+  - conteo por hora desde `STUDY_FROM`, que rellena los huecos;
+  - captura de los otros launchpads con megafilter;
+  - seguimiento a 1, 7 y 30 días;
+  - la foto.
+- **Job y CLI.** Un job BullMQ que corre cada hora con `STUDY_ENABLED`, y `pnpm study:run --count|--capture|--follow|--snapshot|--pass`.
+- **Topes diarios propios** contados en `provider_calls.job`.
+- **Velas por hora.** El estudio lee velas por hora y cuenta los días desde la creación, no por calendario. El caso sigue con velas diarias.
+- **Rutas C34** públicas y cacheables. El resto de la API pasa a `no-store`, y `ORIGIN_SECRET` rechaza (421) lo que no viene por Vercel.
+- **C35:** `launches[].chart` y la fila "Still trading after 30 days".
+- Contrato **1.10.0**, OpenAPI publicado y changelog.
+
+**Front:**
+- La página pública `/launchpads`:
+  - titular con intervalo y fuentes;
+  - curvas en small multiples;
+  - tabla por launchpad, que en el celular pasa a tarjetas;
+  - corte por deployer y semanas;
+  - tokens con su pool y su caso;
+  - metodología y atribución.
+- La entrada en el gate.
+- El panel de lanzamientos con `Spark` en Deployer research y el sparkline en el PDF.
+- `vercel.json` (con el host de la API sin poner, a propósito) y las OG con `VITE_SITE_URL`.
+
+**Prueba real** en una base aparte (`study_trial`):
+- 4 horas de pump.fun del 2026-11-20: 6.285 creates contados, 158 seguidos y 150 que operaron.
+- De esos 150, **1 seguía operando al día 7**: 0,7 %, con IC 0,1–3,7 %. Lo confirma la página, servida contra esa base.
+- Captura de 32 horas de los otros 4 launchpads: 3.435 pools y ninguna ventana cortada.
+  - Meteora DBC: unos 80 por hora.
+  - LaunchLab: 17 por hora.
+  - letsbonk: 8 por hora.
+  - Bags: 4 por hora.
+- Costo: 694 créditos de Helius y unas 770 llamadas a CoinGecko.
+  - Megafilter usa unas 4 páginas por ventana.
+  - El seguimiento corre en lotes de 50, dentro del límite de 8 rps.
+
+**Verificado:**
+- `pnpm verify` en `api/`: 719 tests y `openapi:check`.
+- `pnpm test` en `web/`: 124 tests, con `web/dist` regenerado.
+- `pnpm test:e2e`: 6 tests, 2 de ellos nuevos, del estudio en el navegador.
+- Capturas de la página en escritorio y en el celular.
+
+**Deploy gratis (revisión del ADR 0039, mismo día).** La autoridad técnica pidió hostear la API gratis y eligió
+una VM e2-micro de Google en lugar de Railway.
+- `api/deploy/vm/`:
+  - compose con la API en un proceso, Postgres, Redis y Caddy;
+  - `bootstrap.sh` (swap, Docker, actualizaciones, DuckDNS y dump nocturno);
+  - `deploy.sh`, que arma la imagen `linux/amd64` en la máquina propia y la manda por SSH;
+  - README con los pasos.
+- Caddy filtra por `x-origin-secret` antes que la API y expone `/_edge` para confirmar `TRUST_PROXY_HOPS=2`.
+- `web/vercel.json` apunta a `API-HOST.invalid` hasta tener el nombre de DuckDNS.
+- **Probado en local** con el stack completo:
+  - `/health` libre, y 421 sin el secreto o con uno equivocado;
+  - el upstream recibe `X-Forwarded-For: cliente, proxy`;
+  - el SSE pasa entero y `no-store` llega por defecto;
+  - filesystem de solo lectura y `pg_dump` andando;
+  - la API usa 160 MB de RAM;
+  - la imagen x86 compila en 51 s y pesa 73 MB comprimida.
+
+**Abierto:**
+- Backfill desde el 2026-11-01: unos 150K créditos de Helius (unas 790 horas × ~190). Con `STUDY_DAILY_CREDITS=15000`
+  tarda 10 días, así que hace falta `--credits`. Antes, confirmar el plan de Helius. Corre en prod, no en local.
+- Cuentas de DuckDNS, Vercel y Google Cloud (autoridad técnica), y después los pasos de `api/deploy/vm/README.md`.
+- Ver el panel de lanzamientos en un caso real con CoinGecko.
+- Casos destacados, README, video, diagnóstico de CI y base rate en el finding (P2).
+- El copy público de la página lo revisa la autoridad técnica.

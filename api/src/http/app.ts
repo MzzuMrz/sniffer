@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import "reflect-metadata";
 import fastifyCookie from "@fastify/cookie";
 import {
@@ -72,6 +73,9 @@ const nestLogger = (runtime: Runtime): LoggerService => ({
 });
 
 /** Builds the HTTP app on top of a runtime. The caller decides where it listens. */
+/** The header Vercel adds to every request it forwards to the API (ADR 0039). */
+export const ORIGIN_HEADER = "x-origin-secret";
+
 export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     ApiModule.forRuntime(runtime),
@@ -93,6 +97,22 @@ export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplic
   const fastify = app.getHttpAdapter().getInstance();
   const { config, metrics, log } = runtime;
   const limiter = new RateLimiter(runtime.fastRedis, config.queuePrefix, log);
+  /*
+   * Behind Vercel (ADR 0039): only requests through the proxy, which adds the secret header. Probes are
+   * answered for the host's health checks. A refusal says nothing about why.
+   */
+  const originSecret = config.originSecret;
+  if (originSecret !== null) {
+    const expected = Buffer.from(originSecret);
+    fastify.addHook("onRequest", async (request, reply) => {
+      const path = request.url.split("?")[0] ?? "";
+      if (path === "/health" || path === "/ready") return;
+      const sent = request.headers[ORIGIN_HEADER];
+      const given = Buffer.from(typeof sent === "string" ? sent : "");
+      if (given.length === expected.length && timingSafeEqual(given, expected)) return;
+      await reply.code(421).header("cache-control", "no-store").send();
+    });
+  }
   /* In order: limits per IP (before a session is created for a cookieless request), the session, limits per user, the origin of a write, its CSRF token. */
   if (config.rateLimits.enabled) fastify.addHook("onRequest", ipLimitHook(limiter, config.rateLimits, metrics));
   fastify.addHook("onRequest", bodySizeHook({ "/events": EVENTS_MAX_BYTES }));
@@ -100,6 +120,15 @@ export async function createHttpApp(runtime: Runtime): Promise<NestFastifyApplic
   if (config.rateLimits.enabled) fastify.addHook("onRequest", userLimitHook(limiter, config.rateLimits, metrics, config.adminWallets));
   fastify.addHook("onRequest", originGuardHook(config.corsOrigins));
   fastify.addHook("onRequest", csrfHook());
+  /*
+   * An answer says itself whether a shared cache may keep it; every other one may not. A proxy that
+   * caches by default (Vercel's rewrites) would otherwise serve one visitor's answer, CSRF token
+   * included, to the next (ADR 0039).
+   */
+  fastify.addHook("onSend", async (_request, reply, payload) => {
+    if (!reply.hasHeader("cache-control")) void reply.header("cache-control", "no-store");
+    return payload;
+  });
   /* One structured line per request, with the case id when the route names one, and the HTTP metrics. */
   fastify.addHook("onResponse", async (request, reply) => {
     const path = request.url.split("?")[0] ?? request.url;

@@ -14,6 +14,9 @@ Solo lectura, sin wallet, sin veredictos de compra.
   Excepción pedida por la autoridad técnica (2026-11-17, auditoría de producto): `web/src`, `web/test`,
   `web/index.html` y `web/public` se editan para las tres etapas del plan (confianza, recorrido e interfaz,
   foso). `data.js` y `mock-api.js` siguen sin editarse.
+  Excepción pedida por la autoridad técnica (2026-12-03, plan de la hackatón Long Tail): `web/src`, `web/test`,
+  `web/index.html`, `web/public`, `web/vite.config.js` y `web/vercel.json` se editan para el tablero de
+  supervivencia (ADR 0038), los mini-gráficos del deployer (C35) y el deploy en Vercel (ADR 0039).
 - Lo técnico (contrato, ADR, arquitectura, tests, deploy) lo decide la autoridad técnica y no se consulta
   con Thiago (2026-11-17). Thiago es dueño de la narrativa: copy público, films, cards e hilo.
 - `scripts/dev.sh` (raíz) levanta Postgres, Redis, la API y la web con recarga en un solo origen.
