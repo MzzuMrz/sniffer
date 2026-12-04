@@ -297,6 +297,52 @@ export class HeliusClient {
     );
   }
 
+  /**
+   * A page of full transactions (10 credits per 100) of which only `keep` is stored and validated: a
+   * job that needs a few fields of thousands of transactions (the survival study's creations, ADR 0038)
+   * keeps them, not megabytes of pages. `keep` gets the JSON-RPC result (`{ data, paginationToken }`).
+   */
+  transactionsKept<T>(
+    address: string,
+    options: { since: number; until: number; limit: number; paginationToken?: string },
+    keep: (result: unknown) => unknown,
+    schema: z.ZodType<T>,
+    ctx: CallContext,
+    signal?: AbortSignal,
+  ) {
+    const params = [
+      address,
+      {
+        transactionDetails: "full",
+        encoding: "jsonParsed",
+        maxSupportedTransactionVersion: 1,
+        sortOrder: "asc",
+        limit: options.limit,
+        filters: { status: "succeeded", blockTime: { gte: options.since, lte: options.until } },
+        ...(options.paginationToken === undefined ? {} : { paginationToken: options.paginationToken }),
+      },
+    ];
+    const credits = Math.max(10, Math.ceil(options.limit / 100) * 10);
+    return this.http.request(
+      {
+        provider: PROVIDER,
+        endpoint: "getTransactionsForAddress",
+        url: this.url(),
+        method: "POST",
+        body: { jsonrpc: "2.0", id: 1, method: "getTransactionsForAddress", params },
+        query: { method: "getTransactionsForAddress", params, kept: true },
+        ttlMs: this.ttl.history,
+        schema,
+        credits: () => credits,
+        estimate: credits,
+        jsonRpc: true,
+        keep,
+      },
+      ctx,
+      signal,
+    );
+  }
+
   /** Signatures only (10 credits flat, up to 1,000), optionally within a time window (unix seconds). */
   signatures(
     address: string,

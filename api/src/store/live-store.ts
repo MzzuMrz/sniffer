@@ -66,6 +66,7 @@ export class DbMeter implements Meter {
         cached: call.cached,
         attempts: call.attempts,
         rawId: call.rawId ?? null,
+        job: call.job ?? null,
       })
       .catch((error: unknown) => this.log(`meter: could not record a ${call.provider} call: ${error instanceof Error ? error.message : String(error)}`));
     this.pending = Promise.all([this.pending, write]);

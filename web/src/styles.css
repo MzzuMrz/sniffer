@@ -1628,3 +1628,111 @@ footer .legal { font-size: var(--t-with); }
 @media (max-width: 719px) and (prefers-reduced-motion: no-preference) {
   .module { scroll-behavior: smooth; }
 }
+
+/* =====================================================================================================
+   Sparks and the launch survival study (ADR 0038, C34, C35). Monochrome, as everything established: the
+   lit mark is what the reader came for (the peak, the launchpad in its own panel), the rest is gray. Teal
+   stays a thread to pull: links out to GeckoTerminal and into a case. Grid and axes are hairlines in
+   --line; no chart color carries a meaning the palette reserves (amber, red).
+   ===================================================================================================== */
+.spark { display: block; overflow: visible; }
+.spark-base { stroke: var(--line); stroke-width: 1; }
+.spark-tick { stroke: var(--dim); stroke-width: 1; }
+.spark-col { fill: var(--gray); }
+.spark-col.peak { fill: var(--fg); }
+.spark-hit { fill: transparent; }
+.spark-hit:hover { fill: color-mix(in srgb, var(--fg) 8%, transparent); }
+
+.panel.launches { margin-top: 28px; }
+.launches-key, .launches-more { font-size: var(--t-with); margin: 0 0 12px; max-width: 70ch; }
+.launches-more { margin: 12px 0 0; }
+.launch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: var(--t-with); }
+.launch-list li { display: grid; grid-template-columns: 12ch 11ch 13ch 155px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.launch-token { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) {
+  .launch-list li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "token pool" "date peak" "spark spark" "active active";
+    gap: 4px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--faint); }
+  .launch-token { grid-area: token; } .launch-date { grid-area: date; } .launch-peak { grid-area: peak; text-align: right; }
+  .launch-list .spark { grid-area: spark; } .launch-active { grid-area: active; } .launch-pool { grid-area: pool; }
+}
+
+/* ---- the study page (/launchpads): one reading column wide enough for its table ---------------------- */
+.study-page { max-width: 1120px; margin: 0 auto; padding: 28px var(--gutter) 64px; }
+.study-top { margin-bottom: 20px; }
+.study-home { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); margin-bottom: 18px; }
+.study-home svg { width: 28px; height: auto; }
+.study-page h1.mud, .study-page h2.mud { margin: 0 0 8px; font-weight: 400; }
+.study-lede { color: var(--gray); font-size: var(--t-with); max-width: 78ch; margin: 0 0 16px; }
+.study-note { margin: 24px 0; max-width: 70ch; }
+.study-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 0; border-block: 1px solid var(--line); font-size: var(--t-with); }
+.study-filters .cmd[aria-pressed="true"] { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+.study-share { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.study-link { font: inherit; color: var(--fg); background: var(--faint); border: 1px solid var(--edge); padding: 4px 8px; min-width: 24ch; }
+.study-hero { margin: 32px 0 12px; }
+.study-hero-n { font: 600 clamp(44px, 8vw, 72px)/1 var(--f-read); margin: 0; }
+.study-hero-what { font-size: var(--step-1); margin: 10px 0 6px; max-width: 46ch; }
+.study-hero-how { font-size: var(--t-with); margin: 0; max-width: 90ch; }
+.study-attr { white-space: nowrap; }
+.study-section { margin-top: 44px; }
+.study-source { font-size: var(--t-with); margin-top: 18px; }
+
+.study-curves { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 32px; }
+.study-curve { margin: 0; min-width: 0; max-width: 560px; }
+.study-curve figcaption { display: grid; gap: 2px; margin-bottom: 6px; font-size: var(--t-with); }
+.study-readout { min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.study-plot { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.study-plot:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.study-grid { stroke: var(--line); stroke-width: 1; }
+.study-tick, .study-end { fill: var(--dim); font: 12px var(--f-read); font-variant-numeric: tabular-nums; }
+.study-end { fill: var(--gray); }
+.study-ghost { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.study-line { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.study-cross { stroke: var(--dim); stroke-width: 1; }
+.study-dot { fill: var(--fg); stroke: var(--bg); stroke-width: 2; }
+.study-table-view { font-size: var(--t-with); margin-top: 4px; }
+.study-table-view summary { cursor: pointer; color: var(--gray); }
+.study-table-view table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.study-table-view th, .study-table-view td { padding: 2px 12px 2px 0; text-align: right; }
+.study-more { font-size: var(--t-with); margin-top: 4px; }
+
+.study-scroll { overflow-x: auto; }
+.study-table { border-collapse: collapse; width: 100%; font-size: var(--t-with); font-variant-numeric: tabular-nums; }
+.study-table th, .study-table td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--faint); text-align: left; vertical-align: top; white-space: nowrap; }
+.study-table thead th { color: var(--gray); font-weight: 400; border-bottom-color: var(--line); }
+.study-table .num { text-align: right; }
+.study-open { min-height: 0; padding: 0; color: var(--fg); }
+/* Narrow: each launchpad a card of label and value, so days 1, 7 and 30 never hide behind a scroll. */
+@media (max-width: 720px) {
+  .study-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .study-table, .study-table tbody, .study-table tr, .study-table th[scope="row"] { display: block; width: 100%; }
+  .study-table tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .study-table th[scope="row"] { border: 0; padding: 0 0 6px; white-space: normal; }
+  .study-table td, .study-table td.num { display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: 12px; border: 0; padding: 3px 0; text-align: left; white-space: normal; }
+  .study-table .study-open { justify-self: start; }
+  .study-table td::before { content: attr(data-label); color: var(--gray); }
+}
+.study-open:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
+.study-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; font-size: var(--t-with); }
+.study-bars li { display: grid; grid-template-columns: 30ch minmax(120px, 1fr) 20ch; gap: 4px 16px; align-items: center; }
+.study-bar-rest { grid-column: 1 / -1; }
+.study-bar-track { position: relative; height: 16px; border-left: 1px solid var(--line); }
+.study-bar { position: absolute; left: 0; top: 2px; height: 12px; background: var(--fg); border-radius: 0 4px 4px 0; }
+.study-whisker { position: absolute; top: 7px; height: 2px; background: var(--gray); }
+@media (max-width: 720px) { .study-bars li { grid-template-columns: minmax(0, 1fr); } }
+
+.study-weeks { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; align-items: end; overflow-x: auto; font-size: var(--t-with); }
+.study-weeks li { display: grid; justify-items: center; gap: 4px; min-width: 7ch; }
+.study-week-col { display: flex; align-items: end; width: 20px; height: 90px; border-bottom: 1px solid var(--line); }
+.study-week-col > span { display: block; width: 100%; background: var(--gray); border-radius: 4px 4px 0 0; }
+
+.study-tokens { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; font-size: var(--t-with); }
+.study-tokens li { display: grid; grid-template-columns: minmax(0, 1.4fr) 22ch 12ch 155px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--faint); }
+.study-token-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.study-token-links { display: flex; gap: 12px; }
+@media (max-width: 900px) {
+  .study-tokens li { grid-template-columns: minmax(0, 1fr) auto; }
+  .study-tokens .spark { grid-column: 1 / -1; }
+}
+.study-method ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width: 86ch; font-size: var(--t-with); color: var(--gray); }
+.study-method b { color: var(--fg); font-weight: 400; }

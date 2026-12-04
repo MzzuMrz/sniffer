@@ -839,3 +839,96 @@ El Profile del deployer suma dos filas `kv`. Es el mismo esquema, así que no ca
 - "Still trading after 7 days" ("3 of 12 earlier launches"), con el criterio del día activo en la nota.
 
 **No rompe la UI.** Es un campo opcional nuevo. El PDF lo suma a la línea de cada lanzamiento.
+
+## C34 · `GET /launch-survival` y `GET /launch-survival/tokens`: el estudio de supervivencia · aprobado (1.10.0)
+
+**Problema.** Sniffer dice qué pasó con los lanzamientos de **un** deployer (ADR 0037). No dice cuánto duran los
+tokens en general por launchpad, ni si los de un lanzador en serie duran menos. El finding de lanzamientos usa como
+alternativa una afirmación sin fuente.
+
+**Cambio.** Dos rutas nuevas, sin sesión ni CSRF, con caché pública corta (ADR 0038).
+
+- **`GET /launch-survival[?at=YYYY-MM-DD]`.**
+  - Responde la última foto del estudio, o la de ese día. Un link compartido muestra siempre los mismos números.
+  - `meta.read_at` es el momento de la foto; el payload trae la ventana de lectura.
+  - Errores: `not_found` si no hay foto de ese día o todavía no hay ninguna, y `bad_request` si `at` no es una fecha.
+
+```jsonc
+{ "taken_at": "2026-12-09T00:30:00Z",
+  "method": { "version": "1", "active_volume_pct": 1, "read_from": "2026-11-01T00:00:00Z", "read_to": "2026-12-09T00:00:00Z" },
+  "launchpads": [ { "id": "pump.fun", "label": "pump.fun", "cohort": "chain", "launched": 1234567, "followed": 30120,
+      "listed": 30001, "traded": 28410, "graduated": { "told": 30001, "count": 271, "pct": 0.9, "low": 0.8, "high": 1.0 },
+      "trading": { "d1": { "told": 30001, "count": 2100, "pct": 7.0, "low": 6.7, "high": 7.3 }, "d7": …, "d30": … },
+      "trading_traded": { "d1": …, "d7": …, "d30": … },
+      "curve": [ { "day": 0, "told": 28410, "count": 28410 }, … ],
+      "peak": { "median_usd": "4100", "p90_usd": "21000", "over_100k": { … } },
+      "sample_permille": 25, "source": "coingecko", "launched_source": "helius-history" } ],
+  "deployers": [ { "bucket": "0", "label": "first launch in 7 days", "followed": 5120, "trading": { "d1": …, "d7": … } } ],
+  "weeks": [ { "week": "2026-11-02", "launchpad": "pump.fun", "followed": 7010, "d7": { … } } ],
+  "coverage": [ { "launchpad": "meteora-dbc", "note": "launches CoinGecko lists; launches with no trade are not in it" } ] }
+```
+
+- **Tasas.** Cada una es `{ told, count, pct, low, high }`:
+  - `told`: los tokens que se pueden juzgar;
+  - `count`: los que cumplen;
+  - `pct`: el porcentaje;
+  - `low` y `high`: el intervalo Wilson al 95 %.
+  - Con menos de 30 juzgados, `pct`, `low` y `high` son `null`.
+- **`launched`:** el conteo en cadena (solo pump.fun), `null` para los demás.
+- **`trading_traded`:** la base pareja entre launchpads, que son los tokens con al menos un día con volumen.
+- **`curve`:** del día 0 al 30, sobre esa misma base.
+
+- **`GET /launch-survival/tokens?launchpad=&outcome=&deployers=&cursor=&limit=`.** El drill-down de una cifra: los
+  tokens seguidos, del más nuevo al más viejo, con `limit` de 1 a 50 (20 por defecto).
+  - `outcome` es `d1|d7|d30` (siguió operando) o `faded7`.
+  - `deployers` es `0|1-9|10+`.
+
+```jsonc
+{ "items": [ { "mint": "…pump", "name": "…", "symbol": "…", "launchpad": "pump.fun", "created_at": "…",
+    "creator": "…", "earlier_launches_7d": 12, "state": "history", "peak_usd": "4100", "peak_at": "2026-11-03T00:00:00Z",
+    "last_active_at": "2026-11-04T00:00:00Z", "trading": { "d1": true, "d7": false, "d30": false }, "graduated": false,
+    "path": [[0, 1000], [1, 420]], "pool_url": "https://www.geckoterminal.com/solana/pools/…", "case_id": null,
+    "source": "coingecko", "read_at": "…" } ],
+  "next_cursor": "…" }
+```
+
+- **`name` y `symbol`:** se limpian igual que en C31.
+- **`state`:** `history` (CoinGecko lista un pool) o `unlisted`.
+- **`earlier_launches_7d`:** `null` fuera de pump.fun y en la primera semana del estudio (no hay 7 días contados detrás).
+- **`path`:** el `high` de cada día de los primeros 30 en milésimas del pico, como `[día, milésimas]`. El día N son
+  las 24 h desde N×24 h después de la creación (velas por hora, ADR 0038).
+- **`pool_url`:** lleva cada cifra a su pool en GeckoTerminal.
+- **`next_cursor`:** `<created_at en ms>:<mint>`; `null` en la última página.
+
+**Errores.** 400 `bad_request` con un `at` que no es `YYYY-MM-DD` o un filtro desconocido; 404 `not_found` si no
+hay foto (o no hay foto de ese día).
+
+**Caché.** Las dos son lecturas públicas sobre nadie: sin sesión, sin cookie y sin `x-csrf-token`, con
+`Cache-Control: public, max-age=60` y `CDN-Cache-Control: public, max-age=600`. Todas las demás respuestas de la API
+pasan a llevar `Cache-Control: no-store` (ADR 0039).
+
+**No rompe la UI.** Son rutas nuevas. El mock no las tiene: la web las usa solo si el cliente ofrece
+`getLaunchSurvival`.
+
+## C35 · `launches[].chart`: la forma de cada lanzamiento en sus primeros 30 días · aprobado (1.10.0)
+
+**Problema.** Desde el rediseño, los lanzamientos anteriores del deployer se ven solo en el PDF y como texto. La
+autoridad técnica pidió volver a mostrarlos en pantalla como mini-gráficos (2026-12-03).
+
+**Cambio.** Campo opcional `chart` en cada fila de `launches` de `GET /cases/{id}/modules/deployer`, con CoinGecko
+encendido:
+
+```jsonc
+{ "token": "MOSS", "created": "2026-03-01", "peak": "$310K", "now": "$4.1K", "active": "…", "dev": "…", "by": "",
+  "chart": { "window_days": 30, "points": [[0, 210], [1, 1000], [2, 380]], "peak_day": 1, "last_active_day": 3,
+             "pool_url": "https://www.geckoterminal.com/solana/pools/…", "read_at": "2026-12-03T15:00:00Z" } }
+```
+
+- **`points`:** pares `[día desde la creación, milésimas del pico]`, solo de los días con trades.
+- **`peak_day` y `last_active_day`:** días desde la creación, `null` si no hay.
+- **Cuándo falta:** sin CoinGecko, en el demo y en payloads guardados antes de este cambio. Sin `chart`, la fila
+  sigue con su texto.
+
+El Profile suma una fila `kv`, "Still trading after 30 days". Es el mismo esquema, así que no cambia el contrato.
+
+**No rompe la UI.** Es un campo opcional nuevo.

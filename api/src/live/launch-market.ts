@@ -36,19 +36,66 @@ export type MarketHistory = {
   last_active_at: string | null;
   /** Days whose volume reached that share. */
   active_days: number;
+  /**
+   * The shape of the first `PATH_DAYS` days (ADR 0038): each day with trades as `[days since the
+   * creation day, its high in thousandths of the peak's]`. A derived figure, not the price series.
+   */
+  path: [number, number][];
+  /** The pool with the most liquidity CoinGecko lists for it, when it lists one. */
+  pool: string | null;
+  /** Every pool of it CoinGecko lists (a pump.fun coin's canonical pool listed: it migrated). */
+  listed: string[];
   source: string;
   /** The oldest of the answers behind it. */
   read_at: string;
 };
 
-export type HistoriesRead = { histories: Map<string, MarketHistory>; sourceReads: SourceRead[] };
+/**
+ * `unlisted`: targets CoinGecko lists no pool for. `failed`: targets whose read failed (they have no
+ * history and a source read says why). Every other target has a history.
+ */
+export type HistoriesRead = { histories: Map<string, MarketHistory>; sourceReads: SourceRead[]; unlisted: Set<string>; failed: Set<string> };
+
+/** Days of a launch's shape kept (ADR 0038): the window the survival study and the mini-charts show. */
+export const PATH_DAYS = 30;
+const DAY_S = 86_400;
 
 export type HistoryOptions = {
   /** Share of the busiest day's volume a day needs to count as active (threshold launchActiveVolumePct). */
   activeVolumePct: number;
   /** Pools read per token whose pools are looked up (not derived). */
   lookedUpPools: number;
+  /**
+   * The survival study (ADR 0038): read hourly candles of the first `LAUNCH_HOURS_DAYS` days and count
+   * days from the creation (day N is the 24 hours from N × 24 h after it), not by calendar day. Same
+   * number of calls; only the first 41 days are seen, so a case keeps daily candles.
+   */
+  launchDays?: boolean;
 };
+
+/** Days of hourly candles the study reads after a creation: its 30-day window and one more. */
+export const LAUNCH_HOURS_DAYS = 31;
+
+/**
+ * Hourly candles of several pools as days counted from the creation: day k holds the hours from
+ * created + k × 24 h, with the highest high and the summed volume. Its `at` is the start of that
+ * window, so "active at least N days after creation" reads the same as with calendar days.
+ */
+export function launchDays(createdAt: string, series: readonly Candle[][]): { at: number; high: number; volume: number }[] {
+  const created = Math.floor(Date.parse(createdAt) / 1000);
+  const days = new Map<number, { at: number; high: number; volume: number }>();
+  for (const candles of series) {
+    for (const [at, , high, , , volume] of candles) {
+      /* The candle of the creation's hour starts before it: it is day 0. */
+      const k = Math.max(0, Math.floor((at - created) / DAY_S));
+      if (k > LAUNCH_HOURS_DAYS) continue;
+      const day = days.get(k);
+      if (day === undefined) days.set(k, { at: created + k * DAY_S, high, volume });
+      else days.set(k, { at: day.at, high: Math.max(day.high, high), volume: day.volume + volume });
+    }
+  }
+  return [...days.values()].sort((a, b) => a.at - b.at);
+}
 
 const OFF = "CoinGecko is off in this deployment";
 /**
@@ -147,6 +194,19 @@ export function mergeDays(series: readonly Candle[][]): { at: number; high: numb
   return [...days.values()].sort((a, b) => a.at - b.at);
 }
 
+/**
+ * The first `PATH_DAYS` days after the creation day, each day with trades as its high in thousandths of
+ * the peak (whole numbers, 0 to 1,000). Days are UTC days, as CoinGecko's daily candles are.
+ */
+export function pathOf(createdAt: string, days: readonly { at: number; high: number }[], peak: number | undefined): [number, number][] {
+  if (peak === undefined || !(peak > 0)) return [];
+  const createdDay = Math.floor(Date.parse(createdAt) / 1000 / DAY_S);
+  return days
+    .map(d => [Math.floor(d.at / DAY_S) - createdDay, Math.round((d.high / peak) * 1000)] as [number, number])
+    .filter(([day]) => day >= 0 && day <= PATH_DAYS)
+    .map(([day, permille]) => [day, Math.min(1000, Math.max(0, permille))] as [number, number]);
+}
+
 /** The peak, the activity and the value now, from the merged days, the pools' prices and the supply. */
 export function historyOf(
   target: MarketTarget,
@@ -170,6 +230,9 @@ export function historyOf(
     now: now === null ? null : { value: now },
     last_active_at: last === undefined ? null : dayOf(last.at),
     active_days: active.length,
+    path: pathOf(target.created_at, days, top?.high),
+    pool: deepest?.attributes.address ?? null,
+    listed: pools.map(p => p.attributes.address),
     ...read,
   };
 }
@@ -188,15 +251,18 @@ export async function readMarketHistories(
   const histories = new Map<string, MarketHistory>();
   const sourceReads: SourceRead[] = [];
   const subject = `the peak market cap and last active day of ${what}`;
-  if (targets.length === 0) return { histories, sourceReads };
+  const all = (): Set<string> => new Set(targets.map(t => t.mint));
+  if (targets.length === 0) return { histories, sourceReads, unlisted: new Set(), failed: new Set() };
   const coingecko = r.coingecko;
   if (coingecko === undefined) {
     sourceReads.push({ module, what: subject, outcome: "not_queried", detail: OFF, source: SOURCE.coingecko, read_at: iso(r.now()) });
-    return { histories, sourceReads };
+    return { histories, sourceReads, unlisted: new Set(), failed: all() };
   }
   /* The key refused: one open gap for the whole read, and nothing read from CoinGecko is kept. */
   const refused = (error: ProviderError): HistoriesRead => ({
     histories: new Map(),
+    unlisted: new Set(),
+    failed: all(),
     sourceReads: [...sourceReads.filter(read => read.source !== SOURCE.coingecko), { module, what: subject, outcome: "not_queried", detail: REFUSED(error), source: SOURCE.coingecko, read_at: iso(r.now()) }],
   });
 
@@ -254,9 +320,14 @@ export async function readMarketHistories(
     listed.map(async t => {
       const pools = poolsOf.get(t.mint) ?? [];
       try {
-        const answers = await Promise.all(pools.map(p => coingecko.dailyCandles(p.attributes.address, r.ctx, r.signal)));
+        const until = Math.floor(Date.parse(t.created_at) / 1000) + LAUNCH_HOURS_DAYS * DAY_S;
+        const before = until * 1000 < r.now().getTime() ? until : undefined;
+        const answers = await Promise.all(
+          pools.map(p => (options.launchDays === true ? coingecko.hourlyCandles(p.attributes.address, before, r.ctx, r.signal) : coingecko.dailyCandles(p.attributes.address, r.ctx, r.signal))),
+        );
         const at = [...(readAts.get(t.mint) ?? []), ...answers.map(a => iso(a.raw.fetchedAt))].sort()[0] ?? iso(r.now());
-        histories.set(t.mint, historyOf(t, mergeDays(answers.map(a => a.data)), pools, options.activeVolumePct, { source: SOURCE.coingecko, read_at: at }));
+        const days = options.launchDays === true ? launchDays(t.created_at, answers.map(a => a.data)) : mergeDays(answers.map(a => a.data));
+        histories.set(t.mint, historyOf(t, days, pools, options.activeVolumePct, { source: SOURCE.coingecko, read_at: at }));
       } catch (error) {
         if (refusedKey(error)) {
           refusal = error;
@@ -278,5 +349,5 @@ export async function readMarketHistories(
       read_at: poolsReadAt ?? iso(r.now()),
     });
   }
-  return { histories, sourceReads };
+  return { histories, sourceReads, unlisted: new Set(missing.map(t => t.mint)), failed: new Set([...unread, ...failed]) };
 }

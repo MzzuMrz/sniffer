@@ -251,7 +251,7 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
       dev_sells: flow.sold.sort((a, b) => a.at.localeCompare(b.at)),
       peak_market_cap_usd: h?.peak === null || h?.peak === undefined ? null : { value: h.peak.value, at: h.peak.at, source: h.source, read_at: h.read_at },
       market_cap_usd: now ?? (cap === undefined ? null : { value: cap.value, source: SOURCE.market, read_at: cap.read_at }),
-      ...(h === undefined ? {} : { activity: { last_active_at: h.last_active_at, active_days: h.active_days, source: h.source, read_at: h.read_at } }),
+      ...(h === undefined ? {} : { activity: { last_active_at: h.last_active_at, active_days: h.active_days, path: h.path, pool: h.pool, source: h.source, read_at: h.read_at } }),
       source: PARSED_SOURCE,
       read_at: readAt,
     };

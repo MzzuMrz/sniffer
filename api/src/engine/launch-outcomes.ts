@@ -8,12 +8,21 @@ const DAY_MS = 86_400_000;
  * creation (no day of real trading counts as faded). The rule and the deployer's profile count the same way.
  */
 export function launchOutcomes(launches: readonly LaunchFact[], days: number): { told: LaunchFact[]; faded: LaunchFact[] } {
-  const told = launches.filter(l => l.activity !== null && l.activity !== undefined && Date.parse(l.created_at) + days * DAY_MS <= Date.parse(l.activity.read_at));
-  const faded = told.filter(l => {
-    const last = l.activity?.last_active_at ?? null;
-    return last === null || Date.parse(last) < Date.parse(l.created_at) + days * DAY_MS;
-  });
+  const told = launches.filter(l => l.activity !== null && l.activity !== undefined && tradingAfter(l.created_at, l.activity.last_active_at, l.activity.read_at, days) !== null);
+  const faded = told.filter(l => tradingAfter(l.created_at, l.activity?.last_active_at ?? null, l.activity?.read_at ?? l.read_at, days) === false);
   return { told, faded };
+}
+
+/**
+ * Whether a market was still trading in earnest `days` after its creation (ADR 0037, 0038): its last
+ * active day starts at least `days` × 24 h after the creation. Null when it was younger than that at the
+ * read, so it cannot be told either way. No active day at all is `false`. The deployer's profile, the
+ * finding and the survival study all count with this one rule.
+ */
+export function tradingAfter(createdAt: string, lastActiveAt: string | null, readAt: string, days: number): boolean | null {
+  const due = Date.parse(createdAt) + days * DAY_MS;
+  if (due > Date.parse(readAt)) return null;
+  return lastActiveAt !== null && Date.parse(lastActiveAt) >= due;
 }
 
 /** The launches whose market history was read (ADR 0037). */

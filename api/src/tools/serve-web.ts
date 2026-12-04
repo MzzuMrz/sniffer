@@ -34,7 +34,8 @@ export function serveWeb(options: {
   ].join("\n");
   const server = createServer((req, res) => {
     const path = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
-    const file = path === "/" ? "index.html" : path.slice(1);
+    /* A page's address (/launchpads) gets the app, as nginx's try_files and Vercel's routes give it. */
+    const file = path === "/" || extname(path) === "" ? "index.html" : path.slice(1);
     if (file.includes("..")) {
       res.writeHead(400).end();
       return;

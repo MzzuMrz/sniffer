@@ -43,6 +43,7 @@ import { isTerminal } from "./store/build-store.js";
 /** A module that ended, one way or the other. */
 const TERMINAL_STATUSES: readonly string[] = ["ready", "partial", "failed"];
 import { Retention } from "./store/retention.js";
+import { startStudyJob } from "./study/job.js";
 
 export type { Log } from "./observability/log.js";
 
@@ -63,6 +64,9 @@ export type Runtime = {
         /** For the watch service: the metered provider layer, its clients and the live source (groups). */
         http: ProviderHttp;
         helius: HeliusClient;
+        dex: DexScreenerClient;
+        /** Off unless COINGECKO_ENABLED with its key (ADR 0037). */
+        coingecko: CoinGeckoClient | undefined;
         wayback: WaybackClient | undefined;
         source: LiveModuleSource | undefined;
         apiKey: string;
@@ -104,7 +108,7 @@ export type Runtime = {
 
 /** Every secret the configuration holds: redacted from logs and provider errors. */
 export const secretsOf = (config: AppConfig): string[] =>
-  [config.live.heliusApiKey, config.live.xBearerToken, config.live.coingecko?.apiKey, config.watch.webhookAuth, passwordOf(config.databaseUrl), passwordOf(config.redisUrl)].filter(
+  [config.live.heliusApiKey, config.live.xBearerToken, config.live.coingecko?.apiKey, config.originSecret ?? undefined, config.watch.webhookAuth, passwordOf(config.databaseUrl), passwordOf(config.redisUrl)].filter(
     (secret): secret is string => secret !== undefined && secret !== "",
   );
 
@@ -167,18 +171,20 @@ export async function createRuntime(
     });
     const ttl = { chain: config.live.cacheChainTtlMs, history: config.live.cacheChainTtlMs };
     const helius = new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl);
+    const dex = new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs);
+    /* With its key, on only when COINGECKO_ENABLED (ADR 0037); its answers refresh within 24 h (its terms, 6.1.1). */
+    const coingecko = config.live.coingecko === null ? undefined : new CoinGeckoClient(http, config.live.coingecko.url, config.live.coingecko.apiKey, config.live.cacheChainTtlMs);
     const wayback = config.live.sources.socialArchive ? new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs) : undefined;
     const liveSource =
       options.source === undefined
         ? new LiveModuleSource({
         helius,
-        dex: new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs),
+        dex,
         /* Each off until its terms allow this use in writing (hardening B15): the module says it was not read. */
         ...(config.live.sources.jupiterHolders ? { jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs) } : {}),
         ...(config.live.sources.goplus ? { goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs) } : {}),
         ...(wayback === undefined ? {} : { wayback }),
-        /* With its key, on only when COINGECKO_ENABLED (ADR 0037); its answers refresh within 24 h (its terms, 6.1.1). */
-        ...(config.live.coingecko === null ? {} : { coingecko: new CoinGeckoClient(http, config.live.coingecko.url, config.live.coingecko.apiKey, config.live.cacheChainTtlMs) }),
+        ...(coingecko === undefined ? {} : { coingecko }),
         metadata: new TokenMetadataClient(http, config.live.ipfsGateways, config.live.cacheChainTtlMs),
         x: new XClient(
           http,
@@ -198,7 +204,7 @@ export async function createRuntime(
     if (options.source !== undefined) source = options.source;
     else if (liveSource !== undefined) source = liveSource;
     else throw new Error("live mode has no module source");
-    live = { evidence, meter, memory, http, helius, wayback, source: liveSource, apiKey, ledger };
+    live = { evidence, meter, memory, http, helius, dex, coingecko, wayback, source: liveSource, apiKey, ledger };
     if (config.migrateOnStart) await migrateDatabase(database.db);
   } else {
     /* Demo mode, unchanged: case 0142 from GRAIN's facts through the engine. */
@@ -235,7 +241,7 @@ export async function createRuntime(
     },
   });
 
-  return {
+  const self: Runtime = {
     config,
     web,
     live,
@@ -305,6 +311,9 @@ export async function createRuntime(
       });
       const workers = startModuleWorkers(runner, redis, config.queuePrefix);
       workerSets.push(workers);
+      /* The survival study's hourly pass (ADR 0038), when on: BullMQ runs it in one process at a time. */
+      const study = startStudyJob(self, redis, config.queuePrefix);
+      if (study !== undefined) workerSets.push(study);
       if (!retentionStarted) {
         retentionStarted = true;
         retention.start();
@@ -322,6 +331,7 @@ export async function createRuntime(
       await database.close();
     },
   };
+  return self;
 }
 
 /** The cached build of the demo case is what the demo source answers, read at `CACHED_READ`. */

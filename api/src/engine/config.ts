@@ -96,6 +96,12 @@ export const ENGINE_CONFIG = {
     source: "ADR 0037",
     why: "An earlier launch faded when its last active day (volume at least 1% of its busiest day, per CoinGecko) came less than seven days after its creation. Launches younger than seven days at the read are not counted either way.",
   },
+  launchLongDays: {
+    value: 30,
+    unit: "d",
+    source: "ADR 0038",
+    why: "The deployer's profile also says how many earlier launches still traded in earnest 30 days after their creation, the survival study's longest horizon. Launches younger than thirty days at the read are not counted either way.",
+  },
   launchFadeMinShare: {
     value: 50,
     unit: "% of launches",

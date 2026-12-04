@@ -4,7 +4,8 @@
    asking for a case from the gate go there too. Connecting a wallet does not (it stays on the gate, on
    the contract field), nor does a session from an earlier visit: the bare address is the home. Any way
    in paints the stage on the node asked for: nothing scrolls to it.
-   The case file's state lives in useCaseApp. */
+   The case file's state lives in useCaseApp. The launch survival study (/launchpads) is a page of its own,
+   with no case and no wallet. */
 import { useCallback, useEffect, useState } from "react";
 import { MODULES } from "./contract.js";
 import { useCaseApp } from "./hooks/useCaseApp.js";
@@ -17,6 +18,12 @@ import { ToyBox } from "./components/ToyBox.jsx";
 import { MusicPlayer } from "./components/MusicPlayer.jsx";
 import { setTrackMode, track } from "./lib/track.js";
 import { prefersReducedMotion } from "./lib/env.js";
+import { StudyPage } from "./views/Study.jsx";
+
+/** The launch survival study has its own address (/launchpads): a page anyone can open and share. */
+export const onStudyPage = () => {
+  try { return /\/launchpads\/?$/.test(location.pathname); } catch { return false; }
+};
 
 /** A module that has finished, well or not. */
 const TERMINAL = ["ready", "partial", "failed"];
@@ -33,6 +40,10 @@ function linkedToWork() {
 }
 
 export default function App() {
+  return onStudyPage() ? <StudyPage /> : <CaseSite />;
+}
+
+function CaseSite() {
   const [stage, setStage] = useState(() => (linkedToWork() ? "work" : "gate"));
 
   const app = useCaseApp({ inStage: stage === "work" });

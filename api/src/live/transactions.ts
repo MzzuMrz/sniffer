@@ -56,21 +56,36 @@ export type ParseOptions = {
   readAt: string;
 };
 
-/** The pump.fun create instruction of `mint` in this transaction, with its signer (`user`). */
-export function pumpCreate(tx: FullTransaction, mint: string): { user: string; generation: "create" | "create_v2" } | null {
+export type PumpCreate = { mint: string; user: string; curve: string | undefined; generation: "create" | "create_v2" };
+
+/**
+ * Every pump.fun create instruction in this transaction, outer or inner, with the mint it created, its
+ * signer (`user`) and its bonding curve. The survival study reads them from the mint authority's
+ * history (ADR 0038); a case reads the one of its own mint.
+ */
+export function pumpCreates(tx: FullTransaction): PumpCreate[] {
+  const out: PumpCreate[] = [];
   for (const instruction of allInstructions(tx)) {
     if (instruction.programId !== PUMP_PROGRAM || instruction.accounts === undefined) continue;
     const discriminator = discriminatorOf(instruction.data);
-    if (discriminator === DISCRIMINATORS.create && instruction.accounts[0] === mint) {
+    const [mint] = instruction.accounts;
+    if (mint === undefined) continue;
+    if (discriminator === DISCRIMINATORS.create) {
       const user = instruction.accounts[7];
-      if (user !== undefined) return { user, generation: "create" };
+      if (user !== undefined) out.push({ mint, user, curve: instruction.accounts[2], generation: "create" });
     }
-    if (discriminator === DISCRIMINATORS.createV2 && instruction.accounts[0] === mint) {
+    if (discriminator === DISCRIMINATORS.createV2) {
       const user = instruction.accounts[5];
-      if (user !== undefined) return { user, generation: "create_v2" };
+      if (user !== undefined) out.push({ mint, user, curve: instruction.accounts[2], generation: "create_v2" });
     }
   }
-  return null;
+  return out;
+}
+
+/** The pump.fun create instruction of `mint` in this transaction, with its signer (`user`). */
+export function pumpCreate(tx: FullTransaction, mint: string): { user: string; generation: "create" | "create_v2" } | null {
+  const found = pumpCreates(tx).find(c => c.mint === mint);
+  return found === undefined ? null : { user: found.user, generation: found.generation };
 }
 
 /**

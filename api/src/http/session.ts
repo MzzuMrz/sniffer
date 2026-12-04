@@ -24,6 +24,12 @@ export const SESSIONLESS = new Set(["/health", "/ready", "/metrics"]);
 export const COOKIELESS_WRITES = new Set(["/events"]);
 
 /**
+ * Public reads about no one (the survival study, C34): never a session, never a CSRF token, so a shared
+ * cache can keep their answers. They still go through the per-IP limit.
+ */
+export const PUBLIC_READS = new Set(["/launch-survival", "/launch-survival/tokens"]);
+
+/**
  * Reads that are about the caller's own rows (and the route the web asks its CSRF token from): they
  * open a session. Every other read without a cookie is answered without one (hardening B11): a
  * crawler or a flood of cookieless GETs stores nothing.
@@ -59,7 +65,7 @@ export function sessionHook(users: UserStore, auth: AuthStore, options: CookieOp
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const path = request.url.split("?")[0] ?? "";
     if (request.method === "OPTIONS" || SESSIONLESS.has(path)) return;
-    if (COOKIELESS_WRITES.has(path)) {
+    if (COOKIELESS_WRITES.has(path) || (request.method === "GET" && PUBLIC_READS.has(path))) {
       principals.set(request, NO_SESSION);
       return;
     }

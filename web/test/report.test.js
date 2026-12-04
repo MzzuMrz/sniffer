@@ -91,4 +91,19 @@ describe("the case report", () => {
     expect(wrap("one two three", 7)).toEqual(["one two", "three"]);
     expect(wrap("x".repeat(12), 5)).toEqual(["xxxxx", "xxxxx", "xx"]);
   });
+
+  it("draws each launch's first 30 days under its line when its market history was read (C35)", async () => {
+    const chart = { window_days: 30, points: [[0, 1000], [1, 400], [10, 50]], peak_day: 0, last_active_day: 10, pool_url: "https://www.geckoterminal.com/solana/pools/POOL", read_at: "2026-12-02T06:00:00Z" };
+    const withChart = {
+      ...api,
+      async getModule(id, m) {
+        const res = await api.getModule(id, m);
+        if (m !== "deployer" || !res.ok) return res;
+        return { ...res, data: { ...res.data, launches: res.data.launches.map((l, i) => (i === 0 ? { ...l, chart } : l)) } };
+      }
+    };
+    const { bytes } = await buildCaseReport(withChart, { caseId: api.DEMO_CASE, demo: true });
+    const pdf = text(bytes);
+    expect(pdf).toContain("(First 30 days: trades on 3 days, peak on day 0, last active on day 10 \u00b7 pool on GeckoTerminal) Tj");
+  }, 20000);
 });

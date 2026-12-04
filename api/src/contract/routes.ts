@@ -8,6 +8,7 @@ import { linkSchema } from "./link.js";
 import { moduleDataSchema } from "./modules/index.js";
 import { noteSchema, notesDataSchema } from "./notes.js";
 import { eventsAcceptedSchema, recentCasesDataSchema } from "./public.js";
+import { launchSurvivalSchema, studyTokensSchema } from "./study.js";
 import { shareDataSchema } from "./share.js";
 import { signalsDataSchema } from "./signals.js";
 import { snapshotSchema, snapshotsDataSchema } from "./snapshots.js";
@@ -55,7 +56,7 @@ export const routes = {
 
 /**
  * Routes only the real API has: sign-in and the free week's queue (contract-changes.md C20, C21),
- * the cases anyone can open (C31) and anonymous funnel events (C32).
+ * the cases anyone can open (C31), anonymous funnel events (C32) and the survival study (C34).
  */
 export const serverRoutes = {
   authNonce: defineRoute(/^POST \/auth\/nonce$/, authNonceDataSchema, ["bad_request"]),
@@ -66,6 +67,8 @@ export const serverRoutes = {
   getSignals: defineRoute(/^GET \/cases\/[^/]+\/signals$/, signalsDataSchema, ["not_found"]),
   listRecentCases: defineRoute(/^GET \/recent-cases$/, recentCasesDataSchema, ["bad_request"]),
   recordEvents: defineRoute(/^POST \/events$/, eventsAcceptedSchema, ["bad_request"]),
+  getLaunchSurvival: defineRoute(/^GET \/launch-survival$/, launchSurvivalSchema, ["bad_request", "not_found"]),
+  listStudyTokens: defineRoute(/^GET \/launch-survival\/tokens$/, studyTokensSchema, ["bad_request"]),
 } as const;
 
 /** Every route of the real API: the mock's and the server's own. */

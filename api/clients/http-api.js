@@ -321,6 +321,24 @@ const api = (() => {
       return request("GET", `/recent-cases${query}`, "/recent-cases");
     },
 
+    /* ---- the launch survival study (C34, ADR 0038): public reads, no cookie ------------------- */
+
+    /** GET /launch-survival — the study's latest picture, or the latest of a day.
+     *  @param {string} [at] a day as YYYY-MM-DD */
+    getLaunchSurvival(at) {
+      const query = at === undefined ? "" : `?at=${enc(at)}`;
+      return request("GET", `/launch-survival${query}`, "/launch-survival");
+    },
+
+    /** GET /launch-survival/tokens — the followed tokens behind a figure, newest first.
+     *  @param {{ launchpad?: string, outcome?: "d1" | "d7" | "d30" | "faded7", deployers?: "0" | "1-9" | "10+", cursor?: string, limit?: number }} [filter] */
+    listStudyTokens(filter) {
+      const parts = Object.entries(filter || {})
+        .filter(([, value]) => value !== undefined && value !== null && value !== "")
+        .map(([key, value]) => `${enc(key)}=${enc(String(value))}`);
+      return request("GET", `/launch-survival/tokens${parts.length === 0 ? "" : `?${parts.join("&")}`}`, "/launch-survival/tokens");
+    },
+
     /** POST /events — anonymous funnel events of one page load (ADR 0030): no session, no cookie.
      *  With `beacon` (the page is going away) it uses navigator.sendBeacon, which survives the unload.
      *  Never throws: a failure answers the usual network envelope.

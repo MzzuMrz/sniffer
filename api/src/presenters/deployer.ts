@@ -5,6 +5,8 @@ import { LIVE_DEFAULTS } from "../live/config.js";
 import { SOURCE } from "../live/read-context.js";
 import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
+import type { LaunchFact } from "../domain/facts.js";
+import { GECKOTERMINAL_POOL, type LaunchChart } from "../contract/modules/deployer.js";
 
 /** 04 Deployer research: profile, pattern, launches, attribution and connections. */
 const T = {
@@ -186,6 +188,14 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       note: T.tradingNote({ pct: LIVE_DEFAULTS.launchActiveVolumePct }),
     });
   }
+  const lasting = launchOutcomes(earlier, ENGINE_CONFIG.launchLongDays.value);
+  if (lasting.told.length > 0) {
+    profile.push({
+      k: T.tradingLabel({ days: ENGINE_CONFIG.launchLongDays.value }),
+      v: T.tradingValue({ still: lasting.told.length - lasting.faded.length, total: lasting.told.length }),
+      note: T.tradingNote({ pct: LIVE_DEFAULTS.launchActiveVolumePct }),
+    });
+  }
   const patternFinding = p.findings("finding.deployer_pattern")[0];
   const pattern =
     patternFinding !== undefined
@@ -217,6 +227,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
                     ? T.activeLaunchDay({})
                     : T.activeUntil({ day: active.day, after: active.after }),
           }),
+      ...chartOf(l),
       dev:
         BigInt(l.dev_bought_raw) === 0n
           ? T.devNone({})
@@ -262,5 +273,25 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       ...earlier.flatMap(l => (l.activity === null || l.activity === undefined ? [] : [l.activity.source])),
       ...(peak?.source === SOURCE.coingecko ? [peak.source] : []),
     ]),
+  };
+}
+
+const DAY_MS = 86_400_000;
+/** Whole days from the creation day to `at`'s day (UTC days, as CoinGecko's candles are). */
+const daysAfter = (createdAt: string, at: string): number => Math.max(0, Math.round((Date.parse(at.slice(0, 10)) - Date.parse(createdAt.slice(0, 10))) / DAY_MS));
+
+/** The launch's first 30 days as a mini-chart (C35), when its market history came with its shape. */
+function chartOf(l: LaunchFact): { chart: LaunchChart } | Record<string, never> {
+  const activity = l.activity;
+  if (activity === null || activity === undefined || activity.path === undefined) return {};
+  return {
+    chart: {
+      window_days: 30,
+      points: activity.path,
+      peak_day: l.peak_market_cap_usd === null ? null : daysAfter(l.created_at, l.peak_market_cap_usd.at),
+      last_active_day: activity.last_active_at === null ? null : daysAfter(l.created_at, activity.last_active_at),
+      pool_url: activity.pool === null || activity.pool === undefined ? null : `${GECKOTERMINAL_POOL}${activity.pool}`,
+      read_at: activity.read_at,
+    },
   };
 }

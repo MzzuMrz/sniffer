@@ -5,6 +5,8 @@ export type CallContext = {
   caseId?: string;
   buildId?: string;
   module?: ModuleId;
+  /** A job that is not a case's build (`study`, ADR 0038): recorded with each call for its own daily caps. */
+  job?: string;
   /** Ask the provider even if the cache has a fresh answer (a refresh on demand). */
   fresh?: boolean;
 };
