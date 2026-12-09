@@ -1,0 +1,89 @@
+{
+  "baseline_commit": "3fd9bb4",
+  "study_snapshot_stored_at": "2026-12-03T16:27:02.406Z",
+  "source_files_sha256": {
+    "api/src/live/launch-market.ts": "f6583dbdd5004e77ad9f0208703341d692986d47a895a519452a2f004d9dae98",
+    "api/src/providers/coingecko.ts": "075150e239ddef5677e71cb28f46372f1592de34715990d339efd624d6d07694",
+    "api/src/providers/helius.ts": "e23e7d0697fb743eb174c45848661d2c4e4baeb7fd2e2db069c5388b61f5d256",
+    "api/src/providers/http.ts": "9411209a592c0607f2f33ca7109d15fcdc0782be6a21ee0b67a9d327c48fe6c8",
+    "api/src/study/store.ts": "9baa5a91411301c3f7e725a3ab4e877a137417f82c9da6f89078b297f2c1cd72",
+    "web/src/views/Study.jsx": "d39291b60021c1644d595bc7a9a2e655d79fead79f30e6a3d0a86fcb0b2e581f",
+    "web/index.html": "16d256c3b2493ff67fe430adb25725b1ea75d4bd106179799ea2e9ad8173988f",
+    "web/src/App.jsx": "efd27cb0cdad15821d80e394e3a1c6567450f17c4413f082f7045576c241ff3c",
+    "web/src/styles.css": "f8ca3b3b784faaf4916a79d2fa41f44b0d0e987d392f40feb522f7d6385279bc",
+    "web/src/components/Brand.jsx": "989f347fe4eb8021c988d7fd255eb5023a7acfdae44915e045979d4cc9eb0c10",
+    "web/src/components/Landing.jsx": "fdfcbcaa64c472ee60289f2d35c71c4629be043ae984dc91bd53305074aa59d4",
+    "web/src/components/Proof.jsx": "7ae708f7385b15318cf61cd6aa741ad7e3ad11acef6e55e604649c2d6017eea3",
+    "web/src/components/Spark.jsx": "1014cf1f3e9ef09a95208e0a643a6a9c650a3336684fc3aeaab1e6dcd12363e4",
+    "web/src/lib/survival.js": "f1bd6d8f62e61eb794f2258aa751e8aa920fd7b0c71c8c712a1158ecb61ecd5f",
+    "web/src/lib/report.js": "5c0c10a80a45dc092581bc7870fbf78da7ddb79e224d83518b8f902ee030ee70",
+    "web/src/lib/pdf.js": "26fb7605fe418956353417b84438398a590fe6a4b5b4e8db07db4a4ba6590ef4",
+    "scripts/proof/export-study.mjs": "3474770a0d641124948b6f39e488979948369bf8d13de7757f82f644d3eb8a88",
+    "scripts/proof/prepare.mjs": "680ac5685bb2b9f8d368cf5a3ab3330bf822db2445093d027671609d0a633a77",
+    "scripts/proof/markets.jsx": "f067c4df5a9c7b5d7156fa588f9863481b24456f5c0150c2b682e985002f8a5d",
+    "scripts/proof/capture.mjs": "768f9f25622f99c45479762bd42c117d41410e9752d4a40cd02f8d4bfdc20e1b",
+    "scripts/proof/render-pdfs.py": "c7c3cd7ec9a31c6231bbce444cb172fc8b7ace101c78a712f8cc3837f7f117f0",
+    "scripts/proof/verify.mjs": "356ab480c1358a3f80c02ddcf0ebd2d9a6be2f5bb8f7793325d5c566cea642eb",
+    "scripts/proof/smoke.mjs": "522801239abd7defe683ea7a0da79799d0c13285b825ebb1bce30613652ea9d2"
+  },
+  "artifacts": {
+    "study.json": {
+      "sha256": "ac564b2052fb3951d104fe775e56c5038b53fdb4a641e2cc0a8f68e13f83ff15",
+      "bytes": 167254
+    },
+    "markets.json": {
+      "sha256": "b33223a264be7c10fb91e150159729971cba3143459350fc716dfbd37d1dd99b",
+      "bytes": 7754
+    },
+    "study.png": {
+      "sha256": "310e0ffbbe65a785599479b3685fe83a831dcd53d2c3d72421ee67c6bfd52274",
+      "bytes": 106588
+    },
+    "tokens.png": {
+      "sha256": "fd5837351c94db7c8dfafe4f6228879b55194ed17c178be66c158fbe82b17bcb",
+      "bytes": 169294
+    },
+    "markets.png": {
+      "sha256": "c684373de48380d81b13d6c057cc1468dbb9419d061ed37f391fd4c3ad67a6e9",
+      "bytes": 120618
+    },
+    "markets-replay.pdf": {
+      "sha256": "afb10408e7bba05b73626c7b21abee22533fde4c1bb2310a9971335ddbd05245",
+      "bytes": 8138
+    },
+    "demo-case.pdf": {
+      "sha256": "c0d1b5d4691906e0640f35a8f031e2924bab40dd02b53add0e7c9fb460909d7d",
+      "bytes": 44816
+    },
+    "walkthrough.mp4": {
+      "sha256": "5e316438564baf3d92d6b724e7ba421ceecb365a350c2b8b9a079303c2ba8be1",
+      "bytes": 1913170
+    },
+    "walkthrough.vtt": {
+      "sha256": "c9d8ac8a1abece4efe244bfe40ed29cd62e5f86861db89929893290738bf98d4",
+      "bytes": 1242
+    },
+    "transcript.txt": {
+      "sha256": "ce81c471268741e271f30b0d534249e63b3cde72d35b92f5f69f24d37ef484f4",
+      "bytes": 1207
+    },
+    "reproduce.html": {
+      "sha256": "694df21f82c9d68c9b5f918399643adedbd8b782dacfca2d8d710cc14ab86ff7",
+      "bytes": 7085
+    }
+  },
+  "claims": {
+    "6285 counted launches": "study.json / picture.launchpads[id=pump.fun].launched; counted_hours",
+    "158 followed, 150 traded, 1 still trading at day 7": "study.json / tokens; picture.launchpads[id=pump.fun].trading_traded.d7",
+    "0.7%, Wilson 95% interval 0.1-3.7%": "study.json / picture.launchpads[id=pump.fun].trading_traded.d7",
+    "four independent market histories, no network calls": "markets.json / provenance and markets; prepare.mjs",
+    "same chart renderer in the report": "web/src/lib/report.js / drawLaunchSpark; scripts/proof/markets.jsx"
+  },
+  "limits": [
+    "Historical four-hour trial; no launchpad-wide inference.",
+    "Creator lookbacks incomplete; no serial-launcher conclusion.",
+    "Other captured launchpads have no followed outcomes in this snapshot.",
+    "Market replay is not a complete case and asserts no shared deployer.",
+    "The hosted interactive case and its separate PDF are fictional."
+  ]
+}

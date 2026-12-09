@@ -101,6 +101,28 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .btn.ghost:hover { border-color: var(--fg); }
 
+/* Dated proof of local runs, beside the fictional interactive example. */
+.proof { scroll-margin-top: 24px; }
+.proof h2 { font-size: var(--step-2); margin-bottom: 20px; }
+.proof-lede { max-width: 78ch; color: var(--gray); }
+.proof-status { border-left: 2px solid var(--edge); margin: 24px 0; padding: 8px 16px; max-width: 85ch; font-size: var(--step--1); }
+.proof video { display: block; width: 100%; max-height: 72vh; background: var(--surface); border: 1px solid var(--line); }
+.proof-video-note { margin: 10px 0 32px; color: var(--gray); font-size: var(--step--1); }
+.proof-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.proof figure { margin: 0; min-width: 0; }
+.proof figure > a { display: block; border: 1px solid var(--edge); }
+.proof figure > a:hover { border-color: var(--fg); }
+.proof img { display: block; width: 100%; height: auto; }
+.proof figcaption { font-size: var(--step--1); }
+.proof figcaption b { display: block; font-weight: 500; margin: 16px 0 8px; }
+.proof figcaption span { display: block; color: var(--gray); }
+.proof-links { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 24px 0; margin-top: 20px; border-top: 1px solid var(--line); font-size: var(--step--1); }
+.proof-source { color: var(--gray); font-size: var(--step--1); max-width: 90ch; }
+@media (max-width: 760px) {
+  .proof-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .proof video { max-height: none; }
+}
+
 /* ---------- the gate: the mark, the wordmark, one line, the way in ---------- */
 .gate { min-height: 100svh; display: grid; place-items: center; position: relative;
   padding: 48px max(16px, env(safe-area-inset-left, 0px)) 72px; text-align: center; }
@@ -1145,6 +1167,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .scene .gate-act { max-width: 780px; margin: 26px auto 0; }
 @media (max-width: 719px) {
   .gate { padding: 18px 16px 76px; }
+  .scene .gate-act { margin-top: 14px; }
+  .gate-alt { margin-top: 10px; row-gap: 8px; }
   .scene-art { height: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-top: 30px; }
   .scene-art .stars { display: none; }
   .scene-art #mark, .gate .scene-art .ascii-cat { position: static; }

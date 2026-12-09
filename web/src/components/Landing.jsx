@@ -125,7 +125,7 @@ export function RecentCases({ where, limit }) {
 function gateNote(app) {
   if (!app.canSignIn) return "demo · fictional data";
   const week = app.quota ? (app.quota.open ? ` · ${app.quota.left} of ${app.quota.total} free this week` : " · free week over") : "";
-  return `Solana · pump.fun${week}`;
+  return `Solana tokens${week}`;
 }
 
 /**
@@ -194,16 +194,17 @@ export function Gate({ app, onInvestigate, onEnter, onConnect, hunt = null, onOp
             <label htmlFor="gate-ca" className="gate-ask">What is your contract:</label>
             {/* Live: empty (or the contract a wallet app reopened the page with). The mockup keeps the example filled in. */}
             <input id="gate-ca" name="ca" spellCheck={false} ref={input} defaultValue={LIVE ? mintFromUrl() : A.mint}
-              disabled={!!hunt} placeholder={LIVE ? "Paste a pump.fun contract (it ends in pump)" : undefined} />
+              disabled={!!hunt} placeholder={LIVE ? "Paste a Solana token mint" : undefined} />
             <button className="btn" type="submit" disabled={inv.busy || !!hunt}>
               {inv.busy ? "Starting…" : hunt ? "Reading…" : <>Investigate<span aria-hidden="true">{"  →"}</span></>}
             </button>
           </form>
           <InvestigateError inv={inv} id="gate-ca" />
           <div className="gate-alt">
+            <a className="cmd" id="gate-proof" href="#proof" aria-label="watch the 90-second walkthrough · recorded data">recorded walkthrough · 90s</a>
             <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {/* The survival study: public, no wallet (ADR 0038). */}
-            <a className="cmd" id="gate-study" href="launchpads">launchpad survival · no wallet</a>
+            <a className="cmd" id="gate-study" href="launchpads">{LIVE ? "launchpad survival · no wallet" : "launchpad survival · method and recordings"}</a>
             {app.canSignIn && !app.me.wallet ? (
               <button className="cmd" type="button" id="gate-connect" disabled={app.me.signing} onClick={connect}
                 title="The wallet signs a message, never a transaction">
@@ -271,7 +272,7 @@ export function SiteFooter() {
         <p className="tag-line">sniffer · onchain research, in one place</p>
         <p className="legal">{LIVE
           ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Sniffer does not give financial advice or trading recommendations."
-          : "Product mockup. No live integrations. All tokens, addresses, accounts, amounts and dates are fictional. Sniffer does not give financial advice or trading recommendations."}</p>
+          : "The interactive example uses fictional data. The recorded runs above use dated historical data; this hosted build has no live API. Sniffer does not give financial advice or trading recommendations."}</p>
       </div>
     </footer>
   );

@@ -1,10 +1,10 @@
 /* The exported report: a valid PDF with Sniffer in its metadata (Info and XMP), the mark drawn on
    every page, the case's content and evidence, and the demo case labeled as fictional. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { api } from "../src/contract.js";
 import { ICON_PATH } from "../src/components/Brand.jsx";
-import { buildCaseReport } from "../src/lib/report.js";
-import { pdfText, wrap } from "../src/lib/pdf.js";
+import { buildCaseReport, drawLaunchSpark } from "../src/lib/report.js";
+import { PdfDoc, pdfText, wrap } from "../src/lib/pdf.js";
 
 const text = bytes => String.fromCharCode(...bytes);
 
@@ -104,6 +104,19 @@ describe("the case report", () => {
     };
     const { bytes } = await buildCaseReport(withChart, { caseId: api.DEMO_CASE, demo: true });
     const pdf = text(bytes);
-    expect(pdf).toContain("(First 30 days: trades on 3 days, peak on day 0, last active on day 10 \u00b7 pool on GeckoTerminal) Tj");
+    const printed = [...pdf.matchAll(/\(([^()]*)\) Tj/g)].map(m => m[1]).join(" ");
+    expect(printed).toContain("First 30 days: trades on 3 days, peak on day 0, last active on day 10 · pool on GeckoTerminal");
   }, 20000);
+
+  it("keeps a long chart description inside the page and leaves room for the next row", () => {
+    const doc = new PdfDoc({ title: "Layout check", author: "Sniffer", subject: "", keywords: [], creator: "Sniffer", producer: "Sniffer" });
+    const at = vi.spyOn(doc, "textAt");
+    drawLaunchSpark(doc, { window_days: 30, points: [[0, 1000]], peak_day: 127, last_active_day: 130, pool_url: "https://www.geckoterminal.com/solana/pools/POOL" });
+    expect(at.mock.calls.length).toBeGreaterThan(1);
+    for (const [x, y, line, options] of at.mock.calls) {
+      expect(x + line.length * options.size * 0.6).toBeLessThanOrEqual(doc.margin + doc.width);
+      expect(y).toBeGreaterThan(doc.y);
+    }
+    expect(at.mock.calls.map(c => c[2]).join(" ")).toBe("First 30 days: trades on 1 day, peak on day 127, last active on day 130 · pool on GeckoTerminal");
+  });
 });
