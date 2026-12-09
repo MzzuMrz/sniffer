@@ -1,23 +1,23 @@
-SNIFFER / 90-SECOND WALKTHROUGH
-Historical runs and an offline technical replay. No audio.
+SNIFFER / 28 SEGUNDOS
+Montaje de capturas históricas. Música y efectos originales sintetizados; sin locución.
+El texto aparece en pantalla.
 
-00:00:00.225
-Solana says who launched what. CoinGecko says what happened to each market. This is a saved run from 3 December.
+00:00:00.000–00:00:03.000
+¿Qué hay detrás de un número?
 
-00:00:12.262
-6,285 pump.fun launches counted. 158 followed; 150 traded. One of those 150 still traded at day 7: 0.7%, with a 95% interval of 0.1–3.7%.
+00:00:03.000–00:00:08.000
+0,7%. Uno de 150 tokens con trading seguía operando al día 7. Pump.fun: ensayo histórico de cuatro horas. IC 95%: 0,1–3,7%.
 
-00:00:24.422
-Click the figure to open its token. The pool link and dated market history make the number inspectable.
+00:00:08.000–00:00:13.000
+Del número al token. Su mercado, su fecha y su fuente. Captura del 3 de diciembre de 2026.
 
-00:00:37.438
-This is a four-hour trial, not a launchpad-wide result. Other captured launchpads have no followed outcomes here; creator lookbacks are incomplete.
+00:00:13.000–00:00:18.000
+Cada mercado, su historia. Cuatro mercados independientes. Replay de registros del 2 de diciembre de 2026, sin consultas nuevas.
 
-00:00:46.801
-These four independent markets replay real responses recorded on 2 December. Existing readers calculate the peaks and activity; the same chart component draws them. No shared deployer is claimed.
+00:00:18.000–00:00:23.000
+La prueba va con vos. PDF técnico, datos y fuentes para reproducir el resultado.
 
-00:01:03.865
-The PDF uses the case report's existing chart renderer. It identifies this as a technical replay, with source links and the recording date.
+00:00:23.000–00:00:28.000
+Sniffer. Abrí. Verificá. Reproducí. Pruebas históricas adjuntas; el caso de la demo interactiva es ficticio.
 
-00:01:16.847
-The hosted site remains a fictional interactive demo. Watch the historical runs, inspect their evidence, or reproduce them locally. No wallet is needed to inspect these proofs.
+Fuentes y límites completos: reproduce.html y manifest.json.

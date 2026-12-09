@@ -10,12 +10,12 @@ describe("recorded proof beside the fictional hosted example", () => {
     render(<App />);
     const section = screen.getByRole("region", { name: "See what the code reads." });
     expect(document.getElementById("app-main")).toBeNull();
-    expect(screen.getByRole("link", { name: /watch the 90-second walkthrough/ }).getAttribute("href")).toBe("#proof");
+    expect(screen.getByRole("link", { name: /watch the 28-second proof reel/ }).getAttribute("href")).toBe("#proof");
     expect(within(section).getByText(/This hosted build is an interactive fictional demo/)).toBeTruthy();
     expect(within(section).getByText(/Four independent markets; no shared deployer is claimed/)).toBeTruthy();
     expect(within(section).getByRole("link", { name: "Fictional example PDF" }).getAttribute("href")).toBe("proof/demo-case.pdf");
     expect(within(section).getByRole("link", { name: "Market replay PDF" }).getAttribute("href")).toBe("proof/markets-replay.pdf");
-    const video = within(section).getByLabelText("Sniffer: 90-second walkthrough of historical runs");
+    const video = within(section).getByLabelText("Sniffer: 28-second proof reel of historical runs");
     expect(video.autoplay).toBe(false);
     expect(video.preload).toBe("none");
     expect(video.querySelector("track").kind).toBe("captions");

@@ -119,56 +119,7 @@ try {
   console.log("Captured three screens, generated both PDFs, and checked the token behind the day-7 figure.");
 
   if (videoEnabled) {
-    const videoContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce", recordVideo: { dir: scratch, size: { width: 1440, height: 1000 } } });
-    await configure(videoContext);
-    const movie = await videoContext.newPage();
-    movie.on("pageerror", e => errors.push(e.message));
-    const subtitle = async text => movie.evaluate(text => {
-      let el = document.getElementById("capture-caption");
-      if (!el) {
-        el = document.createElement("div"); el.id = "capture-caption";
-        Object.assign(el.style, { position: "fixed", left: "24px", right: "24px", bottom: "24px", zIndex: "1001", background: "rgba(0,0,0,.95)", color: "#fff", border: "1px solid #7d817f", padding: "18px 28px", font: "20px/1.45 monospace", textAlign: "center" });
-        document.body.append(el);
-      }
-      el.textContent = text;
-    }, text);
-    const cues = [];
-    const begun = Date.now();
-    async function hold(seconds, text) {
-      const start = (Date.now() - begun) / 1000;
-      await subtitle(text);
-      cues.push({ start, end: start + seconds, text });
-      await new Promise(resolve => setTimeout(resolve, seconds * 1000));
-    }
-    await movie.goto(`${origin}/launchpads?at=2026-12-03`);
-    await movie.locator(".study-hero-n").waitFor();
-    await banner(movie, studyBanner);
-    await hold(12, "Solana says who launched what. CoinGecko says what happened to each market. This is a saved run from 3 December.");
-    await movie.locator("#study-table").evaluate(el => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 80));
-    await hold(12, "6,285 pump.fun launches counted. 158 followed; 150 traded. One of those 150 still traded at day 7: 0.7%, with a 95% interval of 0.1–3.7%.");
-    await movie.getByRole("row", { name: /pump\.fun/ }).getByRole("button", { name: /pump.fun still trading at day 7/ }).click();
-    await movie.locator("#study-tokens li").first().waitFor();
-    await movie.locator("#study-tokens").evaluate(el => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 80));
-    await hold(13, "Click the figure to open its token. The pool link and dated market history make the number inspectable.");
-    await hold(9, "This is a four-hour trial, not a launchpad-wide result. Other captured launchpads have no followed outcomes here; creator lookbacks are incomplete.");
-    await movie.goto(`${origin}/__proof/markets`);
-    await movie.locator(".replay-markets .spark").first().waitFor();
-    await hold(17, "These four independent markets replay real responses recorded on 2 December. Existing readers calculate the peaks and activity; the same chart component draws them. No shared deployer is claimed.");
-    await movie.goto(`${origin}/__proof/report`);
-    await movie.locator("img").waitFor();
-    await hold(12, "The PDF uses the case report's existing chart renderer. It identifies this as a technical replay, with source links and the recording date.");
-    await movie.goto(`${origin}/?case=0142#summary`);
-    await movie.locator("#app-main[data-route='GET /cases/0142/modules/summary']").waitFor();
-    const remaining = Math.max(1, 91 - (Date.now() - begun) / 1000);
-    await hold(remaining, "The hosted site remains a fictional interactive demo. Watch the historical runs, inspect their evidence, or reproduce them locally. No wallet is needed to inspect these proofs.");
-    const recording = movie.video();
-    await videoContext.close();
-    const source = await recording.path();
-    execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", source, "-t", "90", "-vf", "fps=25", "-c:v", "libx264", "-crf", "23", "-preset", "medium", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", `${out}/walkthrough.mp4`]);
-    const stamp = seconds => new Date(Math.max(0, Math.min(90, seconds)) * 1000).toISOString().slice(11, 23);
-    await writeFile(`${out}/walkthrough.vtt`, "WEBVTT\n\n" + cues.filter(c => c.start < 90).map(c => `${stamp(c.start)} --> ${stamp(c.end)}\n${c.text}\n`).join("\n"));
-    await writeFile(`${out}/transcript.txt`, "SNIFFER / 90-SECOND WALKTHROUGH\nHistorical runs and an offline technical replay. No audio.\n\n" + cues.map(c => `${stamp(c.start)}\n${c.text}\n`).join("\n"));
-    console.log("Recorded the walkthrough and encoded 90 seconds with captions, no audio.");
+    execFileSync("python3", [`${repo}scripts/proof/edit-video.py`], { stdio: "inherit" });
   }
   assert.deepEqual(errors, [], "no browser runtime errors");
 } finally {

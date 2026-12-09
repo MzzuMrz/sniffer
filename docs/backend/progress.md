@@ -1398,3 +1398,23 @@ clon independiente de Git, sin cambiar el estado de los worktrees gestionados.
 **Entrega:** cambios locales en la rama aparte; sin push, merge ni deploy. No se consultaron proveedores,
 no se ejecutó backfill y no se modificaron las bases originales. Los materiales se servirán con el próximo
 deploy de esta rama o de su merge; hasta entonces el sitio público conserva su versión anterior.
+
+### 2026-12-09 · montaje breve de las pruebas
+
+Por pedido del usuario, se reemplazó el recorrido de 90 segundos por un montaje de **28 segundos**,
+1920×1080 a 30 fps: seis escenas, recortes de las capturas preservadas, titulares en español, transiciones
+breves y música/efectos originales sintetizados. Usa el logotipo y las fuentes existentes. No simula un
+nuevo recorrido live: la guía lo identifica como montaje editorial de evidencia histórica.
+
+- `scripts/proof/edit-video.py` reproduce el montaje, el póster y los subtítulos, y genera seis frames de
+  revisión con `--stills`. `capture.mjs` lo ejecuta después de capturar las pantallas y PDF.
+- Portada, sección de pruebas, README, guía, transcripción, verificador y build actualizados a 28 segundos.
+- Los tres screenshots, ambos PDF y ambos JSON históricos conservan exactamente sus bytes originales.
+  No hay nuevas consultas a proveedores ni cambios en API, contrato o bases.
+- Verificación de esta revisión: **128 tests del frontend**, build, recorrido Playwright a 1440 y 375 px,
+  hashes y duración/resolución/audio. Sin errores de navegador ni recursos rotos. Audio AAC con pico
+  medido de -1,5 dBFS. Revisados los seis frames y una hoja de contacto extraída del MP4 final.
+- La validación completa de API (719) y e2e (6) sigue siendo la registrada en la implementación anterior;
+  no se volvió a correr para esta edición audiovisual. El aviso previo de bundle >500 kB permanece.
+- Entrega: nuevo ZIP de pruebas y MP4 separado en Descargas. Misma rama `feat/hackathon-proof`, sin push
+  ni deploy. El ZIP anterior se conserva.

@@ -14,12 +14,12 @@ export function Proof() {
         <p className="proof-status">{LIVE
           ? "This deployment is connected to the API. These recordings are separate, dated local runs; example case 0142 remains fictional."
           : "This hosted build is an interactive fictional demo. The API is not hosted here. The recordings below were made locally; their data is historical."}</p>
-        <video controls playsInline preload="none" poster="proof/study.png" aria-label="Sniffer: 90-second walkthrough of historical runs">
+        <video controls playsInline preload="none" poster="proof/walkthrough-poster.png" aria-label="Sniffer: 28-second proof reel of historical runs">
           <source src="proof/walkthrough.mp4" type="video/mp4" />
-          <track kind="captions" src="proof/walkthrough.vtt" srcLang="en" label="English" />
-          <p><a href="proof/walkthrough.mp4">Download the 90-second walkthrough.</a></p>
+          <track kind="captions" src="proof/walkthrough.vtt" srcLang="es" label="Español" />
+          <p><a href="proof/walkthrough.mp4">Download the 28-second proof reel.</a></p>
         </video>
-        <p className="proof-video-note">90 seconds · captions on screen · no audio · <a href="proof/transcript.txt">read the transcript</a></p>
+        <p className="proof-video-note">28 seconds · Spanish text on screen · original music · <a href="proof/transcript.txt">read the transcript</a></p>
         <div className="proof-grid">
           <figure>
             <a href="proof/study.png"><img src="proof/study.png" alt="Historical study: 1 of 150 traded pump.fun tokens still trading at day 7, with a 95% interval of 0.1 to 3.7 percent" loading="lazy" width="1440" height="1000" /></a>

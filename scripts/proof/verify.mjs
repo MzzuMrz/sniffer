@@ -27,12 +27,13 @@ const sources = [
   "api/src/live/launch-market.ts", "api/src/providers/coingecko.ts", "api/src/providers/helius.ts",
   "api/src/providers/http.ts", "api/src/study/store.ts", "web/src/views/Study.jsx",
   "web/index.html", "web/src/App.jsx", "web/src/styles.css", "web/src/components/Brand.jsx",
-  "web/src/components/Landing.jsx", "web/src/components/Proof.jsx",
+  "web/src/components/Landing.jsx", "web/src/components/Proof.jsx", "web/src/components/Logotype.jsx",
+  "assets/fonts/JetBrainsMono-Medium.ttf", "assets/fonts/JetBrainsMono-Regular.ttf",
   "web/src/components/Spark.jsx", "web/src/lib/survival.js", "web/src/lib/report.js", "web/src/lib/pdf.js",
   "scripts/proof/export-study.mjs", "scripts/proof/prepare.mjs", "scripts/proof/markets.jsx",
-  "scripts/proof/capture.mjs", "scripts/proof/render-pdfs.py", "scripts/proof/verify.mjs", "scripts/proof/smoke.mjs",
+  "scripts/proof/capture.mjs", "scripts/proof/edit-video.py", "scripts/proof/render-pdfs.py", "scripts/proof/verify.mjs", "scripts/proof/smoke.mjs",
 ];
-const assets = ["study.json", "markets.json", "study.png", "tokens.png", "markets.png", "markets-replay.pdf", "demo-case.pdf", "walkthrough.mp4", "walkthrough.vtt", "transcript.txt", "reproduce.html"];
+const assets = ["study.json", "markets.json", "study.png", "tokens.png", "markets.png", "markets-replay.pdf", "demo-case.pdf", "walkthrough.mp4", "walkthrough-poster.png", "walkthrough.vtt", "transcript.txt", "reproduce.html"];
 const sourceHashes = {}, artifactHashes = {};
 for (const path of sources) sourceHashes[path] = sha(await readFile(new URL(path, repo)));
 for (const path of assets) {
@@ -41,15 +42,17 @@ for (const path of assets) {
   assert(bytes.length < 25 * 1024 * 1024, `${path} must fit static hosting's per-file allowance`);
   artifactHashes[path] = { sha256: sha(bytes), bytes: bytes.length };
   if (path.endsWith(".png")) {
-    assert.equal(bytes.readUInt32BE(16), 1440);
-    assert.equal(bytes.readUInt32BE(20), 1000);
+    assert.equal(bytes.readUInt32BE(16), path === "walkthrough-poster.png" ? 1920 : 1440);
+    assert.equal(bytes.readUInt32BE(20), path === "walkthrough-poster.png" ? 1080 : 1000);
   }
   if (path.endsWith(".pdf")) assert(bytes.subarray(0, 8).toString().startsWith("%PDF-1.4"));
 }
 const video = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=codec_type,width,height", "-of", "json", fileURLToPath(new URL("walkthrough.mp4", out))], { encoding: "utf8" }));
-assert(Math.abs(Number(video.format.duration) - 90) < 0.1);
+assert(Math.abs(Number(video.format.duration) - 28) < 0.1);
 assert.equal(video.streams.filter(s => s.codec_type === "video").length, 1);
-assert.equal(video.streams.filter(s => s.codec_type === "audio").length, 0);
+assert.equal(video.streams.filter(s => s.codec_type === "audio").length, 1);
+assert.equal(video.streams.find(s => s.codec_type === "video").width, 1920);
+assert.equal(video.streams.find(s => s.codec_type === "video").height, 1080);
 const manifest = {
   baseline_commit: "3fd9bb4", study_snapshot_stored_at: study.provenance.taken_at,
   source_files_sha256: sourceHashes, artifacts: artifactHashes,
@@ -64,4 +67,4 @@ const manifest = {
 };
 if (process.argv.includes("--write-manifest")) await writeFile(new URL("manifest.json", out), JSON.stringify(manifest, null, 2) + "\n");
 else assert.deepEqual(await readJson(new URL("manifest.json", out)), manifest, "artifact and source hashes must match the reviewed package");
-console.log("Verified historical counts, replay provenance, source/artifact hashes, three captures and a silent 90-second video.");
+console.log("Verified historical counts, replay provenance, source/artifact hashes, three captures and a 28-second video with an original score.");

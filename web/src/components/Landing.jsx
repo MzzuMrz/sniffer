@@ -201,7 +201,7 @@ export function Gate({ app, onInvestigate, onEnter, onConnect, hunt = null, onOp
           </form>
           <InvestigateError inv={inv} id="gate-ca" />
           <div className="gate-alt">
-            <a className="cmd" id="gate-proof" href="#proof" aria-label="watch the 90-second walkthrough · recorded data">recorded walkthrough · 90s</a>
+            <a className="cmd" id="gate-proof" href="#proof" aria-label="watch the 28-second proof reel · recorded data">recorded proof reel · 28s</a>
             <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {/* The survival study: public, no wallet (ADR 0038). */}
             <a className="cmd" id="gate-study" href="launchpads">{LIVE ? "launchpad survival · no wallet" : "launchpad survival · method and recordings"}</a>

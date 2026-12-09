@@ -33,12 +33,14 @@ node scripts/proof/prepare.mjs
 node scripts/proof/verify.mjs</code></pre>
   <p>The preparation command uses the repository's recorded mainnet responses and existing market readers. It does not load an environment file. Unrecorded requests fail; it cannot fall through to a provider. It also checks the study's counts against the exported tokens. The snapshot itself is a preserved result, not a new census of the chain.</p>
   <h2>Capture the UI and PDFs again</h2>
-  <p>Install Chromium with <code>pnpm --dir api exec playwright install chromium</code>, FFmpeg and PyMuPDF (<code>python3 -m pip install pymupdf</code>). Then:</p>
+  <p>Install Chromium with <code>pnpm --dir api exec playwright install chromium</code>, FFmpeg, PyMuPDF, Pillow and NumPy (<code>python3 -m pip install pymupdf pillow numpy</code>). Then:</p>
   <pre><code>node scripts/proof/capture.mjs --stills-only
-# Or capture the complete 90-second video as well:
-node scripts/proof/capture.mjs</code></pre>
-  <p>The capture server binds to 127.0.0.1:5194. Playwright feeds the existing study UI its frozen responses and blocks internet requests. The technical chart sheet exists only in the capture tool. Screenshots, PDFs and video are written under <code>web/public/proof/</code>; page renders and the original recording stay in ignored <code>build/proof/</code>.</p>
-  <p>The video records real UI navigation. Provenance labels and English captions are overlaid for the recording; it has no audio. <a href="transcript.txt">Transcript</a> · <a href="walkthrough.vtt">Captions</a> · <a href="walkthrough.mp4">MP4</a>.</p>
+# Or capture the screens and render the 28-second proof reel:
+node scripts/proof/capture.mjs
+# Re-edit only the video from the preserved screenshots and PDF:
+python3 scripts/proof/edit-video.py</code></pre>
+  <p>The capture server binds to 127.0.0.1:5194. Playwright feeds the existing study UI its frozen responses and blocks internet requests. The technical chart sheet exists only in the capture tool. Screenshots, PDFs and video are written under <code>web/public/proof/</code>; PDF page renders, video review frames and the synthesized score stay in ignored <code>build/proof/</code>.</p>
+  <p>The 28-second video is an editorial montage of these unchanged screenshots and the technical PDF, with crops, short transitions, Spanish text and an original synthesized score. It does not show a new live run. No voice, sampled music or new provider data is used. <a href="transcript.txt">Transcript</a> · <a href="walkthrough.vtt">Captions</a> · <a href="walkthrough.mp4">MP4</a>.</p>
   <h2>Validate changes</h2>
   <pre><code>pnpm --dir web test
 pnpm --dir api services:up
@@ -47,7 +49,7 @@ pnpm --dir web build
 pnpm --dir api test:e2e
 node scripts/proof/smoke.mjs</code></pre>
   <p>The existing market tests use recorded responses; browser integration tests use synthetic fixtures. They establish behavior, not new market observations. The published screenshots use the historical records described above.</p>
-  <p>After intentionally regenerating artifacts, inspect every PDF page and the screenshots, then run <code>node scripts/proof/verify.mjs --write-manifest</code> to record the new hashes. The demo PDF contains its generation date and the video is a fresh recording, so their bytes can change between runs.</p>
+  <p>After intentionally regenerating artifacts, inspect every PDF page and the screenshots, then run <code>node scripts/proof/verify.mjs --write-manifest</code> to record the new hashes. The PDF exporter includes generation dates, so regenerated reports can have different bytes. The video editor uses a fixed timeline and seeded score; identical inputs and tooling produce the same montage.</p>
   <h2>Where the data comes from</h2>
   <ul>
     <li>Solana through Helius: launches, creator signatures and mint supply.</li>

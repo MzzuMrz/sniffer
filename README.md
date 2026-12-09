@@ -17,12 +17,12 @@ The study asks one question: **how long do Solana launchpad tokens keep trading,
 who launched them?** Solana says who launched what. CoinGecko says what happened to each market. Sniffer joins
 the two, and every figure keeps its source and the date it was read.
 
-### Inspect it in 90 seconds, no wallet
+### Inspect it in 28 seconds, no wallet
 
 The hosted interactive case is fictional. The real API is not hosted there. This proof package makes the
 existing live-data features inspectable without a permanent API or provider key.
 
-1. Open the site's **recorded runs** section (`/#proof`) and watch the captioned, silent 90-second walkthrough.
+1. Open the site's **recorded runs** section (`/#proof`) and watch the 28-second proof reel with Spanish text and an original score.
 2. Inspect the dated study capture, then the token behind its day-7 figure. Download the snapshot and all
    158 derived token outcomes to check the count.
 3. Inspect four independent market histories replayed from real responses recorded on December 2, and the
