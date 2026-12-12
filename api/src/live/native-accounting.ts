@@ -10,7 +10,9 @@ const parsed = z.object({ type: z.string(), info: z.record(z.string(), z.unknown
 /** Reconcile parsed native movements against actual balances. Program-owned direct debits remain explicit residuals. */
 export function nativeAccounting(tx: FullTransaction, instructions: ParsedInstruction[]): NonNullable<TransactionFact["native_accounting"]> {
   const keys = tx.transaction.message.accountKeys.map(k => k.pubkey);
-  const balance = new Map(keys.map((key, i) => [key, BigInt(tx.meta?.preBalances?.[i] ?? 0)]));
+  const safe = (n: number | undefined): n is number => n !== undefined && Number.isSafeInteger(n) && n >= 0;
+  const balance = new Map(keys.flatMap((key, i) => { const n = tx.meta?.preBalances?.[i]; return safe(n) ? [[key, BigInt(n)] as const] : []; }));
+  if (tx.meta?.err !== null) instructions = [];
   const nativeTokens = new Set([...(tx.meta?.preTokenBalances ?? []), ...(tx.meta?.postTokenBalances ?? [])].filter(b => b.mint === WSOL).map(b => keys[b.accountIndex] ?? ""));
   const owners = new Map([...(tx.meta?.preTokenBalances ?? []), ...(tx.meta?.postTokenBalances ?? [])].map(b => [keys[b.accountIndex] ?? "", b.owner]));
   for (const i of instructions) {
@@ -27,7 +29,7 @@ export function nativeAccounting(tx: FullTransaction, instructions: ParsedInstru
     if (!p.success) continue;
     const { type, info } = p.data;
     const from = String(info["source"] ?? ""), to = String(info["destination"] ?? info["newAccount"] ?? "");
-    if (instruction.programId === SYSTEM && ["transfer", "transferWithSeed", "createAccount", "createAccountWithSeed"].includes(type) && typeof info["lamports"] === "number") {
+    if (instruction.programId === SYSTEM && ["transfer", "transferWithSeed", "createAccount", "createAccountWithSeed"].includes(type) && typeof info["lamports"] === "number" && safe(info["lamports"])) {
       const raw = BigInt(info["lamports"]);
       move(from, to, raw);
       if (type.startsWith("createAccount")) row(from).rent_paid += raw;
@@ -39,8 +41,8 @@ export function nativeAccounting(tx: FullTransaction, instructions: ParsedInstru
       move(from, to, raw);
     } else if (TOKEN_PROGRAMS.has(instruction.programId) && type === "closeAccount" && typeof info["account"] === "string") {
       const account = info["account"];
-      const raw = balance.get(account) ?? 0n;
-      if (raw < 0n) continue;
+      const raw = balance.get(account);
+      if (raw === undefined || raw < 0n) continue;
       move(account, to, raw);
       row(to).close_received += raw;
     }
@@ -49,7 +51,7 @@ export function nativeAccounting(tx: FullTransaction, instructions: ParsedInstru
   if (payer !== undefined) row(payer).fees = BigInt(tx.meta?.fee ?? 0);
   return keys.flatMap((account, i) => {
     const pre = tx.meta?.preBalances?.[i], post = tx.meta?.postBalances?.[i];
-    if (pre === undefined || post === undefined || (pre === post && !rows.has(account))) return [];
+    if (!safe(pre) || !safe(post) || (pre === post && !rows.has(account))) return [];
     const r = row(account);
     const explained = r.transfer_in - r.transfer_out - r.rent_paid + r.close_received - r.wrapped - r.fees;
     return [{ account, transfer_in: String(r.transfer_in), transfer_out: String(r.transfer_out), rent_paid: String(r.rent_paid), close_received: String(r.close_received), wrapped: String(r.wrapped), fees: String(r.fees), unexplained: String(BigInt(post) - BigInt(pre) - explained) }];

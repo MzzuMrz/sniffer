@@ -2,20 +2,20 @@
   "baseline_commit": "3fd9bb4",
   "study_snapshot_stored_at": "2026-12-03T16:27:02.406Z",
   "source_files_sha256": {
-    "api/src/live/launch-market.ts": "f6583dbdd5004e77ad9f0208703341d692986d47a895a519452a2f004d9dae98",
-    "api/src/providers/coingecko.ts": "075150e239ddef5677e71cb28f46372f1592de34715990d339efd624d6d07694",
+    "api/src/live/launch-market.ts": "4950d654963ffb736521b1cea6dfe3a15111a4c5cd34edafb8dae78d0a65af1d",
+    "api/src/providers/coingecko.ts": "097016ce6493bac6a1d614c79460b1575be8aa1ea2d53d3f2c5f0198be844b42",
     "api/src/providers/helius.ts": "e23e7d0697fb743eb174c45848661d2c4e4baeb7fd2e2db069c5388b61f5d256",
     "api/src/providers/http.ts": "9411209a592c0607f2f33ca7109d15fcdc0782be6a21ee0b67a9d327c48fe6c8",
     "api/src/study/store.ts": "9baa5a91411301c3f7e725a3ab4e877a137417f82c9da6f89078b297f2c1cd72",
-    "web/src/views/Study.jsx": "b4eaf3235a54f217331a5a1fe270c2dcca5dd70d7c7dc07cdbd547ab2bebed8e",
+    "web/src/views/Study.jsx": "e3a28b6b550463c06812f857494c29fb0970e409563caf56dcee1b2aae4ccc29",
     "web/index.html": "16d256c3b2493ff67fe430adb25725b1ea75d4bd106179799ea2e9ad8173988f",
     "web/src/App.jsx": "722884c0a688ac54fea72ba7fa8d5c51099e954f985cb9415cd8c6fdaedab39f",
     "web/src/styles.css": "779d80b21d7ed28004d5e467bace9960d2a047beb2494f6e6b7b5a64c4731c83",
     "web/src/components/Brand.jsx": "989f347fe4eb8021c988d7fd255eb5023a7acfdae44915e045979d4cc9eb0c10",
     "web/src/components/CaseApp.jsx": "cf949ce3c2f4df0e49ef4b12a884bd2cd72f2a76678b76b3133244035f2bbf16",
-    "web/src/lib/report-layout.js": "ceabf581871d3e361dcb880d08719c773479e4cd9e43a5cd19864b080df0ceb7",
+    "web/src/lib/report-layout.js": "538afbde46d126f8d8e16101cd871eb40dc4bf2a7a931b9494d2acd7eda83577",
     "web/src/components/Landing.jsx": "b9979ceaa16779c69cb0b420835388da7a5de9a00d17f3caea815e9e0e84f2b8",
-    "web/src/components/Proof.jsx": "43865da8b4f3efd52fc6d332ab489e97a72332d7f73cb1fe98466b195ba06195",
+    "web/src/components/Proof.jsx": "fa97c953919ecc77c935c183f86a041482ca0d9e6602f837b894cfc2a65076e4",
     "web/src/components/Logotype.jsx": "1fde2f4410fd796e0e8fe8d61172d01013fa2120ceb4c98a4e905968af863a18",
     "assets/fonts/JetBrainsMono-Medium.ttf": "d16e6dc99672734698d629705f617c79f6eb6040f5113efe3a145204dc988109",
     "assets/fonts/JetBrainsMono-Regular.ttf": "e6fd0d7e91550b3ed2b735d4312474362c4716edc4fc0577a0f61ed782d5aed1",
@@ -26,10 +26,10 @@
     "scripts/proof/export-study.mjs": "3474770a0d641124948b6f39e488979948369bf8d13de7757f82f644d3eb8a88",
     "scripts/proof/prepare.mjs": "680ac5685bb2b9f8d368cf5a3ab3330bf822db2445093d027671609d0a633a77",
     "scripts/proof/markets.jsx": "4f3688b72d50ca035d0de6534dfb37c8f148491b663b70520e2a17a529a20fe8",
-    "scripts/proof/capture.mjs": "d6b90e72a04d5aeb7a5c2ff0164678ace14d3c960b2926f8f4b695496d32a650",
-    "scripts/proof/edit-video.py": "491ea641012a7f3da7ad0a0a03582d6407618f52ec1e6be74772493f2ebae081",
+    "scripts/proof/capture.mjs": "ef3fd9122cd7acb8cd3854e2c5bad7376a1f01a8d3de786b86f5465303349a84",
+    "scripts/proof/edit-video.py": "7c665eb5cc27652d283575d9498756e58a5cd77a4174eb441c28ad49afc003a2",
     "scripts/proof/render-pdfs.py": "c7c3cd7ec9a31c6231bbce444cb172fc8b7ace101c78a712f8cc3837f7f117f0",
-    "scripts/proof/verify.mjs": "4ae5c3c82e06bb7ff032ca95f41a3116d6357c1380ae074d07136fda3c447008",
+    "scripts/proof/verify.mjs": "02cf40f896b6d84acd9cf0c0a70c571cfb895d9c730d0cf385b8d88c0b91849c",
     "scripts/proof/smoke.mjs": "522801239abd7defe683ea7a0da79799d0c13285b825ebb1bce30613652ea9d2"
   },
   "artifacts": {
@@ -42,49 +42,49 @@
       "bytes": 7754
     },
     "study.png": {
-      "sha256": "e93eefce47cd8e73d57bab151fcbd019b4ec36be0b38173477ea5bf44f0a15e4",
-      "bytes": 109040
+      "sha256": "2b567a532eee3524fc246e44d7d061f8512d1ad48d06da76288762295c8731be",
+      "bytes": 115244
     },
     "tokens.png": {
-      "sha256": "b14e039da9ab02195078893adb1ea24f5918187d600868ff3809f93b672f9b60",
-      "bytes": 171584
+      "sha256": "b73190fca1315282b98989c05a1285acf074a4bb03bdac5aa4b09b6bb266a9bc",
+      "bytes": 189162
     },
     "markets.png": {
       "sha256": "3fd09d7e05a2b6ed1b498a3d13dea5e086b6410a4f9ce5491d8fdd50bfc00e32",
       "bytes": 120630
     },
     "markets-replay.pdf": {
-      "sha256": "8169b69a321fa9521a2168bf9e9df3dd01c906705a11015b2d493786ae9b74f0",
+      "sha256": "34322e997f92ef4a6ee6d5985764f1fd2dd4cc69aeb219204c1a487a282b50c1",
       "bytes": 8432
     },
     "demo-case.pdf": {
-      "sha256": "e336681e1dc3bcce6479601c39e536f131f496f05d2d34aee1f3cea75a8da985",
-      "bytes": 91537
+      "sha256": "59609ca8ce1b872d8d1e9a6f76257a3dad01d70594e28111bd83ee0a2319b267",
+      "bytes": 91635
     },
     "walkthrough.mp4": {
-      "sha256": "a35c9fec196244c942fba739b07ed31d9edb75dadc9949e65ba34bba893c1467",
-      "bytes": 1975108
+      "sha256": "845c5835bd634155f8fe911971d3557845cb4f5a0112bc3d062aac6f5ae80f7c",
+      "bytes": 2019828
     },
     "walkthrough-poster.png": {
       "sha256": "e20eb4f3934593a3f070b74225c3fb04815d84584064b913bfc5d6e3d71855fe",
       "bytes": 66604
     },
     "walkthrough.vtt": {
-      "sha256": "9f016d7da78e812019286d6fd845c8c0fbd33a2f6abdb892ac10f14fc6fa315f",
-      "bytes": 772
+      "sha256": "0c48f2369734283a4f023a009d6ba033756740c2339acb900b85975a5128a6b0",
+      "bytes": 792
     },
     "transcript.txt": {
-      "sha256": "5cd2e74f32dcfd3398c0e1769856ab790a3133f0d8438e7b0ad593a5a7764c65",
-      "bytes": 959
+      "sha256": "a01f411cbc3613a836df06f333788689c4ee16852b26f46ed440638a869c8e7e",
+      "bytes": 979
     },
     "reproduce.html": {
-      "sha256": "683b8d09d349efdda5a76c7e751144d1e93778b2b2ed4c7fc23fa68b6196e69e",
-      "bytes": 7567
+      "sha256": "a4ff2dda9e738ba34a8da08f3487009e4b5f7f216e0c1688e8a2f88311e3c380",
+      "bytes": 7608
     }
   },
   "claims": {
     "6285 counted launches": "study.json / picture.launchpads[id=pump.fun].launched; counted_hours",
-    "158 followed, 150 traded, 1 still trading at day 7": "study.json / tokens; picture.launchpads[id=pump.fun].trading_traded.d7",
+    "158 followed, 150 traded, 1 qualifying volume on or after day 7": "study.json / tokens; picture.launchpads[id=pump.fun].trading_traded.d7",
     "0.7%, Wilson 95% interval 0.1-3.7%": "study.json / picture.launchpads[id=pump.fun].trading_traded.d7",
     "four independent market histories, no network calls": "markets.json / provenance and markets; prepare.mjs",
     "same chart renderer in the report": "web/src/lib/report.js / drawLaunchSpark; scripts/proof/markets.jsx"

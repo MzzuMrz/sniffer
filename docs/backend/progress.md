@@ -1612,3 +1612,56 @@ formulario con los handles reales. Cierre oficial: 15/12, 23:59:59 UTC (20:59:59
 
 No se envió la inscripción ni se publicó manualmente el sitio o el video. La API en vivo y las cohortes
 completas siguen fuera del paquete estático, como en la decisión de costo cero del 4/12.
+
+
+## 2026-12-12 — auditoría forense de datos e informes
+
+**Estado:** correcciones integradas en `feat/hackathon-ready`. Se revisaron de nuevo las ramas locales
+y remotas tras fetch: ninguna contiene commits ajenos a esta rama. No se necesita otro merge.
+
+Registro del alcance, hallazgos, fuentes y límites: [auditoría forense](research/auditoria-forense-2026-12-12.md).
+
+- Se conservan transacciones sin transferencias y fees de fallidas; las instrucciones revertidas no
+  generan movimientos. Los bridges no se infieren de deltas. Propietarios, mint, ámbitos CPI y monedas
+  de cotización se verifican antes de clasificar trades. Las acciones de mercado no interpretadas
+  conservan el movimiento observado y una limitación explícita.
+- La continuidad y procedencia usan cuentas SPL individuales; el orden desconocido dentro de un slot
+  no demuestra secuencia. Los huecos y la antigüedad de lecturas recortan la cobertura. Historiales
+  exitosos solamente no prueban todas las comisiones. Se conservan signos y fracciones de cantidades.
+- Alta actividad no excluye tenencias de concentración; datos ausentes no equivalen a cero o autoridad
+  revocada. Se comprueba la conciliación y autoridad del escrow antes de mostrar cantidades de vesting;
+  contrato y vault conservan observaciones separadas.
+- Se validan velas y sus límites, se excluyen precios sin operaciones de picos y gráficos y se define
+  actividad en/después del día N, sin inferir continuidad o una comparación exhaustiva de launchpads.
+- OpenAPI 1.12.0/C37: gaps por módulo, indicador opcional de interpretación de mercado no verificada
+  y lecturas de cuentas de custody. No cambian los valores de los enums existentes.
+- El PDF reúne las limitaciones de todos los módulos; se actualizaron las capturas, PDFs del paquete,
+  video, subtítulos, texto público, manifiesto de hashes y `web/dist`. La guía manual de cuatro páginas
+  en `docs/hackathon/guia-entrega.pdf` continúa vigente.
+
+**Validación local:**
+- API `pnpm verify`: 767 tests / 80 archivos, typecheck, lint, build y OpenAPI en verde.
+- Web: 136 tests / 15 archivos; tras los últimos ajustes de texto, 18 tests de estudio/PDF en verde; build actualizado.
+- Chromium API E2E: 6 tests / 2 archivos. La expectativa textual se actualizó a la definición corregida;
+  se mantienen conteo, pool, enlace de investigación y comprobaciones móviles.
+- Smoke estático: desktop y móvil, video, enlaces del proof, descarga PDF, sin llamadas API ni errores de navegador.
+- Replay de mercados: ocho respuestas guardadas, cuatro mercados, cero consultas a proveedores;
+  manifiesto de fuentes y artefactos comprobado. No se cambian las cifras del snapshot histórico.
+- FUD se rearma sólo en la copia `sniffer_fud_review_20261209`, con 67 respuestas cacheadas y cero
+  créditos pagados. Los misses del replay son gaps explícitos; se usan las lecturas exitosas antiguas
+  cuando existen, sin inventar cobertura de transacciones fallidas. La base original no se modifica.
+- PDF FUD: 58 páginas, 294 evidencias sin citas faltantes, firmas completas, 1.055 enlaces y dos CSV
+  embebidos. Se revisaron todos los folios renderizados, márgenes y enlaces. También se revisaron los
+  15 folios del demo ficticio, el replay de un folio y los seis cuadros del video actualizado.
+- No se modificaron los tests adversariales ni `web/js/data.js` / `web/js/mock-api.js`.
+
+**Límites de entrega:** los gaps de FUD siguen visibles: historiales parciales, fees de fallidas sin
+leer, acciones no interpretadas y cambios de balance no conciliados. El informe no certifica cero
+ventas totales ni propietario común. El demo GRAIN es ficción explícita y no sustituye un caso real.
+Los builds antiguos requieren replay; no se reescriben snapshots. No hubo backfill pago ni publicación
+de producción. El fallo externo de Cloudflare y los pasos de inscripción siguen en la guía manual;
+las pruebas locales no demuestran que ese servicio externo haya quedado resuelto.
+
+La revisión visual final también corrigió la tabla de distribución: porcentajes pequeños conservados,
+«titulares mostrados» separados del top 10, y oferta no conciliada separada de los balances de otros
+titulares observados. Regresión específica con una sola unidad y oferta sin leer.

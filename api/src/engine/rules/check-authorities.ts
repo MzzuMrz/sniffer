@@ -30,6 +30,11 @@ export function run(ctx: Context): void {
     ["freeze_authority", "freeze_authority"],
   ] as const) {
     const value = read.observed[field];
+    if (value === undefined || (value !== null && typeof value !== "string")) {
+      const gap = makeGap(ctx, { rule: id, module: "security", kind: "check_failed", tag: "partial", text: `The mint read did not establish ${field}; absence of this field does not prove revocation.`, keys: [key] });
+      makeCheck(ctx, { check, state: "unverified", observed: {}, keys: [key], gap: gap.id, source: read.source, read_at: read.read_at });
+      continue;
+    }
     makeCheck(ctx, {
       check,
       state: value === null ? "clear" : "detected",

@@ -119,6 +119,7 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
         source: "mint owner program",
       };
     case "holder_concentration": {
+      if (check.state === "unverified") return { state: check.state, name: "Holder concentration", result: "Unavailable", text: String(o["reason"]), source: "holder balances and mint supply" };
       const pct = Number(o["top10_pct_total_supply"] ?? o["top10_pct_excluding_known"]);
       const group = (o["groups"] as { label: string; members: number; pct: number; funders?: number; transfers?: number; mixed?: number }[] | undefined)?.[0];
       return {
@@ -225,7 +226,7 @@ function tiesOf(group: { funders?: number; transfers?: number; mixed?: number })
 
 export function concentrationField(p: Presenting): Record<string, unknown> {
   const check = p.analysis.checks.find(c => c.check === "holder_concentration");
-  if (p.facts.history_reads === undefined || check === undefined) return {};
+  if (p.facts.history_reads === undefined || check === undefined || check.state === "unverified") return {};
   return { concentration: concentrationMetricsSchema.parse({
     top10_pct_total_supply: check.observed["top10_pct_total_supply"], denominator_raw: check.observed["denominator_raw"], denominator: "total_supply",
     excluded: check.observed["excluded"], unclassified_programs_included: check.observed["unclassified_programs_included"], read_at: check.read_at,

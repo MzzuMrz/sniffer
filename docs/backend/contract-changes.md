@@ -945,3 +945,32 @@ Requested 2026-12-09: implement the complete FUD audit correction. Additive fiel
 - A PDF uses one build, lists missing sections/evidence, and uses only a public site URL.
 
 No provider is enabled by this change. Targeted missing reads use existing provider budgets.
+
+## Forensic audit follow-up · 2026-12-12
+
+Internal facts will retain fee-only and failed transactions, their execution status, parsing gaps,
+account-level token balances, and whether a history read includes failed transactions. Existing API
+fields remain unchanged: limitations are returned through the existing gaps, completeness flags and
+evidence text. No balance delta will be synthesized into a bridge transfer. An activity-rate label is
+not an identified service for concentration exclusions. Native/token amounts must preserve nonzero
+fractions and signs; transaction net balance changes must not be presented as isolated fee revenue.
+
+Legacy history reads do not prove coverage of failed transactions. Legacy owner aggregates do not
+prove continuity between different token accounts. Replays produce a new build; saved builds remain
+immutable. Tests that assert fabricated bridge transfers must be replaced with assertions on the
+observed balances, absence of fabricated movements, and explicit decoding gaps.
+
+## C37 · Every module returns its limitations · approved (1.12.0)
+
+The forensic audit found that some module gaps were persisted but only available through internal
+diagnostics or a later summary. Every module may now include optional `gaps: [{tag, text, ev?}]`, using
+the existing gap schema. Modules that already require `gaps` retain that requirement. New live builds
+include their own analysis gaps, even when a limitation does not make the module partial. Existing
+stored gaps are returned for legacy live payloads that lack the field. The PDF gathers limitations
+from every module, including when the summary is unavailable. No existing field is removed or renamed.
+
+C37 also adds optional `movement.market_operation_unverified: boolean`: an observed transfer whose
+enclosing market instruction is unsupported. When true, it is not counted as a wallet transfer or a
+trade. Existing operation enum values are unchanged.
+Custody may include `account_reads: [{account, slot, read_at}]`, preserving the separate contract and
+vault observations. A schedule evaluation does not imply these accounts were read atomically.

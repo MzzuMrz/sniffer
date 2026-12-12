@@ -27,7 +27,7 @@ STARTS = [0, 3, 8, 13, 18, 23]
 NAMES = ['LA PREGUNTA', 'EL RESULTADO', 'LA EVIDENCIA', 'LOS MERCADOS', 'EL REPORTE', 'SNIFFER']
 CUES = [
     (0, 3, '¿Qué hay detrás de un número?'),
-    (3, 8, '0,7%. Uno de 150 tokens con trading seguía operando al día 7. Pump.fun: ensayo histórico de cuatro horas. IC 95%: 0,1–3,7%.'),
+    (3, 8, '0,7%. Uno de 150 tokens tuvo volumen suficiente en o después del día 7 observado. Pump.fun: ensayo histórico de cuatro horas. IC 95%: 0,1–3,7%.'),
     (8, 13, 'Del número al token. Su mercado, su fecha y su fuente. Captura del 3 de diciembre de 2026.'),
     (13, 18, 'Cada mercado, su historia. Cuatro mercados independientes. Replay de registros del 2 de diciembre de 2026, sin consultas nuevas.'),
     (18, 23, 'La prueba va con vos. PDF técnico, datos y fuentes para reproducir el resultado.'),
@@ -154,8 +154,8 @@ def scene(index, t):
         text(im, '01 / UN ENSAYO HISTÓRICO', 96, 169, 24, CYAN)
         entrance(im, '0,7%', 80, 231, 215, s)
         entrance(im, '1 de 150', 96, 510, 58, s, .12)
-        text(im, 'tokens con trading seguía', 96, 601, 29)
-        text(im, 'operando al día 7.', 96, 643, 29)
+        text(im, 'tuvo volumen suficiente', 96, 601, 29)
+        text(im, 'en o después del día 7.', 96, 643, 29)
         text(im, 'pump.fun · muestra de cuatro horas', 96, 733, 24, MUTED)
         text(im, 'IC 95%: 0,1–3,7%', 96, 779, 24, MUTED)
         text(im, 'No representa a todo el launchpad.', 96, 842, 22, MUTED)

@@ -65,9 +65,9 @@ describe("web/dist at /launchpads against the API", () => {
     await page.goto(`${site.url}/launchpads`);
     await page.locator(".study-hero-n").waitFor();
     expect(await page.locator(".study-hero-n").textContent()).toBe("10%");
-    expect(await page.getByText("of pump.fun tokens that traded at all were still trading 7 days after launch.").count()).toBe(1);
+    expect(await page.getByText("of pump.fun tokens that traded at all had qualifying volume on or after day 7 in the observed window.").count()).toBe(1);
     expect(await page.getByRole("link", { name: "Powered by CoinGecko" }).count()).toBeGreaterThan(0);
-    await page.getByRole("button", { name: /pump\.fun still trading at day 7/ }).click();
+    await page.getByRole("button", { name: /pump\.fun qualifying volume on or after day 7/ }).click();
     const tokens = page.locator("#study-tokens li");
     await tokens.first().waitFor();
     expect(await tokens.count()).toBe(4);

@@ -17,7 +17,7 @@ const migrated = template(
 );
 const peak = template("present.overview.peak", (p: { value: string; day: string }) => `peak ${p.value} on ${p.day}`, [{ value: "$3.2M", day: "2026-03-16" }]);
 /* The peak read from CoinGecko names it next to the number (its attribution guide; ADR 0037). */
-const peakCoinGecko = template("present.overview.peak_coingecko", (p: { value: string; day: string }) => `peak ${p.value} on ${p.day} · data provided by CoinGecko`, [{ value: "$3.2M", day: "2026-03-16" }]);
+const peakCoinGecko = template("present.overview.peak_coingecko", (p: { value: string; day: string }) => `observed peak estimate ${p.value} on ${p.day}: daily high × current mint supply, not historical circulating market cap · data provided by CoinGecko`, [{ value: "$3.2M", day: "2026-03-16" }]);
 const snapshot = template(
   "present.overview.snapshot",
   (p: { value: string; day: string }) => `${p.value} on ${p.day} (case snapshot)`,

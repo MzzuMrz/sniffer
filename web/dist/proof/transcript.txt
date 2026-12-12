@@ -6,7 +6,7 @@ El texto aparece en pantalla.
 ¿Qué hay detrás de un número?
 
 00:00:03.000–00:00:08.000
-0,7%. Uno de 150 tokens con trading seguía operando al día 7. Pump.fun: ensayo histórico de cuatro horas. IC 95%: 0,1–3,7%.
+0,7%. Uno de 150 tokens tuvo volumen suficiente en o después del día 7 observado. Pump.fun: ensayo histórico de cuatro horas. IC 95%: 0,1–3,7%.
 
 00:00:08.000–00:00:13.000
 Del número al token. Su mercado, su fecha y su fuente. Captura del 3 de diciembre de 2026.

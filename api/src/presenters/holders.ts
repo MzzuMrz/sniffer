@@ -137,12 +137,12 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   const custody = others.filter(a => p.facts.wallets.find(w => w.address === a)?.custody !== undefined || p.categoryOf(a) === "program");
   const ordinary = others.filter(a => !custody.includes(a));
   const sum = (addresses: readonly string[]) => shareValue([...new Set(addresses)].reduce((total, a) => total + p.holding(a), 0n), p.supply);
-  const round = (value: number) => Math.round(value * 10) / 10;
+  const round = (value: number) => facts.history_reads === undefined ? Math.round(value * 10) / 10 : value;
   const supply: Record<string, unknown>[] = [
     ...pool.map(a => ({ cls: "pool", pct: p.pct(a), label: `${p.venue(a)} pool` })),
     ...analysis.groups.map(g => ({ cls: "clu", pct: shareValue(g.raw, p.supply), label: `${g.label.replace(/^Cluster/, "cluster")} (${g.members.length} wallets)` })),
     ...custody.map(a => ({ cls: "oth", pct: p.pct(a), label: `${short(a)}: ${p.facts.wallets.find(w => w.address === a)?.custody?.category ?? "unclassified program"}` })),
-    ...(ordinary.length === 0 ? [] : [{ cls: "oth", pct: round(sum(ordinary)), label: "other top holders" }]),
+    ...(ordinary.length === 0 ? [] : [{ cls: "oth", pct: round(sum(ordinary)), label: facts.history_reads === undefined ? "other top holders" : "other displayed holders" }]),
     ...(hubNodes.length + exchanges.length === 0
       ? []
       : [{ cls: "oth faded", pct: round(sum([...hubNodes, ...exchanges])), label: list([...(hubNodes.length > 0 ? ["funder"] : []), ...(exchanges.length > 0 ? [exchanges.every(a => p.categoryOf(a) === "exchange") ? "exchange" : "identified services"] : [])]).replace(" and ", " + ") }]),
@@ -152,7 +152,14 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   const counts = p.readings("holder_count").map(r => Number(r.value));
   const othersCount = (counts.length === 0 ? [facts.holdings.length] : [...new Set(counts)]).map(n => count(n - counted)).join(" or ");
   const remainingRaw = p.supply - [...new Set([...pool, ...analysis.groups.flatMap(g => g.members), ...custody, ...ordinary, ...hubNodes, ...exchanges])].reduce((total, address) => total + p.holding(address), 0n);
-  supply.push({ cls: "rest", pct: facts.history_reads === undefined ? round(Math.max(0, 100 - drawn)) : shareValue(remainingRaw > 0n ? remainingRaw : 0n, p.supply), label: othersLabel({ count: othersCount }) });
+  if (facts.history_reads === undefined) supply.push({ cls: "rest", pct: round(Math.max(0, 100 - drawn)), label: othersLabel({ count: othersCount }) });
+  else {
+    const represented = new Set([...pool, ...analysis.groups.flatMap(g => g.members), ...custody, ...ordinary, ...hubNodes, ...exchanges]);
+    const remaining = holders.filter(a => !represented.has(a) && p.holding(a) > 0n);
+    const observedRemaining = remaining.reduce((sum, a) => sum + p.holding(a), 0n);
+    supply.push({ cls: "rest", pct: shareValue(observedRemaining, p.supply), label: `${remaining.length} other observed holders` });
+    if (remainingRaw > observedRemaining) supply.push({ cls: "rest", pct: shareValue(remainingRaw - observedRemaining, p.supply), label: "supply not reconciled to observed holdings" });
+  }
 
   const labelSources = facts.wallets.flatMap(w => w.labels.map(l => l.label_source));
   return {

@@ -63,7 +63,7 @@ const T = {
   ),
   tradingNote: template(
     "present.deployer.trading_note",
-    (p: { pct: number }) => `a day counts when its volume reaches ${p.pct}% of the launch's busiest day · data provided by CoinGecko`,
+    (p: { pct: number }) => `at least one observed day at or after the threshold with volume >= ${p.pct}% of the busiest observed day; this does not prove uninterrupted trading · data provided by CoinGecko`,
     [{ pct: 1 }],
   ),
   txNote: template("present.deployer.tx_note", () => "activity volume is not a risk signal by itself", [{}]),

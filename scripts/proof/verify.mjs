@@ -58,7 +58,7 @@ const manifest = {
   source_files_sha256: sourceHashes, artifacts: artifactHashes,
   claims: {
     "6285 counted launches": "study.json / picture.launchpads[id=pump.fun].launched; counted_hours",
-    "158 followed, 150 traded, 1 still trading at day 7": "study.json / tokens; picture.launchpads[id=pump.fun].trading_traded.d7",
+    "158 followed, 150 traded, 1 qualifying volume on or after day 7": "study.json / tokens; picture.launchpads[id=pump.fun].trading_traded.d7",
     "0.7%, Wilson 95% interval 0.1-3.7%": "study.json / picture.launchpads[id=pump.fun].trading_traded.d7",
     "four independent market histories, no network calls": "markets.json / provenance and markets; prepare.mjs",
     "same chart renderer in the report": "web/src/lib/report.js / drawLaunchSpark; scripts/proof/markets.jsx",

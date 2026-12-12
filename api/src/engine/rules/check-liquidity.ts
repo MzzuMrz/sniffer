@@ -15,9 +15,10 @@ export function run(ctx: Context): void {
   if (token.migrated_at === null || token.pool === null) return;
   const migration = ctx.txs.find(tx => tx.signature === token.migrate_signature);
   const pool = ctx.holding(token.pool);
-  const sell = (ctx.supply * BigInt(ctx.threshold("priceImpactSellPct"))) / 100n;
-  const impact = pool === 0n ? null : Math.round(Number((sell * 10_000n) / (pool + sell)) / 100);
-  const spot = pool === 0n ? null : Math.round(100 * (1 - (Number(pool) / Number(pool + sell)) ** 2));
+  const sell = (ctx.supply * BigInt(Math.round(ctx.threshold("priceImpactSellPct") * 10000))) / 1000000n;
+  const constantProduct = ctx.closedWorld || token.launchpad === "pump.fun";
+  const impact = pool === 0n || !constantProduct ? null : Math.round(Number((sell * 10_000n) / (pool + sell)) / 100);
+  const spot = pool === 0n || !constantProduct ? null : Math.round(100 * (1 - (Number(pool) / Number(pool + sell)) ** 2));
   const liquidity = ctx.facts.market.find(m => m.field === "liquidity_usd" && (m.pool === undefined || m.pool === token.pool));
   const marketCap = ctx.facts.market.find(m => m.field === "market_cap_usd");
   makeCheck(ctx, {
@@ -35,7 +36,7 @@ export function run(ctx: Context): void {
       reserve_read_at: ctx.facts.holdings.find(h => h.owner === token.pool)?.read_at ?? null,
       supply_raw: String(ctx.supply),
       pool: token.pool,
-      model: "constant_product_without_fees",
+      model: constantProduct ? "constant_product_without_fees" : "pool_model_unverified",
       liquidity_source: liquidity?.source ?? null,
       liquidity_read_at: liquidity?.read_at ?? null,
       market_cap_source: marketCap?.source ?? null,

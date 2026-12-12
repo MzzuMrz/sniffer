@@ -22,8 +22,8 @@ export function Proof() {
         <p className="proof-video-note">28 seconds · Spanish text on screen · original music · <a href="proof/transcript.txt">read the transcript</a></p>
         <div className="proof-grid">
           <figure>
-            <a href="proof/study.png"><img src="proof/study.png" alt="Historical study: 1 of 150 traded pump.fun tokens still trading at day 7, with a 95% interval of 0.1 to 3.7 percent" loading="lazy" width="1440" height="1000" /></a>
-            <figcaption><b>01. A real study snapshot</b><span>3 Dec 2026, 16:27 UTC. 6,285 launches counted, 158 followed, 150 with trading. One of those 150 still traded at day 7: 0.7% (95% interval 0.1–3.7%). Four hours are a trial, not a launchpad-wide result.</span></figcaption>
+            <a href="proof/study.png"><img src="proof/study.png" alt="Historical study: 1 of 150 traded pump.fun tokens with qualifying volume on or after day 7, with a 95% interval of 0.1 to 3.7 percent" loading="lazy" width="1440" height="1000" /></a>
+            <figcaption><b>01. A real study snapshot</b><span>3 Dec 2026, 16:27 UTC. 6,285 launches counted, 158 followed, 150 with trading. One of those 150 had qualifying volume on or after day 7: 0.7% (95% interval 0.1–3.7%). Four hours are a trial, not a launchpad-wide result.</span></figcaption>
           </figure>
           <figure>
             <a href="proof/tokens.png"><img src="proof/tokens.png" alt="The token behind the study's day-7 figure, with its market history and GeckoTerminal pool" loading="lazy" width="1440" height="1000" /></a>

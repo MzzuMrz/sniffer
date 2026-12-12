@@ -91,7 +91,7 @@ try {
   assert.equal(await page.locator(".study-hero-n").textContent(), "0.7%");
   await banner(page, studyBanner);
   await page.screenshot({ path: `${out}/study.png` });
-  const day7 = page.getByRole("row", { name: /pump\.fun/ }).getByRole("button", { name: /pump.fun still trading at day 7/ });
+  const day7 = page.getByRole("row", { name: /pump\.fun/ }).getByRole("button", { name: /pump.fun qualifying volume on or after day 7/ });
   await day7.click();
   await page.locator("#study-tokens li").first().waitFor();
   assert.equal(await page.locator("#study-tokens li").count(), 1);

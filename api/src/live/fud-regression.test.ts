@@ -134,8 +134,8 @@ describe("FUD report consistency", () => {
     expect(report.evidence["E-01"]?.text).toContain("62.5% of initial");
     const detail = report.evidence["E-16"];
     expect(detail?.movements?.filter(m => m.asset === "SOL").map(m => m.raw).sort()).toEqual(["14787198341", "4929066113"]);
-    expect(detail?.text).toContain("14.79 SOL");
-    expect(detail?.text).toContain("4.93 SOL");
+    expect(detail?.text).toContain("14.787198341 SOL");
+    expect(detail?.text).toContain("4.929066113 SOL");
     const text = JSON.stringify(report);
     expect(text).not.toContain("sent 63.2% to BMwE");
     expect(text).not.toContain("sent 63.2% to funder");
@@ -167,5 +167,16 @@ describe("Streamflow custody guards", () => {
     expect(decoded?.locked_raw).toBeUndefined();
     expect(decoded?.withdrawable_raw).toBeUndefined();
     expect(decoded?.detail).toContain("unverified");
+  });
+  it("withholds scheduled amounts when escrow does not reconcile and rejects a changed authority", () => {
+    const bytes = Buffer.from(vault.value.data[0], "base64");
+    bytes.writeBigUInt64LE(0n, 64);
+    const changed = { ...vault.value, data: [bytes.toString("base64"), "base64"] };
+    const decoded = decodeStreamflow(contract.address, contract.value, changed, fixture.mint, vault.at);
+    expect(decoded?.locked_raw).toBeUndefined();
+    expect(decoded?.withdrawable_raw).toBeUndefined();
+    expect(decoded?.detail).toContain("unreconciled");
+    bytes.fill(0, 32, 64);
+    expect(decodeStreamflow(contract.address, contract.value, { ...vault.value, data: [bytes.toString("base64"), "base64"] }, fixture.mint, vault.at)).toBeNull();
   });
 });

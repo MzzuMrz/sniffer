@@ -124,7 +124,7 @@ stream
 <dc:description><rdf:Alt><rdf:li xml:lang="x-default">Four independent historical markets; technical replay, not a case file.</rdf:li></rdf:Alt></dc:description>
 <dc:publisher><rdf:Bag><rdf:li>Sniffer</rdf:li></rdf:Bag></dc:publisher>
 <xmp:CreatorTool>Sniffer offline proof tooling</xmp:CreatorTool>
-<xmp:CreateDate>2026-12-12T19:25:41.719Z</xmp:CreateDate>
+<xmp:CreateDate>2026-12-12T20:26:47.942Z</xmp:CreateDate>
 <pdf:Producer>Sniffer report renderer</pdf:Producer>
 <pdf:Keywords>Sniffer, CoinGecko, historical replay</pdf:Keywords>
 </rdf:Description>
@@ -134,7 +134,7 @@ stream
 endstream
 endobj
 10 0 obj
-<< /Title (Sniffer - historical market replay) /Author (Sniffer) /Subject (Four independent historical markets; technical replay, not a case file.) /Keywords (Sniffer, CoinGecko, historical replay) /Creator (Sniffer offline proof tooling) /Producer (Sniffer report renderer) /CreationDate (D:20261212192541Z) /ModDate (D:20261212192541Z) >>
+<< /Title (Sniffer - historical market replay) /Author (Sniffer) /Subject (Four independent historical markets; technical replay, not a case file.) /Keywords (Sniffer, CoinGecko, historical replay) /Creator (Sniffer offline proof tooling) /Producer (Sniffer report renderer) /CreationDate (D:20261212202647Z) /ModDate (D:20261212202647Z) >>
 endobj
 xref
 0 11

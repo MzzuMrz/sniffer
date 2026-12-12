@@ -122,7 +122,7 @@ export class Presenting {
   }
 
   isKnown(address: string): boolean {
-    return ["exchange", "bridge", "pool", "launchpad", "market_maker", "high_activity"].includes(this.categoryOf(address) ?? "");
+    return (this.walletsByAddress.get(address)?.labels ?? []).some(l => ["exchange", "bridge", "pool", "launchpad", "market_maker"].includes(l.category));
   }
 
   /** The venue a pool or a curve belongs to, from its label: `PumpSwap`, `pump.fun bonding curve`. */

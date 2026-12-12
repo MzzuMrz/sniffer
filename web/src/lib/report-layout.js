@@ -17,7 +17,13 @@ const rawSol = raw => {
   return `${value < 0n ? "-" : ""}${n / 1_000_000_000n}.${String(n % 1_000_000_000n).padStart(9, "0")}`;
 };
 const displaySol = raw => BigInt(raw ?? "0") === 0n ? "—" : rawSol(raw).replace(/0+$/, "").replace(/\.$/, "");
-const pct = (raw, supply) => raw != null && supply && BigInt(supply) > 0n ? `${(Number(BigInt(raw ?? "0") * 1000000n / BigInt(supply)) / 10000).toFixed(2)}%` : "not read";
+const pct = (raw, supply) => {
+  if (raw == null || !supply || BigInt(supply) <= 0n) return "not read";
+  const n = BigInt(raw), total = BigInt(supply), value = Number(n * 1000000n / total) / 10000;
+  if (n > 0n && value < 0.005) return "<0.01%";
+  if (n < total && value >= 99.995) return ">99.99%";
+  return `${value.toFixed(2)}%`;
+};
 
 export function renderReport(doc, { c, kase, modules, signals, evidence, missing, buildId, caseUrl, generated, name, symbol, mint, drawHolderMap }) {
   const ov = modules.overview?.data, sec = modules.security?.data, h = modules.holders?.data;
@@ -27,7 +33,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
   const supply = h?.concentration?.denominator_raw;
   const evBySignature = new Map(evidence.flatMap(e => (e.signatures || []).map(s => [s, e.id])));
   const summaryItems = unique((sum?.blocks || []).flatMap(b => (b.items || []).map(i => ({ ...i, level: b.level }))));
-  const gaps = unique([...(sum?.gaps || []), ...(ov?.gaps || []), ...(soc?.gaps || [])]);
+  const gaps = unique(Object.values(modules).flatMap(m => m.data?.gaps || []));
   const sections = [];
   const paragraph = (text, opts = {}) => doc.text(text, { size: 11, color: INK, leading: 1.4, gap: 7, ...opts });
   const note = text => { if (text) paragraph(text, { size: 10, color: MUTED }); };
@@ -149,7 +155,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
     paragraph(`${h.holders || "Holder count not read"}${h.concentration ? ` · Top 10 eligible holders: ${h.concentration.top10_pct_total_supply}% of total supply` : ""}`, { bold: true });
     if (h.concentration) note(`Ranking excludes only the listed accounts (${h.concentration.excluded.length}); the denominator remains total supply. Read ${date(h.concentration.read_at)} UTC.`);
     table(["Current distribution", "% of total supply"], (h.supply || []).map(s => [s.label, `${s.pct}%`]), [doc.width - 125, 125], { aligns: ["left", "right"] });
-    note("Distribution percentages are rounded; a displayed zero can represent a nonzero dust balance.");
+    note("Distribution percentages use current supply. Exact base-unit amounts and source dates are retained in the evidence and accounting details.");
     if (allocations.length) {
       subhead("Creator transfers by recipient");
       table(["Recipient", "Gross transferred", "Custody"], allocations.map(r => [short(r.address) + refs(r.signatures.map(s => evBySignature.get(s)).filter(Boolean)), pct(r.raw, supply), r.custody?.category ?? "unverified"]), [170, 130, doc.width - 300]);
@@ -158,8 +164,8 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
     const custodians = allocations.filter(r => r.custody);
     if (custodians.length) {
       subhead("Vesting conditions");
-      table(["Vault", "Net locked*", "Cliff (UTC)", "End (UTC)"], custodians.map(r => [short(r.address), pct(r.custody.locked_raw, supply), r.custody.cliff?.slice(0, 10) ?? "unverified", r.custody.end?.slice(0, 10) ?? "unverified"]), [115, 100, 135, doc.width - 350]);
-      note("*Net locked is the decoded scheduled amount at the account read, excluding protocol fees. It is not the gross vault balance. Full accounts, exact UTC times and permission flags are in Appendix C.");
+      table(["Vault", "Unvested*", "Cliff (UTC)", "End (UTC)"], custodians.map(r => [short(r.address), pct(r.custody.locked_raw, supply), r.custody.cliff?.slice(0, 10) ?? "unverified", r.custody.end?.slice(0, 10) ?? "unverified"]), [115, 100, 135, doc.width - 350]);
+      note("*Unvested is the scheduled amount at the account read, excluding protocol fees. Cancellation permissions may release funds outside that schedule. Full accounts, exact UTC times and permission flags are in Appendix C.");
       const conditions = new Map();
       for (const r of custodians) {
         const c = r.custody, flag = v => v === true ? "enabled" : v === false ? "disabled" : "unverified";
@@ -279,7 +285,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
       const addresses = [["Vault", r.address], ["Token account", custody.token_account], ["Token authority", custody.token_authority], ["Account owner", custody.owner_program], ["Controller program", custody.controller_program], ["Contract", custody.contract], ["Beneficiary", custody.beneficiary], ["Sender", custody.sender]]
         .filter(([label, address]) => address !== r.address || label === "Vault");
       const timing = `Start ${custody.start ?? "unverified"}; cliff ${custody.cliff ?? "unverified"}; end ${custody.end ?? "unverified"}. Read ${custody.read_at}; source ${custody.source}.`;
-      const amounts = `Raw net deposit ${custody.deposited_raw ?? "unverified"}; escrow ${custody.escrow_balance_raw ?? "unverified"}; protocol fees remaining ${custody.protocol_fees_remaining_raw ?? "unverified"}; locked ${custody.locked_raw ?? "unverified"}; withdrawn ${custody.withdrawn_raw ?? "unverified"}; withdrawable ${custody.withdrawable_raw ?? "unverified"}.`;
+      const amounts = `Raw net deposit ${custody.deposited_raw ?? "unverified"}; escrow ${custody.escrow_balance_raw ?? "unverified"}; protocol fees remaining ${custody.protocol_fees_remaining_raw ?? "unverified"}; scheduled unvested ${custody.locked_raw ?? "unverified"}; withdrawn ${custody.withdrawn_raw ?? "unverified"}; withdrawable ${custody.withdrawable_raw ?? "unverified"}.`;
       const detail = custody.detail || "";
       const noteHeight = [timing, amounts, detail].reduce((n, t) => n + wrapPoints(t, doc.width, { size: 10 }).length * 14 + 7, 0);
       doc.need(Math.min(640, 42 + addresses.length * 22 + noteHeight));

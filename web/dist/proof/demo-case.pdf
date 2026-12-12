@@ -84,7 +84,7 @@ stream
 0.08 0.13 0.16 rg 56.5 731.89 15 2.5 re f
 BT /F2 24 Tf 0.08 0.13 0.16 rg 96 745.89 Td (sniffer) Tj ET
 BT /F4 28 Tf 0.08 0.13 0.16 rg 44 666.69 Td (Grain / case report) Tj ET
-BT /F3 10 Tf 0.32 0.38 0.41 rg 44 644.69 Td (Solana · case 0142 · generated 2026-12-12 19:25 UTC) Tj ET
+BT /F3 10 Tf 0.32 0.38 0.41 rg 44 644.69 Td (Solana · case 0142 · generated 2026-12-12 20:26 UTC) Tj ET
 BT /F1 9.5 Tf 0.32 0.38 0.41 rg 44 624.39 Td (7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump) Tj ET
 BT /F4 11 Tf 0.57 0.32 0.07 rg 44 595.99 Td (FICTIONAL DEMO DATA. All tokens, addresses and amounts in this case are invented.) Tj ET
 BT /F3 10 Tf 0.05 0.37 0.39 rg 44 574.99 Td (Open the case, with every piece of evidence: https://sniffer.mmrzz.com/?case=0142) Tj ET
@@ -188,7 +188,7 @@ BT /F4 13 Tf 0.08 0.13 0.16 rg 44 448.49 Td (Evidence levels) Tj ET
 BT /F3 10 Tf 0.32 0.38 0.41 rg 44 426.49 Td (FACT: a recorded transaction proves the stated action. INDICATION: a consistent pattern with a plausible) Tj ET
 BT /F3 10 Tf 0.32 0.38 0.41 rg 44 412.49 Td (alternative. HYPOTHESIS: a missing fact could confirm it. WEAK: timing or a shared service alone.) Tj ET
 BT /F4 13 Tf 0.08 0.13 0.16 rg 44 379.29 Td (Dates and reproducibility) Tj ET
-BT /F3 10 Tf 0.32 0.38 0.41 rg 44 357.29 Td (Opened 2026-03-14 10:30 UTC. Generated 2026-12-12 19:25 UTC. Source reads can predate generation; each) Tj ET
+BT /F3 10 Tf 0.32 0.38 0.41 rg 44 357.29 Td (Opened 2026-03-14 10:30 UTC. Generated 2026-12-12 20:26 UTC. Source reads can predate generation; each) Tj ET
 BT /F3 10 Tf 0.32 0.38 0.41 rg 44 343.29 Td (dated observation keeps its own date.) Tj ET
 BT /F3 10 Tf 0.32 0.38 0.41 rg 44 322.29 Td (Oldest module read marker: 2026-10-19 14:22 UTC. Newer observations retain their own read dates in the checks) Tj ET
 BT /F3 10 Tf 0.32 0.38 0.41 rg 44 308.29 Td (and custody sections.) Tj ET
@@ -410,7 +410,7 @@ endobj
 << /Type /Annot /Subtype /Link /Rect [433.28 28 476.28 42] /Border [0 0 0] /Dest [8 0 R /XYZ null 775.89 null] >>
 endobj
 55 0 obj
-<< /Length 3988 >>
+<< /Length 4086 >>
 stream
 BT /F4 23 Tf 0.08 0.13 0.16 rg 44 737.44 Td (Supply and custody) Tj ET
 BT /F3 10 Tf 0.32 0.38 0.41 rg 44 713.44 Td (Current holdings, gross transfers and scheduled vesting amounts measure different things.) Tj ET
@@ -436,24 +436,25 @@ BT /F3 10 Tf 0.08 0.13 0.16 rg 521.49 551.54 Td (2.5%) Tj ET
 BT /F3 10 Tf 0.08 0.13 0.16 rg 51 524.04 Td (2,304 others) Tj ET
 BT /F3 10 Tf 0.08 0.13 0.16 rg 515.93 524.04 Td (43.9%) Tj ET
 0.8 0.84 0.85 RG 0.4 w 44 513.54 m 551.28 513.54 l S
-BT /F3 10 Tf 0.32 0.38 0.41 rg 44 490.54 Td (Distribution percentages are rounded; a displayed zero can represent a nonzero dust balance.) Tj ET
-0.08 0.13 0.16 rg 44 456.54 507.28 27 re f
-BT /F4 9 Tf 1 1 1 rg 51 466.54 Td (Item) Tj ET
-BT /F4 9 Tf 1 1 1 rg 163 466.54 Td (Observation) Tj ET
-0.95 0.97 0.97 rg 44 415.54 507.28 41 re f
-BT /F3 10 Tf 0.08 0.13 0.16 rg 51 439.54 Td (Cluster A) Tj ET
-BT /F3 10 Tf 0.08 0.13 0.16 rg 163 439.54 Td (18.4% · 9cTe…4b7W, E41x…Zb3d, 3a7F…91c2, Pz8w…1kLs) Tj ET
-BT /F3 10 Tf 0.08 0.13 0.16 rg 163 426.04 Td (linked by a shared funder \(5Lf1…a9F3\) and one direct token transfer) Tj ET
-0.8 0.84 0.85 RG 0.4 w 44 415.54 m 551.28 415.54 l S
-BT /F3 10 Tf 0.08 0.13 0.16 rg 51 398.54 Td (Known accounts) Tj ET
-BT /F3 10 Tf 0.08 0.13 0.16 rg 163 398.54 Td (PumpSwap pool 21.7% · labeled CEX deposit 1.4%) Tj ET
-BT /F3 10 Tf 0.08 0.13 0.16 rg 163 385.04 Td (excluded from concentration figures) Tj ET
-0.8 0.84 0.85 RG 0.4 w 44 374.54 m 551.28 374.54 l S
-0.95 0.97 0.97 rg 44 333.54 507.28 41 re f
-BT /F3 10 Tf 0.08 0.13 0.16 rg 51 357.54 Td (Former holders) Tj ET
-BT /F3 10 Tf 0.08 0.13 0.16 rg 163 357.54 Td (Hq7m…c2Pv, D3a9…7e2c) Tj ET
-BT /F3 10 Tf 0.08 0.13 0.16 rg 163 344.04 Td (kept on the map because supply passed through them) Tj ET
-0.8 0.84 0.85 RG 0.4 w 44 333.54 m 551.28 333.54 l S
+BT /F3 10 Tf 0.32 0.38 0.41 rg 44 490.54 Td (Distribution percentages use current supply. Exact base-unit amounts and source dates are retained in the) Tj ET
+BT /F3 10 Tf 0.32 0.38 0.41 rg 44 476.54 Td (evidence and accounting details.) Tj ET
+0.08 0.13 0.16 rg 44 442.54 507.28 27 re f
+BT /F4 9 Tf 1 1 1 rg 51 452.54 Td (Item) Tj ET
+BT /F4 9 Tf 1 1 1 rg 163 452.54 Td (Observation) Tj ET
+0.95 0.97 0.97 rg 44 401.54 507.28 41 re f
+BT /F3 10 Tf 0.08 0.13 0.16 rg 51 425.54 Td (Cluster A) Tj ET
+BT /F3 10 Tf 0.08 0.13 0.16 rg 163 425.54 Td (18.4% · 9cTe…4b7W, E41x…Zb3d, 3a7F…91c2, Pz8w…1kLs) Tj ET
+BT /F3 10 Tf 0.08 0.13 0.16 rg 163 412.04 Td (linked by a shared funder \(5Lf1…a9F3\) and one direct token transfer) Tj ET
+0.8 0.84 0.85 RG 0.4 w 44 401.54 m 551.28 401.54 l S
+BT /F3 10 Tf 0.08 0.13 0.16 rg 51 384.54 Td (Known accounts) Tj ET
+BT /F3 10 Tf 0.08 0.13 0.16 rg 163 384.54 Td (PumpSwap pool 21.7% · labeled CEX deposit 1.4%) Tj ET
+BT /F3 10 Tf 0.08 0.13 0.16 rg 163 371.04 Td (excluded from concentration figures) Tj ET
+0.8 0.84 0.85 RG 0.4 w 44 360.54 m 551.28 360.54 l S
+0.95 0.97 0.97 rg 44 319.54 507.28 41 re f
+BT /F3 10 Tf 0.08 0.13 0.16 rg 51 343.54 Td (Former holders) Tj ET
+BT /F3 10 Tf 0.08 0.13 0.16 rg 163 343.54 Td (Hq7m…c2Pv, D3a9…7e2c) Tj ET
+BT /F3 10 Tf 0.08 0.13 0.16 rg 163 330.04 Td (kept on the map because supply passed through them) Tj ET
+0.8 0.84 0.85 RG 0.4 w 44 319.54 m 551.28 319.54 l S
 0.08 0.13 0.16 rg 49.7 808.15 5.7 0.95 re f
 0.08 0.13 0.16 rg 47.8 807.2 8.55 0.95 re f
 0.08 0.13 0.16 rg 46.85 806.25 3.8 0.95 re f
@@ -871,14 +872,14 @@ endobj
 stream
 BT /F4 23 Tf 0.08 0.13 0.16 rg 44 737.44 Td (Open questions and coverage) Tj ET
 BT /F3 10 Tf 0.32 0.38 0.41 rg 44 713.44 Td (Each unresolved point appears once. These limits constrain the conclusions; they are not evidence of wrongdoing.) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 685.04 Td (OPEN · 40 SOL into 8eZ1…44dQ from Ua4r…Tx61.) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 662.64 Td (OPEN · Destination of the 91 SOL bridged out on 04-02.) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 640.24 Td (OPEN · Whether Kp2v…9sTx shares a funding source with the deployer.) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 617.84 Td (OPEN · Profile captures for 03-13 to 04-01.) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 595.44 Td (OPEN · Any team allocation outside the token's own wallets.) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 573.04 Td (OPEN · Second source of 8eZ1…44dQ: 40 SOL from Ua4r…Tx61, not traced.) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 550.64 Td (OPEN · Destination of 91 SOL bridged out on 04-02. Visibility ends at the bridge. [E-15]) Tj ET
-BT /F3 11 Tf 0.08 0.13 0.16 rg 44 528.24 Td (OPEN · Profile captures between 03-13 and 04-01 are missing.) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 685.04 Td (OPEN · Second source of 8eZ1…44dQ: 40 SOL from Ua4r…Tx61, not traced.) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 662.64 Td (OPEN · Destination of 91 SOL bridged out on 04-02. Visibility ends at the bridge. [E-15]) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 640.24 Td (OPEN · Profile captures between 03-13 and 04-01 are missing.) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 617.84 Td (OPEN · 40 SOL into 8eZ1…44dQ from Ua4r…Tx61.) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 595.44 Td (OPEN · Destination of the 91 SOL bridged out on 04-02.) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 573.04 Td (OPEN · Whether Kp2v…9sTx shares a funding source with the deployer.) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 550.64 Td (OPEN · Profile captures for 03-13 to 04-01.) Tj ET
+BT /F3 11 Tf 0.08 0.13 0.16 rg 44 528.24 Td (OPEN · Any team allocation outside the token's own wallets.) Tj ET
 BT /F3 11 Tf 0.08 0.13 0.16 rg 44 505.84 Td (NOT READ · archive-today did not answer on this read: 2 captures from that source are not in the) Tj ET
 BT /F3 11 Tf 0.08 0.13 0.16 rg 44 490.44 Td (timeline. The next refresh retries it.) Tj ET
 BT /F3 11 Tf 0.08 0.13 0.16 rg 44 468.04 Td (OPEN · No captures exist between 03-13 and 04-01, so changes in that window are unknown.) Tj ET
@@ -926,7 +927,7 @@ BT /F3 8 Tf 0.32 0.38 0.41 rg 489.28 32 Td (page 10 of 15) Tj ET
 endstream
 endobj
 92 0 obj
-<< /Type /Annot /Subtype /Link /Rect [442.65 548.64 465.88 563.64] /Border [0 0 0] /Dest [21 0 R /XYZ null 730.72 null] >>
+<< /Type /Annot /Subtype /Link /Rect [442.65 660.64 465.88 675.64] /Border [0 0 0] /Dest [21 0 R /XYZ null 730.72 null] >>
 endobj
 93 0 obj
 << /Type /Annot /Subtype /Link /Rect [274.49 409.44 297.73 424.44] /Border [0 0 0] /Dest [20 0 R /XYZ null 496.74 null] >>
@@ -1437,7 +1438,7 @@ stream
 <dc:description><rdf:Alt><rdf:li xml:lang="x-default">Sniffer onchain research case file for Grain. Evidence-backed; no verdicts, no trading advice.</rdf:li></rdf:Alt></dc:description>
 <dc:publisher><rdf:Bag><rdf:li>Sniffer</rdf:li></rdf:Bag></dc:publisher>
 <xmp:CreatorTool>Sniffer (https://sniffer.mmrzz.com)</xmp:CreatorTool>
-<xmp:CreateDate>2026-12-12T19:25:45.720Z</xmp:CreateDate>
+<xmp:CreateDate>2026-12-12T20:26:52.723Z</xmp:CreateDate>
 <pdf:Producer>Sniffer report</pdf:Producer>
 <pdf:Keywords>Sniffer, Solana, case 0142, 7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump</pdf:Keywords>
 </rdf:Description>
@@ -1447,7 +1448,7 @@ stream
 endstream
 endobj
 147 0 obj
-<< /Title (Sniffer case 0142 · $GRAIN) /Author (Sniffer) /Subject (Sniffer onchain research case file for Grain. Evidence-backed; no verdicts, no trading advice.) /Keywords (Sniffer, Solana, case 0142, 7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump) /Creator (Sniffer \(https://sniffer.mmrzz.com\)) /Producer (Sniffer report) /CreationDate (D:20261212192545Z) /ModDate (D:20261212192545Z) >>
+<< /Title (Sniffer case 0142 · $GRAIN) /Author (Sniffer) /Subject (Sniffer onchain research case file for Grain. Evidence-backed; no verdicts, no trading advice.) /Keywords (Sniffer, Solana, case 0142, 7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump) /Creator (Sniffer \(https://sniffer.mmrzz.com\)) /Producer (Sniffer report) /CreationDate (D:20261212202652Z) /ModDate (D:20261212202652Z) >>
 endobj
 xref
 0 148
@@ -1507,100 +1508,100 @@ xref
 0000024880 00000 n 
 0000025019 00000 n 
 0000025149 00000 n 
-0000029190 00000 n 
-0000029320 00000 n 
-0000034674 00000 n 
-0000034812 00000 n 
-0000034951 00000 n 
-0000035090 00000 n 
-0000035229 00000 n 
-0000035368 00000 n 
-0000035507 00000 n 
-0000035645 00000 n 
-0000035784 00000 n 
-0000035922 00000 n 
-0000036052 00000 n 
-0000041344 00000 n 
-0000041482 00000 n 
-0000041621 00000 n 
-0000041759 00000 n 
-0000041897 00000 n 
-0000042035 00000 n 
-0000042173 00000 n 
-0000042311 00000 n 
-0000042441 00000 n 
-0000045238 00000 n 
-0000045376 00000 n 
-0000045514 00000 n 
-0000045652 00000 n 
-0000045782 00000 n 
-0000051188 00000 n 
-0000051327 00000 n 
-0000051466 00000 n 
-0000051604 00000 n 
-0000051743 00000 n 
-0000051882 00000 n 
-0000052021 00000 n 
-0000052160 00000 n 
-0000052290 00000 n 
-0000057001 00000 n 
-0000057140 00000 n 
-0000057279 00000 n 
-0000057418 00000 n 
-0000057557 00000 n 
-0000057696 00000 n 
-0000057835 00000 n 
-0000057965 00000 n 
-0000059743 00000 n 
-0000059874 00000 n 
-0000069020 00000 n 
-0000069159 00000 n 
-0000069299 00000 n 
-0000069439 00000 n 
-0000069579 00000 n 
-0000069718 00000 n 
-0000069849 00000 n 
-0000072666 00000 n 
-0000072805 00000 n 
-0000072945 00000 n 
-0000073085 00000 n 
-0000073216 00000 n 
-0000078648 00000 n 
-0000078783 00000 n 
-0000078918 00000 n 
-0000079053 00000 n 
-0000079188 00000 n 
-0000079323 00000 n 
-0000079458 00000 n 
-0000079593 00000 n 
-0000079728 00000 n 
-0000079863 00000 n 
-0000079998 00000 n 
-0000080133 00000 n 
-0000080268 00000 n 
-0000080403 00000 n 
-0000080534 00000 n 
-0000083243 00000 n 
-0000083378 00000 n 
-0000083513 00000 n 
-0000083648 00000 n 
-0000083783 00000 n 
-0000083918 00000 n 
-0000084049 00000 n 
-0000084126 00000 n 
-0000084239 00000 n 
-0000084366 00000 n 
-0000084498 00000 n 
-0000084629 00000 n 
-0000084767 00000 n 
-0000084908 00000 n 
-0000085053 00000 n 
-0000085175 00000 n 
-0000086775 00000 n 
-0000086928 00000 n 
-0000088089 00000 n 
+0000029288 00000 n 
+0000029418 00000 n 
+0000034772 00000 n 
+0000034910 00000 n 
+0000035049 00000 n 
+0000035188 00000 n 
+0000035327 00000 n 
+0000035466 00000 n 
+0000035605 00000 n 
+0000035743 00000 n 
+0000035882 00000 n 
+0000036020 00000 n 
+0000036150 00000 n 
+0000041442 00000 n 
+0000041580 00000 n 
+0000041719 00000 n 
+0000041857 00000 n 
+0000041995 00000 n 
+0000042133 00000 n 
+0000042271 00000 n 
+0000042409 00000 n 
+0000042539 00000 n 
+0000045336 00000 n 
+0000045474 00000 n 
+0000045612 00000 n 
+0000045750 00000 n 
+0000045880 00000 n 
+0000051286 00000 n 
+0000051425 00000 n 
+0000051564 00000 n 
+0000051702 00000 n 
+0000051841 00000 n 
+0000051980 00000 n 
+0000052119 00000 n 
+0000052258 00000 n 
+0000052388 00000 n 
+0000057099 00000 n 
+0000057238 00000 n 
+0000057377 00000 n 
+0000057516 00000 n 
+0000057655 00000 n 
+0000057794 00000 n 
+0000057933 00000 n 
+0000058063 00000 n 
+0000059841 00000 n 
+0000059972 00000 n 
+0000069118 00000 n 
+0000069257 00000 n 
+0000069397 00000 n 
+0000069537 00000 n 
+0000069677 00000 n 
+0000069816 00000 n 
+0000069947 00000 n 
+0000072764 00000 n 
+0000072903 00000 n 
+0000073043 00000 n 
+0000073183 00000 n 
+0000073314 00000 n 
+0000078746 00000 n 
+0000078881 00000 n 
+0000079016 00000 n 
+0000079151 00000 n 
+0000079286 00000 n 
+0000079421 00000 n 
+0000079556 00000 n 
+0000079691 00000 n 
+0000079826 00000 n 
+0000079961 00000 n 
+0000080096 00000 n 
+0000080231 00000 n 
+0000080366 00000 n 
+0000080501 00000 n 
+0000080632 00000 n 
+0000083341 00000 n 
+0000083476 00000 n 
+0000083611 00000 n 
+0000083746 00000 n 
+0000083881 00000 n 
+0000084016 00000 n 
+0000084147 00000 n 
+0000084224 00000 n 
+0000084337 00000 n 
+0000084464 00000 n 
+0000084596 00000 n 
+0000084727 00000 n 
+0000084865 00000 n 
+0000085006 00000 n 
+0000085151 00000 n 
+0000085273 00000 n 
+0000086873 00000 n 
+0000087026 00000 n 
+0000088187 00000 n 
 trailer
 << /Size 148 /Root 1 0 R /Info 147 0 R >>
 startxref
-88494
+88592
 %%EOF

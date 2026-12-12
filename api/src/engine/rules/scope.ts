@@ -15,9 +15,17 @@ export function caseWallets(ctx: Context): Set<string> {
   return wallets;
 }
 
+/** A block timestamp alone cannot order two transactions in the same slot. */
+export function beforeCreation(ctx: Context, move: Move): boolean {
+  if (ctx.closedWorld) return move.tx.at <= ctx.createdAt;
+  const create = ctx.txs.find(tx => tx.signature === ctx.facts.token.create_signature);
+  if (create === undefined) return move.tx.at < ctx.createdAt;
+  return move.tx.slot < create.slot || (move.tx.slot === create.slot && move.tx.transaction_index !== undefined && create.transaction_index !== undefined && move.tx.transaction_index < create.transaction_index);
+}
+
 /** SOL transfers into the deployer, up to the create, from wallets that are not services (dust left out). */
 export function directFundersOfDeployer(ctx: Context): Move[] {
-  return ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt && !ctx.isService(m.from) && !ctx.isDust(m.raw));
+  return ctx.solTransfers(m => m.to === ctx.deployer && beforeCreation(ctx, m) && !ctx.isService(m.from) && !ctx.isDust(m.raw));
 }
 
 /**
@@ -25,7 +33,7 @@ export function directFundersOfDeployer(ctx: Context): Move[] {
  * after it. Earlier ones belong to earlier launches (the deployer rules cover those).
  */
 export function launchWindow(ctx: Context, moves: readonly Move[]): Move[] {
-  const before = moves.filter(m => m.tx.at <= ctx.createdAt);
+  const before = moves.filter(m => beforeCreation(ctx, m));
   const last = before.at(-1);
   return last === undefined ? [...moves] : moves.filter(m => m.tx.at >= last.tx.at);
 }

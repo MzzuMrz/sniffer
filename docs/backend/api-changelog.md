@@ -9,6 +9,16 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.12.0 · 2026-12-12 · limitations in every module (additive)
+
+Every module can return optional `gaps` using the existing `{tag, text, ev?}` shape. New live builds
+return their own limitations, including open questions that do not change a module's readiness.
+Legacy live modules without `gaps` return their stored module limitations. The screen and PDF can
+show a module's limitations even if the summary has not finished. Existing required gap arrays stay
+required; no existing field is removed. Optional movement `market_operation_unverified` flags an
+observed transfer whose enclosing market action is unsupported. Custody may include `account_reads`
+with separate account addresses, slots and read timestamps; these do not imply an atomic snapshot.
+
 ## 1.10.0 · 2026-12-03 · el estudio de supervivencia por launchpad y los mini-gráficos (aditiva)
 
 Dos rutas públicas nuevas (C34, ADR 0038): cuánto siguen operándose los tokens de cada launchpad. Son

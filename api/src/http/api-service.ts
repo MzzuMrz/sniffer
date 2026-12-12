@@ -277,10 +277,12 @@ export class ApiService {
     if (!SERVED.has(status)) return fail("getModule", route, "module_building", messages.moduleBuilding(module, status));
     const result = await this.rt.builds.result(found.build.id, moduleId.data);
     if (result === undefined) return fail("getModule", route, "module_building", messages.moduleBuilding(module, status));
+    const legacyGaps = this.rt.config.dataMode === "live" && result.payload["gaps"] === undefined
+      ? { gaps: (await this.rt.builds.gaps(found.build.id)).filter(g => g.module === moduleId.data).map(g => ({ tag: g.tag, text: g.text })) } : {};
     const answer = ok(
       "getModule",
       route,
-      { module: moduleId.data, status, ...result.payload },
+      { module: moduleId.data, status, ...result.payload, ...legacyGaps },
       /* When the module's sources were read (hardening A7), not when the build started. */
       { sources: result.sources, ...(this.rt.config.dataMode === "live" ? { buildId: found.build.id } : {}), readAt: result.readAt },
     );

@@ -150,7 +150,7 @@ function txEvidence(p: Presenting, e: Extract<Evidence, { kind: "tx" }>): Contra
     try {
       text = oneTx(p, first);
     } catch {
-      text = T.generic({ kind: first.kind.replace("_", " ") });
+      text = `${T.generic({ kind: first.kind.replace("_", " ") })} The detailed interpretation could not be established; inspect the cited transaction and decoded movements. No amount is inferred from its kind.`;
     }
   }
   return { kind: "tx", at, text, ref, ...(txs.some(tx => tx.moves.some(m => m.instruction !== undefined)) ? { movements: txs.flatMap(tx => tx.moves.map(m => ({ ...m, signature: tx.signature }))) } : {}) };
@@ -158,7 +158,7 @@ function txEvidence(p: Presenting, e: Extract<Evidence, { kind: "tx" }>): Contra
 
 function groupedBuys(p: Presenting, txs: TransactionFact[]): string {
   const mint = p.facts.token.mint;
-  const bought = txs.flatMap(tx => tx.moves.filter(m => m.asset === mint && m.to === tx.fee_payer));
+  const bought = txs.flatMap(tx => tx.moves.filter(m => m.asset === mint && (m.operation === "buy" || (m.operation === undefined && p.isKnown(m.from)))));
   const raw = bought.reduce((sum, m) => sum + BigInt(m.raw), 0n);
   const curve = p.facts.token.bonding_curve !== null && bought.every(m => m.from === p.facts.token.bonding_curve);
   return T.buys({ count: word(txs.length), venue: curve ? "bonding-curve" : "pool", share: share(raw, p.supply) });
@@ -177,6 +177,8 @@ function groupedWithdrawals(p: Presenting, txs: TransactionFact[]): string {
 }
 
 function oneTx(p: Presenting, tx: TransactionFact): string {
+  if (tx.execution_status === "failed") return `Failed transaction; its instructions did not commit. Network fee paid by ${short(tx.fee_payer)}: ${sol(BigInt(tx.fee_lamports))}.`;
+  if (tx.moves.length === 0 && tx.kind === "transfer") return `Transaction with no decoded transfer. Network fee paid by ${short(tx.fee_payer)}: ${sol(BigInt(tx.fee_lamports))}. ${tx.parsing_gaps?.join(" ") ?? "Balance observations are retained separately."}`;
   const mint = p.facts.token.mint;
   const symbolOf = (asset: string): string =>
     asset === mint ? p.symbol() : (p.facts.launches.find(l => l.mint === asset)?.symbol ?? short(asset));
@@ -199,7 +201,7 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
       const launch = p.facts.launches.find(l => l.mint === t.mint && l.creator === t.trader);
       const what = t.mint === mint ? `${share(t.token_raw, p.supply)} of current supply` : launch === undefined ? `${t.token_raw} base units of ${symbolOf(t.mint)}` : `${share(t.token_raw, BigInt(launch.dev_bought_raw))} of the creator's observed initial ${symbolOf(t.mint)} purchase`;
       return t.quote_raw === null ? T.tradeNoSol({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what })
-        : T.trade({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what, sol: sol(t.quote_raw), ...(t.trader === payer ? {} : { payer: short(payer) }) });
+        : T.trade({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what, sol: t.quote_asset === "SOL" ? sol(t.quote_raw) : tokenAmount(t.quote_raw, t.quote_asset), ...(t.trader === payer ? {} : { payer: short(payer) }) });
     }).join("; ");
   }
   if (tx.kind === "transfer" && tx.moves.some(m => m.instruction !== undefined)) {
@@ -216,9 +218,9 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
         ...(created === mint ? {} : { symbol: symbolOf(created) }),
         creator: short(created === mint ? p.facts.token.creator : launch?.creator ?? payer),
       });
-      const purchases = tx.initial_supply_raw === undefined ? [] : (tx.trades ?? []).map(t => {
+      const purchases = tx.initial_supply_raw === undefined ? [] : (tx.trades ?? []).filter(t => t.mint === created && t.side === "buy").map(t => {
         const what = `${share(t.token_raw, BigInt(tx.initial_supply_raw ?? "0"))} of initial ${symbolOf(t.mint)} supply`;
-        return t.quote_raw === null ? T.tradeNoSol({ wallet: short(t.trader), side: "buys", what }) : T.trade({ wallet: short(t.trader), side: "buys", what, sol: sol(t.quote_raw) });
+        return t.quote_raw === null ? T.tradeNoSol({ wallet: short(t.trader), side: "buys", what }) : T.trade({ wallet: short(t.trader), side: "buys", what, sol: t.quote_asset === "SOL" ? sol(t.quote_raw) : tokenAmount(t.quote_raw, t.quote_asset) });
       });
       if (purchases.length === 0 && p.facts.history_reads !== undefined && launch !== undefined) {
         const received = tx.moves.filter(m => m.asset === created && m.to === launch.creator).reduce((sum, m) => sum + BigInt(m.raw), 0n);

@@ -79,7 +79,7 @@ function tradesIn(tx: FullTransaction, input: LaunchWindowInput): LaunchWindowTx
   const moves = movesOf(tx);
   return tradesOf(tx, moves, { mint: input.mint, isKnownAccount: a => a === input.bondingCurve })
     .filter(t => t.market === input.bondingCurve)
-    .map(t => ({ side: t.side, address: t.trader, token_raw: t.token_raw, sol_lamports: t.quote_raw }));
+    .map(t => ({ side: t.side, address: t.trader, token_raw: t.token_raw, sol_lamports: t.quote_asset === "SOL" ? t.quote_raw : null }));
 }
 
 /**

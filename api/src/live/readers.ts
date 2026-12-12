@@ -41,8 +41,8 @@ const parsedMint = z
       type: z.literal("mint"),
       info: z
         .object({
-          decimals: z.number(),
-          supply: z.string(),
+          decimals: z.number().int().min(0).max(255),
+          supply: z.string().regex(/^\d+$/),
           mintAuthority: z.string().nullable().optional(),
           freezeAuthority: z.string().nullable().optional(),
           extensions: z.array(z.object({ extension: z.string(), state: z.unknown().optional() }).loose()).optional(),
@@ -120,6 +120,10 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   }
   const info = parsed.data.parsed.info;
   const program = mintAccount.owner;
+  if (mintAccount.executable || ![TOKEN_PROGRAM, TOKEN_2022_PROGRAM].includes(program) || BigInt(info.supply) === 0n) {
+    const detail = BigInt(info.supply) === 0n ? "The mint has zero current supply; supply percentages have no defined denominator and this report cannot be calculated." : "The account is not a non-executable mint owned by SPL Token or Token-2022.";
+    return { ok: false, reason: "unavailable", detail, sourceReads: [{ module, what: "mint supply and owner", outcome: "not_found", detail, source: SOURCE.rpc, read_at: readAt }] };
+  }
   const extensions = info.extensions ?? [];
   r.raws.set(`account:${mint}:${slot}`, accounts.raw);
 
@@ -158,8 +162,8 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
       slot,
       outcome: "ok",
       observed: {
-        mint_authority: info.mintAuthority ?? null,
-        freeze_authority: info.freezeAuthority ?? null,
+        ...(info.mintAuthority === undefined ? {} : { mint_authority: info.mintAuthority }),
+        ...(info.freezeAuthority === undefined ? {} : { freeze_authority: info.freezeAuthority }),
         owner_program: program,
         extensions: extensions.map(e => e.extension),
       },
@@ -228,7 +232,7 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   if (migrated) {
     try {
       const page = await r.helius.transactions(pool.poolAuthority, { sortOrder: "asc", limit: 20, succeededOnly: true }, r.ctx, r.signal);
-      const tx = page.data.data.find(isPumpMigration);
+      const tx = page.data.data.find(tx => isPumpMigration(tx, mint));
       const fact = tx === undefined ? null : toTransactionFact(tx, { mint, isKnownAccount: known, source: SOURCE.history, readAt: iso(page.raw.fetchedAt) });
       if (tx !== undefined && fact !== null) {
         migration = { at: fact.at, signature: fact.signature, burned: lpBurned(tx, pool.lpMint) > 0n };
@@ -450,21 +454,29 @@ export type HoldersRead = { holdings: HoldingFact[]; count: number; readAt: stri
  */
 export async function readHolders(r: ReadContext, mint: string, tokenProgram: string, maxPages: number): Promise<HoldersRead> {
   const byOwner = new Map<string, bigint>();
+  const seen = new Map<string, string>();
+  const cursors = new Set<string>();
   let key: string | null = null;
   let pages = 0;
   let fetchedAt = r.now();
   do {
     const page = await r.helius.tokenAccountsPage(tokenProgram, mint, key, r.ctx, r.signal);
     pages += 1;
-    fetchedAt = page.raw.fetchedAt;
-    for (const { account } of page.data.accounts) {
+    fetchedAt = pages === 1 || page.raw.fetchedAt < fetchedAt ? page.raw.fetchedAt : fetchedAt;
+    for (const { pubkey, account } of page.data.accounts) {
+      const previous = seen.get(pubkey);
+      if (previous !== undefined && previous !== account.data[0]) throw new Error(`Holder account ${pubkey} changed between pages; a consistent balance was not established`);
+      if (previous !== undefined) continue;
+      seen.set(pubkey, account.data[0]);
       const bytes = base64Bytes(account.data[0]);
-      if (bytes.length < 40) continue;
+      if (bytes.length < 40) throw new Error(`Holder account ${pubkey} is missing its owner or balance bytes`);
       const owner = ownerOf(bytes);
       const amount = new DataView(bytes.buffer, bytes.byteOffset + 32, 8).getBigUint64(0, true);
       if (amount > 0n) byOwner.set(owner, (byOwner.get(owner) ?? 0n) + amount);
     }
     key = page.data.paginationKey ?? null;
+    if (key !== null && cursors.has(key)) throw new Error("Holder pagination repeated its cursor; coverage could not be established");
+    if (key !== null) cursors.add(key);
   } while (key !== null && pages < maxPages);
   const readAt = iso(fetchedAt);
   const holdings = [...byOwner.entries()]
