@@ -61,3 +61,15 @@ ES modules when Vite loads them: it exports every top-level declaration and give
 `index.html` from disk does not: module scripts need http.
 
 All tokens, addresses and accounts in the mockup are fictional.
+
+## Hackathon hosting (Cloudflare Workers)
+
+`wrangler.jsonc` explicitly serves `dist/` as a static SPA on the existing Worker `sniffer`.
+Workers Builds uses root `web`, build `pnpm run build`, deploy `npx wrangler deploy`.
+Leave `VITE_API_URL` unset: this release serves the fictional interactive case and the dated proof
+package, without an API, provider credentials or background jobs. Set `VITE_SITE_URL=https://sniffer.mmrzz.com`
+in the Cloudflare build environment for absolute social preview URLs.
+
+The release steps and submission requirements are in
+[`docs/backend/hackathon-release.md`](../docs/backend/hackathon-release.md).
+Only merge to `main` after approval: Workers Builds publishes pushes to that branch.

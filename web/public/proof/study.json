@@ -1,0 +1,6045 @@
+{
+  "provenance": {
+    "kind": "historical-run",
+    "source": "study_trial",
+    "taken_at": "2026-12-03T16:27:02.406Z",
+    "limitation": "Four counted pump.fun hours, not a representative launchpad study. Other launchpads were captured but have no followed outcomes here. Creator lookbacks do not cover a complete preceding week.",
+    "exported_tables": [
+      "study_snapshots",
+      "study_hours",
+      "study_launches (counts)",
+      "study_outcomes (derived public fields)"
+    ],
+    "raw_candles_included": false
+  },
+  "picture": {
+    "taken_at": "2026-12-03T16:27:02Z",
+    "method": {
+      "version": "1",
+      "active_volume_pct": 1,
+      "days": [
+        1,
+        7,
+        30
+      ],
+      "lookback_days": 7,
+      "min_told": 30
+    },
+    "launchpads": [
+      {
+        "id": "pump.fun",
+        "label": "pump.fun",
+        "cohort": "chain",
+        "launched": 6285,
+        "followed": 158,
+        "listed": 158,
+        "traded": 150,
+        "graduated": {
+          "told": 158,
+          "count": 6,
+          "pct": 3.8,
+          "low": 1.8,
+          "high": 8
+        },
+        "trading": {
+          "d1": {
+            "told": 158,
+            "count": 6,
+            "pct": 3.8,
+            "low": 1.8,
+            "high": 8
+          },
+          "d7": {
+            "told": 158,
+            "count": 1,
+            "pct": 0.6,
+            "low": 0.1,
+            "high": 3.5
+          },
+          "d30": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          }
+        },
+        "trading_traded": {
+          "d1": {
+            "told": 150,
+            "count": 6,
+            "pct": 4,
+            "low": 1.8,
+            "high": 8.5
+          },
+          "d7": {
+            "told": 150,
+            "count": 1,
+            "pct": 0.7,
+            "low": 0.1,
+            "high": 3.7
+          },
+          "d30": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          }
+        },
+        "curve": [
+          {
+            "day": 0,
+            "told": 150,
+            "count": 150
+          },
+          {
+            "day": 1,
+            "told": 150,
+            "count": 6
+          },
+          {
+            "day": 2,
+            "told": 150,
+            "count": 4
+          },
+          {
+            "day": 3,
+            "told": 150,
+            "count": 3
+          },
+          {
+            "day": 4,
+            "told": 150,
+            "count": 3
+          },
+          {
+            "day": 5,
+            "told": 150,
+            "count": 3
+          },
+          {
+            "day": 6,
+            "told": 150,
+            "count": 1
+          },
+          {
+            "day": 7,
+            "told": 150,
+            "count": 1
+          },
+          {
+            "day": 8,
+            "told": 150,
+            "count": 1
+          },
+          {
+            "day": 9,
+            "told": 150,
+            "count": 1
+          },
+          {
+            "day": 10,
+            "told": 150,
+            "count": 1
+          },
+          {
+            "day": 11,
+            "told": 150,
+            "count": 0
+          },
+          {
+            "day": 12,
+            "told": 150,
+            "count": 0
+          },
+          {
+            "day": 13,
+            "told": 150,
+            "count": 0
+          },
+          {
+            "day": 14,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 15,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 16,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 17,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 18,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 19,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 20,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 21,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 22,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 23,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 24,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 25,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 26,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 27,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 28,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 29,
+            "told": 0,
+            "count": 0
+          },
+          {
+            "day": 30,
+            "told": 0,
+            "count": 0
+          }
+        ],
+        "peak": {
+          "median_usd": "3226",
+          "p90_usd": "8394",
+          "over_100k": {
+            "told": 150,
+            "count": 2,
+            "pct": 1.3,
+            "low": 0.4,
+            "high": 4.7
+          }
+        },
+        "sample_permille": 25,
+        "cohort_from": "2026-11-20T00:00:07Z",
+        "cohort_to": "2026-11-20T03:59:48Z",
+        "read_from": "2026-12-03T16:09:36Z",
+        "read_to": "2026-12-03T16:26:59Z",
+        "source": "coingecko",
+        "launched_source": "helius-history"
+      }
+    ],
+    "deployers": [
+      {
+        "bucket": "0",
+        "followed": 0,
+        "trading": {
+          "d1": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          },
+          "d7": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          },
+          "d30": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          }
+        }
+      },
+      {
+        "bucket": "1-9",
+        "followed": 0,
+        "trading": {
+          "d1": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          },
+          "d7": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          },
+          "d30": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          }
+        }
+      },
+      {
+        "bucket": "10+",
+        "followed": 0,
+        "trading": {
+          "d1": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          },
+          "d7": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          },
+          "d30": {
+            "told": 0,
+            "count": 0,
+            "pct": null,
+            "low": null,
+            "high": null
+          }
+        }
+      }
+    ],
+    "weeks": [
+      {
+        "week": "2026-11-16",
+        "launchpad": "pump.fun",
+        "followed": 150,
+        "d7": {
+          "told": 150,
+          "count": 1,
+          "pct": 0.7,
+          "low": 0.1,
+          "high": 3.7
+        }
+      }
+    ],
+    "attribution": {
+      "text": "Powered by CoinGecko",
+      "url": "https://www.coingecko.com/en/api"
+    }
+  },
+  "tokens": [
+    {
+      "mint": "2rdyqyjp2HkCnaycGdnn2H1W8gkz7ftWtMis723Cpump",
+      "name": "satoshi",
+      "symbol": "S",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:59:48Z",
+      "creator": "3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc",
+      "earlier_launches_7d": 92,
+      "state": "history",
+      "peak_usd": "2384.29",
+      "peak_at": "2026-11-20T03:59:48Z",
+      "last_active_at": "2026-11-20T03:59:48Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/23hravhtCQ6f9mxkvcCXToG8wRVPRkiU3sWt63yxQ3VD",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "3GYUqjiy8qiGM6unjbaTdeGQNRv3NzVTHHUa2weppump",
+      "name": "rinse",
+      "symbol": "rinse",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:57:55Z",
+      "creator": "JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "3672.2",
+      "peak_at": "2026-11-20T03:57:55Z",
+      "last_active_at": "2026-11-20T03:57:55Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/HZjzoa1t6vQHXNzijyU96UBZ23kDGLR6RdQJsJKL8qz",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "7gT7Y3wTQqLDwginxrgUXjNGqjtAM4SgLtYwoQAGpump",
+      "name": "MEME",
+      "symbol": "MEME",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:57:37Z",
+      "creator": "B9uncdjS3s7oqQhjLCvWWEdsmzzKJGB92f7qzsBGPMQf",
+      "earlier_launches_7d": 8,
+      "state": "history",
+      "peak_usd": "3624.01",
+      "peak_at": "2026-11-20T03:57:37Z",
+      "last_active_at": "2026-11-20T03:57:37Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/DU9DimzC9YtcweUpWWx9XvumGvNspps4hHFUNpuXntCr",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "G4BSHeb4UacBbJK81GrADCJyhikmEXcpLaVpuRo8pump",
+      "name": "satoshi",
+      "symbol": "S",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:54:54Z",
+      "creator": "3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc",
+      "earlier_launches_7d": 88,
+      "state": "history",
+      "peak_usd": "2652.91",
+      "peak_at": "2026-11-20T03:54:54Z",
+      "last_active_at": "2026-11-20T03:54:54Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7bNvvZg6K74n6K8dG2m4XiNg8MTv43T2anT9rb1apwn9",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "HXQmwcP1itfpKUt4D2S4YCbDoys9foREewNAuer9pump",
+      "name": "T est",
+      "symbol": "T est",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:51:17Z",
+      "creator": "EgDhoqtLiXJrHRKYEH8YgsA8S5tMCczDops6UrnJ5yZJ",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "2812.65",
+      "peak_at": "2026-11-20T03:51:17Z",
+      "last_active_at": "2026-11-22T03:51:17Z",
+      "trading": {
+        "d1": true,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          909
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/DeE3Zrvh5QqmZBGya8Kmt3ojCabQ1UkuesLYx8bcHe6d",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "3TrRP9C9TrJTNY7v9BB9R5YBkCdZMH2kvY79CVoJpump",
+      "name": "Fiona the Hippo",
+      "symbol": "FIONA",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:47:59Z",
+      "creator": "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+      "earlier_launches_7d": 18,
+      "state": "history",
+      "peak_usd": "4538.69",
+      "peak_at": "2026-11-20T03:47:59Z",
+      "last_active_at": "2026-11-20T03:47:59Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          3,
+          470
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3PWqaDHoQjSNi9pYaFaNA4JGHjVbMbA3EarYuwpzVE7p",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "J51CX29bCdfYy7nWVoBxyp3txvtQnrZfXW6ZG4GGpump",
+      "name": "United Shit Dollar",
+      "symbol": "USD",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:47:24Z",
+      "creator": "D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA",
+      "earlier_launches_7d": 16,
+      "state": "history",
+      "peak_usd": "6985.55",
+      "peak_at": "2026-11-20T03:47:24Z",
+      "last_active_at": "2026-11-20T03:47:24Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8Eh5WLednfHzpLEYMBFE6ebPXy1XahjCVSmDo2NmPWwX",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "7Nn7mTWuzmDLbvU4PPX4ST5fcqS8tyWHtA9kFosopump",
+      "name": "HONEYPOT",
+      "symbol": "HONEYPOT",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:45:36Z",
+      "creator": "FosV4KPR1awRDAaeCDq8Tf4cGoZ4oiP9CUF9YkMiLrjP",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": "1651.75",
+      "peak_at": "2026-11-20T03:45:36Z",
+      "last_active_at": "2026-11-20T03:45:36Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7Tik5b1tLZZsE4ConFXgbQtPwKbQaoZrWCitNRZHy39J",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "D8azwCspMcmPRbzywUPwvykyNY98gxz93GpShCARpump",
+      "name": "Dunesday",
+      "symbol": "DNSDY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:43:13Z",
+      "creator": "FBvdJvcWxafy31qouowSkCECRho77qrxx53VjpN1BMiT",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/FcYwVpK4CKKL2EXriN8NA1nR8MBgBjM9UMtNAsskR2Ri",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "8PFHoqGGA4wjP7m2fqCWiddoZFYNfPufns1wvLnCpump",
+      "name": "Dacity Coin Crash",
+      "symbol": "DCC",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:39:49Z",
+      "creator": "6QVL6nfss9pnve83q4cxZbHdDmgryGmmi23LjBfsuvQL",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3144.92",
+      "peak_at": "2026-11-20T03:39:49Z",
+      "last_active_at": "2026-11-20T03:39:49Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/45JfqjY8GWfLVnDDhs9XSVbSZWUSc5yro3xXmAYamj5A",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "8qhkPRtCwZzan4hKj8XzrpzG1eA2M6biAUHwHPU8pump",
+      "name": "Neko",
+      "symbol": "Neko",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:38:50Z",
+      "creator": "8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN",
+      "earlier_launches_7d": 6,
+      "state": "history",
+      "peak_usd": "3552.17",
+      "peak_at": "2026-11-20T03:38:50Z",
+      "last_active_at": "2026-11-20T03:38:50Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7wBQi8XEMojvbXx54k3boJeg2SMwKGbi6TJfHqLFgERK",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "5hNmAfXWpMZmew244pZgJK7tbV4vjdV3w1y8afm1pump",
+      "name": "goku coin",
+      "symbol": "sol",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:37:59Z",
+      "creator": "C98byaFSivLfni8XPRuiztwTwoYcZKzeejKoVAvDtbzd",
+      "earlier_launches_7d": 70,
+      "state": "history",
+      "peak_usd": "2439.57",
+      "peak_at": "2026-11-20T03:37:59Z",
+      "last_active_at": "2026-11-20T03:37:59Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/GgJejz3Q826p5kG8VXw2S4uQei5pbqypFuFMGgVyFMUH",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "HbyabACBJLMq1yGUHxKs9vjy1rcNTZoaZf3Uda2apump",
+      "name": "satoshi",
+      "symbol": "S",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:37:06Z",
+      "creator": "3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc",
+      "earlier_launches_7d": 74,
+      "state": "history",
+      "peak_usd": "3869.52",
+      "peak_at": "2026-11-20T03:37:06Z",
+      "last_active_at": "2026-11-20T03:37:06Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4PP3rtorHWuFhmmf54ZpMBymjdyaToRfqLwEQqJwiqaF",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "BVf8EAKtr7XtSU6rYXhoLsNDw3wW3bdqF7y4293bpump",
+      "name": "The Amazon Monkey",
+      "symbol": "ELIZABETH",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:35:52Z",
+      "creator": "C98byaFSivLfni8XPRuiztwTwoYcZKzeejKoVAvDtbzd",
+      "earlier_launches_7d": 66,
+      "state": "history",
+      "peak_usd": "2185.58",
+      "peak_at": "2026-11-20T03:35:52Z",
+      "last_active_at": "2026-11-20T03:35:52Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/HsRimbBxs8pu6PiznfRg2F6qzsk7G8ZhP6marrgq4r1Y",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "FBjxnyomFxk2U7Z3SFLjzbtTUAG4Xp9VWT22Q6RYpump",
+      "name": "inu",
+      "symbol": "inu",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:35:12Z",
+      "creator": "HwHKizCPW4zVtTyC8zee2NEpV2KGFTzweNP5PReFNi4n",
+      "earlier_launches_7d": 11,
+      "state": "history",
+      "peak_usd": "2018.38",
+      "peak_at": "2026-11-20T03:35:12Z",
+      "last_active_at": "2026-11-20T03:35:12Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6UWKzqWp2Nr4v286YefKFciTz6WHPk7zNUEr58KKRpCb",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "Eqiav3bzPT8MayTuE1n9zVHG3kkCj6wGtndqXuVYpump",
+      "name": "satoshi",
+      "symbol": "S",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:34:16Z",
+      "creator": "3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc",
+      "earlier_launches_7d": 72,
+      "state": "history",
+      "peak_usd": "2230.06",
+      "peak_at": "2026-11-20T03:34:16Z",
+      "last_active_at": "2026-11-20T03:34:16Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Cz9ShGXSV8RN1rRjafWvNcLNBEbgr6p1gjLvJEb25LyJ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:59Z"
+    },
+    {
+      "mint": "DjMXZaVyjvePjvjm1HpW4CfGNt7CjtLN2gp2ePXepump",
+      "name": "The Yellow Bull",
+      "symbol": "YBB",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:34:13Z",
+      "creator": "7Pn9SEQfa9vmb3q3iYLDP4omUAFxfyfGxJXkZq4t5k9P",
+      "earlier_launches_7d": 14,
+      "state": "history",
+      "peak_usd": "4156.49",
+      "peak_at": "2026-11-20T03:34:13Z",
+      "last_active_at": "2026-11-20T03:34:13Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": true,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          12,
+          1
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6i4PkWr9XEGkrMFRekVJig9zBfwyQ5t3sg3bm6wLAV3d",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "4MiZhtx5dQPgbyvSDeftgxAxet6dLvf4QfekMxSrpump",
+      "name": "InuBooty",
+      "symbol": "$BOOTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:31:06Z",
+      "creator": "C98byaFSivLfni8XPRuiztwTwoYcZKzeejKoVAvDtbzd",
+      "earlier_launches_7d": 60,
+      "state": "history",
+      "peak_usd": "2758.63",
+      "peak_at": "2026-11-20T03:31:06Z",
+      "last_active_at": "2026-11-20T03:31:06Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/FNZ9xToWE8Pst5kqCPVDZ5tQezqgZ1ab2AkRoBumVmrB",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "2aJv65URaFnDQKtxZEnjXYt1vqdq4f7iEhKbZVQNpump",
+      "name": "inu",
+      "symbol": "inu",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:26:49Z",
+      "creator": "HwHKizCPW4zVtTyC8zee2NEpV2KGFTzweNP5PReFNi4n",
+      "earlier_launches_7d": 7,
+      "state": "history",
+      "peak_usd": "22368.33",
+      "peak_at": "2026-11-20T03:26:49Z",
+      "last_active_at": "2026-11-20T03:26:49Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/A8juhRhnxKBDnQdMAhsLSjYN2b7MWHCTekFD9YBArNb5",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "J4TukHiGeS7N1vgEvGuGfnHPb5vcef4ovAkyVTN6pump",
+      "name": "Lusia",
+      "symbol": "LUSIA",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:25:04Z",
+      "creator": "Cb7SApvwSALSHraK7CttQh6TS4siY9TfmjWwvY3GSfsr",
+      "earlier_launches_7d": 6,
+      "state": "history",
+      "peak_usd": "2153.31",
+      "peak_at": "2026-11-20T03:25:04Z",
+      "last_active_at": "2026-11-20T03:25:04Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/33u18S4UsPG8RwAzq8e4LygvYHpNeN3otYEtXPshLuqZ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "DeLGKdG8wQ1ce1u9w6AdERVWfJe4G7BWAZytVD3Hpump",
+      "name": "Devi",
+      "symbol": "DEVI",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:19:08Z",
+      "creator": "JDQKDrc1TQgBRvdFh56tkta5sYcDj1SoP52Eiu64rSrT",
+      "earlier_launches_7d": 8,
+      "state": "history",
+      "peak_usd": "8394.11",
+      "peak_at": "2026-11-20T03:19:08Z",
+      "last_active_at": "2026-11-25T03:19:08Z",
+      "trading": {
+        "d1": true,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          5,
+          319
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4wUppAM5WsMJBAF2hYopaopNmvWiFy88aGEN6cCNLmvf",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "GPHuXhTPEEXZpFwdHGVgy1CSjQRPQwSeTK2Ft8r8pump",
+      "name": "MoonCoin",
+      "symbol": "MOONCOIN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:18:41Z",
+      "creator": "3p8HjoYvDsK994F7EJ2KTK4kLFTidw391fNJFZb3w6rV",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": "6416.07",
+      "peak_at": "2026-11-20T03:18:41Z",
+      "last_active_at": "2026-11-20T03:18:41Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/63w5iVbAw1ZoWDh7bLUSZPSqeHkG1faPHkZWjuWVW9KG",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "FSk4E52LEAifuXGkMEBSDTRPRFGMiA7sQNbpaj8Dpump",
+      "name": "JENSEN LONG",
+      "symbol": "JLONG",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:17:19Z",
+      "creator": "HpvTeNmU5JZxJfJF6xKMBKphBBKyJpbSFh9DQGoQdoex",
+      "earlier_launches_7d": 136,
+      "state": "history",
+      "peak_usd": "2342.31",
+      "peak_at": "2026-11-20T03:17:19Z",
+      "last_active_at": "2026-11-20T03:17:19Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3ZH4UwSGmWYMn3sstU8iVM3JuHU6QyczwTGuBaeMN4Rk",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "7ARwmQvUHxQ8xUeTvFm7MLKdgCtL78FM7Mk2UgLF3CeS",
+      "name": "O'Neill cylinders",
+      "symbol": "ONEILL",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:17:13Z",
+      "creator": "B9Zbs2W9VK22AHnCWiK4PqBueDFzN17RNAFu5uFozLMJ",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3825.45",
+      "peak_at": "2026-11-20T03:17:13Z",
+      "last_active_at": "2026-11-21T03:17:13Z",
+      "trading": {
+        "d1": true,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          805
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/2ag7Lx3oMU2TqUqf65cChswicfY9ydzJXiAK6NHhuvZm",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "HBw3iAYLoXewcMpVms1CHn5a1YWBwJceUsthDizgpump",
+      "name": "Moodeng the Hippo",
+      "symbol": "MOODENG",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:16:42Z",
+      "creator": "29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8",
+      "earlier_launches_7d": 17,
+      "state": "history",
+      "peak_usd": "3499.67",
+      "peak_at": "2026-11-20T03:16:42Z",
+      "last_active_at": "2026-11-20T03:16:42Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/EFtGxJXWuuxvzenGgiRsvZhdGhC3HqHaAkgrPUazxgLm",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "GFuvbF8i9SZoZzVxcYAy5jLkoMyRBBfLtMvDwA5Vpump",
+      "name": "Hungry Hippo",
+      "symbol": "Fiona",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:15:30Z",
+      "creator": "8GJuSAtUpgkBVCp7rGoby63YXa4vSL4TY8Cu12oAoa2f",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "4049.99",
+      "peak_at": "2026-11-20T03:15:30Z",
+      "last_active_at": "2026-11-20T03:15:30Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/qJbpQZFVXnZhvB1esvWsV7EHSgEvmfSVUvkpEsZcnYZ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "CKywhD1QguTvKBUi7pqDYJaS8N435U7jqd61eB6Hpump",
+      "name": "MoonPuP Mayham",
+      "symbol": "mpupm",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:11:20Z",
+      "creator": "HMV86YcgCfsHHo4Cd9UqF8HnLCN9HRTFjoXZ5CxuHs9W",
+      "earlier_launches_7d": 69,
+      "state": "history",
+      "peak_usd": "2952.12",
+      "peak_at": "2026-11-20T03:11:20Z",
+      "last_active_at": "2026-11-20T03:11:20Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/36h6V85epy8ds8nnHnWx6pUVS4idE5kxyfiJaAtmDKTH",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "Hx14AHKEkTfmnkki1A4Cbw3Vkze3StPAFQSMj13opump",
+      "name": "spamu",
+      "symbol": "NASA",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:10:02Z",
+      "creator": "AkGE6oTyhP9bwELWVf5BKmmvquP5TT9FEk2CB9e4mQn8",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "4004.04",
+      "peak_at": "2026-11-20T03:10:02Z",
+      "last_active_at": "2026-11-20T03:10:02Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8etM7oYUsbJ7qz4f83uDNnzPZuKuaDxLEHX5jbTYyfLW",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "73FTwx1idAunYPmbLW5fDgyk72AjqCswUtcK9y5Kpump",
+      "name": "BOOBCOIN",
+      "symbol": "Boob",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:07:36Z",
+      "creator": "9kEHnW7x8mpRBkDYkCcSdvn1eYwe8cwXwAXdPS9JUfJD",
+      "earlier_launches_7d": 24,
+      "state": "history",
+      "peak_usd": "2480.04",
+      "peak_at": "2026-11-20T03:07:36Z",
+      "last_active_at": "2026-11-20T03:07:36Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8BtttYYyC9TmERV15gvRaZ7wQW9yvs6VhZoh3AkqVzwc",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "8saYRg7Kq3fuqxNv3scsZzKkTD8M2DFPFpcmoneDpump",
+      "name": "uinhim",
+      "symbol": "uinhim",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:07:07Z",
+      "creator": "JZKSgvTM25WL1jNqQb3GWmzN4zMmHLZweswhXGHXN9u",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "5183.73",
+      "peak_at": "2026-11-20T03:07:07Z",
+      "last_active_at": "2026-11-20T03:07:07Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": true,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9Lt3vDZpK5C8Ar7wERRLk52BDjLuyNyyozJKQfyFm6Sd",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "F88SK8pEssh4GK97Fm921uvizZ4h4Eevedh8UcPbpump",
+      "name": "Jensen Kong",
+      "symbol": "KONG",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:05:19Z",
+      "creator": "HpvTeNmU5JZxJfJF6xKMBKphBBKyJpbSFh9DQGoQdoex",
+      "earlier_launches_7d": 118,
+      "state": "history",
+      "peak_usd": "4352.73",
+      "peak_at": "2026-11-20T03:05:19Z",
+      "last_active_at": "2026-11-20T03:05:19Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7PuFGLXZjRJPwSDsxidcSXWhJrMDMcFFCJfSK8m9LdRZ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "GW7P8LUsK2B2dzsqxvAF74aRAGZc455PyBsR4R9Tpump",
+      "name": "Niggward",
+      "symbol": "Niggward",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:05:13Z",
+      "creator": "9yeCZ3ryYiRdqqGac1wtz9e5jSWJEbzmZ2TtU4LJpnNm",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7io6StUVPAyPJQb2kBeaedhFru5RoCU5A5YwPi6hG8ad",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "G3FLvCGnkSSryWpfuVAbmb7RiSVHiMWh4w6jwKL5pump",
+      "name": "make",
+      "symbol": "Na",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T03:04:38Z",
+      "creator": "2XLiBehMifx8ZUdcPeteFmdgVFvLyqdTJqum7kmYqfHR",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "7664.24",
+      "peak_at": "2026-11-20T03:04:38Z",
+      "last_active_at": "2026-11-20T03:04:38Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/HCnnpT4XmYnz7foZaeX3n1sHDUZY1oP7MN49c3gMfZgF",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "DEkZmDNmLNizyBajM726qEtW2pvkBotg7yseZbqApump",
+      "name": "We've Won",
+      "symbol": "HAHAHA",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:59:47Z",
+      "creator": "sAhs4ASzJNXbXRmBjcn3ou8s8rn7feYtZJduBoJRsFS",
+      "earlier_launches_7d": 50,
+      "state": "history",
+      "peak_usd": "3214.01",
+      "peak_at": "2026-11-20T02:59:47Z",
+      "last_active_at": "2026-11-20T02:59:47Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/CiRt4rsdR2rGG9GKz6gcweTyZygAbymoqd2b57TRU6C",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "GDsGm1ckm1nXRmfbM9iiW5wcaHukjwvpNP58TCTBpump",
+      "name": "MoonPuP Mayham",
+      "symbol": "mpupm",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:57:16Z",
+      "creator": "HMV86YcgCfsHHo4Cd9UqF8HnLCN9HRTFjoXZ5CxuHs9W",
+      "earlier_launches_7d": 53,
+      "state": "history",
+      "peak_usd": "2431.11",
+      "peak_at": "2026-11-20T02:57:16Z",
+      "last_active_at": "2026-11-20T02:57:16Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/H5Y8XpwMi9ooXMJSj7LrrBBuBmUYf1q7yjrmLncZgo5d",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "HCHNEYMPyyjh5UcQkEbbgD2Y6xnbyy5L2hvfTfLWpump",
+      "name": "RIP Jason &amp; Lucia",
+      "symbol": "RIP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:55:30Z",
+      "creator": "T8rzmu6GthMjhjd78xHiAe65DxDCwTKNrc1XHSCud7f",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3211.93",
+      "peak_at": "2026-11-20T02:55:30Z",
+      "last_active_at": "2026-11-20T02:55:30Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7gJVJfztZR6z5SMHyRcGLFY6pBzLgQekeUsbKdo1Hj81",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "7izKfsEem6sCjGMBCjHona9fthBfc55agqpRmXybpump",
+      "name": "InuBooty",
+      "symbol": "$BOOTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:52:43Z",
+      "creator": "C98byaFSivLfni8XPRuiztwTwoYcZKzeejKoVAvDtbzd",
+      "earlier_launches_7d": 35,
+      "state": "history",
+      "peak_usd": "4558.8",
+      "peak_at": "2026-11-20T02:52:43Z",
+      "last_active_at": "2026-11-20T02:52:43Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6DVHLp7A1nqgReAsQt77xZy6yGWYAhSe2yeQEK3XSn7U",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "Cwp6mAXv3BqMUNQcaG6cmJo9iUYVBRHuzrXy8j5DRG6s",
+      "name": "Misu &amp; Bear",
+      "symbol": "M&amp;B",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:48:56Z",
+      "creator": "EDXdh4LfneexjQjnHgBVGa5cCdPHcpmQqsQtFgi9wbns",
+      "earlier_launches_7d": 81,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Hnbckt7J5HvGxfZLVqHnAFsm3SeY9YZTWFMtj4ZL1B5t",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "CTZRUP1hAXzSK59FcnxSxAWjitd4KqE6ubcuwEnCpump",
+      "name": "Feral Specter",
+      "symbol": "FERSPE",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:48:51Z",
+      "creator": "5vEqHQzaStyDfMpMEz6ny4sem61enx2Yd1A9P5k2xfAx",
+      "earlier_launches_7d": 38,
+      "state": "history",
+      "peak_usd": "2271.77",
+      "peak_at": "2026-11-20T02:48:51Z",
+      "last_active_at": "2026-11-20T02:48:51Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7KbH2ZjxewDkeGHc5sHngC1E2WDEMD5nVwZeERpLPULg",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "5RZH5p8vaW8XSgC1XJoj7hc4VKULAK5L6qLt2g6Ppump",
+      "name": "MIKE PYTHON",
+      "symbol": "PYTHON",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:48:27Z",
+      "creator": "HpvTeNmU5JZxJfJF6xKMBKphBBKyJpbSFh9DQGoQdoex",
+      "earlier_launches_7d": 97,
+      "state": "history",
+      "peak_usd": "8230.2",
+      "peak_at": "2026-11-20T02:48:27Z",
+      "last_active_at": "2026-11-20T02:48:27Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          631
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Ee2xefQA1MUwrqQCoXJQvgcQAdTccLBWFNSvyjJcSnTm",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "H52VKc62h8AtwXHVVAmkKnzcQcC2FNNtvX1irE9jpump",
+      "name": "🐸 Moon Frog",
+      "symbol": "$MFRG",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:47:51Z",
+      "creator": "5yYXarWgThZEF6fWpoRz896tpCjTHfXZsdubBk4dGQjM",
+      "earlier_launches_7d": 34,
+      "state": "history",
+      "peak_usd": "6026.35",
+      "peak_at": "2026-11-20T02:47:51Z",
+      "last_active_at": "2026-11-20T02:47:51Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/85oVEMJuYGCaMspKyXFGrSgg8sYR9yX7qSxpUQ85rXZ1",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "2p15bSfpDvkqmE9DWcRADYupRiSzLanZass7bLaqpump",
+      "name": "USMS",
+      "symbol": "USMS",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:46:52Z",
+      "creator": "5yYXarWgThZEF6fWpoRz896tpCjTHfXZsdubBk4dGQjM",
+      "earlier_launches_7d": 33,
+      "state": "history",
+      "peak_usd": "4162.59",
+      "peak_at": "2026-11-20T02:46:52Z",
+      "last_active_at": "2026-11-20T02:46:52Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/EFfAgGWA3TtJPTrcEYepHtoyfgp1oYnGUpeRcj3VhkUJ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "4YfMiFAcmyAEvebEwzQfLpmp5wiWP9RcrUSXbWrEpump",
+      "name": "EVILcoin",
+      "symbol": "EVIL",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:44:14Z",
+      "creator": "39WKxXZcM2bFxZzhk7zwz1kZP2LVfYvHhuzdQZfwJj1N",
+      "earlier_launches_7d": 4,
+      "state": "history",
+      "peak_usd": "9518.41",
+      "peak_at": "2026-11-20T02:44:14Z",
+      "last_active_at": "2026-11-20T02:44:14Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/tL1ueuQBru28sakquCZoNexgMxVd2VcqypC321S4wtC",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "2VaApMsCH2Wch1kPy9hZ5ixnKQLbq81fmh4LBEoKpump",
+      "name": "DICE",
+      "symbol": "DICE",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:42:23Z",
+      "creator": "ExNvojTKcNxafcZhKxvK2hWDkqFzJWHD1V1HQjR91spJ",
+      "earlier_launches_7d": 66,
+      "state": "history",
+      "peak_usd": "2082.08",
+      "peak_at": "2026-11-20T02:42:23Z",
+      "last_active_at": "2026-11-20T02:42:23Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3TEDQ4NtffmsznzB9dL5khhacnDBQnemzBn6MJewbHYX",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "3V336r6vLNJQrKSGTYH7iSiLmQsNdStsCrJqsbUfpump",
+      "name": "FOTF",
+      "symbol": "FOTF",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:40:25Z",
+      "creator": "3UYM4bKGbWWhr4gPpKF2u1QB2AdAbhh5d1d8qA5LHMbf",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2828.71",
+      "peak_at": "2026-11-20T02:40:25Z",
+      "last_active_at": "2026-11-20T02:40:25Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/FZXng6BMixCYBwuEvpgrtMzxrrF6khgpqKFgtf6FuBy8",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "8f4kEAJ2cg4dL8hgK1yGnB2q8ZSY3ipnp7pA3TMpump",
+      "name": "CatZilla",
+      "symbol": "CATZILLA",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:39:56Z",
+      "creator": "7Zx6fSR8VriPediA1FwqfBSWoBYFhQC3pJpyzGjr4Dms",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "115625.83",
+      "peak_at": "2026-11-20T02:39:56Z",
+      "last_active_at": "2026-11-20T02:39:56Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": true,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          11
+        ],
+        [
+          10,
+          11
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/APzzEarKBb8Wjrzu9xZ7KT9tr9YXvsfJiHEqrptbCMdY",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "6dAF3uk1u6ByVqTUqtuWt4rQqhJVsixkoLuJyawdpump",
+      "name": "AnsemOnFone",
+      "symbol": "Afone",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:39:11Z",
+      "creator": "BXinpydeR22xKPzMTWAMNFrA92VtAo6kdupBW6rCaQQn",
+      "earlier_launches_7d": 17,
+      "state": "history",
+      "peak_usd": "5991.46",
+      "peak_at": "2026-11-30T02:39:11Z",
+      "last_active_at": "2026-11-30T02:39:11Z",
+      "trading": {
+        "d1": true,
+        "d7": true,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          419
+        ],
+        [
+          10,
+          1000
+        ],
+        [
+          11,
+          344
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6WhgpYiz7xq1MJrbWBZBr7nAbAyKUAyafD66eqCiFd8D",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "8vLfZ8HkWBazJBJXs1ymDrU6vtuRCPKkGVTFGaRCpump",
+      "name": "OTTERPRENEUR",
+      "symbol": "OTTER",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:38:55Z",
+      "creator": "7JGURWDvU3TqZbpQxV3QoSzrZyUbp58gbhM96zdKQYj5",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3061.12",
+      "peak_at": "2026-11-20T02:38:55Z",
+      "last_active_at": "2026-11-20T02:38:55Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/yW1k1nNp8nYcuWpUXsZG6FgPymmDFT3HP8i24W4vifQ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "rchXAeAm2HydHgBrbfsmrJ15t3un2awqScwRUHrpump",
+      "name": "Bakunin",
+      "symbol": "BAKUNIN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:38:08Z",
+      "creator": "25a5VHAbDYyEz2hXYY99CpfPPBEPocqAxF3U3bmkwm7e",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2175.79",
+      "peak_at": "2026-11-20T02:38:08Z",
+      "last_active_at": "2026-11-20T02:38:08Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/HDb6QGUxqyi24ZUP5FUbJZJNkK4LSiuk7Va5PZr5DAKR",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "CbswjQQSqcr5spiSDggwEm5iKYkNdx6uvaKuymT3pump",
+      "name": "HuskyMoon",
+      "symbol": "HUSKY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:33:48Z",
+      "creator": "BSmRWzv96QAswJaTqcmJmk5o7UsCeSsdtzDH4DbfMLct",
+      "earlier_launches_7d": 16,
+      "state": "history",
+      "peak_usd": "2829.29",
+      "peak_at": "2026-11-20T02:33:48Z",
+      "last_active_at": "2026-11-20T02:33:48Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7hL3FfFg5esgv7quvr1BwW8xoZbnUhof5usvPW2VRzti",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "4jDtU5LL2upeyTgx9pjabfBERzAFRqTAPEEDGumCpump",
+      "name": "FIONA BROTHER READ!!",
+      "symbol": "Marmo",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:31:22Z",
+      "creator": "9pd4BZe1X52uBTTQEiErX8izaCVVwsr8P9o9qZAR9QGj",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "3399.92",
+      "peak_at": "2026-11-20T02:31:22Z",
+      "last_active_at": "2026-11-20T02:31:22Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          602
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/BQUXMWGTTo4PkZviruKRfgbNPPuJfbjaZ35PBXPF4Hg8",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "JC3hAj9Q8n6pH2tMEGkyDr3sR7xSahN2xAcZrpuLpump",
+      "name": "FIONA BROTHER READ!!",
+      "symbol": "Marmo",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:31:18Z",
+      "creator": "9pd4BZe1X52uBTTQEiErX8izaCVVwsr8P9o9qZAR9QGj",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "2009.38",
+      "peak_at": "2026-11-20T02:31:18Z",
+      "last_active_at": "2026-11-20T02:31:18Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/7EhX2GPatdJaWqigFJdSf2HeuF47si22tiqW1HanWFVA",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "FNmrP1zKP2tLjatMB2FxWodBbx8kDXc8WjKU4PLEpump",
+      "name": "Alien Shiba Inux",
+      "symbol": "INUX",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:31:14Z",
+      "creator": "8CoALkK5zmrcMMC9Sz6QyRZQU1bg5yMApiGky6kaYaFE",
+      "earlier_launches_7d": 37,
+      "state": "history",
+      "peak_usd": "5421.9",
+      "peak_at": "2026-11-20T02:31:14Z",
+      "last_active_at": "2026-11-20T02:31:14Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": true,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          12,
+          1
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9K6SmLKQXHDgzLtgh7hCAeZbL21gMDTFnJUdDSKe2MXT",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "FQb67KbydLSPx3avvQGab7UdLYiHGw5hvJk2mJU8pump",
+      "name": "Ni Hao Trump",
+      "symbol": "NiTrump",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:30:34Z",
+      "creator": "BXinpydeR22xKPzMTWAMNFrA92VtAo6kdupBW6rCaQQn",
+      "earlier_launches_7d": 14,
+      "state": "history",
+      "peak_usd": "4140.11",
+      "peak_at": "2026-11-20T02:30:34Z",
+      "last_active_at": "2026-11-20T02:30:34Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          477
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9YaTgXQFdnMcHHAjRAGBrZqUL4FTshwU22xFqbtWumas",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "DuyKVyzsjiA9CXyY6m81ttEfFKQqkVMrT7SG42mFpump",
+      "name": "GOATMENACE",
+      "symbol": "MGOAT",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:30:28Z",
+      "creator": "9kEHnW7x8mpRBkDYkCcSdvn1eYwe8cwXwAXdPS9JUfJD",
+      "earlier_launches_7d": 5,
+      "state": "history",
+      "peak_usd": "9386.96",
+      "peak_at": "2026-11-20T02:30:28Z",
+      "last_active_at": "2026-11-20T02:30:28Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/65GeTPg88cPquqU7QYxroEAYiJbCLmRyo1F8vN8gBywF",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "Bsu2wyfDvHHdbBk7S9Ea3zXKWZKaaT9JqnHmpLVJpump",
+      "name": "MoonPuP Mayham",
+      "symbol": "mpupm",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:26:03Z",
+      "creator": "HMV86YcgCfsHHo4Cd9UqF8HnLCN9HRTFjoXZ5CxuHs9W",
+      "earlier_launches_7d": 22,
+      "state": "history",
+      "peak_usd": "2174.56",
+      "peak_at": "2026-11-20T02:26:03Z",
+      "last_active_at": "2026-11-20T02:26:03Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/bYEjk18UVRxJiL6HXmASCEkZEHjeB3PQkKudku4hRty",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "3kpH5gNTCDQZ3Qie9pRQq32HTwTT6xqXtdScgHHNpump",
+      "name": "guld",
+      "symbol": "guld",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:23:41Z",
+      "creator": "e6aczgVKEUErTn9bUWcdohYtQWBr2fVeVRBgZiK41VT",
+      "earlier_launches_7d": 5,
+      "state": "history",
+      "peak_usd": "3542.05",
+      "peak_at": "2026-11-20T02:23:41Z",
+      "last_active_at": "2026-11-20T02:23:41Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8wNCAqdGHTELFG1D4kbMpRaTD7AHxZ5mm9yYsP6Tu3Fo",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "DC7WNS1DDP2XM8LxLnvohjwo5BVTSGjQKkNkLQqipump",
+      "name": "Grand Cuck Auto VI",
+      "symbol": "CUCK",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:21:19Z",
+      "creator": "CcV7Ag6pj1L2h3yXfBHoRsa28MGXme1NcsPfQbHRnHxo",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3182.11",
+      "peak_at": "2026-11-20T02:21:19Z",
+      "last_active_at": "2026-11-20T02:21:19Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/BXDLRviA4noeUpBHJiEHNhD65cS68yY2icdDTFyXx6CE",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "ALe2JfwHhq9LAdVXQFmBCh8m8rWuYCoosiQJ4ZsJpump",
+      "name": "only coin ever in a gta game lma",
+      "symbol": "DCTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:20:17Z",
+      "creator": "E1hu6KhT4CERj2b5tpWcF5jZxFhWHR5FUdKqYjDLaxjW",
+      "earlier_launches_7d": 159,
+      "state": "history",
+      "peak_usd": "2017.41",
+      "peak_at": "2026-11-20T02:20:17Z",
+      "last_active_at": "2026-11-20T02:20:17Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6e35WCjyKSYgpa3KeAei3CZauHt1hvyzfKN9oqZRTGnb",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "Yh6nPS6F12QBDmGCy71JzjH7F3XM7ogS7pFjN7jpump",
+      "name": "Dihcity",
+      "symbol": "DIHCITY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:20:15Z",
+      "creator": "BADxcCczKSRuKNn5oMsrGrXepo23bwHgzgGuTeZYw6RQ",
+      "earlier_launches_7d": 15,
+      "state": "history",
+      "peak_usd": "3054.87",
+      "peak_at": "2026-11-20T02:20:15Z",
+      "last_active_at": "2026-11-20T02:20:15Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/EH2dgRH3QyGHCJPokrBJgQr3CtXGTEhyyVmibohxrSFn",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "CLTujZRBGYq2aKtoE3EvFqcekWQpViyFdhLV1op6pump",
+      "name": "Alien Shiba Inux",
+      "symbol": "INUX",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:18:21Z",
+      "creator": "8CoALkK5zmrcMMC9Sz6QyRZQU1bg5yMApiGky6kaYaFE",
+      "earlier_launches_7d": 31,
+      "state": "history",
+      "peak_usd": "5580.87",
+      "peak_at": "2026-11-20T02:18:21Z",
+      "last_active_at": "2026-11-20T02:18:21Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8yGmJuy85vMR3EUd1vj4CsChwiMrCAGdADdjuwerS4Mj",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "BggY7NdrBFBwZmxbokqsNyeykFimN18bpTXPPPqkpump",
+      "name": "Loosy",
+      "symbol": "LOOSY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:17:58Z",
+      "creator": "HpKUzxQetUfbEMRRt96HfGZ5w1MjqYaQkhZaLyxDooDW",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": "4082.72",
+      "peak_at": "2026-11-20T02:17:58Z",
+      "last_active_at": "2026-11-20T02:17:58Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4JWbcewphMzipTP8XotqdUezSvh4hTkuUKowxhmrB1cb",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "2f1XMx4cDxGNQ2eokEjygkZqLtU1nhdgm65iDvQcpump",
+      "name": "RISK IS A NIGGER DONT BUY FLOAT",
+      "symbol": "RUGGED",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:17:27Z",
+      "creator": "HKZ4pKjSTjftnnY3PsMTRQD9M22jayFLAo8CZR68ANrB",
+      "earlier_launches_7d": 9,
+      "state": "history",
+      "peak_usd": "2084.29",
+      "peak_at": "2026-11-20T02:17:27Z",
+      "last_active_at": "2026-11-20T02:17:27Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5FtHgGBa2ZvWu3ZWZa8xVVcAWWN3o2Zg2j4iTMG4K6WW",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "9bicvcXogyb4tnrSc6J3r7hMjwJWUinvJfEyr1cepump",
+      "name": "green cat",
+      "symbol": "GrenCAT",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:11:42Z",
+      "creator": "3qrmWEpKcWnfatvCBDfDEXKc6pjdyJcC25zepxUxsezB",
+      "earlier_launches_7d": 15,
+      "state": "history",
+      "peak_usd": "4657.5",
+      "peak_at": "2026-11-20T02:11:42Z",
+      "last_active_at": "2026-11-20T02:11:42Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/31uzzQ3F7WMUcyH4Nvo3pek21mQSNJRiybQqW7qmQJan",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "5BNciFsVLVFuAC3nGRSHDKCJqLTGzBwHcUeYhJDVpump",
+      "name": "Solana Inu VI",
+      "symbol": "SOLVI",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:09:07Z",
+      "creator": "C98byaFSivLfni8XPRuiztwTwoYcZKzeejKoVAvDtbzd",
+      "earlier_launches_7d": 7,
+      "state": "history",
+      "peak_usd": "6665.88",
+      "peak_at": "2026-11-20T02:09:07Z",
+      "last_active_at": "2026-11-20T02:09:07Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/DtFtAYUM6URquNBazmEWnW6EA9dFG9C8KmGrKLkMuakD",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "HDATb8PxGZXsQEKdNTjhsaDN1ZMFsBxMPQRcfftipump",
+      "name": "Take-Two Interactive official",
+      "symbol": "SIXLOAD",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:06:08Z",
+      "creator": "84bDa82o3TambHEdmvxu5arng3W9kEgQYb5pBsPDLK1j",
+      "earlier_launches_7d": 10,
+      "state": "history",
+      "peak_usd": "3887.1",
+      "peak_at": "2026-11-20T02:06:08Z",
+      "last_active_at": "2026-11-20T02:06:08Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4XawB6GXntusR2SLh3pEFoXePZ72FBKLdptBSnkjWJGB",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:50Z"
+    },
+    {
+      "mint": "AT7suaBwTtGFwAgSTXkbFGDJbc5nijGZYEp4CtJopump",
+      "name": "kneeon",
+      "symbol": "kneeon",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:03:40Z",
+      "creator": "9cEthqtqS1oYBpGZTfrZqgkYhU9GzEiHyYFNfiyjWkqC",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Dd6tms8xVrAtXS1nFRMzMAuiahXMFFS42eTiY45HDKMF",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "FNjbmkiXMadUV4vVKwS4r4zrd8arc2HdxdNnz6pbpump",
+      "name": "DERPCAT",
+      "symbol": "DERP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:00:56Z",
+      "creator": "C3fd5tE1a42TC24ZyCY3HADV4jpAFaULg82o2c8TwTmE",
+      "earlier_launches_7d": 13,
+      "state": "history",
+      "peak_usd": "12989.16",
+      "peak_at": "2026-11-20T02:00:56Z",
+      "last_active_at": "2026-11-20T02:00:56Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/HZ1xRrr4TF3xQh66Q113jqePvLZ5pMQDHxLTELsijk9X",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "EEYP6A59JZzPtQ1yiMEa31uZQZ4ZUv9PSgADbSPWpump",
+      "name": "are u guys brain damaged",
+      "symbol": "DCTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T02:00:49Z",
+      "creator": "E1hu6KhT4CERj2b5tpWcF5jZxFhWHR5FUdKqYjDLaxjW",
+      "earlier_launches_7d": 104,
+      "state": "history",
+      "peak_usd": "2015.81",
+      "peak_at": "2026-11-20T02:00:49Z",
+      "last_active_at": "2026-11-20T02:00:49Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/G75uXfKcoBZDjFTvRM36nNKm5YoRqJVZTiCqHx6qLwPL",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "CfpVWADqJ3LTeS8TpAbGx5xmK7sVhibNvkFWGEYZpump",
+      "name": "67 King Pork",
+      "symbol": "67PORK",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:57:49Z",
+      "creator": "9MLW9qLWVpAcXeJajMKxg3UnnG93M3AwE2QaWWrJWqF7",
+      "earlier_launches_7d": 4,
+      "state": "history",
+      "peak_usd": "4080.06",
+      "peak_at": "2026-11-20T01:57:49Z",
+      "last_active_at": "2026-11-20T01:57:49Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/92nFJ1Gr5Ztpq6L4i1ymMUa5xhcbTDtmgq4BzrpQkKK5",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "BJHA197A18K8H4RoGt1JYTjeFakM9Xmh8ryD4b16pump",
+      "name": "BIG STREAMERS REACHING AUDACITY",
+      "symbol": "DCTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:57:12Z",
+      "creator": "E1hu6KhT4CERj2b5tpWcF5jZxFhWHR5FUdKqYjDLaxjW",
+      "earlier_launches_7d": 70,
+      "state": "history",
+      "peak_usd": "2018.72",
+      "peak_at": "2026-11-20T01:57:12Z",
+      "last_active_at": "2026-11-20T01:57:12Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/96YpPjNqQUzaPqAMvXHQJ4mLnXDcv3KtWvShDanVvobj",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "tAq6HSei5sS8MmLgPFhJV8nWSEeJbtk4XV6ZeJApump",
+      "name": "Rockstar Games",
+      "symbol": "Rockstar",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:55:55Z",
+      "creator": "53Ks7nQoT9q3khK3ynSn3sLC9xvVfD6hUzi6VcCzhsNT",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "6314.06",
+      "peak_at": "2026-11-20T01:55:55Z",
+      "last_active_at": "2026-11-20T01:55:55Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Dddc4CvfTnSepMXDNj9eA2FPWzBbcrZwcUQ43xXE8GEF",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "7rwiYJiNgQx74q5oNdU74mCePfdQbEyxWiqbhZ2Npump",
+      "name": "DCTY WILL BE WATCHED BY MILLIONS",
+      "symbol": "DCTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:55:09Z",
+      "creator": "E1hu6KhT4CERj2b5tpWcF5jZxFhWHR5FUdKqYjDLaxjW",
+      "earlier_launches_7d": 62,
+      "state": "history",
+      "peak_usd": "2014.5",
+      "peak_at": "2026-11-20T01:55:09Z",
+      "last_active_at": "2026-11-20T01:55:09Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9BGvm5j8HqgRCACwcLsjHBeSVFxac1E9xcoivFfP5ycF",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "4oiC2EpwCuYbJNJPuWXrmVHnhTZ64yXAWyBDNATjpump",
+      "name": "ErrorCoin",
+      "symbol": "ERROR",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:51:21Z",
+      "creator": "HpKUzxQetUfbEMRRt96HfGZ5w1MjqYaQkhZaLyxDooDW",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "38082.45",
+      "peak_at": "2026-11-20T01:51:21Z",
+      "last_active_at": "2026-11-20T01:51:21Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          99
+        ],
+        [
+          2,
+          90
+        ],
+        [
+          3,
+          87
+        ],
+        [
+          4,
+          89
+        ],
+        [
+          7,
+          91
+        ],
+        [
+          8,
+          95
+        ],
+        [
+          9,
+          92
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/EfEmqpsU1U2bn3oqYviGy4supxtSAhHxY6iW58z2aUry",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "FNuHkRkqUqn45kUM6uuWQLEocQnHWjUNmF2Dadxnpump",
+      "name": "USMS",
+      "symbol": "USMS",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:49:30Z",
+      "creator": "AuVTyB7HgYkQGqPNKMfpvfd3fANuUvfGhf7CryrXFuRM",
+      "earlier_launches_7d": 4,
+      "state": "history",
+      "peak_usd": "2838.59",
+      "peak_at": "2026-11-20T01:49:30Z",
+      "last_active_at": "2026-11-20T01:49:30Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          8,
+          45
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/39txFjAhXU6sj2yk9rswevpA88hvvBzj2XdZ4KdL37wb",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "6dzu3KW5GSohUTLFCtRMrL999H4neaGZygvtjmRapump",
+      "name": "Wizard",
+      "symbol": "Wizard",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:48:37Z",
+      "creator": "GBZhXJCxUBuwHpq4YPJtGYAHLqeCqXwGTJ1wiLsTAHRC",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2805.73",
+      "peak_at": "2026-11-20T01:48:37Z",
+      "last_active_at": "2026-11-21T01:48:37Z",
+      "trading": {
+        "d1": true,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          403
+        ],
+        [
+          11,
+          114
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/55RvXkJU3bryLrkkgzQAEmjWDRbKJ9axSKiw8RifEqoJ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "PMR998QpMtrbEvm5pah12nVXT2UgZR179FFWeR2pump",
+      "name": "HORMUZ",
+      "symbol": "HORMUZ",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:47:36Z",
+      "creator": "3yct19th5Cjpu8wMzDWpYVF32ESzo4gtrtTwiuWNBKo8",
+      "earlier_launches_7d": 38,
+      "state": "history",
+      "peak_usd": "15839.26",
+      "peak_at": "2026-11-20T01:47:36Z",
+      "last_active_at": "2026-11-20T01:47:36Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Cjp5ov9Nk2FcgDtg4uyf8gbG9oqhdLeASCd6SaQ8MS4S",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "3KrFuSbV7ccqsVnBZsiL63pXt598XCMWJNKrKWTvpump",
+      "name": "Bagwars",
+      "symbol": "bagwars",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:47:11Z",
+      "creator": "GALHGx7VSN3VBujAC4knvWuMcLBbQoyHkguop1S1hy6t",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3751.88",
+      "peak_at": "2026-11-20T01:47:11Z",
+      "last_active_at": "2026-11-20T01:47:11Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9muBbbKkNq7Zyx5KLbWHHti5nUhdCP3ja6MB6Ndz9MCo",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "3nHVQcU7DwNcuA51iQmuvfHoyzvFpvwmwy9izpVXpump",
+      "name": "Trinity Apartments",
+      "symbol": "TA",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:47:10Z",
+      "creator": "AZRZnhsVNNj7dfzMTAoYpyd3i2fHjs7qp7p8R6AH9Z4L",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2035.98",
+      "peak_at": "2026-11-20T01:47:10Z",
+      "last_active_at": "2026-11-20T01:47:10Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/FWmDtra9saFSzhKYD2pe7ng583Em7fAGfyCM5wjqtZMC",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "6ayF38SvnUrWY3ZTc1zQJdDYFpvCa87HWy3UfPxgpump",
+      "name": "The Nvidia Rug",
+      "symbol": "RUGSEN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:46:29Z",
+      "creator": "2jDhnjhpad7VXyutwmq5i2CfJGSWeqKwPopP9eaBRKvP",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "1416.82",
+      "peak_at": "2026-11-20T01:46:29Z",
+      "last_active_at": "2026-11-20T01:46:29Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/C3UV5npPct3V31sidSkyYKiz6LtSsUuvsTCpCBGZRcx4",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "6zLKDG2Z4aZ56rVjKVLTTQMffVFxPrwc4oYpeR5gpump",
+      "name": "uinhim",
+      "symbol": "uinhim",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:46:24Z",
+      "creator": "AJFATJFdvaC3fyC1WkaquG3vHgWRY6yEDqBNb5cx59y2",
+      "earlier_launches_7d": 4,
+      "state": "history",
+      "peak_usd": "2541.84",
+      "peak_at": "2026-11-20T01:46:24Z",
+      "last_active_at": "2026-11-20T01:46:24Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3qCYW6gt9MQUVkGvpby4gPLMhqmWbYDNWSDME4nkh5UH",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "5znMbdhvvaW9yuNqLt1nw9bbzXWyiEeUhzNrQU4Bpump",
+      "name": "Rockstar Games",
+      "symbol": "Rockstar",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:45:29Z",
+      "creator": "8VeQ984yqGScycfKuJPfb8hLkg8KVZdxYWXT63kNUjr9",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "6350.07",
+      "peak_at": "2026-11-20T01:45:29Z",
+      "last_active_at": "2026-11-20T01:45:29Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/CVkaDyxJgT5ocmj9LxGZzrdbJNp8tvsK9i62dLgN8D7n",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "E9cYcD6GbWosD69w4qxHS1YJP7AZgdjDwNyXvb6wpump",
+      "name": "Cash Inu",
+      "symbol": "CI",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:45:16Z",
+      "creator": "HGc2LSPwsQxb7jUaVN8wwKpotBF5ad8SLqALy9sUT99b",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": "11490.16",
+      "peak_at": "2026-11-20T01:45:16Z",
+      "last_active_at": "2026-11-20T01:45:16Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/AJegreC6qswJANZvhgvwT88v88vkbw9v2LJeh5NpnX6X",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "6zhpUuESgU3fZHbGaQG39Rxvuixotmn1dHuAmxKCpump",
+      "name": "Rockstar Games",
+      "symbol": "Rockstar",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:45:14Z",
+      "creator": "FwbJFBFyX6dSrmHR9gec9hmWMHtSMmXDbc8SQ1mJseFJ",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "9329.54",
+      "peak_at": "2026-11-20T01:45:14Z",
+      "last_active_at": "2026-11-20T01:45:14Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5vBUS9Ma7b4bs4KLDEVpjqne3QW3e2KXHJqKLLYxGzaj",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "7wEtETJYXXpyGCge9DsnepugrPYBNQBCcKZRA9DFpump",
+      "name": "goat coin",
+      "symbol": "$GOAT",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:44:56Z",
+      "creator": "7YhmGJPc3wvnVTeEhd98uFjiqZrhaCQBzYBd8H4U5QY4",
+      "earlier_launches_7d": 10,
+      "state": "history",
+      "peak_usd": "2285.95",
+      "peak_at": "2026-11-20T01:44:56Z",
+      "last_active_at": "2026-11-20T01:44:56Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9xUuaqVg6LkLqUjKDPPvBtAVATMZnrPZkJMBj2ZLr1rF",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "3abLUqKLDKWRpSeQuhcYccmVo7RbpWPRJtZYHm6fpump",
+      "name": "Feral Specter",
+      "symbol": "FERSPE",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:44:26Z",
+      "creator": "Dz5vVmADBBkhfiPC8kqNTA4zMmz9C25o4CzHMWZ1b6h4",
+      "earlier_launches_7d": 20,
+      "state": "history",
+      "peak_usd": "4386.93",
+      "peak_at": "2026-11-20T01:44:26Z",
+      "last_active_at": "2026-11-20T01:44:26Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/nxffRCiybT2gqASz9NKsiex6URjxQWC66DwYhRP7i4h",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "FxLMobLAxqcAfxt1jxKsawpVReZt5JMiiPUZu2qhpump",
+      "name": "HORMUZ",
+      "symbol": "HORMUZ",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:44:23Z",
+      "creator": "3yct19th5Cjpu8wMzDWpYVF32ESzo4gtrtTwiuWNBKo8",
+      "earlier_launches_7d": 34,
+      "state": "history",
+      "peak_usd": "26706.79",
+      "peak_at": "2026-11-20T01:44:23Z",
+      "last_active_at": "2026-11-20T01:44:23Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Ew2fedNzMsJrCNXmYnWusTyyRXztURNjTGTCoaYccHTr",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "HZxMTGLKr2AeFhEMa9JPVYu5HZVJ6D3PupcVux1AdvCA",
+      "name": "RAPID FIRE",
+      "symbol": "AUTO",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:42:43Z",
+      "creator": "GJ7rsHwPVJmqz31jABRoj7YmTKqz3xWKQTRuVEnvyHib",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3598.28",
+      "peak_at": "2026-11-20T01:42:43Z",
+      "last_active_at": "2026-11-20T01:42:43Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5opTnrP1KD49Q5vtvsTq4CGKV9AjdxLy36EYRkth9dwH",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "9cU1kztTVZdUj35cRtq3v9hGgK4ohWnynGikUosEpump",
+      "name": "ErrorCoin",
+      "symbol": "0.00",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:39:42Z",
+      "creator": "9fkzjS8oWJMud3rYnVhgrsRejF8L4BbMesP14YL7MFcu",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3271.29",
+      "peak_at": "2026-11-20T01:39:42Z",
+      "last_active_at": "2026-11-20T01:39:42Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5q9G43UFnEjMcuP5hypgmyJHCGDzVQj7ybT9cFKV4DGG",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "PkuQwRZSijD7i76jyDwwtnbM5D8g4C74739eSswpump",
+      "name": "Fiona the Hippo",
+      "symbol": "FIONA",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:39:05Z",
+      "creator": "81vHoZtHwajSzWAbJeiVGssKDANmVW9spmPS6ndrk8bQ",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3764.24",
+      "peak_at": "2026-11-20T01:39:05Z",
+      "last_active_at": "2026-11-20T01:39:05Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8aMA2ocbZtZzQBevsodK4uG3fxGPajKm6WQyfZq97Wxi",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "CrQrAV6TCdf5Bfh2vLGVL2cWcryF7iAVCQapMHLsuZZR",
+      "name": "Apple AI Agent by clonepump.fun",
+      "symbol": "iAgent",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:38:01Z",
+      "creator": "C2nmtkfMUpnsto8CBnf7pjSkit6euxMEvCoGzTwTstSH",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "2057.33",
+      "peak_at": "2026-11-20T01:38:01Z",
+      "last_active_at": "2026-11-20T01:38:01Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/DMAbThd9V2DzwM1HUJtCUZLsmVZzghqJ2oJ6Z8aHCxkd",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "3TPhQYqzw1qX5RJkV5PpKXPLBJhuAtxmcx6vwN6hpump",
+      "name": "$HAVE A GOOD DAY",
+      "symbol": "$LA BEAST",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:38:01Z",
+      "creator": "7YhmGJPc3wvnVTeEhd98uFjiqZrhaCQBzYBd8H4U5QY4",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "2243.15",
+      "peak_at": "2026-11-20T01:38:01Z",
+      "last_active_at": "2026-11-20T01:38:01Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/v8gDtiPdCnLu2Nm4XKDe7kgMnNfgZ8rQ2umKUHydjhQ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "DdWQEjCquXeZQDYZsMwSRsY8rjPnt9RcFHvxUNpbpump",
+      "name": "STREAMERS REACHING DCTY MISSIONS",
+      "symbol": "DCTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:36:23Z",
+      "creator": "E1hu6KhT4CERj2b5tpWcF5jZxFhWHR5FUdKqYjDLaxjW",
+      "earlier_launches_7d": 23,
+      "state": "history",
+      "peak_usd": "2041.04",
+      "peak_at": "2026-11-20T01:36:23Z",
+      "last_active_at": "2026-11-20T01:36:23Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5PUZyuFMk3pXDoLhMf99gjE97h4XxYzjQE2hjNobWXnh",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "FtTAtErW3ekyaYUa3g5NnsXCAzPH5g2pp8hATNxspump",
+      "name": "DICE",
+      "symbol": "DICE",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:36:16Z",
+      "creator": "ExNvojTKcNxafcZhKxvK2hWDkqFzJWHD1V1HQjR91spJ",
+      "earlier_launches_7d": 5,
+      "state": "history",
+      "peak_usd": "2249.42",
+      "peak_at": "2026-11-20T01:36:16Z",
+      "last_active_at": "2026-11-20T01:36:16Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/jzPSadyepkV44QWDQ3Gbaw8uTT97TbVBd4dCiqxaA9Y",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "3QsfyoxUt91Qa37oTfaGLLqaCbXkY7jzwkJGcVbUpump",
+      "name": "Gold inu",
+      "symbol": "GOLDINU",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:34:21Z",
+      "creator": "A7imYViBdyGZrRaxmpZ8fEGCXe1RrhozchJQmiJxM8AF",
+      "earlier_launches_7d": 4,
+      "state": "history",
+      "peak_usd": "4339.47",
+      "peak_at": "2026-11-20T01:34:21Z",
+      "last_active_at": "2026-11-20T01:34:21Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/2HCrwmAyA2E6NExgjGazwyPHSxU6ywPYzJ56fQxjb88K",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "AUG1tXQRu5YjkFFouuaFrkFd7QthzUqV8ybjGHypump",
+      "name": "DOGE PAID",
+      "symbol": "DOGE PAID",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:30:56Z",
+      "creator": "BkAXfoNvnJ1RPDdUUkCJwrKXq79dAoocKN6T1ztU8TeH",
+      "earlier_launches_7d": 30,
+      "state": "history",
+      "peak_usd": "2157.28",
+      "peak_at": "2026-11-20T01:30:56Z",
+      "last_active_at": "2026-11-20T01:30:56Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/FqpqinFRBcSHGz4YMjfWrhVGsgauM1uAqVERDW9fVxmt",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "4rU8NGuXx4Ew79dms7B4AcHHGv8G5ktcxA1jVMiBpump",
+      "name": "Oni",
+      "symbol": "ONISWAP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:30:22Z",
+      "creator": "EeViuJoqaHMBqnS9fQvSbWfJ2EuF4i5rUSQihv9PmsY7",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2053.94",
+      "peak_at": "2026-11-20T01:30:22Z",
+      "last_active_at": "2026-11-20T01:30:22Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Cy4VvjmXRJ82JKBdSuJJWdPykBuhCpn2L441hY3NuFgN",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "8GWZMm7BsQXqzh74f2QwrNid7A3mQV81jRNZSqTapump",
+      "name": "Megan Fox",
+      "symbol": "Fox",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:30:07Z",
+      "creator": "ExNvojTKcNxafcZhKxvK2hWDkqFzJWHD1V1HQjR91spJ",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "2309.67",
+      "peak_at": "2026-11-20T01:30:07Z",
+      "last_active_at": "2026-11-20T01:30:07Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/F7EiMrkV6rAFEkqWkAZuLXP1Mt3SX42fajsqsQgKEYgu",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "51ewcUWAJ1ycDPC11QTWPjreZji7udHERjKGFYznpump",
+      "name": "Trump Force",
+      "symbol": "TFOR",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:29:59Z",
+      "creator": "3yct19th5Cjpu8wMzDWpYVF32ESzo4gtrtTwiuWNBKo8",
+      "earlier_launches_7d": 22,
+      "state": "history",
+      "peak_usd": "4854.41",
+      "peak_at": "2026-11-20T01:29:59Z",
+      "last_active_at": "2026-11-20T01:29:59Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5qMnmwppg5NZ5nrxwaHRNEoArEvBCieRmAgkF4xGTLGU",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "D8DGZnq5dKGPCyJi3FBLwcdwQGaGEYcrUCYFZV1Fpump",
+      "name": "MoonChacha",
+      "symbol": "MCH",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:29:57Z",
+      "creator": "BkAXfoNvnJ1RPDdUUkCJwrKXq79dAoocKN6T1ztU8TeH",
+      "earlier_launches_7d": 29,
+      "state": "history",
+      "peak_usd": "10677.81",
+      "peak_at": "2026-11-20T01:29:57Z",
+      "last_active_at": "2026-11-20T01:29:57Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9XqpHdNgBMA5YTfTQmjq6o64YVb1K4cA1J4YfetGVuaB",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "F5HRozsNfvAvVWas3Wtab27uRZddsTNGkdcvEXispump",
+      "name": "DoorDash",
+      "symbol": "DD",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:26:31Z",
+      "creator": "BpmqDkGDfs1dgCq48HQM97uqLPYjWLWRz5RUZ1yFydZM",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "12760.28",
+      "peak_at": "2026-11-20T01:26:31Z",
+      "last_active_at": "2026-11-20T01:26:31Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/GfXq4dafMBECRuwJ84XynUQRM5msUsBWbjGrJi5rw3JM",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "F56ksKoTh8xMVCt6kCrYnjQwbPzg2oVC9eosfbWJpump",
+      "name": "RugcityCoin",
+      "symbol": "RCTY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:26:13Z",
+      "creator": "B32QbbdDAyhvUQzjcaM5j6ZVKwjCxAwGH5Xgvb9SJqnC",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "40850.65",
+      "peak_at": "2026-11-20T01:26:13Z",
+      "last_active_at": "2026-11-20T01:26:13Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": true,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          33
+        ],
+        [
+          2,
+          33
+        ],
+        [
+          7,
+          34
+        ],
+        [
+          12,
+          34
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/AkLY3B3g26B7oskRHfYg6YSBCh7zp5dDXQVmLtSip6xK",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "7NUNozzx2rdAjBc4CaKk31AWnSV27jkcK245Fe8xpump",
+      "name": "RUGGED",
+      "symbol": "RuG",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:25:12Z",
+      "creator": "3jPwwRAeLTrQ2cQ89URgk4fZ86fY5BKjdXhJK7euhPE4",
+      "earlier_launches_7d": 7,
+      "state": "history",
+      "peak_usd": "2438.81",
+      "peak_at": "2026-11-20T01:25:12Z",
+      "last_active_at": "2026-11-20T01:25:12Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/E59BvBSZyoREseS314bgbqs6KU8eQcv5rHf2HBWJgnp9",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "9kHB5zmqQd4N89ur7ruMtq2VaLQoPLnEfhsGRLh6pump",
+      "name": "DERPCAT",
+      "symbol": "DERP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:24:50Z",
+      "creator": "4Ki54j4tyzRLkagnvPWnbHTgz113KQdfDus7wCmpweqo",
+      "earlier_launches_7d": 4,
+      "state": "history",
+      "peak_usd": "4383.96",
+      "peak_at": "2026-11-20T01:24:50Z",
+      "last_active_at": "2026-11-20T01:24:50Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/GDuhrfPDuG9jGDoeXYwa7Jcgm12ydmKSQq3AmA633P52",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "62m53wENiTtLd7wqr1RUWeSb8Qs6i9Zx79jR4bxzpump",
+      "name": "GIGAGTA6",
+      "symbol": "GIGAGTA6",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:22:54Z",
+      "creator": "7xAq7jqbcUbPmNJtrwa5PeJ5CCQCnJ3tJs8NuooswxrQ",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "152477.54",
+      "peak_at": "2026-11-20T01:22:54Z",
+      "last_active_at": "2026-11-20T01:22:54Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": true,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          3,
+          10
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          10,
+          9
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/95NgtDi1fsdpVDqnPYmwEW5mk34Cr9VF699vmPtvzWnL",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "9VQgELuyj6TbuutAL1Y42xsjYvJswanR3GREXrMGpump",
+      "name": "Doku Pyon",
+      "symbol": "DOKUPYON",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:20:22Z",
+      "creator": "EjL9P53Cv41ZHgFVVV8HLsx7xuRC1TNyJa5TmNYJrnfD",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2109.06",
+      "peak_at": "2026-11-20T01:20:22Z",
+      "last_active_at": "2026-11-20T01:20:22Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/2doz9gc1x1Erk3xESUX86tzJwgTqY39XU2oac4Jnz2Yi",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "GGY5EEATmFy1d3ibbitYK9x7DVjgMEXYd2PR1UT1pump",
+      "name": "Moochiw Follow me Plss",
+      "symbol": "K4ye",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:20:07Z",
+      "creator": "e6aczgVKEUErTn9bUWcdohYtQWBr2fVeVRBgZiK41VT",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "2333.3",
+      "peak_at": "2026-11-20T01:20:07Z",
+      "last_active_at": "2026-11-20T01:20:07Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/75hmLBXYmzSSh6qPgCpr6KCJDR9jefyzj3NHZtr1jeYd",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "ChsPoeyy1oErkYBNZJefeYGRCzDngJ9qA5CuLabEpump",
+      "name": "Moochiw Follow me Plss",
+      "symbol": "K4yesol",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:19:32Z",
+      "creator": "A5EkR3p9hLGpxgwmzUvbZiZ72hs59DgRyqLydD4naD31",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/AzoioCCs2fykLpHuhtRd2CNYWxbBUhmovsE178eBYKB8",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "J2BNXcWwnL6p7fNyo4God7BkpMQbHRB4cCVrF3Dipump",
+      "name": "Sue Storm",
+      "symbol": "SueStorm",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:19:20Z",
+      "creator": "6z1dasf8C1KDxg2y5NAgcSsGktzbgE1sf9R9PwRkoE3y",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3xGTsnnRFA8KRrGm8LZKeQMpB1Bd3iUGAmmpVDFbrwKH",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "6R4EZsFTidZtFc83suJc33Qz1UGDLUiSkXQtAuzHpump",
+      "name": "falling guy",
+      "symbol": "fg",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:18:48Z",
+      "creator": "2c1GfFSvkCd6Q5djW6Dxo1BqAZsFFKCjhG8bqYWgKzNF",
+      "earlier_launches_7d": 53,
+      "state": "history",
+      "peak_usd": "6029.48",
+      "peak_at": "2026-11-20T01:18:48Z",
+      "last_active_at": "2026-11-20T01:18:48Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          3,
+          6
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4c7bfpKnuv6Ck7AAaEt2sniVvUEeFWKjLwTzRixgxXaM",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "5srEwv33yPY7RT6BEtNUC3XFofQWe8BV7f9vNmNNpump",
+      "name": "Richard",
+      "symbol": "$RICHARD",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:18:12Z",
+      "creator": "8N41Vnf1qnLZzF6ZLaN2yconQTZ6NzB6yjLRknZu6BL6",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "2117.41",
+      "peak_at": "2026-11-20T01:18:12Z",
+      "last_active_at": "2026-11-20T01:18:12Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/rTdEMU9FTCv5ajFphZJ44Pb6Uz9d4iCRr3GZsGS5CU6",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "94mPMcMg18UaP5bFeyPqW6GqXZ1JjmfT6TF3qkm8pump",
+      "name": "no pair making fun of crypto",
+      "symbol": "RUGGED",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:13:18Z",
+      "creator": "8fFNbnMP87WRnjHvNNSJYmXR3SSgqCPykU9d8Wgo3fNB",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/GxMy6nnegzDouL3gp5whGjo8wJUfbRZfP4h29haehwsk",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "3AHHxoNVdDWn4kFJAwTo1MTRhE4sGcufAqvKDQd1pump",
+      "name": "DERPCAT",
+      "symbol": "DERP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:13:12Z",
+      "creator": "DgcQCeQzHmsMuxwum295tbP8ZYYmBrs2MwBzeru3srU3",
+      "earlier_launches_7d": 25,
+      "state": "history",
+      "peak_usd": "3145.85",
+      "peak_at": "2026-11-20T01:13:12Z",
+      "last_active_at": "2026-11-20T01:13:12Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/DSDJ7k65umzbt2oM29e5w81eYSfegYiwbyh4m4GF7DQ8",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "A9bZWnRYzc85ozRqvD9tGrSpqVE5TmcpGdVaRkh1pump",
+      "name": "Weird Cat",
+      "symbol": "WEIRDCAT",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:12:16Z",
+      "creator": "FKe2sRCMzLPTJvArXeTonxAH259C6JotdsaHhbrKN54v",
+      "earlier_launches_7d": 55,
+      "state": "history",
+      "peak_usd": "5226.05",
+      "peak_at": "2026-11-20T01:12:16Z",
+      "last_active_at": "2026-11-20T01:12:16Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/BFrsWT4Mt7QnPduA6s9m6L5G1RZ8wNLrAT21EKdZzihB",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "7ZK2BoPFD5pvrXVs2PDNyWQihPKqfyybBpbQfB2Xpump",
+      "name": "So Mad",
+      "symbol": "MADMAN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:01:32Z",
+      "creator": "Atsr34uMw2fdRv7zheEwZihX2HMHCphhj7LNKAbcTvMt",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "2435.41",
+      "peak_at": "2026-11-20T01:01:32Z",
+      "last_active_at": "2026-11-20T01:01:32Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6iaaE7svTtEUuw7o2BpdXESShqozCj4nKfdrH1qa5jJS",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "4e6s46vPZFJdbLDvRNrR3LACf6xSiBsWjEsr56Hipump",
+      "name": "SATINU",
+      "symbol": "SATINU",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T01:00:10Z",
+      "creator": "3qrmWEpKcWnfatvCBDfDEXKc6pjdyJcC25zepxUxsezB",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "4882.95",
+      "peak_at": "2026-11-20T01:00:10Z",
+      "last_active_at": "2026-11-20T01:00:10Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/Bp1vCEvDE7esmd3WjfaeKWi1Tr9w4bVc8kF9E7qxCEhu",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:26:39Z"
+    },
+    {
+      "mint": "D4KGNvDVt833rb2BEdcKq6fEHBFKvitjuEmueuJpump",
+      "name": "Jenson 6",
+      "symbol": "Jenson 6",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:58:29Z",
+      "creator": "J7kx5cjfc3PxP3osExyEBJYn5YAMce5tctSLtbavnAHZ",
+      "earlier_launches_7d": 171,
+      "state": "history",
+      "peak_usd": "2970.99",
+      "peak_at": "2026-11-20T00:58:29Z",
+      "last_active_at": "2026-11-20T00:58:29Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6FCqXaxrcqazRs5XRoahN2nKoBYE2J9QJzrrYF4Z4wMw",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "7Cg4yEu7nxyZFma5pxqMimDGewv8i1pvuCP5mmbmpump",
+      "name": "VRL",
+      "symbol": "vrl",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:55:58Z",
+      "creator": "3Qcyw8bk9c2vkfeEj3apxe6yN6B7gZj3kjpuwZ5bkak5",
+      "earlier_launches_7d": 30,
+      "state": "history",
+      "peak_usd": "3225.72",
+      "peak_at": "2026-11-20T00:55:58Z",
+      "last_active_at": "2026-11-20T00:55:58Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/C8Rz4zvTntCvMryVzsRv61akRJXrf6XVBiiyKdqWUFAs",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "2bpxwMU385q1vs5JnECnigSgdhTiPEfxGJ9P1EEspump",
+      "name": "uinhim",
+      "symbol": "uinhim",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:54:52Z",
+      "creator": "7BiRrRqpBwrcaek79hiDuBLYWtcuHSu3yzbBVEUYoDgm",
+      "earlier_launches_7d": 12,
+      "state": "history",
+      "peak_usd": "2109.88",
+      "peak_at": "2026-11-20T00:54:52Z",
+      "last_active_at": "2026-11-20T00:54:52Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4YsNEhcVKvtUTQtCtbwXzAHTJ4GwX7NQchYyp2kBGnNc",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "CRfWE794B4s6f6S6b7eNVPo1SzmksMMbve98NT2Bpump",
+      "name": "wind",
+      "symbol": "wind",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:52:31Z",
+      "creator": "EDBRdUQtRbxLtadbRJqvuyPgV8zV1TPNScStjjnnnFHp",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": "3431.81",
+      "peak_at": "2026-11-20T00:52:31Z",
+      "last_active_at": "2026-11-20T00:52:31Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3wpQEkPtevYTKAmezqjmmryfoLF17Kg64CK9nf11twMS",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "BLdC7hwRijHudKYDmtEkx1SHUdBWm8XbjBCSvwa6pump",
+      "name": "police cat",
+      "symbol": "pCAT",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:49:15Z",
+      "creator": "6HZwMd4DfeymQfyBtmwMV5tLR1HBoe646Jj6C6MBDEN5",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "42507.6",
+      "peak_at": "2026-11-20T00:49:15Z",
+      "last_active_at": "2026-11-20T00:49:15Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/45t28CW4SDrXkj3yGcLnwyP8FFTiNHiQjgGvpzkKToNi",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "8HDQKaLDaV4UCGDprn9zjSFpmPzmNvXET6UUuGpApump",
+      "name": "PILLCOIN",
+      "symbol": "PILLCOIN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:47:36Z",
+      "creator": "rVzAJDTd539DEDwJ1B3HdnFfp9xEukEovezUpQVVDb7",
+      "earlier_launches_7d": 13,
+      "state": "history",
+      "peak_usd": "6272.54",
+      "peak_at": "2026-11-20T00:47:36Z",
+      "last_active_at": "2026-11-20T00:47:36Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/28dfFokB4Vi6DsuixZ3eBeEYzmUAfbAyGq8uLpUnYHmv",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "2PLVW8GRVNRBsdTargUpKS7vB44k1neCgEihk6zEpump",
+      "name": "HornyHippoCoin",
+      "symbol": "LMAO",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:47:28Z",
+      "creator": "24BNVMaRMeoobDp2qbrYHZR56TL8Uc6cdiyQYRQMJV42",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "4439.1",
+      "peak_at": "2026-11-20T00:47:28Z",
+      "last_active_at": "2026-11-20T00:47:28Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          4,
+          22
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/GKH1pzmmMWVt4EsL8Z6mDQmvqqrgmpAF8JeVXYwHrStB",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "E1bENX7sWWTrHdUmKPERQ8bvhpLCgn4GhBeN515opump",
+      "name": "SANTA",
+      "symbol": "CMAX",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:47:16Z",
+      "creator": "E9yzhH8UTPva2rCuhzsVdh4rs9XWRA8PJUW9d7FbcYNC",
+      "earlier_launches_7d": 6,
+      "state": "history",
+      "peak_usd": "2057.38",
+      "peak_at": "2026-11-20T00:47:16Z",
+      "last_active_at": "2026-11-20T00:47:16Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/6pyBtYu2Yowg8VL6qs9aHkejzTkqPNxSL8TiummQpct4",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "9S7Ra6TxzGjVxWk6Z98EToq1b8euCg12ST9qz2iUpump",
+      "name": "$CHIMPSHOT",
+      "symbol": "CHIMP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:45:46Z",
+      "creator": "9NwxkD8MFD7ESgbB7C7tThcUHrph2y7NZ259D9PnFNC7",
+      "earlier_launches_7d": 16,
+      "state": "history",
+      "peak_usd": "2057.49",
+      "peak_at": "2026-11-20T00:45:46Z",
+      "last_active_at": "2026-11-20T00:45:46Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5NgczbQfr6gJNnNTfMci8tdzgToxemdFHCaVH1FQWKJ5",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "7sCPmFEFobdxf5XbcgHXc5GQghm8XUsa76qjUcLopump",
+      "name": "Jenson 6",
+      "symbol": "Jenson 6",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:44:48Z",
+      "creator": "J7kx5cjfc3PxP3osExyEBJYn5YAMce5tctSLtbavnAHZ",
+      "earlier_launches_7d": 123,
+      "state": "history",
+      "peak_usd": "2647.98",
+      "peak_at": "2026-11-20T00:44:48Z",
+      "last_active_at": "2026-11-20T00:44:48Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/E6FWBrLGVsiy69mTDGiGeUfi7E1kXjzzUCQxnx8SVWqD",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "66zZDqv5SVWWkxM9NNLcdyBHXFRutZU42s1tLb2Wpump",
+      "name": "team gayvengers",
+      "symbol": "GAYVENGERS",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:43:26Z",
+      "creator": "HKZ4pKjSTjftnnY3PsMTRQD9M22jayFLAo8CZR68ANrB",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": "2107.26",
+      "peak_at": "2026-11-20T00:43:26Z",
+      "last_active_at": "2026-11-20T00:43:26Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/D5n8JuGHgQXRXwMQ4WCsJi3AqXGN6AgHxMq6GW9vb6Di",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "5zQNX8punYeXZfDq3hF8DHaHob6CgiAxU414GXiYpump",
+      "name": "Jenson 6",
+      "symbol": "Jenson 6",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:41:40Z",
+      "creator": "J7kx5cjfc3PxP3osExyEBJYn5YAMce5tctSLtbavnAHZ",
+      "earlier_launches_7d": 112,
+      "state": "history",
+      "peak_usd": "2892.78",
+      "peak_at": "2026-11-20T00:41:40Z",
+      "last_active_at": "2026-11-20T00:41:40Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/ChxSGbXv2d4hbGmi2pwbXjyjmL9f4yrZ8dyJeitGjTPd",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "C4oiiLRixShUx6ESm1WNGvSmBAVhrDoJBL3SDaQtpump",
+      "name": "GOTTEM",
+      "symbol": "GOTTEM",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:41:35Z",
+      "creator": "3XYMq1dtkuciKaQ5PouNVt3rTTU15FYtGkUngDXckoj9",
+      "earlier_launches_7d": 8,
+      "state": "history",
+      "peak_usd": "8360.11",
+      "peak_at": "2026-11-20T00:41:35Z",
+      "last_active_at": "2026-11-20T00:41:35Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/yRbZ9CV8US5ZYfKp8nT9oJhe3zbM9WsrgJuj7CynBAi",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "7zzPh3ZseT45kSj22imMCJLDAuPnJ2mHt88G77hmpump",
+      "name": "Screaming Vandal",
+      "symbol": "SCRVAN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:39:57Z",
+      "creator": "7BiRrRqpBwrcaek79hiDuBLYWtcuHSu3yzbBVEUYoDgm",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "1444.37",
+      "peak_at": "2026-11-20T00:39:57Z",
+      "last_active_at": "2026-11-20T00:39:57Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/CbEqhZUd696x1neVgDGPVAZ9pT5Hfuthg1zm1iEvzvEt",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "HiYfVGPpGZ89j8DPwUKUGL6qN1qF7WPYWpi84mwcpump",
+      "name": "Jenson 6",
+      "symbol": "Jenson 6",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:39:38Z",
+      "creator": "J7kx5cjfc3PxP3osExyEBJYn5YAMce5tctSLtbavnAHZ",
+      "earlier_launches_7d": 104,
+      "state": "history",
+      "peak_usd": "3788.2",
+      "peak_at": "2026-11-20T00:39:38Z",
+      "last_active_at": "2026-11-20T00:39:38Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/EJ5JpKfjywQMMhi4HG4zAP2i8HZURvcQKYhWM1dyG5sk",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "78n6Pyv2nE9tEoJmx8nYDpCcrXL2dLPVMFuo7c1Qpump",
+      "name": "swap",
+      "symbol": "pumfun",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:37:18Z",
+      "creator": "3d5htgqQzdz2X4FtGMQ65FpdCNwbeitwFGESnbc3rCqp",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "2811.4",
+      "peak_at": "2026-11-20T00:37:18Z",
+      "last_active_at": "2026-11-20T00:37:18Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4KhdWighzrBxCWxvTfMyrmBQ8PbkFLHSxpbjq1zjCXKq",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "3NnAFbLwecct6REn1YjPHgMwZhnUts3VG9ppLMngpump",
+      "name": "falling guy",
+      "symbol": "fg",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:34:36Z",
+      "creator": "3Qcyw8bk9c2vkfeEj3apxe6yN6B7gZj3kjpuwZ5bkak5",
+      "earlier_launches_7d": 13,
+      "state": "history",
+      "peak_usd": "4793.25",
+      "peak_at": "2026-11-20T00:34:36Z",
+      "last_active_at": "2026-11-20T00:34:36Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5269DeHcM5WyuEpog6RyVRK5HDqVNw5Q7p7oj39Vy6ro",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "DkgHNQrGBeNt1tkeWQoZNECGFRkUick4U4rTBbDrpump",
+      "name": "NINE1NINE",
+      "symbol": "919",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:33:17Z",
+      "creator": "4uc2kTwnxNnYYKoxXCCaWmMNqLjhd7Kyvso1qVfi6AFZ",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "2071.59",
+      "peak_at": "2026-11-20T00:33:17Z",
+      "last_active_at": "2026-11-20T00:33:17Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/2xvs5HpHK1adX64tnytnAZNFheskmCws88Nj6EwJdnwJ",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "B98VUksZ1at8nySWRcugSxQGsoWCdspbucGKB35dpump",
+      "name": "Jason in Strip Club",
+      "symbol": "$Strip",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:29:50Z",
+      "creator": "D5rTWreSQWgWyp6L6AZS1zje79A5bQEikQHgcCGJ1kt7",
+      "earlier_launches_7d": 5,
+      "state": "history",
+      "peak_usd": "2676.77",
+      "peak_at": "2026-11-20T00:29:50Z",
+      "last_active_at": "2026-11-20T00:29:50Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5MkHpCDhWn2XEX5zqsL9RZ3TXuoGWQiwPgqkhimCjoG2",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "B4XPUnpzzgRLvEQ2Ae28CadywC4PLmLVaJtHwZ2ppump",
+      "name": "MoonChacha",
+      "symbol": "MCH",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:26:45Z",
+      "creator": "2c1GfFSvkCd6Q5djW6Dxo1BqAZsFFKCjhG8bqYWgKzNF",
+      "earlier_launches_7d": 24,
+      "state": "history",
+      "peak_usd": "2261.99",
+      "peak_at": "2026-11-20T00:26:45Z",
+      "last_active_at": "2026-11-20T00:26:45Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/HauE5X1c14itRNQDfYu4jCG5zzksiJeWXEpszTsScSxp",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "9nWH3o3KogDKTH5DKu2pN2EEpQ8yww87VtAbudUvpump",
+      "name": "Jenson 6",
+      "symbol": "Jenson 6",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:26:37Z",
+      "creator": "J7kx5cjfc3PxP3osExyEBJYn5YAMce5tctSLtbavnAHZ",
+      "earlier_launches_7d": 58,
+      "state": "history",
+      "peak_usd": "2849.72",
+      "peak_at": "2026-11-20T00:26:37Z",
+      "last_active_at": "2026-11-20T00:26:37Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3g5gwriJ7kweFTPFHdB1c5UnJS3zn6Z9MCwMojez5zAw",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "491PZT6h7PnLtkcryw3G8QKKN13k9qRvjbuCySmapump",
+      "name": "Hustler Coin",
+      "symbol": "HC",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:24:48Z",
+      "creator": "EGkKcpAPcvvsofKPJnrgboPrqS8BpBuUR5Ht8CzAXLQS",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3204.15",
+      "peak_at": "2026-11-20T00:24:48Z",
+      "last_active_at": "2026-11-20T00:24:48Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/BzLrMkUUyoUSze2Vq6biFUuaPtsuh7HEWfvH3DnEwpXz",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "FNt5QYtD4hKoEBk8w3r8JycduLzDRJ5g7fUJQ7S8pump",
+      "name": "Bitcoin The Goat meta pairing",
+      "symbol": "BTGMP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:24:45Z",
+      "creator": "FFhMpqcphMyWUuCbtfLC41Fczv83b1xLgdp6mtMsgKNa",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": null,
+      "peak_at": null,
+      "last_active_at": null,
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/B7BnkK81qyz38fh8pxe6knTSbH2nH81pBU4JKoNrRSMc",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "772VgGQevY47dNJbRYSqG6jBY2TtqgHcMGNDvrkUpump",
+      "name": "🐈‍⬛ Fomo Cat 🐈‍⬛",
+      "symbol": "FOMOCAT",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:24:36Z",
+      "creator": "DWVNaC7sPb9ghVp1pNoxCZ3GQ4X93smZmezV6Bji53y8",
+      "earlier_launches_7d": 7,
+      "state": "history",
+      "peak_usd": "1945.31",
+      "peak_at": "2026-11-20T00:24:36Z",
+      "last_active_at": "2026-11-20T00:24:36Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          3,
+          105
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5NzQELnEUm5ZiFM7WpezdEqvuow64VDLJSLAzew7Jepr",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "HKKhoWZexjpeafCQEKPE1F5VTb3pyjHeXi6edmTZpump",
+      "name": "asdasdasd",
+      "symbol": "adsadsasda",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:23:21Z",
+      "creator": "EDwoiXh8gn2gR6XDfpcPFhE6X73BtgKFUFt4BM2MuaBV",
+      "earlier_launches_7d": 45,
+      "state": "history",
+      "peak_usd": "2560.49",
+      "peak_at": "2026-11-20T00:23:21Z",
+      "last_active_at": "2026-11-20T00:23:21Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/DuYSqbQ8rQCqqNjM5pvWjwBKCcqTuHMJmtKgWVaKmSe8",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "2HVAXM57E4yiuVDHPeyaGtdT7qY3ePqN6ru8JFkCpump",
+      "name": "Jason in Strip Club",
+      "symbol": "$Strip",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:22:17Z",
+      "creator": "D5rTWreSQWgWyp6L6AZS1zje79A5bQEikQHgcCGJ1kt7",
+      "earlier_launches_7d": 2,
+      "state": "history",
+      "peak_usd": "3640.09",
+      "peak_at": "2026-11-20T00:22:17Z",
+      "last_active_at": "2026-11-20T00:22:17Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/DmziHk3xUEpCy29SuDdFuZxnTANzNR4ZcgterGQb5fye",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "4T6D7cQPHoQC24jsA4uxHqR5jfpRW5yTTNHdUx7Xpump",
+      "name": "DERPCAT",
+      "symbol": "DERP",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:21:16Z",
+      "creator": "7AUb9nEU22XGL4F32bsFkN59hDq7gPCYSiwR7rXPVwmL",
+      "earlier_launches_7d": 8,
+      "state": "history",
+      "peak_usd": "3791.96",
+      "peak_at": "2026-11-20T00:21:16Z",
+      "last_active_at": "2026-11-20T00:21:16Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/FtbsqkP6LcJFjWn6wVYiGDinr4HwgTtrLkrqkvGQaQt7",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "GiHTPcdYXUfaqzFouGPjmtVwE8kB4vs6Ue25viUcpump",
+      "name": "asdasddas",
+      "symbol": "asdads",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:17:40Z",
+      "creator": "EDwoiXh8gn2gR6XDfpcPFhE6X73BtgKFUFt4BM2MuaBV",
+      "earlier_launches_7d": 34,
+      "state": "history",
+      "peak_usd": "3368.36",
+      "peak_at": "2026-11-20T00:17:40Z",
+      "last_active_at": "2026-11-20T00:17:40Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5Tw8Qtyau5rHtqX4f3YNeh4N9h5r7siLj7C6qG6HYp1r",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "DKUcH4gaA8nFNizqtGna5NNrsWoKNm1MzMidvoTMpump",
+      "name": "Zet",
+      "symbol": "ZET",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:17:27Z",
+      "creator": "HagAAkNkumtbWKZBRWEpwYR7SYMnComJLbiw5SF1Wvg4",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "5123.79",
+      "peak_at": "2026-11-20T00:17:27Z",
+      "last_active_at": "2026-11-20T00:17:27Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3GhoqsSgs8FNjUtNPGWrdrCd77BhG5rc1L3FQsGmbQtm",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "GxwcNDCjJHUqDGnqgzScaGRLgYAoQrnNWoc55MqNpump",
+      "name": "IshowSpeed",
+      "symbol": "Ishow",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:15:44Z",
+      "creator": "9tyHwVeWziWHaoJBKHUEJjphKF3rGPMusSEhDEJSHWb5",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2049.72",
+      "peak_at": "2026-11-20T00:15:44Z",
+      "last_active_at": "2026-11-20T00:15:44Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/va6XVkFoeGSd7ZKeyV7WZL8v8yr4MyYy4AWfNWKR6sj",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "AzCVRqbrsLXefaHGKdtf9u9WtpfECR8RNHNnyicapump",
+      "name": "Toku",
+      "symbol": "とく",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:12:13Z",
+      "creator": "4HXb7ivgvjbHC3TBesmmD9LovH8tmTv9DZsq12GMvEpU",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "7939.52",
+      "peak_at": "2026-11-20T00:12:13Z",
+      "last_active_at": "2026-11-25T00:12:13Z",
+      "trading": {
+        "d1": true,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          5,
+          339
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/BxjhxDWxbYez7WSjsJWRkiesqPDrxNW2YVKoszpqUzbY",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "5FwpZpreATBvbUiTQKDyqxAYhxV6Dtj7x1KQTgtopump",
+      "name": "Mega Mandy",
+      "symbol": "$MMANDY",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:09:23Z",
+      "creator": "4qL458T836VKxAQKZXRk22b9d7JqWURS1GC3QbWgd7Dt",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2118.12",
+      "peak_at": "2026-11-20T00:09:23Z",
+      "last_active_at": "2026-11-20T00:09:23Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/C39c1NfCzoeVTLh2A83Jj5fexYPGPiM6cEH5e1rp4hgB",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "2E77fg13anr3hdnMrkUiwj1fHFeAYfhUHyHs1iJLpump",
+      "name": "USMS",
+      "symbol": "USMS",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:07:34Z",
+      "creator": "91D8gAUu8BHZ53B5brYAnAwGfPVwU9AUe1sxQgs6jXDq",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "4971.86",
+      "peak_at": "2026-11-20T00:07:34Z",
+      "last_active_at": "2026-11-20T00:07:34Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/2xQkbEWLvwREewVo1byVBYVqEU9xaN4gkHxJQRBcLgvy",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "6YvXJSAiSx6HWvYUzCFAyR2EjWUTovjUStnzK7iKpump",
+      "name": "COOKIE",
+      "symbol": "COOKIE",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:07:03Z",
+      "creator": "9bmZBYi45rQeBkLryc6e72eQ3bQdQEavRMt1rR6oCtyR",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "5458.77",
+      "peak_at": "2026-11-20T00:07:03Z",
+      "last_active_at": "2026-11-20T00:07:03Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/9DupdGGwRdPEQK3jHbKfXYjuwSBiWkbVhz8S1iMdvNd6",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "2PWCVaxKonLjD8sR2SC2EMQc994huxGvSAUcFJ89pump",
+      "name": "Jenson 6",
+      "symbol": "Jenson 6",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:05:27Z",
+      "creator": "J7kx5cjfc3PxP3osExyEBJYn5YAMce5tctSLtbavnAHZ",
+      "earlier_launches_7d": 3,
+      "state": "history",
+      "peak_usd": "2174.81",
+      "peak_at": "2026-11-20T00:05:27Z",
+      "last_active_at": "2026-11-20T00:05:27Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5TtuKgwHiCzVzBCgGE748gqg2P2CPduwRoo37zY19KAj",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "CDS4mzZUrA2Jiiab3cJkBhahKpFBBYpJf95h4XLapump",
+      "name": "NEXT GIGA HELLO",
+      "symbol": "MELMAN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:03:12Z",
+      "creator": "6FVymjB53PmZsdPBSMftpCynwWUYPdTjQjuqSXttFDpu",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2047.09",
+      "peak_at": "2026-11-20T00:03:12Z",
+      "last_active_at": "2026-11-20T00:03:12Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/VFAxKyTbF3fney4skbSUfKFkVPSoeweWzoZqTuxYXBk",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "cYczrpuzGevWWcPQ7tn3bsiroAcS7GrtYY8yPgypump",
+      "name": "CRYPTO DEMON",
+      "symbol": "CRYPTO",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:02:56Z",
+      "creator": "BuSVfzErsPNWrZ9uZ7CnnVKmHxPQTcnQFex27SuYfshg",
+      "earlier_launches_7d": 1,
+      "state": "history",
+      "peak_usd": "6477",
+      "peak_at": "2026-11-20T00:02:56Z",
+      "last_active_at": "2026-11-20T00:02:56Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/46rbkNCTE3iCAnnFxLbGnd4wCP9xPRAh5VM8uJakmGBz",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "6R1sgxFnP5AuF1s2NRiahcft6UjH9qzeXSu63cFopump",
+      "name": "Snail Inu",
+      "symbol": "Inu",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:01:28Z",
+      "creator": "5BWbLtDqvCJEAj7ShfC2zfZMj9qn9fRcEbvkX1mqQ34E",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "1418.83",
+      "peak_at": "2026-11-20T00:01:28Z",
+      "last_active_at": "2026-11-20T00:01:28Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/4n114HZn1vc1FC9tQ7g3bnVkbApA5hFKrmQ8mxXxdLCW",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "BTC5MaboznC1izArNpDwTyWcy8fVk1SN7HZENUNNpump",
+      "name": "Melman the Giraffe",
+      "symbol": "MELMAN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:00:59Z",
+      "creator": "FEiPM3A7TUjbSPRVwPbNaYUqtQp2sVwHziCkwLrXg7eE",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2046.33",
+      "peak_at": "2026-11-20T00:00:59Z",
+      "last_active_at": "2026-11-20T00:00:59Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/5k7doXYBjZBCKy8c4K52Drh9HMDsiBQxkdH5YS8PdJse",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "9D4sdf4bzNdb76fiW8LgEwioJ67ZZab6c1TWhTzpump",
+      "name": "NEXT GIGA HELLO",
+      "symbol": "MELMAN",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:00:27Z",
+      "creator": "3QRELZ3Sjr2vC5VSGshMti6svq3qghFDKqqgEsJpQ5qD",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "2045.95",
+      "peak_at": "2026-11-20T00:00:27Z",
+      "last_active_at": "2026-11-20T00:00:27Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8uHxhYCNEFD6tTdmeScStNmvizjX3ADCsAn7sS3nRxSH",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "F4vWF4pYfBcSvdbxGtDHqjQG6vfk8o9MXQddcdNpump",
+      "name": "FREE CHUD",
+      "symbol": "CHUD",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:00:21Z",
+      "creator": "3yct19th5Cjpu8wMzDWpYVF32ESzo4gtrtTwiuWNBKo8",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "7324.84",
+      "peak_at": "2026-11-20T00:00:21Z",
+      "last_active_at": "2026-11-20T00:00:21Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/8mfrbnainC84C65RjcKdBcqx3DtyvkLd7LQzknVTHeQo",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    },
+    {
+      "mint": "8EESMm9euCKXAaQdAetNMMAUJaYqiTtkiTrS1m61YhTT",
+      "name": "GYPRB",
+      "symbol": "GYPRB",
+      "launchpad": "pump.fun",
+      "created_at": "2026-11-20T00:00:07Z",
+      "creator": "B1mqa6dBWKiDyyJ1b3yBX9VxLGQBQRqGcWMrhYgp8rGU",
+      "earlier_launches_7d": 0,
+      "state": "history",
+      "peak_usd": "3270.78",
+      "peak_at": "2026-11-20T00:00:07Z",
+      "last_active_at": "2026-11-20T00:00:07Z",
+      "trading": {
+        "d1": false,
+        "d7": false,
+        "d30": null
+      },
+      "graduated": false,
+      "path": [
+        [
+          0,
+          1000
+        ]
+      ],
+      "pool_url": "https://www.geckoterminal.com/solana/pools/3EHfFcJoiptDoPr32X6yqS1jNnUx8o3Y2vhyfNnoAQ6M",
+      "case_id": null,
+      "source": "coingecko",
+      "read_at": "2026-12-03T16:09:36Z"
+    }
+  ],
+  "counted_hours": [
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T06:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T07:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T08:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T09:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T10:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T11:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T12:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T13:00:00.000Z",
+      "launched": 4,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T14:00:00.000Z",
+      "launched": 4,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T15:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T16:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T17:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T18:00:00.000Z",
+      "launched": 6,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T19:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T20:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T21:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T22:00:00.000Z",
+      "launched": 23,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-02T23:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T00:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T01:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T02:00:00.000Z",
+      "launched": 4,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T03:00:00.000Z",
+      "launched": 12,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T04:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T05:00:00.000Z",
+      "launched": 9,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T06:00:00.000Z",
+      "launched": 5,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T07:00:00.000Z",
+      "launched": 5,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T08:00:00.000Z",
+      "launched": 5,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T09:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T10:00:00.000Z",
+      "launched": 6,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T11:00:00.000Z",
+      "launched": 7,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T12:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "bags-fm",
+      "hour": "2026-12-03T13:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T06:00:00.000Z",
+      "launched": 30,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T07:00:00.000Z",
+      "launched": 7,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T08:00:00.000Z",
+      "launched": 8,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T09:00:00.000Z",
+      "launched": 7,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T10:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T11:00:00.000Z",
+      "launched": 7,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T12:00:00.000Z",
+      "launched": 6,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T13:00:00.000Z",
+      "launched": 14,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T14:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T15:00:00.000Z",
+      "launched": 13,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T16:00:00.000Z",
+      "launched": 22,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T17:00:00.000Z",
+      "launched": 23,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T18:00:00.000Z",
+      "launched": 20,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T19:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T20:00:00.000Z",
+      "launched": 13,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T21:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T22:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-02T23:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T00:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T01:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T02:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T03:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T04:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T05:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T06:00:00.000Z",
+      "launched": 35,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T07:00:00.000Z",
+      "launched": 11,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T08:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T09:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T10:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T11:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T12:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "hour": "2026-12-03T13:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T06:00:00.000Z",
+      "launched": 51,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T07:00:00.000Z",
+      "launched": 60,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T08:00:00.000Z",
+      "launched": 83,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T09:00:00.000Z",
+      "launched": 83,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T10:00:00.000Z",
+      "launched": 67,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T11:00:00.000Z",
+      "launched": 73,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T12:00:00.000Z",
+      "launched": 61,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T13:00:00.000Z",
+      "launched": 95,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T14:00:00.000Z",
+      "launched": 104,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T15:00:00.000Z",
+      "launched": 91,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T16:00:00.000Z",
+      "launched": 98,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T17:00:00.000Z",
+      "launched": 97,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T18:00:00.000Z",
+      "launched": 83,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T19:00:00.000Z",
+      "launched": 115,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T20:00:00.000Z",
+      "launched": 116,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T21:00:00.000Z",
+      "launched": 123,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T22:00:00.000Z",
+      "launched": 116,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-02T23:00:00.000Z",
+      "launched": 90,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T00:00:00.000Z",
+      "launched": 58,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T01:00:00.000Z",
+      "launched": 61,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T02:00:00.000Z",
+      "launched": 83,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T03:00:00.000Z",
+      "launched": 73,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T04:00:00.000Z",
+      "launched": 61,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T05:00:00.000Z",
+      "launched": 49,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T06:00:00.000Z",
+      "launched": 61,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T07:00:00.000Z",
+      "launched": 58,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T08:00:00.000Z",
+      "launched": 58,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T09:00:00.000Z",
+      "launched": 59,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T10:00:00.000Z",
+      "launched": 70,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T11:00:00.000Z",
+      "launched": 60,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T12:00:00.000Z",
+      "launched": 69,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "hour": "2026-12-03T13:00:00.000Z",
+      "launched": 107,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "pump.fun",
+      "hour": "2026-11-20T00:00:00.000Z",
+      "launched": 1748,
+      "source": "helius-history",
+      "read_at": "2026-12-03T16:09:25.554Z"
+    },
+    {
+      "launchpad": "pump.fun",
+      "hour": "2026-11-20T01:00:00.000Z",
+      "launched": 1853,
+      "source": "helius-history",
+      "read_at": "2026-12-03T16:26:06.725Z"
+    },
+    {
+      "launchpad": "pump.fun",
+      "hour": "2026-11-20T02:00:00.000Z",
+      "launched": 1535,
+      "source": "helius-history",
+      "read_at": "2026-12-03T16:26:23.777Z"
+    },
+    {
+      "launchpad": "pump.fun",
+      "hour": "2026-11-20T03:00:00.000Z",
+      "launched": 1149,
+      "source": "helius-history",
+      "read_at": "2026-12-03T16:26:36.133Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T06:00:00.000Z",
+      "launched": 2,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T07:00:00.000Z",
+      "launched": 1,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T08:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T09:00:00.000Z",
+      "launched": 6,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T10:00:00.000Z",
+      "launched": 12,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T11:00:00.000Z",
+      "launched": 8,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T12:00:00.000Z",
+      "launched": 13,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T13:00:00.000Z",
+      "launched": 15,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T14:00:00.000Z",
+      "launched": 15,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T15:00:00.000Z",
+      "launched": 25,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T16:00:00.000Z",
+      "launched": 14,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T17:00:00.000Z",
+      "launched": 17,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T18:00:00.000Z",
+      "launched": 23,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T19:00:00.000Z",
+      "launched": 14,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T20:00:00.000Z",
+      "launched": 73,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T21:00:00.000Z",
+      "launched": 71,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T22:00:00.000Z",
+      "launched": 22,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-02T23:00:00.000Z",
+      "launched": 25,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T00:00:00.000Z",
+      "launched": 22,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T01:00:00.000Z",
+      "launched": 50,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T02:00:00.000Z",
+      "launched": 13,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T03:00:00.000Z",
+      "launched": 13,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T04:00:00.000Z",
+      "launched": 5,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T05:00:00.000Z",
+      "launched": 11,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T06:00:00.000Z",
+      "launched": 13,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T07:00:00.000Z",
+      "launched": 0,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T08:00:00.000Z",
+      "launched": 4,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T09:00:00.000Z",
+      "launched": 7,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T10:00:00.000Z",
+      "launched": 14,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T11:00:00.000Z",
+      "launched": 9,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T12:00:00.000Z",
+      "launched": 13,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "hour": "2026-12-03T13:00:00.000Z",
+      "launched": 3,
+      "source": "coingecko-megafilter",
+      "read_at": "2026-12-03T16:31:57.067Z"
+    }
+  ],
+  "captured": [
+    {
+      "launchpad": "bags-fm",
+      "launches": 120
+    },
+    {
+      "launchpad": "letsbonk-fun",
+      "launches": 246
+    },
+    {
+      "launchpad": "meteora-dbc",
+      "launches": 2533
+    },
+    {
+      "launchpad": "pump.fun",
+      "launches": 6285
+    },
+    {
+      "launchpad": "raydium-launchlab",
+      "launches": 536
+    }
+  ]
+}

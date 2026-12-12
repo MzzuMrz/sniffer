@@ -1,0 +1,51 @@
+name: hackathon-proof
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["api/**", "web/**", "scripts/proof/**", ".github/workflows/hackathon-proof.yml"]
+  pull_request:
+    paths: ["api/**", "web/**", "scripts/proof/**", ".github/workflows/hackathon-proof.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hackathon-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: api/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: api/.nvmrc
+          cache: pnpm
+          cache-dependency-path: |
+            api/pnpm-lock.yaml
+            web/pnpm-lock.yaml
+      - run: pnpm --dir api install --frozen-lockfile
+      - run: pnpm --dir web install --frozen-lockfile
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm --dir api exec playwright install --with-deps chromium
+      - run: pnpm --dir api build
+      - name: Reproduce the recorded calculations and verify the reviewed assets
+        run: |
+          node scripts/proof/prepare.mjs
+          node scripts/proof/verify.mjs
+          git diff --exit-code -- web/public/proof
+      - run: pnpm --dir web build
+      - name: Exercise the public journey without an API
+        run: node scripts/proof/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-browser-checks
+          path: build/proof/
+          if-no-files-found: ignore

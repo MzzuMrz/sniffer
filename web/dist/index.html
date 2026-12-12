@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The build uses relative asset URLs. Canonicalize this route before loading its bundle. -->
+<script>
+if (location.pathname.endsWith("/launchpads/")) {
+  const canonical = new URL(location.href);
+  canonical.pathname = canonical.pathname.slice(0, -1);
+  window.stop();
+  location.replace(canonical.href);
+}
+</script>
 <title>Sniffer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" type="image/svg+xml" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 22 22" shape-rendering="crispEdges"%3E%3Crect x="-3" y="-3" width="22" height="22" rx="3" fill="%23000"/%3E%3Cpath fill="%23fff" d="M6 2h6v1h-6zM4 3h9v1h-9zM3 4h4v1h-4zM11 4h3v1h-3zM3 5h4v1h-4zM12 5h2v1h-2zM3 6h6v1h-6zM4 7h9v1h-9zM4 8h9v1h-9zM8 9h6v1h-6zM3 10h2v1h-2zM10 10h4v1h-4zM3 11h3v1h-3zM10 11h4v1h-4zM4 12h9v1h-9zM5 13h6v1h-6z"/%3E%3C/svg%3E'>
@@ -13,10 +22,10 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sniffer">
 <meta property="og:title" content="Sniffer · onchain research, in one place">
-<meta property="og:description" content="Paste a pump.fun contract and get its case file: holders, the creator, where the money came from, with the transaction behind every link. No verdicts, no buy signals.">
+<meta property="og:description" content="Research a Solana token with the evidence behind each link. Try the fictional demo or inspect recorded runs of the launchpad study and market histories. No verdicts, no buy signals.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Sniffer · onchain research, in one place">
-<meta name="twitter:description" content="Paste a pump.fun contract and get its case file, with the transaction behind every link.">
+<meta name="twitter:description" content="Solana token research, with evidence. Try the fictional demo and inspect dated recordings of the launchpad study and market histories.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- The font loads without holding the first paint: the page shows in the system monospace and swaps
@@ -24,8 +33,8 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=VT323&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=VT323&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=VT323&display=swap"></noscript>
-  <script type="module" crossorigin src="./assets/index-NQi5W6pR.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Cv2_efGB.css">
+  <script type="module" crossorigin src="./assets/index-DYKG3X-4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BQ5Q3JKR.css">
 </head>
 <body>
 <div id="root"></div>

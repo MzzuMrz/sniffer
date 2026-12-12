@@ -50,7 +50,7 @@ function ModuleMeta({ app, node, view }) {
     const listed = (view.meta.sources || []).filter(id => id !== "coingecko");
     if (listed.length) parts.push(["sources", <><span className="meta-word">Sources </span>{listed.map(inIndexTerms).join(", ")}</>]);
     if (view.meta.sources?.includes("coingecko")) {
-      parts.push(["coingecko", <a className="meta-link" href="https://www.coingecko.com/?utm_source=sniffer&utm_medium=referral" target="_blank" rel="noopener noreferrer">Powered by CoinGecko</a>]);
+      parts.push(["coingecko", <><a className="meta-link" href="https://www.coingecko.com/?utm_source=sniffer&utm_medium=referral" target="_blank" rel="noopener noreferrer">Powered by CoinGecko</a> · Data by Coingecko API</>]);
     }
     if (view.meta.read_at && minute(view.meta.read_at) !== minute(app.readAt)) parts.push(["read", `Read ${minute(view.meta.read_at)} UTC`]);
   }

@@ -14,6 +14,8 @@
     "tunnel": "scripts/tunnel.sh up",
     "tunnel:url": "scripts/tunnel.sh url",
     "tunnel:logs": "scripts/tunnel.sh logs",
-    "tunnel:stop": "scripts/tunnel.sh down"
-  }
+    "tunnel:stop": "scripts/tunnel.sh down",
+    "verify:hackathon": "pnpm verify && pnpm --dir api test:e2e && node scripts/proof/prepare.mjs && node scripts/proof/verify.mjs && node scripts/proof/smoke.mjs"
+  },
+  "packageManager": "pnpm@10.17.1"
 }

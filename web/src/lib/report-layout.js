@@ -1,7 +1,7 @@
 /* Paper layout shared by live and demo exports. The narrative, reconciliation and source register
    have separate reading paths. Exact accounting and the unfiltered trace are embedded as CSVs. */
 import { ICON_PATH } from "../components/Brand.jsx";
-import { textWidth, wrapPoints } from "./pdf.js";
+import { textWidth, wrapPoints, wrap } from "./pdf.js";
 import { sparkColumns, sparkLabel, WINDOW_DAYS } from "./survival.js";
 
 const INK = [0.08, 0.13, 0.16], MUTED = [0.32, 0.38, 0.41], RULE = [0.8, 0.84, 0.85];
@@ -89,7 +89,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
     doc.space(9);
   };
   const kv = rows => table(["Item", "Observation"], rows.map(r => [r.k, `${r.v}${refs(r.ev)}${r.note ? `\n${r.note}${refs(r.noteEv)}` : ""}`]), [112, doc.width - 112]);
-  const coinGecko = module => { if (modules[module]?.meta?.sources?.includes("coingecko")) note("Market history: Powered by CoinGecko (coingecko.com)."); };
+  const coinGecko = module => { if (modules[module]?.meta?.sources?.includes("coingecko")) note("Data by Coingecko API. Powered by CoinGecko (coingecko.com)."); };
 
   // Cover: only the primary findings. Their explanations live beside the relevant detail below.
   doc.page.section = "Case findings";
@@ -187,14 +187,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
       for (const launch of dep.launches) {
         paragraph(`${launch.token} · ${launch.created}`, { size: 12, bold: true, gap: 4 });
         paragraph(`Creator activity: ${launch.dev}. Peak ${launch.peak}; now ${launch.now}${launch.active ? `; ${launch.active}` : ""}. Promoted by ${launch.by || "no linked account"}.`, { size: 10.5 });
-        if (launch.chart) {
-          doc.need(55);
-          const columns = sparkColumns(launch.chart.points, { height: 24, pitch: 5, gap: 1 }), x = doc.margin, y = doc.y - 26;
-          doc.line(x, y, x + (WINDOW_DAYS + 1) * 5, y, RULE);
-          for (const col of columns) doc.rect(x + col.x, y, col.w, col.h, ACCENT);
-          doc.y = y - 7;
-          note(`${sparkLabel(launch.chart)}${launch.chart.pool_url ? " · pool on GeckoTerminal" : ""}`);
-        }
+        if (launch.chart) drawLaunchSpark(doc, launch.chart);
       }
     }
     coinGecko("deployer"); note(dep?.attribution);
@@ -354,4 +347,24 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
     doc.link(doc.margin + doc.width - 118, 28, 43, 14, { id: "guide" }, page);
     doc.textAt(doc.margin + doc.width - 62, 32, `page ${i + 1} of ${count}`, { size: 8, color: MUTED }, page);
   });
+}
+
+/** The case report's chart renderer, also used by the offline proof sheet. */
+export function drawLaunchSpark(doc, chart) {
+  const H = 14, P = 3;
+  const x0 = doc.margin + 12;
+  const textX = x0 + (WINDOW_DAYS + 1) * P + 8;
+  const label = `${sparkLabel(chart)}${chart.pool_url ? " · pool on GeckoTerminal" : ""}`;
+  /* Courier at 8 pt: wrap long histories inside the remaining width. */
+  const lines = wrap(label, Math.floor((doc.margin + doc.width - textX) / (8 * 0.6)));
+  const height = Math.max(H + 9, lines.length * 11 + 6);
+  doc.need(height);
+  const base = doc.y - H - 2;
+  const columns = sparkColumns(chart.points, { height: H, pitch: P, gap: 1 });
+  const top = Math.max(0, ...columns.map(c => c.permille));
+  doc.line(x0, base, x0 + (WINDOW_DAYS + 1) * P, base, RULE, 0.5);
+  for (const d of [1, 7, 30]) doc.line(x0 + d * P + 1, base, x0 + d * P + 1, base - 2.5, MUTED, 0.5);
+  for (const c of columns) doc.rect(x0 + c.x, base, c.w, c.h, c.permille === top ? INK : MUTED);
+  lines.forEach((line, i) => doc.textAt(textX, doc.y - 10 - i * 11, line, { size: 8, color: MUTED }));
+  doc.y -= height;
 }

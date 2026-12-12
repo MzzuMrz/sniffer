@@ -5,6 +5,9 @@ Fecha: 2026-12-03 · Estado: aceptada (autoridad técnica, 2026-12-03) · Para l
 Revisión del mismo día, antes de desplegar nada: la primera versión ponía la API en Railway (US$5–20 por mes). La
 autoridad técnica pidió un servicio gratis y eligió la VM e2-micro de Google.
 
+> Hosting superseded for the hackathon by [ADR 0041](0041-hackathon-static-release.md).
+> The VM scripts remain an optional future deployment, not the current release path.
+
 ## Contexto
 
 La hackatón pide un link en vivo que un juez pueda abrir. Hoy no hay ninguno fijo: el túnel cambia de URL.

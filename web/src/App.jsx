@@ -19,6 +19,7 @@ import { MusicPlayer } from "./components/MusicPlayer.jsx";
 import { setTrackMode, track } from "./lib/track.js";
 import { prefersReducedMotion } from "./lib/env.js";
 import { StudyPage } from "./views/Study.jsx";
+import { Proof } from "./components/Proof.jsx";
 
 /** The launch survival study has its own address (/launchpads): a page anyone can open and share. */
 export const onStudyPage = () => {
@@ -134,6 +135,7 @@ function CaseSite() {
         <EvidenceProvider caseId={app.caseId} buildId={app.buildId}>
           <main id="top" className="gate-page">
             <Gate app={app} onInvestigate={investigateFromGate} onEnter={enter} onConnect={connect} hunt={huntLine} onOpenNow={finishHunt} />
+            <Proof />
             <Findings onEnter={enter} />
             {/* The best interactive demo for someone who does not know the product yet: here, before any case. */}
             <SpotSection onSeeMap={() => { setStage("work"); pickByHand("holders"); }} />

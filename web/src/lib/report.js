@@ -196,3 +196,6 @@ export function download(bytes, file) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+// Shared with the offline proof sheet.
+export { drawLaunchSpark } from "./report-layout.js";

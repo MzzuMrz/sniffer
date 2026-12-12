@@ -1,0 +1,405 @@
+{
+  "provenance": {
+    "kind": "technical-replay",
+    "recording_date": "2026-12-02",
+    "replay_clock": "2026-12-02T18:00:00.000Z",
+    "clock_note": "The recording identifies the day only. 18:00 UTC is the fixed clock used by the existing tests, not an original response timestamp.",
+    "input_file": "api/src/live/fixtures/coingecko-launch-markets.json",
+    "input_sha256": "5173b06a5ce0df3b940f5dfa23f7fbc06986055f430730fc85a93a537fc932d3",
+    "provider_requests_replayed": 8,
+    "network_requests": 0,
+    "limitation": "Four independent markets. No shared creator, funding link or deployer history is asserted. This is not a complete case."
+  },
+  "markets": [
+    {
+      "mint": "GTPVxLWnE5Q8WD6CpcGq6Gvn3bYGn8SgmL4Z6Bk3pump",
+      "symbol": "POCKYIFY",
+      "created_at": "2026-11-12T21:13:41Z",
+      "peak": {
+        "value": "16497.92",
+        "at": "2026-11-12T00:00:00Z"
+      },
+      "now": {
+        "value": "2013.32"
+      },
+      "last_active_at": "2026-11-26T00:00:00Z",
+      "active_days": 4,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          1,
+          491
+        ],
+        [
+          2,
+          167
+        ],
+        [
+          3,
+          131
+        ],
+        [
+          14,
+          170
+        ]
+      ],
+      "pool": "ED8SrrtjfMRsZFhBE5zsYHTZhSZFtXDUNNSCWK9aWnUK",
+      "listed": [
+        "ED8SrrtjfMRsZFhBE5zsYHTZhSZFtXDUNNSCWK9aWnUK"
+      ],
+      "source": "coingecko",
+      "read_at": "2026-12-02T18:00:00Z",
+      "chart": {
+        "window_days": 30,
+        "points": [
+          [
+            0,
+            1000
+          ],
+          [
+            1,
+            491
+          ],
+          [
+            2,
+            167
+          ],
+          [
+            3,
+            131
+          ],
+          [
+            14,
+            170
+          ]
+        ],
+        "peak_day": 0,
+        "last_active_day": 14,
+        "pool_url": "https://www.geckoterminal.com/solana/pools/ED8SrrtjfMRsZFhBE5zsYHTZhSZFtXDUNNSCWK9aWnUK",
+        "read_at": "2026-12-02T18:00:00Z"
+      }
+    },
+    {
+      "mint": "27TZHg6H1FScBfenSb2PLzHipC3VrFUGWQg12xmppump",
+      "symbol": "DESK",
+      "created_at": "2026-11-12T22:31:27Z",
+      "peak": {
+        "value": "38988.78",
+        "at": "2026-11-16T00:00:00Z"
+      },
+      "now": {
+        "value": "1359.46"
+      },
+      "last_active_at": "2026-11-16T00:00:00Z",
+      "active_days": 3,
+      "path": [
+        [
+          0,
+          418
+        ],
+        [
+          1,
+          148
+        ],
+        [
+          2,
+          63
+        ],
+        [
+          3,
+          52
+        ],
+        [
+          4,
+          1000
+        ],
+        [
+          6,
+          35
+        ]
+      ],
+      "pool": "6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW",
+      "listed": [
+        "45a5gszhQin9yxRGui8u8qkfbE1NJJmB66sdPbrrq2C3",
+        "6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW"
+      ],
+      "source": "coingecko",
+      "read_at": "2026-12-02T18:00:00Z",
+      "chart": {
+        "window_days": 30,
+        "points": [
+          [
+            0,
+            418
+          ],
+          [
+            1,
+            148
+          ],
+          [
+            2,
+            63
+          ],
+          [
+            3,
+            52
+          ],
+          [
+            4,
+            1000
+          ],
+          [
+            6,
+            35
+          ]
+        ],
+        "peak_day": 4,
+        "last_active_day": 4,
+        "pool_url": "https://www.geckoterminal.com/solana/pools/6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW",
+        "read_at": "2026-12-02T18:00:00Z"
+      }
+    },
+    {
+      "mint": "96KRBho9BNtvQYX8dDcUtNe14RQafTGZqHtBBjUipump",
+      "symbol": "UTANG",
+      "created_at": "2026-07-24T10:51:36Z",
+      "peak": {
+        "value": "59410.44",
+        "at": "2026-11-28T00:00:00Z"
+      },
+      "now": {
+        "value": "5837.21"
+      },
+      "last_active_at": "2026-12-01T00:00:00Z",
+      "active_days": 21,
+      "path": [
+        [
+          0,
+          382
+        ],
+        [
+          1,
+          49
+        ],
+        [
+          2,
+          188
+        ],
+        [
+          3,
+          65
+        ],
+        [
+          4,
+          52
+        ],
+        [
+          5,
+          34
+        ],
+        [
+          6,
+          58
+        ],
+        [
+          7,
+          73
+        ],
+        [
+          8,
+          47
+        ],
+        [
+          9,
+          48
+        ],
+        [
+          10,
+          48
+        ],
+        [
+          11,
+          44
+        ],
+        [
+          12,
+          54
+        ],
+        [
+          13,
+          51
+        ],
+        [
+          15,
+          42
+        ],
+        [
+          17,
+          39
+        ],
+        [
+          18,
+          37
+        ],
+        [
+          25,
+          37
+        ],
+        [
+          26,
+          39
+        ],
+        [
+          28,
+          41
+        ]
+      ],
+      "pool": "H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ",
+      "listed": [
+        "4gpcJeH5WWdwEVZUkWNaUwzhohchJvYe5ShqXkrXMgyx",
+        "H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ"
+      ],
+      "source": "coingecko",
+      "read_at": "2026-12-02T18:00:00Z",
+      "chart": {
+        "window_days": 30,
+        "points": [
+          [
+            0,
+            382
+          ],
+          [
+            1,
+            49
+          ],
+          [
+            2,
+            188
+          ],
+          [
+            3,
+            65
+          ],
+          [
+            4,
+            52
+          ],
+          [
+            5,
+            34
+          ],
+          [
+            6,
+            58
+          ],
+          [
+            7,
+            73
+          ],
+          [
+            8,
+            47
+          ],
+          [
+            9,
+            48
+          ],
+          [
+            10,
+            48
+          ],
+          [
+            11,
+            44
+          ],
+          [
+            12,
+            54
+          ],
+          [
+            13,
+            51
+          ],
+          [
+            15,
+            42
+          ],
+          [
+            17,
+            39
+          ],
+          [
+            18,
+            37
+          ],
+          [
+            25,
+            37
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            28,
+            41
+          ]
+        ],
+        "peak_day": 127,
+        "last_active_day": 130,
+        "pool_url": "https://www.geckoterminal.com/solana/pools/H87R7pPcqfaCSpiHnd5LsXZYgxmHtnsCvu4BcnideUWQ",
+        "read_at": "2026-12-02T18:00:00Z"
+      }
+    },
+    {
+      "mint": "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump",
+      "symbol": "BARCORE",
+      "created_at": "2025-10-09T08:53:03Z",
+      "peak": {
+        "value": "9091.49",
+        "at": "2025-10-09T00:00:00Z"
+      },
+      "now": {
+        "value": "5834.08"
+      },
+      "last_active_at": "2025-10-09T00:00:00Z",
+      "active_days": 1,
+      "path": [
+        [
+          0,
+          1000
+        ],
+        [
+          4,
+          679
+        ]
+      ],
+      "pool": "FW8NqQrx2sSG8aUGHnCyCNRpS5vFmVWKou7bVYGjiP8G",
+      "listed": [
+        "FW8NqQrx2sSG8aUGHnCyCNRpS5vFmVWKou7bVYGjiP8G"
+      ],
+      "source": "coingecko",
+      "read_at": "2026-12-02T18:00:00Z",
+      "chart": {
+        "window_days": 30,
+        "points": [
+          [
+            0,
+            1000
+          ],
+          [
+            4,
+            679
+          ]
+        ],
+        "peak_day": 0,
+        "last_active_day": 0,
+        "pool_url": "https://www.geckoterminal.com/solana/pools/FW8NqQrx2sSG8aUGHnCyCNRpS5vFmVWKou7bVYGjiP8G",
+        "read_at": "2026-12-02T18:00:00Z"
+      }
+    }
+  ]
+}

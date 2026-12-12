@@ -19,7 +19,7 @@ const daysFrom = (from, to) => (from && to ? Math.max(0, Math.floor((Date.parse(
 
 /** CoinGecko's attribution, linked, next to its data (its terms 4.3). */
 function PoweredBy() {
-  return <a className="study-attr" href={CG_LINK} target="_blank" rel="noopener noreferrer">Powered by CoinGecko</a>;
+  return <><a className="study-attr" href={CG_LINK} target="_blank" rel="noopener noreferrer">Powered by CoinGecko</a> · Data by Coingecko API</>;
 }
 
 /** A share with its interval, and a way into the tokens it counts. */
@@ -269,6 +269,7 @@ function Method({ method, permille }) {
 }
 
 export function StudyPage() {
+  const homeHref = location.pathname.endsWith("/") ? "../" : "./";
   const at = useMemo(() => {
     try { return new URLSearchParams(location.search).get("at") || ""; } catch { return ""; }
   }, []);
@@ -291,12 +292,12 @@ export function StudyPage() {
   return (
     <main className="study-page" id="top">
       <header className="study-top">
-        <a href="./" className="study-home" aria-label="Sniffer, home"><MarkIcon /><span>sniffer</span></a>
+        <a href={homeHref} className="study-home" aria-label="Sniffer, home"><MarkIcon /><span>sniffer</span></a>
         <MudHead as="h1">launchpad survival</MudHead>
         <p className="study-lede">How long Solana launches keep trading, by launchpad. Launches counted on chain, markets followed with CoinGecko&apos;s onchain data. No wallet needed.</p>
       </header>
 
-      {state === "unavailable" ? <p className="study-note">The survival study runs on the live site, with CoinGecko&apos;s data; this build is the demo.</p> : null}
+      {state === "unavailable" ? <div className="study-note"><p>This deployment is the fictional demo. The study API is not hosted here.</p><p><a href={`${homeHref}#proof`}>See the real historical run, its underlying tokens and reproduction steps.</a></p></div> : null}
       {state === "loading" ? <p className="study-note dim" role="status">Reading the latest picture…</p> : null}
       {state === "none" ? <p className="study-note">{message || "The study has no picture yet."}{at ? <> <a href="launchpads">See the latest.</a></> : null}</p> : null}
       {state === "error" ? <p className="study-note">{message || "The study could not be read."}</p> : null}

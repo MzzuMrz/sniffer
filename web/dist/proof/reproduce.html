@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sniffer · reproduce the recorded runs</title>
+  <meta name="description" content="Sources, limits and offline reproduction steps for Sniffer's historical study and market replay.">
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#f4f5f4;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}main{max-width:880px;padding:36px 24px 72px;margin:auto}a{color:#9ce3d7}h1{font-size:30px;line-height:1.3;margin:28px 0}h2{font-size:20px;margin-top:42px}p,li{color:#b7bcb9}b,strong{color:#f4f5f4}pre{padding:18px;background:#101211;border:1px solid #343837;overflow:auto;font-size:13px}code{font-family:inherit}.note{border-left:2px solid #7d817f;padding-left:18px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:12px;border-bottom:1px solid #343837;text-align:left;vertical-align:top}th{color:#fff}td{color:#b7bcb9}ul{padding-left:22px}:focus-visible{outline:2px solid white;outline-offset:4px}
+  </style>
+</head>
+<body><main>
+  <a href="../#proof">← Back to the recordings</a>
+  <h1>Read the evidence.<br>Then reproduce the run.</h1>
+  <p>These files document functions already implemented in Sniffer. The hosted interactive case is fictional. Its API is not deployed here; the study was run locally, and the market readers were replayed offline.</p>
+  <h2>What each proof establishes</h2>
+  <table>
+    <thead><tr><th>Proof</th><th>Source and limit</th></tr></thead>
+    <tbody>
+      <tr><td><a href="study.png">Study screen</a><br><a href="study.json">Snapshot and 158 tokens</a></td><td>Snapshot stored on 3 Dec 2026 at 16:27:02.406 UTC; its public payload records whole seconds. The local database was queried read-only. Four hours of pump.fun launches on 20 Nov: 6,285 counted, 158 followed, 150 with trading, one still trading at day 7. 0.7%, 95% Wilson interval 0.1–3.7%. This is a trial, not a launchpad-wide estimate.</td></tr>
+      <tr><td><a href="tokens.png">The token behind day 7</a></td><td>The UI reads a frozen copy of the public study responses. The pool link matches the exported token. All 158 derived outcomes are in the JSON, with their original read dates. No raw candles are published in this package.</td></tr>
+      <tr><td><a href="markets.png">Market charts</a><br><a href="markets.json">Derived market values</a></td><td>The existing market readers replay eight provider responses recorded on 2 Dec 2026. The recording identifies the day only; 18:00 UTC is the fixed clock from the existing tests, not an original response timestamp. Four independent markets: no shared deployer is inferred. Zero provider calls.</td></tr>
+      <tr><td><a href="markets-replay.pdf">Technical replay PDF</a></td><td>Uses the product's PDF writer and the exact chart function used by the case report. Its neutral headings avoid asserting a creator relationship. It is not a complete live case.</td></tr>
+      <tr><td><a href="demo-case.pdf">Fictional example PDF</a></td><td>The existing case exporter, called against case 0142. Every token, address and amount in this separate report is fictional.</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Other launchpads have captured pools but no followed outcomes in this snapshot. The four-hour pump.fun count does not cover the preceding seven days, so its creator lookback buckets are not a valid first-time-versus-serial comparison. The recording does not use those buckets as a result. Thirty-day outcomes are not established by this trial.</p>
+  <h2>Reproduce without a key or database</h2>
+  <p>Use a checkout containing this proof package, Node 22+, pnpm 10.17.1 and FFmpeg (including ffprobe). Python 3 is needed only to regenerate the media. The source baseline is <a href="https://github.com/MzzuMrz/sniffer/tree/3fd9bb4">3fd9bb4</a>; <a href="manifest.json">the manifest</a> records hashes of the exact sources and artifacts used here.</p>
+  <pre><code>pnpm --dir api install --frozen-lockfile
+pnpm --dir web install --frozen-lockfile
+pnpm --dir api build
+node scripts/proof/prepare.mjs
+node scripts/proof/verify.mjs</code></pre>
+  <p>The preparation command uses the repository's recorded mainnet responses and existing market readers. It does not load an environment file. Unrecorded requests fail; it cannot fall through to a provider. It also checks the study's counts against the exported tokens. The snapshot itself is a preserved result, not a new census of the chain.</p>
+  <h2>Capture the UI and PDFs again</h2>
+  <p>Install Chromium with <code>pnpm --dir api exec playwright install chromium</code>, FFmpeg, PyMuPDF, Pillow and NumPy (<code>python3 -m pip install pymupdf pillow numpy</code>). Then:</p>
+  <pre><code>node scripts/proof/capture.mjs --stills-only
+# Or capture the screens and render the 28-second proof reel:
+node scripts/proof/capture.mjs
+# Re-edit only the video from the preserved screenshots and PDF:
+python3 scripts/proof/edit-video.py</code></pre>
+  <p>The capture server binds to 127.0.0.1:5194. Playwright feeds the existing study UI its frozen responses and blocks internet requests. The technical chart sheet exists only in the capture tool. Screenshots, PDFs and video are written under <code>web/public/proof/</code>; PDF page renders, video review frames and the synthesized score stay in ignored <code>build/proof/</code>.</p>
+  <p>The 28-second video is an editorial montage of these unchanged screenshots and the technical PDF, with crops, short transitions, Spanish text and an original synthesized score. It does not show a new live run. No voice, sampled music or new provider data is used. <a href="transcript.txt">Transcript</a> · <a href="walkthrough.vtt">Captions</a> · <a href="walkthrough.mp4">MP4</a>.</p>
+  <h2>Validate changes</h2>
+  <pre><code>pnpm --dir web test
+pnpm --dir api services:up
+pnpm --dir api verify
+pnpm --dir web build
+pnpm --dir api test:e2e
+node scripts/proof/smoke.mjs</code></pre>
+  <p>The existing market tests use recorded responses; browser integration tests use synthetic fixtures. They establish behavior, not new market observations. The published screenshots use the historical records described above.</p>
+  <p>After intentionally regenerating artifacts, inspect every PDF page and the screenshots, then run <code>node scripts/proof/verify.mjs --write-manifest</code> to record the new hashes. The PDF exporter includes generation dates, so regenerated reports can have different bytes. The video editor uses a fixed timeline and seeded score; identical inputs and tooling produce the same montage.</p>
+  <h2>Where the data comes from</h2>
+  <ul>
+    <li>Solana through Helius: launches, creator signatures and mint supply.</li>
+    <li><a href="https://www.coingecko.com/">Powered by CoinGecko</a> · Data by Coingecko API: market histories, peaks and active days. Peak market cap uses historical daily high × supply read from the chain.</li>
+    <li><a href="https://www.geckoterminal.com/">On-chain data provided by GeckoTerminal</a>: pool links beside the derived results.</li>
+    <li><a href="https://github.com/MzzuMrz/sniffer/blob/3fd9bb4/docs/backend/decisions/0038-launch-survival-study.md">Study method and limitations</a> · <a href="https://github.com/MzzuMrz/sniffer/blob/3fd9bb4/docs/backend/decisions/0037-launch-track-record.md">Market history method</a>.</li>
+  </ul>
+  <p>Sniffer gives evidence and gaps, not verdicts or trading advice.</p>
+</main></body></html>

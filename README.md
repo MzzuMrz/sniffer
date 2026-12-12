@@ -11,11 +11,42 @@ Sniffer never gives a verdict: it says what the chain shows, what it does not sh
 
 ## Long Tail hackathon (CoinGecko API)
 
-Track: Analytics, Data & Media. **Live: https://sniffer.mmrzz.com**
+Track: Analytics, Data & Media. **Hosted demo: https://sniffer.mmrzz.com**
 
-The submission answers one question: **how long do Solana launchpad tokens keep trading, and does it depend on
+The study asks one question: **how long do Solana launchpad tokens keep trading, and does it depend on
 who launched them?** Solana says who launched what. CoinGecko says what happened to each market. Sniffer joins
 the two, and every figure keeps its source and the date it was read.
+
+### Inspect it in 28 seconds, no wallet
+
+The hosted interactive case is fictional. The real API is not hosted there. This proof package makes the
+existing live-data features inspectable without a permanent API or provider key.
+
+1. Open the site's **recorded runs** section (`/#proof`) and watch the 28-second proof reel with Spanish text and an original score.
+2. Inspect the dated study capture, then the token behind its day-7 figure. Download the snapshot and all
+   158 derived token outcomes to check the count.
+3. Inspect four independent market histories replayed from real responses recorded on December 2, and the
+   PDF drawn with the same chart renderer as the case report. No shared deployer is claimed.
+4. Open fictional case 0142 with `e`, follow a finding to its evidence and export its separate PDF with `x`.
+
+**In this branch:** [three captures, video, PDFs and data](web/public/proof/),
+[reproduction commands](scripts/proof/README.md), and a [public source-and-limits guide](web/public/proof/reproduce.html).
+The hosted recordings appear after this branch is deployed; the existing live link currently serves the demo.
+
+| Proof | What it establishes | Limit |
+| --- | --- | --- |
+| [Study capture](web/public/proof/study.png) and [snapshot](web/public/proof/study.json) | The implemented study renders a real, dated pipeline result | Four counted hours; not representative of a launchpad |
+| [Underlying token](web/public/proof/tokens.png) | A statistic opens the actual token and its pool | Other captured launchpads have no followed outcomes; creator lookbacks are incomplete |
+| [Market replay](web/public/proof/markets.png) and [derived values](web/public/proof/markets.json) | Existing readers reproduce peaks and activity from eight stored responses; zero provider calls | Four independent markets, not a complete case or shared-deployer claim |
+| [Technical PDF](web/public/proof/markets-replay.pdf) | Existing PDF writer and case report chart renderer draw those histories | Explicitly a replay sheet |
+| [Example PDF](web/public/proof/demo-case.pdf) | The complete existing case exporter works on case 0142 | Every token and address in this report is fictional |
+
+The [manifest](web/public/proof/manifest.json) records source and artifact hashes, the code baseline and the
+location of every figure in the data. The [transcript](web/public/proof/transcript.txt) is readable without video.
+
+Release commands, submission fields and approval steps: [hackathon release notes](docs/backend/hackathon-release.md).
+
+### What CoinGecko and Solana each contribute
 
 | | Solana, read through Helius | CoinGecko's onchain API |
 | --- | --- | --- |
@@ -31,26 +62,12 @@ study. Without the chain, the count misses the launches with no trade and nothin
 Two figures need both: a market cap is CoinGecko's price × the supply read from the chain, and survival by
 deployer is CoinGecko's trading days grouped by the creator the chain names.
 
-### Judge path in 60 seconds, no wallet
-
-The live site serves the demo build: one fictional case, no keys, no wallet, nothing to install.
-
-1. Open https://sniffer.mmrzz.com and press `e` ("see the example case"). It opens case 0142, $GRAIN, a
-   fictional token.
-2. Walk the modules. Every line is tagged as a fact, an indication or a hypothesis, and opens the evidence it
-   rests on.
-3. Press `x` for the detailed PDF report.
-
-The hackathon's features read live data, so they need the API and a CoinGecko key. The API is not hosted yet;
-[Run it](#run-it) starts everything on one machine. On the demo build, `/launchpads` says where the study runs
-instead of showing figures that would not be CoinGecko's.
-
 ### What is new since December 1
 
 Three pieces, written from 2026-12-02 on. [Pull request #2](https://github.com/MzzuMrz/sniffer/pull/2) and
-[pull request #4](https://github.com/MzzuMrz/sniffer/pull/4) hold the whole diff. Everything else in this
-repository predates December 1. That includes reading any Solana token (ADR 0036), which was written in
-November and committed separately.
+[pull request #4](https://github.com/MzzuMrz/sniffer/pull/4) hold those implementation changes. Reading any Solana token (ADR 0036) was written in November and
+committed separately. This review branch combines the December 9 presentation and proof package with
+the forensic accounting and build-pinned report improvements (ADR 0040).
 
 #### 1. Launchpad survival, a public study (`/launchpads`)
 
@@ -100,7 +117,9 @@ inflated. Sniffer counts pump.fun on chain and captures the other launchpads wit
 - 158 followed, and 150 of them had at least one day of real trading (CoinGecko's hourly volumes).
 - 1 of those 150 was still trading at day 7: 0.7%, with a 95% interval of 0.1% to 3.7%.
 
-Four hours are too few to speak for a launchpad. The study counts from 2026-11-01.
+Four hours are too few to speak for a launchpad. `STUDY_FROM=2026-11-01` is the configured starting point,
+not a claim that the full period has been counted. The snapshot also lacks a complete seven-day creator
+lookback; its deployer buckets are not evidence for a first-time-versus-serial comparison.
 
 Method and limits are in [ADR 0038](docs/backend/decisions/0038-launch-survival-study.md). The two public
 routes (`GET /launch-survival` and `GET /launch-survival/tokens`, API 1.10.0) are C34 in

@@ -1492,3 +1492,74 @@ Artefacto: `output/pdf/sniffer-FUD-corrected.pdf`. Build de la copia:
 llamadas pagas. Persisten las 14 discrepancias/discontinuidades de saldo y seis límites de seguimiento
 de receptores. No hubo nuevas lecturas de proveedores, migración de la base original ni despliegue.
 La base original conserva `286b373f-b932-4a51-a186-28b076c3a327`, sin tabla `build_evidence`.
+
+## Sesión 2026-12-09 · pruebas públicas para la hackatón, sin ampliar el producto
+
+Plan pedido y aprobado por el usuario: hacer visibles y comprobables las funciones existentes para los
+jueces, con el hosting actual y los registros guardados. Rama `feat/hackathon-proof`, basada en `3fd9bb4`.
+Trabajo en un clon local aislado (`/Users/maruzza/sniffer-hackathon-proof`); se preservaron los cambios
+pendientes del workspace original. El CLI de Orca no pudo resolver su aplicación, por lo que se usó un
+clon independiente de Git, sin cambiar el estado de los worktrees gestionados.
+
+**Hecho:**
+- Acceso a las pruebas desde la primera pantalla y sección de grabaciones en la portada. Demo ficticio,
+  corrida histórica y replay técnico quedan identificados por separado. Sin autoplay ni carga anticipada
+  del video. Transcripción y captions disponibles.
+- `/launchpads` sin API explica el estado real y lleva a las pruebas. La variante con barra final se
+  canonicaliza antes de cargar el bundle; las acciones de entrada siguen visibles en el celular.
+- README para jueces, recuperando la sección pertinente del README pendiente, con acceso a las pruebas,
+  aporte de cada fuente, alcance de la hackatón y reproducción. La API pública sigue pendiente.
+- `web/public/proof/`: tres capturas, MP4 de 90 segundos sin audio, captions, transcripción, PDF técnico,
+  PDF ficticio completo, datos derivados, guía y manifiesto con hashes de fuentes y artefactos.
+- Snapshot real de `study_trial`, almacenado el **2026-12-03 16:27:02.406 UTC**: exportado con conexión
+  forzada a solo lectura. 6.285 creates de pump.fun, 158 seguidos, 150 con operación y 1 activo al día 7;
+  0,7 % con IC 95 % de 0,1–3,7 %. Los 158 resultados exportados concuerdan con la foto y ninguno es posterior.
+- Se explicitan los límites: cuatro horas no representan un launchpad; los otros launchpads no tienen
+  outcomes seguidos en esta foto; el lookback de creadores no cubre la semana anterior y no sostiene una
+  comparación entre primerizos y seriales. No se presenta un resultado a 30 días.
+- Replay de ocho respuestas reales del **2026-12-02** para cuatro mercados independientes. Usa los lectores
+  existentes, sin `.env`, claves reales ni red; no atribuye los cuatro mercados a un deployer común. El
+  reloj de replay de las pruebas (18:00 UTC) se distingue de la fecha original, que solo identifica el día.
+- Herramientas locales en `scripts/proof/` para exportar, reproducir, capturar y verificar. No agregan modos
+  públicos, rutas de API, migraciones ni cambios de contrato.
+- El PDF técnico comparte el trazado del reporte del producto. La revisión visual encontró textos largos
+  de gráficos fuera del margen: ahora se envuelven y se reserva su altura. Los títulos de sección quedan
+  con sus primeras líneas. El reporte ficticio se genera mediante `buildCaseReport` sin cambiar sus datos.
+
+**Verificado:**
+- `pnpm test` en `web/`: **128 tests**. Se conserva la cobertura existente y se agregan la distinción de
+  fuentes, enlaces de retorno y regresión del margen del PDF.
+- `pnpm verify` en `api/`: **719 tests**, typecheck, lint, build y OpenAPI **1.10.0 sin cambios**.
+  La primera corrida tuvo un fallo intermitente en el test de límite por IP; el archivo pasó aislado y la
+  verificación completa siguiente pasó, sin modificar código ni pruebas de backend.
+- `pnpm build` en `web/`: build regenerado. Conserva el aviso de Vite sobre el chunk mayor a 500 kB.
+- `pnpm test:e2e`: **6 tests** sobre el build final. El primer pase detectó que el nuevo enlace desplazaba
+  el ejemplo fuera del primer viewport móvil; se corrigió el espaciado, manteniendo los asserts originales.
+- `node scripts/proof/smoke.mjs`: 1440×1000 y 375×812; video reproduce, enlaces locales responden, ambas
+  rutas del estudio vuelven a las pruebas, el PDF descarga, sin llamadas a API ni errores de navegador.
+- `node scripts/proof/verify.mjs`: cifras, origen del replay, hashes y video de 90 segundos sin audio.
+  PDFs renderizados (1 página técnica y 7 del demo), revisados visualmente y sin texto fuera de página.
+
+**Entrega:** cambios locales en la rama aparte; sin push, merge ni deploy. No se consultaron proveedores,
+no se ejecutó backfill y no se modificaron las bases originales. Los materiales se servirán con el próximo
+deploy de esta rama o de su merge; hasta entonces el sitio público conserva su versión anterior.
+
+### 2026-12-09 · montaje breve de las pruebas
+
+Por pedido del usuario, se reemplazó el recorrido de 90 segundos por un montaje de **28 segundos**,
+1920×1080 a 30 fps: seis escenas, recortes de las capturas preservadas, titulares en español, transiciones
+breves y música/efectos originales sintetizados. Usa el logotipo y las fuentes existentes. No simula un
+nuevo recorrido live: la guía lo identifica como montaje editorial de evidencia histórica.
+
+- `scripts/proof/edit-video.py` reproduce el montaje, el póster y los subtítulos, y genera seis frames de
+  revisión con `--stills`. `capture.mjs` lo ejecuta después de capturar las pantallas y PDF.
+- Portada, sección de pruebas, README, guía, transcripción, verificador y build actualizados a 28 segundos.
+- Los tres screenshots, ambos PDF y ambos JSON históricos conservan exactamente sus bytes originales.
+  No hay nuevas consultas a proveedores ni cambios en API, contrato o bases.
+- Verificación de esta revisión: **128 tests del frontend**, build, recorrido Playwright a 1440 y 375 px,
+  hashes y duración/resolución/audio. Sin errores de navegador ni recursos rotos. Audio AAC con pico
+  medido de -1,5 dBFS. Revisados los seis frames y una hoja de contacto extraída del MP4 final.
+- La validación completa de API (719) y e2e (6) sigue siendo la registrada en la implementación anterior;
+  no se volvió a correr para esta edición audiovisual. El aviso previo de bundle >500 kB permanece.
+- Entrega: nuevo ZIP de pruebas y MP4 separado en Descargas. Misma rama `feat/hackathon-proof`, sin push
+  ni deploy. El ZIP anterior se conserva.

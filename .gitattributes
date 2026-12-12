@@ -1,0 +1,3 @@
+# Preserve the PDF exporter's fixed-width cross-reference records and line endings.
+web/public/proof/*.pdf binary
+web/dist/proof/*.pdf binary
