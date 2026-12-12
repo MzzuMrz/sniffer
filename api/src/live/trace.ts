@@ -48,12 +48,12 @@ export function mergeFacts(facts: CaseFacts, more: { transactions?: TransactionF
     else {
       const labels = [...known.labels];
       for (const l of w.labels) if (!labels.some(x => x.label === l.label && x.label_source === l.label_source)) labels.push(l);
-      wallets.set(w.address, { ...known, labels, ...(known.first_seen_at === undefined && w.first_seen_at !== undefined ? { first_seen_at: w.first_seen_at } : {}) });
+      wallets.set(w.address, { ...known, labels, ...(w.custody === undefined ? {} : { custody: w.custody }), ...(known.first_seen_at === undefined && w.first_seen_at !== undefined ? { first_seen_at: w.first_seen_at } : {}) });
     }
   }
   return {
     ...facts,
-    transactions: [...transactions.values()].sort((a, b) => a.at.localeCompare(b.at) || a.slot - b.slot),
+    transactions: [...transactions.values()].sort((a, b) => a.slot - b.slot || (a.transaction_index ?? 0) - (b.transaction_index ?? 0) || a.at.localeCompare(b.at)),
     wallets: [...wallets.values()],
     history_reads: [...(facts.history_reads ?? []), ...(more.history_reads ?? [])],
   };

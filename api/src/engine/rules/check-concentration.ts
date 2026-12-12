@@ -11,7 +11,7 @@ export const id = "check.concentration";
 export function run(ctx: Context): void {
   const top = ctx
     .holdingsRead()
-    .filter(h => !ctx.isKnownAccount(h.owner) && h.raw > 0n)
+    .filter(h => !ctx.isExcludedFromConcentration(h.owner) && h.raw > 0n)
     .sort((a, b) => (b.raw > a.raw ? 1 : b.raw < a.raw ? -1 : 0))
     .slice(0, 10);
   /* Summed as raw amounts, then turned into a share once: no rounding error at the threshold. */
@@ -32,7 +32,11 @@ export function run(ctx: Context): void {
   makeCheck(ctx, {
     check: "holder_concentration",
     state: pct > ctx.threshold("concentrationDetectedPct") ? "detected" : "context",
-    observed: { top10_pct_excluding_known: Math.round(pct * 10) / 10, groups: groupPct },
+    observed: { top10_pct_excluding_known: Math.round(pct * 10) / 10, top10_pct_total_supply: Math.round(pct * 10) / 10,
+      denominator_raw: String(ctx.supply), denominator: "total_supply", groups: groupPct,
+      excluded: ctx.holdingsRead().filter(h => ctx.isExcludedFromConcentration(h.owner)).map(h => ({ address: h.owner, raw: String(h.raw), category: ctx.labelOf(h.owner)?.category ?? "unknown" })),
+      unclassified_programs_included: ctx.holdingsRead().filter(h => ctx.labelsOf(h.owner).some(l => l.category === "program") && ctx.facts.wallets.find(w => w.address === h.owner)?.custody === undefined).map(h => h.owner),
+    },
     keys: [],
     source: read?.source ?? "holdings read",
     read_at: read?.read_at ?? ctx.facts.cutoff,

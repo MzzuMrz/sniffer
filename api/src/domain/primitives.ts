@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { evidenceLevelSchema, moduleIdSchema } from "../contract/index.js";
+import { evidenceLevelSchema, moduleIdSchema } from "../contract/primitives.js";
 import { base58ByteLength } from "./base58.js";
 
 /**

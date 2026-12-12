@@ -77,7 +77,7 @@ export function run(ctx: Context): void {
       /* What the text states: the fundings, the buys (one piece of evidence per run) and the transfers between members. */
       keys: [
         ...fundings.map(m => citeTx(ctx, m.tx)),
-        ...runs(buys, m => m.tx.at, ctx.threshold("evidenceGroupWindowMinutes")).map(run =>
+        ...runs(buys, m => m.tx.at, ctx.threshold("evidenceGroupWindowMinutes")).flatMap(run =>
           citeGroup(ctx, run.map(m => m.tx), { kind: "buys", wallets: run.map(m => m.to) }),
         ),
         ...transfers.map(m => citeTx(ctx, m.tx)),

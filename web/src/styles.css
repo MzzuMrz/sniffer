@@ -101,6 +101,16 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .btn.ghost:hover { border-color: var(--fg); }
 
+.wallet-copy { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.wallet-copy:hover, .wallet-copy:focus-visible { color: var(--fg); }
+.wallet-said { margin-left: 0.5em; font-size: var(--fs-micro); color: var(--gray); }
+.wallet-said:empty { display: none; }
+.address-tooltip { position: fixed; z-index: 200; width: max-content; max-width: calc(100vw - 16px);
+  padding: 10px 12px; border: 1px solid var(--edge); background: var(--bg); color: var(--fg);
+  font-family: var(--mono); font-size: var(--fs-micro); line-height: 1.6; text-shadow: none; }
+.address-tooltip code { display: block; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.address-tooltip > span { display: block; margin-top: 4px; color: var(--gray); }
+
 /* ---------- the gate: the mark, the wordmark, one line, the way in ---------- */
 .gate { min-height: 100svh; display: grid; place-items: center; position: relative;
   padding: 48px max(16px, env(safe-area-inset-left, 0px)) 72px; text-align: center; }

@@ -17,7 +17,7 @@ import { SummaryBlocks } from "./common.jsx";
 /** The signals of the open case: the API's (C26) where it answers for the whole case, derived otherwise. */
 function useSignals(app, summary) {
   const [state, setState] = useState(null);
-  const { caseId, statuses } = app;
+  const { caseId, buildId, statuses } = app;
   const key = SIGNAL_MODULES.map(m => `${m}:${statuses[m] || ""}`).join(",");
 
   useEffect(() => {
@@ -25,8 +25,8 @@ function useSignals(app, summary) {
     (async () => {
       const open = SIGNAL_MODULES.filter(m => m !== "summary" && readable(statuses[m]));
       const [read, fromApi] = await Promise.all([
-        Promise.all(open.map(m => api.getModule(caseId, m).then(r => [m, r.ok ? r.data : null], () => [m, null]))),
-        typeof api.getSignals === "function" ? api.getSignals(caseId).then(r => r, () => null) : Promise.resolve(null),
+        Promise.all(open.map(m => api.getModule(caseId, m, { buildId }).then(r => [m, r.ok ? r.data : null], () => [m, null]))),
+        typeof api.getSignals === "function" ? api.getSignals(caseId, { buildId }).then(r => r, () => null) : Promise.resolve(null),
       ]);
       if (!alive) return;
       const payloads = { ...Object.fromEntries(read.filter(([, d]) => d)), summary };
@@ -39,13 +39,13 @@ function useSignals(app, summary) {
       const signals = fromApi && fromApi.ok && fromApi.data.complete && fromApi.data.items.length > 0
         ? { ...derived, gist: fromApi.data.gist, complete: true, items: fromApi.data.items, more: fromApi.data.more, derived: false }
         : derived;
-      setState({ caseId, signals: { ...signals, notRead } });
+      setState({ caseId, buildId, signals: { ...signals, notRead } });
     })();
     return () => { alive = false; };
     /* Read again when a module it reads changes status (`key`); `statuses` is a new object on every event. */
-  }, [caseId, key, summary]);
+  }, [caseId, buildId, key, summary]);
 
-  return state && state.caseId === caseId ? state.signals : null;
+  return state && state.caseId === caseId && state.buildId === buildId ? state.signals : null;
 }
 
 /** One line: what it says, its level, and on demand why, with its evidence and the node that holds it. */

@@ -230,3 +230,7 @@ cupo: `free_left`, `closes_at`, `open`.
 | `nonce_invalid`, `bad_signature` | 401 | Firma vieja, usada o que no coincide | Volver a firmar |
 
 En modo demo nada de esto cambia: cualquier mint abre el caso 0142 sin entrar.
+
+## 1.11.0 · 2026-12-09
+
+C36 / ADR 0040: `meta.build_id` y parámetro opcional `build_id` en módulos, evidencia y señales; versiones de evidencia por armado con movimientos y posición de instrucción; contabilidad de SOL y actividad del creador en deployer/funding; custodia y vesting con fuente y fecha. Campos anteriores conservados.

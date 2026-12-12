@@ -44,6 +44,7 @@ del summary.
 | `trace.backward` | De dónde vino la plata del deployer y de cada funder de grupo | (gaps) | `traceDepthBackward`, `traceCoverage`, `traceMaxInflows` | Cada corte es un gap con su razón (regla 4): servicio (exchange, bridge, actividad de servicio), cuenta de programa, cobertura, profundidad, otro activo, sin entradas, historial no leído. "Sin entradas" solo con el historial leído hasta su primera transacción. |
 | `trace.forward` | Adónde fue la plata de miembros y deployer después del lanzamiento, y lo que hicieron con ella las wallets a las que llegó | (gaps) | `traceDepthForward`, `traceMaxOutflows` | Un bridge o un exchange cortan la visibilidad: gap. También la profundidad, una cuenta de programa, las transferencias que no se siguen y las salidas no leídas. |
 | `trace.hops` | La lista de saltos del módulo funding, en tres fases | | | Lo que siguió el trace, lo que hizo el deployer con el token y lo que los miembros sacaron por un servicio. |
+| `check.curve_sanity` | Cotización implícita contra reservas observadas y tokens migrados contra supply inicial | (chequeo) | | Usa eventos reales y abre un gap si falta la cotización o no concilia la graduación. |
 | `check.authorities` | Autoridades de mint y freeze, leídas de la cuenta | (chequeo) | | `unverified` con gap si la lectura falló: un chequeo que no corrió nunca es `clear`. |
 | `check.metadata` | Si la metadata todavía puede cambiar | (chequeo) | | Igual: una lectura fallida es un gap y deja el módulo `partial` (caso C). |
 | `check.transfer_fees` | Extensiones de Token-2022 que cobran o bloquean transferencias | (chequeo) | | Con SPL Token clásico no aplican y el chequeo queda `clear`. |
@@ -55,6 +56,7 @@ del summary.
 | `social.history` | Cuenta vinculada por id: usernames, bios, posts, capturas, huecos y timeline; en live, la cobertura de cada fuente y una cuenta cuyo username muestran dos ids | `fact` (dos ids) y gaps | `captureGapDays`, `timelineAfterLastPostHours`, `promotionWindowDays` | `deleted` solo con evento de borrado; si no, `inaccessible` con gap, y en live `captured` o `missing_later` con sus fechas. Ningún texto dice borrado (caso C, ADR 0019). |
 | `sources.conflict` | Dos fuentes que no coinciden en un dato o una etiqueta | (gap) | | Quedan las dos, cada una con su fuente; nada se elige en silencio (regla 7, caso C). |
 | `sources.unavailable` | Una lectura que no volvió: timeout, rate limit o error de un proveedor; o una fuente que respondió "no hay nada" | (gap) | | Regla 4: el módulo que la necesitaba queda `partial` con su gap; si la fuente respondió vacío, el gap es abierto y el módulo sigue completo. El puntaje de terceros y el módulo social redactan sus propias fallas. |
+| `finding.accounting` | Reparto por destinatario, ventas observadas y conciliación de SOL | `fact`, (gaps) | | No equipara transferencia con venta; saldos y cobertura incompletos quedan abiertos. |
 | `finding.common_funder_launch` | Una wallet fondeó al deployer antes del lanzamiento y a los miembros de un grupo | `fact` | | Cada transferencia es una transacción. No dice quién controla las wallets (regla 2). |
 | `finding.two_way_flow` | El deployer le devolvió supply a quien lo fondeó | `fact` | | Valor en los dos sentidos. |
 | `finding.post_vs_chain` | Un post de la cuenta vinculada al lado de lo que muestra la chain en ese momento | `fact` | | Se muestran lado a lado, sin calificar ninguno de los dos. |
@@ -191,6 +193,9 @@ la misma lista aplicada y comparan todo lo demás exacto.
 | D-20 | La concentración dice qué une al grupo ("joined by one common funder and one direct token transfer between them") | texto | Regla 6: "related wallets" afirma una relación. |
 | D-21 | La cuenta vinculada por la metadata dice quién la listó ("listed by the token's creator; it does not show that the account took part") | extra | No derivable de las reglas: lo pide el hardening (auditoría III), porque el creador puede listar cualquier cuenta. |
 
+| D-22 | Retorno al funder con ambas patas citadas; transferencias separadas de ventas directas | texto y evidencia | Un destino distinto o dos salidas no prueban un retorno; la hipótesis identifica el ingreso pendiente. |
+| D-23 | Inmutabilidad limitada a campos onchain; denominador explícito en la compra del timeline | texto | Una URI inmutable no fija su contenido remoto; supply inicial y actual no son intercambiables. |
+
 ## Casos B y C
 
 `engine/cases-bc.test.ts` compara links (par, tipo, nivel, evidencia), grupos, hallazgos (módulo,
@@ -320,3 +325,11 @@ de cada módulo y no cambia `data` ni `meta`.
 3. Sumarla a `RULES` en `analyze.ts`, en el lugar que le corresponde, y a la tabla de arriba.
 4. `pnpm verify`. Si cambia algo de GRAIN, la reconstrucción falla: o la regla está mal, o la
    diferencia se agrega a la lista cerrada con su razón, y acá.
+
+C36 / ADR 0040 corrige D-05 (impacto medio vs caída spot) y D-20 (denominador total; PDAs desconocidas incluidas). D-22 exige ambas patas citadas para un retorno al funder, nombra el ingreso concreto sin resolver y separa ventas directas de transferencias. Los mocks originales no se modifican.
+
+La segunda revisión de C36 también fija la unidad por activo al presentar movimientos: WSOL tiene
+nueve decimales; un mint ajeno sin decimales leídos conserva sus unidades base. La condición de antiguo
+holder requiere movimientos del token observados, no basta con una conexión de fondeo y saldo cero.
+Los textos de seguridad describen autoridades/LP observados y distinguen metadata onchain de contenido
+remoto. Estos límites se conservan en el PDF y en las regresiones del caso FUD.

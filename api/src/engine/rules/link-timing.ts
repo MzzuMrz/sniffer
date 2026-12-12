@@ -54,7 +54,7 @@ export function run(ctx: Context): void {
       reason: reason({ apart: apart(gap), day: shortDate(b.tx.at), sameSlot }),
       caveat: caveat({}),
       title_from: a.to,
-      keys: [citeGroup(ctx, [a.tx, b.tx], { kind: "buys", wallets: [a.to, b.to] })],
+      keys: citeGroup(ctx, [a.tx, b.tx], { kind: "buys", wallets: [a.to, b.to] }),
       gaps: [],
       at: a.tx.at,
     });

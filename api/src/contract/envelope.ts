@@ -77,6 +77,7 @@ export type ApiError = z.infer<typeof apiErrorSchema>;
 /** `meta` of a successful answer. `read_at` is mandatory; `sources` may be empty. */
 export const successMetaSchema = z.strictObject({
   read_at: isoInstantSchema,
+  build_id: z.uuid().optional(),
   sources: z.array(z.string().min(1)),
   route: routeLabelSchema,
 });

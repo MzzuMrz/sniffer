@@ -36,8 +36,8 @@ const reason = template(
 );
 const caveat = template(
   `${id}.caveat`,
-  (p: { group?: string }) =>
-    `Value moved in both directions.${p.group === undefined ? "" : ` This is the strongest link between the deployer and ${p.group} in the case.`}`,
+  (p: { group?: string; opposite?: boolean }) =>
+    `${p.opposite === false ? "SOL and tokens moved in the same direction; this does not establish a funding return." : "Value moved in both directions."}${p.group === undefined ? "" : ` This is the strongest link between the deployer and ${p.group} in the case.`}`,
   [{ group: "cluster A" }, {}],
 );
 
@@ -62,7 +62,10 @@ export function run(ctx: Context): void {
     const firstSol = solMoves[0];
     const firstToken = entry.token[0];
     if (firstSol === undefined || firstToken === undefined) continue;
-    const tokenRaw = entry.token.reduce((sum, m) => sum + BigInt(m.raw), 0n);
+    const tokenMoves = entry.token.filter(m => m.from === firstToken.from && m.to === firstToken.to);
+    const directedSol = solMoves.filter(m => m.from === firstSol.from && m.to === firstSol.to);
+    const opposite = firstToken.from === firstSol.to && firstToken.to === firstSol.from;
+    const tokenRaw = tokenMoves.reduce((sum, m) => sum + BigInt(m.raw), 0n);
     makeLink(ctx, {
       rule: id,
       from: firstToken.from,
@@ -72,7 +75,7 @@ export function run(ctx: Context): void {
       reason: reason({
         solFrom: nameOf(ctx, firstSol.from, { capital: true }),
         solTo: nameOf(ctx, firstSol.to),
-        amount: ctx.isService(firstSol.from) ? "" : solTotal(solMoves),
+        amount: ctx.isService(firstSol.from) ? "" : solTotal(directedSol),
         /* Read live (2025): a transfer two months after the create was worded "before launch". */
         when: firstSol.tx.at <= ctx.createdAt ? "before launch" : `on ${screenDate(firstSol.tx.at)}`,
         tokenLater: firstToken.tx.at > firstSol.tx.at,
@@ -85,8 +88,9 @@ export function run(ctx: Context): void {
       caveatWithGroups: (groups: readonly Group[]) => {
         const other = firstToken.from === ctx.deployer ? firstToken.to : firstToken.to === ctx.deployer ? firstToken.from : undefined;
         const group = other === undefined ? undefined : groups.find(g => g.hubs.includes(other) || g.members.includes(other));
-        return caveat(group === undefined ? {} : { group: group.label.replace(/^Cluster/, "cluster") });
+        return caveat({ opposite, ...(group === undefined ? {} : { group: group.label.replace(/^Cluster/, "cluster") }) });
       },
+      joinsGroups: opposite && !ctx.labelsOf(firstToken.to).some(l => l.category === "program" || l.category === "vesting" || l.category === "multisig"),
       title_from: firstSol.from,
       keys: [...solMoves, ...entry.token].sort((a, b) => a.tx.at.localeCompare(b.tx.at)).map(m => citeTx(ctx, m.tx)),
       gaps: [],

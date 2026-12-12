@@ -16,8 +16,9 @@ export function run(ctx: Context): void {
   const migration = ctx.txs.find(tx => tx.signature === token.migrate_signature);
   const pool = ctx.holding(token.pool);
   const sell = (ctx.supply * BigInt(ctx.threshold("priceImpactSellPct"))) / 100n;
-  const impact = pool + sell === 0n ? null : Math.round(Number((sell * 10_000n) / (pool + sell)) / 100);
-  const liquidity = ctx.facts.market.find(m => m.field === "liquidity_usd");
+  const impact = pool === 0n ? null : Math.round(Number((sell * 10_000n) / (pool + sell)) / 100);
+  const spot = pool === 0n ? null : Math.round(100 * (1 - (Number(pool) / Number(pool + sell)) ** 2));
+  const liquidity = ctx.facts.market.find(m => m.field === "liquidity_usd" && (m.pool === undefined || m.pool === token.pool));
   const marketCap = ctx.facts.market.find(m => m.field === "market_cap_usd");
   makeCheck(ctx, {
     check: "liquidity",
@@ -28,6 +29,17 @@ export function run(ctx: Context): void {
       market_cap_usd: marketCap?.value ?? null,
       sell_pct: ctx.threshold("priceImpactSellPct"),
       price_impact_pct: impact,
+      average_execution_impact_pct: impact,
+      final_spot_price_drop_pct: spot,
+      pool_token_raw: String(pool),
+      reserve_read_at: ctx.facts.holdings.find(h => h.owner === token.pool)?.read_at ?? null,
+      supply_raw: String(ctx.supply),
+      pool: token.pool,
+      model: "constant_product_without_fees",
+      liquidity_source: liquidity?.source ?? null,
+      liquidity_read_at: liquidity?.read_at ?? null,
+      market_cap_source: marketCap?.source ?? null,
+      market_cap_read_at: marketCap?.read_at ?? null,
     },
     keys: migration === undefined ? [] : [citeTx(ctx, migration)],
     source: ctx.facts.holdings.find(h => h.owner === token.pool)?.source ?? "solana-rpc",

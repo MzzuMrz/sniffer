@@ -1347,3 +1347,148 @@ una VM e2-micro de Google en lugar de Railway.
 - Ver el panel de lanzamientos en un caso real con CoinGecko.
 - Casos destacados, README, video, diagnóstico de CI y base rate en el finding (P2).
 - El copy público de la página lo revisa la autoridad técnica.
+
+## Sesión 2026-12-04 · el sitio en Cloudflare Workers; la API queda para después
+
+Sin cambios de código: no se corrió `pnpm verify`. Rama `MzzuMrz/feat-long-tail-analytics`, al día con `main`.
+
+**Decisión de la autoridad técnica.** Sin Vercel y sin la VM de Google: todo lo que se pueda, en Cloudflare, y con
+costo cero estricto. El ADR 0039 queda desactualizado en esas dos partes.
+- La cuenta de Google Cloud es paga, sin crédito de prueba.
+- La página oficial del free tier (leída el 2026-12-04) ya no dice que la IP pública de la e2-micro sea gratis. El
+  precio de 2024 era US$0,005 por hora, unos US$3,65 por mes; el actual no se pudo leer.
+- En Cloudflare, la API no entra gratis: Workers Free da 10 ms de CPU por pedido y no tiene procesos permanentes;
+  Containers pide el plan pago (US$5 por mes).
+
+**El sitio está en vivo:** `https://sniffer.mmrzz.com`.
+- Worker `sniffer`, conectado al repo con Workers Builds: raíz `web`, build `pnpm run build`, deploy
+  `npx wrangler deploy`. Publica en cada push a `main`.
+- No hay config de wrangler en el repo. Wrangler detecta Vite y la genera en cada build, con `index.html` para las
+  rutas que no son archivos.
+- Es el build mock (sin `VITE_API_URL`): datos de ejemplo, sin API.
+- Probado desde afuera: `/`, `/launchpads`, el JS y `og.png` responden 200.
+
+**La API sigue sin desplegar.** La autoridad técnica la deja para cuando la Dell pueda quedar prendida 24/7. La Mac
+y la Dell se apagan hoy, así que no sirven de origen.
+
+**CI, diagnóstico de solo lectura.** Los 4 workflows están registrados y activos, Actions está habilitado, el repo
+es público y hay 0 corridas. `main` tiene check suites de otras apps, pero ninguna de GitHub Actions. Apunta a la
+cuenta y no a los YAML. `api-image.yml` ya tiene `workflow_dispatch`; no se disparó.
+
+**README para jueces** (sección de la hackatón, sin commitear; el copy lo revisa la autoridad técnica): el link en
+vivo, el camino de juez sobre el demo, las tres piezas nuevas desde el 1/12, las seis rutas de CoinGecko, el uso de
+Solana y cómo correrlo. Dice que la API todavía no está hosteada. Faltan las capturas: necesitan el estudio con
+datos reales.
+
+**Abierto:**
+- Dónde corre la API y cómo le llega el sitio (`/api` en el mismo origen). Cuando se decida, un ADR nuevo que
+  reemplace las partes de Vercel y de la VM del 0039.
+- Hasta entonces, el link en vivo muestra el demo. La entrega cierra el 2026-12-15.
+- `web/vercel.json` y `api/deploy/vm/` quedan sin uso.
+- Sin API en producción no hay backfill ni cohortes de los otros launchpads (ADR 0038).
+- Este clon (`/Users/maruzza/sniffer` y sus worktrees) no tiene el email noreply en su config local: hay que
+  ponerlo antes del primer commit desde acá.
+- Sigue lo de la sesión anterior: panel de lanzamientos en un caso real, casos destacados, README, video y base
+  rate en el finding (P2).
+
+## Sesión 2026-12-09 · corrección del informe forense (C36 / ADR 0040)
+
+Implementado el plan de consistencia: movimientos canónicos por firma y posición de instrucción;
+compras con la contraparte económica o el evento de Pump; denominadores explícitos; mismo conjunto
+de hechos y etiquetas para los módulos; evidencia inmutable por build y exportación fijada a ese build.
+La UI también fija módulos, señales y drawer de evidencia; ignora respuestas tardías de un build anterior.
+Los mocks y los tests adversariales originales no se modificaron.
+
+- Los retornos al funder exigen ambas direcciones, identidad y cronología en las transacciones citadas.
+  Dos salidas no producen ese FACT ni una hipótesis circular. Compartir un servicio no atribuye cliente.
+- El reparto suma enteros antes de redondear y muestra cada destinatario. Las cuentas de programa
+  desconocidas permanecen en concentración; no se infiere bloqueo por ser PDA. Se decodifica Streamflow
+  con owner, mint, escrow, versión, calendario, cancelación, reasignación, pausa y cambio de tasa.
+- Ventas directas, transferencias y ventas de receptores se separan; estas últimas tienen límites de
+  atribución al mezclar inventario, un máximo de tres saltos y cortes por servicio o cobertura.
+- El ledger del creador usa saldos pre/post, ingresos, egresos, fees, rent, wrap/unwrap y cierre de cuentas.
+  Diferencias dentro de una transacción o entre saldos observados producen OPEN; no se esconden.
+- Sanidad de curva contra reservas/eventos observados y migración; impacto medio y caída spot separados.
+  Token-2022 nombra permanentDelegate y defaultAccountState. Metadata X y holder count RPC son coherentes.
+- Contrato 1.11.0, OpenAPI regenerado y migración 0016 para `build_evidence`. PDF sin localhost, sin límite
+  silencioso de 80 evidencias, con firmas completas, condiciones de custodia y ledger. Conserva fechas
+  de lectura originales; generar el archivo no actualiza los datos de mercado.
+
+**FUD reconstruido.** Se trabajó sobre `sniffer_fud_review_20261209`, copia de la base local; no se
+reconstruyó ni migró la base original y no hubo despliegue. Dos consultas RPC dirigidas a los contratos y
+escrows completaron la identificación de custodia; los replays posteriores fueron completamente offline.
+La regresión conserva las respuestas crudas necesarias en `api/src/live/fixtures/fud-case.json`.
+
+- Creación: 625 M / 1.000 M = 62,5% inicial; ocho compradores adicionales en el bloque de creación.
+  Compras observadas más tokens migrados concilian con el supply inicial.
+- Cinco vestings de Streamflow, sin tokens retirables al leerlos; cancelación deshabilitada y
+  reasignación del beneficiario habilitada. Los cliffs van de diciembre de 2026 a septiembre de 2027.
+- El 67,3% del top 10 usa supply total y mantiene esos vestings. No era un porcentaje del float restante.
+- Dos cobros de comisiones del creador concilian aumentos netos de 13,688909094 y 3,921382371 SOL.
+  Una compra posterior de aproximadamente 0,1% explica que las transferencias excedan la compra inicial.
+- E-16 contiene ambos movimientos, 14,79 SOL al creador y 4,93 SOL a otro destino. BITLADEN registra
+  venta directa del 100% de la compra observada en 18 minutos; se muestra sin inferir un patrón.
+- No se verificó la identidad comercial de 5tzF ni un cliente común. El ledger conserva 269 transacciones
+  y 14 discontinuidades/residuos; seis destinatarios tienen límites de cobertura o custodia.
+
+**Validación.** `pnpm verify`: 739 tests API; `pnpm test` web: 130; `pnpm build` web y seis tests E2E.
+Regresiones negativas para quotes imposibles, retorno sin fondeo, inventario mezclado/reciclado,
+servicios, custodia no soportada, escritura concurrente de evidencia y refresh durante exportación/drawer.
+Las expectativas antiguas corregidas se documentan en D-05, D-20 y D-22: fórmulas/copy erróneos y campos
+que ahora explicitan denominador; los fixtures de compras sintéticas incluyen la invocación real de Pump.
+
+El informe corregido está en `output/pdf/sniffer-FUD-corrected.pdf` (49 páginas, 294 evidencias citadas). Se extrajo su texto, se comprobó que
+cada E-xx citado está listado y se renderizaron/revisaron todas las páginas con PyMuPDF (Poppler no estaba
+instalado). El replay final sirve 69 lecturas desde caché, deja cinco fallas explícitas sin respuesta guardada,
+y hace cero llamadas pagas. Todas las evidencias del build tienen su respuesta cruda asociada.
+
+**Límites conservados:** otras versiones/programas de custodia no soportados quedan desconocidos;
+historia incompleta y saldos sin conciliar siguen abiertos. Los datos de mercado guardados no son precios
+actualizados. La base original requiere reconstrucción explícita cuando se decida aplicar la versión.
+
+Build de la copia revisado: `3e921dcb-6481-45ae-9967-be9bc910b437`. La base original conserva
+`286b373f-b932-4a51-a186-28b076c3a327` y todavía no tiene la tabla `build_evidence`.
+
+### 2026-12-09 · Segunda revisión del informe: coherencia y lectura
+
+**Pedido.** Iterar sobre el informe FUD, buscar contradicciones restantes y mejorar su legibilidad.
+
+**Contenido corregido.** La revisión del export encontró que los movimientos de otros mints heredaban
+los decimales de FUD: WSOL podía mostrarse multiplicado por 1.000. Ahora WSOL usa sus nueve decimales;
+un mint ajeno cuyos decimales no fueron leídos se expresa en unidades base. Los movimientos nativos
+pequeños conservan su importe en lugar de aparecer como cero. También se corrigieron:
+
+- La compra inicial del timeline usa el mismo 62,5% del supply inicial que E-01 y el resumen.
+- Alta actividad ya no se presenta como «known service» sin identificación del servicio.
+- Una dirección sin movimientos del token no figura como antiguo holder sólo por haber enviado SOL.
+- Una posición no nula menor a 0,01% no se describe como vacía; se conserva ese límite en el mapa.
+- Los enlaces a vestings decodificados remiten a las condiciones ya leídas, sin afirmar que siguen
+  desconocidas. La identidad de los beneficiarios continúa sin establecerse.
+- Los títulos de seguridad dicen autoridad revocada, metadata onchain inmutable y LP de migración
+  observados quemados; no prometen inmutabilidad del contenido remoto ni retiro imposible de liquidez.
+
+D-23 documenta las dos correcciones de texto del mock GRAIN que afectaban el significado, sin modificar
+`web/js/data.js` ni `web/js/mock-api.js`. Se actualizaron las expectativas de copy y ubicación del mapa
+en los tests de PDF porque el pedido reemplaza los contadores «looks fine/off» por hallazgos y checks
+con contexto, y mueve el mapa a un anexo. Se mantienen las aserciones de contenido y evidencia.
+
+**Presentación.** El export usa Helvetica para texto y Courier para direcciones, medidas reales de glifos,
+títulos y tablas con encabezado repetido. Tiene una portada de hallazgos, índice clicable, marcadores y
+regreso al índice desde cada página. Los E-xx llevan a su registro y las firmas completas al explorador.
+La lectura principal ocupa 12 páginas; los anexos conservan balances, vínculos, cuentas y las 294
+evidencias. El PDF completo tiene 53 páginas: no se achicó la letra para reducir el número de páginas.
+Las fichas de custodia permanecen juntas; los labels largos del mapa se sustituyen por su categoría,
+con los detalles íntegros en el registro. El timeline impreso reutiliza el registro canónico de cada
+transacción, mientras el trace sin filtrar y los componentes exactos del ledger se adjuntan como CSV.
+
+**Validación.** `api pnpm verify`: 743 tests, typecheck, lint, build y OpenAPI 1.11.0 en verde.
+Web: 132 tests y build; 6 tests E2E. Las pruebas nuevas cubren unidades por activo, denominador,
+etiquetas de servicio y antiguos holders, wrapping proporcional, destinos PDF, adjuntos UTF-8 y offsets
+binarios. Se renderizaron y revisaron todas las páginas con PyMuPDF, comprobando 294 IDs únicos citados
+y listados, todas sus firmas completas, 1.048 enlaces y ausencia de texto fuera de los márgenes.
+
+Artefacto: `output/pdf/sniffer-FUD-corrected.pdf`. Build de la copia:
+`9468b68a-5150-4e54-801d-eeb486b4b0d2`, con 69 respuestas de caché, cinco faltantes explícitas y cero
+llamadas pagas. Persisten las 14 discrepancias/discontinuidades de saldo y seis límites de seguimiento
+de receptores. No hubo nuevas lecturas de proveedores, migración de la base original ni despliegue.
+La base original conserva `286b373f-b932-4a51-a186-28b076c3a327`, sin tabla `build_evidence`.

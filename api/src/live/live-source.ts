@@ -1,3 +1,4 @@
+import { readCustody } from "./custody.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { ModuleId } from "../contract/index.js";
@@ -27,8 +28,8 @@ import { readLinks, readSocial, type LinksRead, type SocialRead } from "./social
 import { readThirdParty } from "./third-party.js";
 import {
   failedRead,
-  readHolderCount,
   readHolders,
+  readHolderCount,
   readMarket,
   readOwnerLabels,
   readToken,
@@ -192,9 +193,9 @@ export class LiveModuleSource implements ModuleSource {
       ctx: { caseId: build.caseId, buildId: build.id, module, ...(build.refresh === true ? { fresh: true } : {}) },
       signal: request.signal,
       now: this.now,
-      raws: new Map(),
+      raws: await this.once(build, "raws", async () => new Map()),
     };
-    const token = await readToken(r, build.mint, module);
+    const token = await this.once(build, "token", () => readToken(r, build.mint, module));
     if (!token.ok) {
       const market = module === "overview" ? await readMarket(r, build.mint, module) : { readings: [] };
       const reason = token.reason === "not_found" ? T.notFound({}) : T.unavailable({ detail: token.detail });
@@ -265,7 +266,8 @@ export class LiveModuleSource implements ModuleSource {
       const sourceReads: SourceRead[] = holders.complete
         ? []
         : [{ module, what: "the rest of the holder list", outcome: "truncated", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt }];
-      return { ...EMPTY, holdings: holders.holdings, market: [{ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt }], sourceReads };
+      const labels = await this.once(build, "holder-labels", () => readOwnerLabels(r, holders.holdings.slice(0, this.deps.config.topHolders).map(h => h.owner).filter(a => a !== token.pool && a !== token.bonding_curve), holders.readAt));
+      return { ...EMPTY, holdings: holders.holdings, wallets: labels.wallets, market: [{ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt }], sourceReads: [...sourceReads, ...labels.sourceReads.map(s => ({ ...s, module }))] };
     } catch (error) {
       return { ...EMPTY, sourceReads: [failedRead(r, module, "the holder list", error)] };
     }
@@ -279,7 +281,7 @@ export class LiveModuleSource implements ModuleSource {
       const known = new Map<string, WalletFact>(token.wallets.map(w => [w.address, w]));
       const readAt = list.holdings[0]?.read_at ?? iso(this.now());
       const top = list.holdings.slice(0, this.deps.config.topHolders).map(h => h.owner).filter(owner => !known.has(owner));
-      const owners = await readOwnerLabels(r, top, readAt);
+      const owners = { wallets: list.wallets, sourceReads: [] };
       for (const w of owners.wallets) known.set(w.address, w);
       const isKnown = (address: string) => (known.get(address)?.labels.length ?? 0) > 0;
       const caseTop = top.filter(owner => !isKnown(owner));
@@ -348,7 +350,7 @@ export class LiveModuleSource implements ModuleSource {
       parts.push({ ...EMPTY, transactions: launches.transactions, wallets: launches.wallets, launches: launches.launches, sourceReads: launches.sourceReads });
       const list = await this.holderList(r, token.token, build, "deployer");
       const held = list.holdings.filter(h => h.owner === creator);
-      parts.push({ ...list, holdings: held, market: [] });
+      parts.push(list);
       const joined = joinParts([...parts, { ...EMPTY, sourceReads }]);
       /* If what was read does not add up to what it holds today, the moves past the page read are a gap. */
       const flow = tokenFlow(joined.transactions, creator, token.token.mint);
@@ -370,7 +372,7 @@ export class LiveModuleSource implements ModuleSource {
   /** The funding trace over the holders' facts: the engine asks, this reads, round by round. */
   private tracePart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }, caseId: string, started: number): Promise<Part> {
     return this.once(build, "trace", async () => {
-      const holders = await this.holdersPart(r, token, build);
+      const holders = joinParts(await Promise.all([this.holdersPart(r, token, build), this.deployerPart(r, token, build), this.custodyPart(r, token, build)]));
       const base = this.facts(token, caseId, holders, []);
       const trace = await readTrace(r, base, {
         engine: this.engine,
@@ -402,25 +404,30 @@ export class LiveModuleSource implements ModuleSource {
     build: { id: string },
     started: number,
   ): Promise<CaseFacts> {
-    /* Every read the module needs starts at once; shared ones (once per build) are joined, not repeated. */
-    const reads: Promise<Part>[] = [];
+    // One accounting snapshot per build: later modules cannot silently discover different creator flows.
+    const reads: Promise<Part>[] = [this.once(build, "accounting", async () => joinParts(await Promise.all([
+      this.holdersPart(r, token, build), this.deployerPart(r, token, build),
+      this.custodyPart(r, token, build), this.tracePart(r, token, build, caseId, started),
+    ])))];
     if (module !== "holders" && module !== "funding" && module !== "social") {
-      reads.push(readMarket(r, token.token.mint, module).then(market => ({ ...EMPTY, market: market.readings, sourceReads: market.sourceReads })));
+      reads.push(this.once(build, "market", () => readMarket(r, token.token.mint, "overview"))
+        .then(market => ({ ...EMPTY, market: market.readings, sourceReads: market.sourceReads.map(s => ({ ...s, module })) })));
     }
-    if (module === "overview") {
-      /* The overview cannot wait for a full holder scan: its count is Jupiter's, cited as such. */
-      reads.push(readHolderCount(r, token.token.mint, module).then(count => ({ ...EMPTY, market: count.readings, sourceReads: count.sourceReads })));
-    }
+    if (module === "overview") reads.push(readHolderCount(r, token.token.mint, module).then(count => ({ ...EMPTY, sourceReads: count.sourceReads })));
     if (module === "social" || module === "summary" || module === "cases") reads.push(this.socialPart(r, token, build, started));
-    if (module === "security") reads.push(this.holderList(r, token.token, build, module));
-    if (module === "holders" || module === "funding" || module === "summary" || module === "social" || module === "cases") reads.push(this.holdersPart(r, token, build));
-    if (module === "deployer" || module === "summary" || module === "social") reads.push(this.deployerPart(r, token, build));
-    if (module === "funding" || module === "summary") reads.push(this.tracePart(r, token, build, caseId, started));
     if (module === "security" || module === "summary") reads.push(this.thirdPartyPart(r, token, build));
     if (module === "overview" || module === "deployer") reads.push(this.historyPart(r, token, build));
     if (module === "overview" || module === "social" || module === "summary") reads.push(this.linksPart(r, token, build));
     const parts = await Promise.all(reads);
     return this.facts(token, caseId, joinParts(parts), await this.deps.evidence.aliases(caseId));
+  }
+
+  private custodyPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }): Promise<Part> {
+    return this.once(build, "custody", async () => {
+      const deployer = await this.deployerPart(r, token, build);
+      const read = await readCustody(r, [...token.transactions, ...deployer.transactions], token.token.mint);
+      return { ...EMPTY, wallets: read.wallets, sourceReads: read.sourceReads };
+    });
   }
 
   private historyOptions(): HistoryOptions {
@@ -578,7 +585,7 @@ export class LiveModuleSource implements ModuleSource {
     const signatures = Object.fromEntries(
       analysis.evidence.flatMap(e => (e.kind === "tx" && e.alias in evidence ? [[e.alias, e.signatures] as const] : [])),
     );
-    await this.deps.evidence.save(caseId, evidence, raws, signatures);
+    await this.deps.evidence.save(caseId, evidence, raws, signatures, r.ctx.buildId);
     /* The summary reads every module: what it shows of the case's addresses goes into the memory for later cases. */
     if (module === "summary" && this.deps.memory !== undefined) await this.deps.memory.record(caseId, withAliases, analysis);
     const missing = module === "summary" ? analysis.gaps.filter(g => g.module !== "summary" && leavesIncomplete(g)) : [];

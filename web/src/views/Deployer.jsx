@@ -5,6 +5,7 @@
 import { T } from "../components/Addr.jsx";
 import { St, KV } from "../components/ui.jsx";
 import { Spark } from "../components/Spark.jsx";
+import { CreatorActivity } from "../components/CreatorAccounting.jsx";
 
 /** How many launches the screen draws; the rest are in the PDF. */
 const SHOWN = 12;
@@ -50,6 +51,7 @@ export function Deployer({ d }) {
         </div>
       </div>
       <Launches launches={d.launches} />
+      <CreatorActivity activity={d.activity} />
     </>
   );
 }

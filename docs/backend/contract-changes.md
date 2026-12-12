@@ -932,3 +932,16 @@ encendido:
 El Profile suma una fila `kv`, "Still trading after 30 days". Es el mismo esquema, así que no cambia el contrato.
 
 **No rompe la UI.** Es un campo opcional nuevo.
+
+## C36 · Consistent evidence and accounting · approved (1.11.0)
+
+Requested 2026-12-09: implement the complete FUD audit correction. Additive fields only:
+
+- `meta.build_id` on case reads; optional `build_id` query on module, evidence and signals reads pins the selected build. Existing callers continue to read their current build.
+- Evidence may include canonical `movements` (signature, instruction, from, to, asset, raw), with one transaction alias per new transaction. Legacy grouped aliases remain readable.
+- Holder custody details carry account/authority/program, classification, source, read time, vesting conditions and coverage. Unknown control is never an exchange or a proven lock.
+- Structured concentration, creator activity and SOL reconciliation expose raw quantities, denominators, coverage and unresolved amounts alongside existing display fields.
+- New builds store their evidence presentation separately from case-wide alias identity. Old snapshots and evidence stay available; a replay uses the corrected parser without rewriting historical exports.
+- A PDF uses one build, lists missing sections/evidence, and uses only a public site URL.
+
+No provider is enabled by this change. Targeted missing reads use existing provider budgets.

@@ -9,7 +9,7 @@ export const id = "finding.dev_buy";
 /** The create transaction proves who created the token and what the creator bought in it. */
 const text = template(
   `${id}.text`,
-  (p: { symbol: string; share: string }) => `The deployer created ${p.symbol} and bought ${p.share} of supply in the creation transaction.`,
+  (p: { symbol: string; share: string; initial?: boolean }) => `The deployer created ${p.symbol} and bought ${p.share} of ${p.initial ? "initial " : ""}supply in the creation transaction.`,
   [{ symbol: "SORREL", share: "1.7%" }],
 );
 
@@ -21,12 +21,12 @@ export function run(ctx: Context): void {
     rule: id,
     module: "overview",
     level: "fact",
-    text: text({ symbol: ctx.facts.token.symbol, share: share(bought.raw, ctx.supply) }),
+    text: text({ initial: create.initial_supply_raw !== undefined, symbol: ctx.facts.token.symbol, share: share(bought.raw, BigInt(create.initial_supply_raw ?? ctx.facts.token.supply_raw)) }),
     keys: [citeTx(ctx, create)],
     gaps: [],
     alternatives: [],
     headline: 4,
-    in_summary: false,
+    in_summary: !ctx.closedWorld && BigInt(bought.raw) * 10n >= ctx.supply,
   });
   ctx.note("dev buy", id, [create.signature]);
 }

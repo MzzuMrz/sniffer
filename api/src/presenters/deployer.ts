@@ -1,3 +1,5 @@
+import { creatorActivity, creatorSolLedger } from "../engine/creator-activity.js";
+import { Context } from "../engine/context.js";
 import { count, minutesBetween, screenDate, sellDuration, share, short, sol, usd, wholePercent } from "../format/index.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
 import { activeDays, bestPeak, launchOutcomes, withHistory } from "../engine/launch-outcomes.js";
@@ -88,7 +90,7 @@ const T = {
   devSold: template("present.deployer.dev_sold", (p: { pct: string; how: string }) => `sold ${p.pct} ${p.how}`, [{ pct: "100%", how: "in 6 h" }]),
   devCurrent: template(
     "present.deployer.dev_current",
-    (p: { sold: string; sent?: string }) => `sold ${p.sold}${p.sent === undefined ? "" : `, sent ${p.sent} to funder`}`,
+    (p: { sold: string; sent?: string; to?: string }) => `direct sales observed: ${p.sold}${p.sent === undefined ? "" : `, transferred ${p.sent} to ${p.to ?? "recipient addresses"}`}`,
     [{ sold: "2.0%", sent: "1.1%" }],
   ),
   devHeld: template("present.deployer.dev_held", () => "still holds its allocation", [{}]),
@@ -136,7 +138,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       fromStart && first !== undefined
         ? {
             k: "Funded by",
-            v: T.firstFunded({ funder: p.display(first.m.from), amount: sol(first.m.raw), day: screenDate(first.tx.at) }),
+            v: T.firstFunded({ funder: short(first.m.from), amount: sol(first.m.raw), day: screenDate(first.tx.at) }),
             ...p.evField(alias === undefined ? [] : [alias]),
             note: T.firstFundedNote({}),
           }
@@ -147,7 +149,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
     const alias = aliasOf(funding.tx.signature);
     profile.push({
       k: live ? "Funded before launch" : "Funded by",
-      v: T.funded({ funder: p.display(funding.m.from), amount: sol(funding.m.raw), minutes: minutesBetween(funding.tx.at, createdAt) }),
+      v: T.funded({ funder: live ? short(funding.m.from) : p.display(funding.m.from), amount: sol(funding.m.raw), minutes: minutesBetween(funding.tx.at, createdAt) }),
       ...p.evField(alias === undefined ? [] : [alias]),
       ...(repeat !== undefined && fundedEarlier(funding.m.from) ? { note: T.fundedNote({}) } : {}),
     });
@@ -166,13 +168,17 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       k: `${facts.token.symbol} held`,
       v: T.held({ pct: p.pctText(deployer) }),
       note: T.heldNote({
-        bought: share(bought, p.supply),
+        bought: live && create?.initial_supply_raw !== undefined ? `${share(bought, BigInt(create.initial_supply_raw))} of initial supply` : share(bought, p.supply),
         ...(soldRaw > 0n ? { sold: share(soldRaw, p.supply) } : {}),
-        ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply), to: sent[0]?.to === funding?.m.from ? "the funder" : short(sent[0]?.to ?? "") } : {}),
+        ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply), to: new Set(sent.map(m => m.to)).size > 1 ? `${new Set(sent.map(m => m.to)).size} addresses (amounts below)` : sent[0]?.to === funding?.m.from ? "the funder" : short(sent[0]?.to ?? "") } : {}),
       }),
       ...p.evField([...sells, ...sends].map(tx => aliasOf(tx.signature)).filter((a): a is string => a !== undefined), "noteEv"),
     });
   }
+
+  const recipients = new Map<string, bigint>();
+  for (const m of sent) recipients.set(m.to, (recipients.get(m.to) ?? 0n) + BigInt(m.raw));
+  if (live) for (const [address, raw] of recipients) profile.push({ k: `Transferred to ${short(address)}`, v: `${share(raw, p.supply)} of current supply`, note: facts.wallets.find(w => w.address === address)?.custody?.detail ?? p.labelOf(address) ?? "Controller not established by this transfer." });
 
   const earlier = facts.launches.filter(l => l.creator === deployer && l.created_at < createdAt);
   /* What happened to their markets (ADR 0037): only from launches whose market history was read. */
@@ -258,6 +264,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
   return {
     payload: {
       address: short(deployer),
+      ...(live ? { activity: creatorActivity(new Context(facts)), sol_ledger: creatorSolLedger(new Context(facts)) } : {}),
       profile,
       pattern,
       launches,

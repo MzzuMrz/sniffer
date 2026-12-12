@@ -196,12 +196,25 @@ describe("case shell", () => {
     await waitFor(() => expect(document.querySelector("#why .wallet-copy")).toBeTruthy());
     const wallet = document.querySelector("#why h4 .wallet-copy");
     expect(wallet.textContent).toBe("5Lf1…a9F3");
+    fireEvent.mouseEnter(wallet);
+    expect(screen.getByRole("tooltip").querySelector("code").textContent).toBe("5Lf1zPi9HEy3ydBbc436WtnAFgHdLARCiUnBcTvJa9F3");
+    fireEvent.keyDown(wallet, { key: "Escape" });
     fireEvent.click(wallet);
     await waitFor(() => expect(copied).toEqual(["5Lf1zPi9HEy3ydBbc436WtnAFgHdLARCiUnBcTvJa9F3"]));
     await waitFor(() => expect(wallet.getAttribute("aria-label")).toBe("5Lf1…a9F3, whole address copied"));
     /* A holder's window copies its own address. */
-    fireEvent.click(main().querySelector('.graph .win.copyable[aria-label^="Pz8w…1kLs"]'));
+    const holder = main().querySelector('.graph .win.copyable[aria-label^="Pz8w…1kLs"]');
+    fireEvent.mouseEnter(holder);
+    expect(screen.getByRole("tooltip").querySelector("code").textContent).toBe("Pz8wdS9Xbr5U9wPYQ6DSfvRwxCsZoBZMsvCmTC51kLs");
+    fireEvent.keyDown(holder, { key: "Escape" });
+    fireEvent.click(holder);
     await waitFor(() => expect(copied.at(-1)).toBe("Pz8wdS9Xbr5U9wPYQ6DSfvRwxCsZoBZMsvCmTC51kLs"));
+    const connection = main().querySelector('#edge-list [data-link="f-subj"]');
+    fireEvent.focus(connection);
+    expect(screen.getByRole("tooltip").querySelector("code").textContent.split("\n")).toHaveLength(2);
+    expect(screen.getByRole("tooltip").textContent).toContain("5Lf1zPi9HEy3ydBbc436WtnAFgHdLARCiUnBcTvJa9F3");
+    expect(screen.getByRole("tooltip").textContent).toContain("Open this connection");
+    fireEvent.keyDown(connection, { key: "Escape" });
     /* Words that are not wallets stay text. */
     expect(document.querySelector("#why .reason .wallet-copy")).toBeNull();
   });

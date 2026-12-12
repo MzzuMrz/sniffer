@@ -1,3 +1,4 @@
+import { solLedgerSchema } from "../accounting.js";
 import { z } from "zod";
 import { displayTextSchema, evidenceIdsSchema, hopWhenSchema } from "../primitives.js";
 import { defineModule } from "./define.js";
@@ -32,5 +33,6 @@ export type HopGroup = z.infer<typeof hopGroupSchema>;
 /** 05 Funding trace: where the money came from and where it went. */
 export const fundingModule = defineModule("funding", {
   groups: z.array(hopGroupSchema),
+  sol_ledger: solLedgerSchema.optional(),
 });
 export type FundingPayload = z.infer<typeof fundingModule.payload>;

@@ -120,6 +120,7 @@ export function spanInWords(from: string, to: string): string {
 /** `6 h`, `19 h`, `3 weeks`: the time a deployer took to sell. */
 export function sellDuration(from: string, to: string): string {
   const hours = (Date.parse(to) - Date.parse(from)) / 3_600_000;
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
   if (hours < 48) return `${Math.round(hours)} h`;
   const days = hours / 24;
   if (days < 14) return `${Math.round(days)} days`;

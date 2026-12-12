@@ -1,6 +1,6 @@
+import { concentrationMetricsSchema } from "../contract/accounting.js";
 import { screenDate, screenDateTime, usd } from "../format/index.js";
 import type { Check } from "../domain/analysis.js";
-import { ENGINE_CONFIG } from "../engine/config.js";
 import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
 
@@ -10,7 +10,7 @@ const T = {
   mintSet: template("present.security.mint_set", () => "An account can still mint new supply.", [{}]),
   freeze: template("present.security.freeze", () => "No account can freeze holder balances.", [{}]),
   freezeSet: template("present.security.freeze_set", () => "An account can still freeze holder balances.", [{}]),
-  immutable: template("present.security.immutable", () => "Name, symbol, image and links can no longer be changed onchain.", [{}]),
+  immutable: template("present.security.immutable", () => "The onchain metadata fields cannot be updated. Content served by external image or metadata URLs may still change.", [{}]),
   mutable: template("present.security.mutable", () => "The update authority can still change name, symbol, image and links.", [{}]),
   unknownMetadata: template("present.security.metadata_unknown", () => "The metadata account could not be read on this pass; whether it can change is not known.", [{}]),
   noFees: template(
@@ -20,23 +20,23 @@ const T = {
   ),
   noFees2022: template(
     "present.security.no_fees_2022",
-    (p: { symbol: string }) => `${p.symbol} uses the Token-2022 program without transfer-fee, transfer-hook or other extensions that act on transfers.`,
+    (p: { symbol: string }) => `${p.symbol} uses the Token-2022 program with no transferFeeConfig, transferHook, permanentDelegate, defaultAccountState, nonTransferable or pausableConfig extension observed.`,
     [{ symbol: "QUILL" }],
   ),
   fees: template("present.security.fees", (p: { extensions: string }) => `The mint carries Token-2022 extensions that act on transfers: ${p.extensions}.`, [{ extensions: "transferFeeConfig" }]),
   concentration: template(
     "present.security.concentration",
     (p: { pct: string; group?: string; members?: string; ties?: string; groupPct?: string }) =>
-      `Excluding the pool and labeled accounts, the ten largest holders own ${p.pct}.${
+      `The ten largest eligible holders own ${p.pct} of total supply. Pools and identified services are excluded from the ranking; unclassified program accounts remain included.${
         p.group === undefined ? "" : ` ${p.group} alone, ${p.members} wallets ${p.ties ?? "joined by the links on the map"}, holds ${p.groupPct}.`
       }`,
     [{ pct: "34.6%", group: "Cluster A", members: "four", ties: "joined by one common funder and one direct token transfer between them", groupPct: "18.4%" }, { pct: "9.8%" }],
   ),
   liquidity: template(
     "present.security.liquidity",
-    (p: { burned: boolean; depth: "shallow" | "deep"; marketCap: string; sell: number; impact: number }) =>
-      `${p.burned ? "The migration burned the LP tokens, so the pool cannot be withdrawn by its creator." : "The LP tokens were not burned."} The pool is ${p.depth} against a ${p.marketCap} market cap: a ${p.sell}% sell moves the price about ${p.impact}%.`,
-    [{ burned: true, depth: "shallow", marketCap: "$1.84M", sell: 2, impact: 8 }],
+    (p: { burned: boolean; sell: number; impact: number | null; spot: number | null }) =>
+      `${p.burned ? "The migration burned the observed LP tokens." : "LP burn was not verified."} ${p.impact === null ? "Pool reserves were not read; price impact is unknown." : `Selling ${p.sell}% of total supply implies about ${p.impact}% average execution impact and a ${p.spot}% final spot-price drop in a constant-product model without fees.`}`,
+    [{ burned: true, sell: 2, impact: 8, spot: 16 }],
   ),
   score: template(
     "present.security.score",
@@ -81,7 +81,7 @@ const SCORE_SOURCE: Record<string, string> = { "demo-score-provider": "external 
 export function presentSecurity(p: Presenting): { payload: Record<string, unknown>; sources: string[] } {
   const checks = p.analysis.checks.map(check => row(p, check));
   return {
-    payload: { checks },
+    payload: { checks, ...concentrationField(p) },
     sources: p.sources(p.analysis.checks.filter(c => c.state !== "unverified").map(c => c.source)),
   };
 }
@@ -114,12 +114,12 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
       return {
         state: check.state,
         name: "Transfer fees",
-        result: o["applicable"] === false ? "Not applicable" : check.state === "clear" ? "None" : "Present",
-        text: check.state === "detected" ? T.fees({ extensions: (o["extensions"] as string[]).join(", ") }) : token2022 ? T.noFees2022({ symbol }) : T.noFees({ symbol }),
+        result: check.state === "unverified" ? "Not read" : o["applicable"] === false ? "Not applicable" : check.state === "clear" ? "None" : "Present",
+        text: check.state === "unverified" ? "Token-2022 extensions were not read: permanentDelegate, defaultAccountState and transfer controls remain unverified." : check.state === "detected" ? T.fees({ extensions: (o["extensions"] as string[]).join(", ") }) : token2022 ? T.noFees2022({ symbol }) : T.noFees({ symbol }),
         source: "mint owner program",
       };
     case "holder_concentration": {
-      const pct = Number(o["top10_pct_excluding_known"]);
+      const pct = Number(o["top10_pct_total_supply"] ?? o["top10_pct_excluding_known"]);
       const group = (o["groups"] as { label: string; members: number; pct: number; funders?: number; transfers?: number; mixed?: number }[] | undefined)?.[0];
       return {
         state: check.state,
@@ -141,20 +141,17 @@ function row(p: Presenting, check: Check): Record<string, unknown> {
     }
     case "liquidity": {
       const liquidity = o["liquidity_usd"] as string | null;
-      const marketCap = o["market_cap_usd"] as string | null;
-      const ratio = liquidity === null || marketCap === null ? 1 : Number(liquidity) / Number(marketCap);
       return {
         state: check.state,
         name: "Liquidity",
         result: `${liquidity === null ? "not read" : usd(liquidity)}${o["lp_burned"] === true ? ", LP burned" : ""}`,
         text: T.liquidity({
           burned: o["lp_burned"] === true,
-          depth: ratio < ENGINE_CONFIG.shallowLiquidityRatio.value ? "shallow" : "deep",
-          marketCap: marketCap === null ? "unknown" : usd(marketCap),
           sell: Number(o["sell_pct"]),
-          impact: Number(o["price_impact_pct"]),
+          impact: o["price_impact_pct"] === null ? null : Number(o["price_impact_pct"]),
+          spot: o["final_spot_price_drop_pct"] === null ? null : Number(o["final_spot_price_drop_pct"]),
         }),
-        source: "migration tx",
+        source: p.facts.history_reads === undefined ? "migration tx" : `migration tx; reserve snapshot ${String(o["reserve_read_at"] ?? "unknown")}; liquidity ${String(o["liquidity_source"] ?? "not read")} at ${String(o["liquidity_read_at"] ?? "unknown")}; market cap ${String(o["market_cap_source"] ?? "not read")} at ${String(o["market_cap_read_at"] ?? "unknown")}. Market values and reserve reads may come from different instants.`,
         ...p.evField(check.evidence),
       };
     }
@@ -224,4 +221,13 @@ function tiesOf(group: { funders?: number; transfers?: number; mixed?: number })
     ...((group.mixed ?? 0) > 0 ? [`${n(group.mixed ?? 0)} two-way flow${group.mixed === 1 ? "" : "s"} between them`] : []),
   ];
   return parts.length === 0 ? "joined by the links on the map" : `joined by ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1) ?? ""}`}`;
+}
+
+export function concentrationField(p: Presenting): Record<string, unknown> {
+  const check = p.analysis.checks.find(c => c.check === "holder_concentration");
+  if (p.facts.history_reads === undefined || check === undefined) return {};
+  return { concentration: concentrationMetricsSchema.parse({
+    top10_pct_total_supply: check.observed["top10_pct_total_supply"], denominator_raw: check.observed["denominator_raw"], denominator: "total_supply",
+    excluded: check.observed["excluded"], unclassified_programs_included: check.observed["unclassified_programs_included"], read_at: check.read_at,
+  }) };
 }

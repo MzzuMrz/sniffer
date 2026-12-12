@@ -1,5 +1,5 @@
 import type { FullTransaction } from "../providers/helius.js";
-import { movesOf, pumpCreate } from "./transactions.js";
+import { movesOf, pumpCreate, tradesOf } from "./transactions.js";
 
 /*
  * The launch window (stage 3.2, v0): what happened on a pump.fun bonding curve from its create on, read
@@ -12,6 +12,7 @@ import { movesOf, pumpCreate } from "./transactions.js";
  */
 
 export type LaunchWindowTx = {
+  trades: { side: "buy" | "sell"; address: string; token_raw: string; sol_lamports: string | null }[];
   signature: string;
   slot: number;
   /** Position of the transaction inside its block (Helius `transactionIndex`); null when not given. */
@@ -74,20 +75,11 @@ function signersOf(tx: FullTransaction, mint: string): string[] {
  * the curve (sell), how much, and the SOL that moved between them. Read from the transaction's moves
  * (inner instructions included: buys often go through a router program).
  */
-function tradeOf(tx: FullTransaction, input: LaunchWindowInput): { side: "buy" | "sell"; address: string; raw: bigint; lamports: bigint } | null {
+function tradesIn(tx: FullTransaction, input: LaunchWindowInput): LaunchWindowTx["trades"] {
   const moves = movesOf(tx);
-  const out = moves.filter(m => m.asset === input.mint && m.from === input.bondingCurve && m.to !== input.bondingCurve);
-  const back = moves.filter(m => m.asset === input.mint && m.to === input.bondingCurve && m.from !== input.bondingCurve);
-  const side = out.length > 0 ? "buy" : back.length > 0 ? "sell" : null;
-  if (side === null) return null;
-  const legs = side === "buy" ? out : back;
-  const address = side === "buy" ? legs[0]?.to : legs[0]?.from;
-  if (address === undefined) return null;
-  const raw = legs.filter(m => (side === "buy" ? m.to : m.from) === address).reduce((sum, m) => sum + BigInt(m.raw), 0n);
-  const lamports = moves
-    .filter(m => m.asset === "SOL" && ((m.from === address && m.to === input.bondingCurve) || (m.from === input.bondingCurve && m.to === address)))
-    .reduce((sum, m) => sum + BigInt(m.raw), 0n);
-  return { side, address, raw, lamports };
+  return tradesOf(tx, moves, { mint: input.mint, isKnownAccount: a => a === input.bondingCurve })
+    .filter(t => t.market === input.bondingCurve)
+    .map(t => ({ side: t.side, address: t.trader, token_raw: t.token_raw, sol_lamports: t.quote_raw }));
 }
 
 /**
@@ -105,24 +97,26 @@ export function readLaunchWindow(transactions: readonly FullTransaction[], input
 
   const txs: LaunchWindowTx[] = read.map(tx => {
     const signature = tx.transaction.signatures[0] ?? "";
-    const trade = tradeOf(tx, input);
+    const trades = tradesIn(tx, input);
+    const trade = trades[0];
     const isCreate = signature === createSignature;
     return {
       signature,
+      trades,
       slot: tx.slot,
       index: tx.transactionIndex ?? null,
       at: iso(tx.blockTime ?? 0),
-      role: isCreate ? "create" : trade === null ? "other" : trade.side,
+      role: isCreate ? "create" : trade === undefined ? "other" : trade.side,
       signers: signersOf(tx, input.mint),
       fee_payer: tx.transaction.message.accountKeys[0]?.pubkey ?? "",
       buyer: trade?.address ?? null,
-      token_raw: trade === null ? null : String(trade.raw),
-      sol_lamports: trade === null || trade.lamports === 0n ? null : String(trade.lamports),
+      token_raw: trade === undefined ? null : trade.token_raw,
+      sol_lamports: trade === undefined || trade.sol_lamports === "0" ? null : trade.sol_lamports,
     };
   });
 
   const create = { signature: createSignature, slot: createTx.slot, index: createTx.transactionIndex ?? null, creator: input.creator };
-  const buys = txs.filter(t => t.role === "buy" && t.buyer !== null);
+  const buys = txs.filter(t => t.role !== "create").flatMap(t => t.trades.filter(trade => trade.side === "buy").map(trade => ({ ...t, buyer: trade.address })));
   const unique = (values: string[]) => [...new Set(values)];
   return {
     create,
@@ -130,8 +124,8 @@ export function readLaunchWindow(transactions: readonly FullTransaction[], input
     complete: transactions.length < input.pageLimit,
     read_at: input.readAt,
     findings: {
-      cosigned_buys: buys.filter(t => t.signers.includes(input.creator) && t.signers.some(s => s !== input.creator)).map(t => t.signature),
-      creator_paid_fee_for: buys.filter(t => t.fee_payer === input.creator && t.buyer !== input.creator).map(t => t.signature),
+      cosigned_buys: unique(buys.filter(t => t.signers.includes(input.creator) && t.signers.some(s => s !== input.creator)).map(t => t.signature)),
+      creator_paid_fee_for: unique(buys.filter(t => t.fee_payer === input.creator && t.buyer !== input.creator).map(t => t.signature)),
       same_slot_buyers: unique(buys.filter(t => t.slot === create.slot).map(t => t.buyer ?? "")),
       next_slot_buyers: unique(buys.filter(t => t.slot === create.slot + 1 || t.slot === create.slot + 2).map(t => t.buyer ?? "")),
     },

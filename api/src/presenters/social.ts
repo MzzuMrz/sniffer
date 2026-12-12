@@ -142,6 +142,7 @@ export function presentSocial(p: Presenting): { payload: Record<string, unknown>
     const linkRows = (): Record<string, unknown>[] => {
       if (facts.coverage === undefined) return [];
       if (metadataFailed) return [{ k: "Linked account", v: T.linkNotRead({ symbol: facts.token.symbol }) }];
+      if (link?.kind === "account") return [{ k: "Linked account", v: link.url, note: "Linked in token metadata; account history was not read." }];
       if (link === null || link === undefined || link.kind !== "post") return [{ k: "Linked account", v: T.noLink({ symbol: facts.token.symbol }) }];
       return [
         { k: "Linked post", v: T.linkedPost({ handle: link.handle ?? "unknown", post: link.post_id ?? "" }), note: T.linkedPostNote({ symbol: facts.token.symbol }) },
@@ -149,7 +150,7 @@ export function presentSocial(p: Presenting): { payload: Record<string, unknown>
       ];
     };
     return {
-      payload: { ...(partial ? { partial: true } : {}), account_id: metadataFailed ? "not read" : "no linked account", account: [...linkRows(), ...coverage.row], handles: [], timeline: [], gaps, note: T.note({}), ...coverage.field },
+      payload: { ...(partial ? { partial: true } : {}), account_id: metadataFailed || facts.social_link?.kind === "account" ? "not read" : "no linked account", account: [...linkRows(), ...coverage.row], handles: [], timeline: [], gaps, note: T.note({}), ...coverage.field },
       sources,
     };
   }

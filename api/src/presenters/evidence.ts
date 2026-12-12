@@ -39,7 +39,7 @@ const T = {
   tradeNoSol: template(
     "present.evidence.trade_no_sol",
     (p: { wallet: string; side: "buys" | "sells"; what: string }) =>
-      `${p.wallet} ${p.side} ${p.what}; the SOL side is not a transfer instruction and is not quoted`,
+      `${p.wallet} ${p.side} ${p.what}; the economic quote could not be isolated and is not stated`,
     [{ wallet: "D3a9…7e2c", side: "sells", what: "2.0%" }],
   ),
   liquidity: template(
@@ -110,7 +110,7 @@ const T = {
   span: template("present.evidence.span", (p: { from: string; to: string }) => `${p.from} to ${p.to}`, [{ from: "2026-03-12 17:07", to: "17:10" }]),
 };
 
-export type ContractEvidence = { kind: "tx" | "social"; at: string; text: string; ref: string };
+export type ContractEvidence = { kind: "tx" | "social"; at: string; text: string; ref: string; movements?: (TransactionFact["moves"][number] & { signature: string })[] };
 
 export function presentEvidence(p: Presenting): Record<string, ContractEvidence> {
   const out: Record<string, ContractEvidence> = {};
@@ -153,7 +153,7 @@ function txEvidence(p: Presenting, e: Extract<Evidence, { kind: "tx" }>): Contra
       text = T.generic({ kind: first.kind.replace("_", " ") });
     }
   }
-  return { kind: "tx", at, text, ref };
+  return { kind: "tx", at, text, ref, ...(txs.some(tx => tx.moves.some(m => m.instruction !== undefined)) ? { movements: txs.flatMap(tx => tx.moves.map(m => ({ ...m, signature: tx.signature }))) } : {}) };
 }
 
 function groupedBuys(p: Presenting, txs: TransactionFact[]): string {
@@ -180,20 +180,51 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
   const mint = p.facts.token.mint;
   const symbolOf = (asset: string): string =>
     asset === mint ? p.symbol() : (p.facts.launches.find(l => l.mint === asset)?.symbol ?? short(asset));
+  // Decimals belong to the asset. Unread foreign mints stay in base units.
+  const preciseNative = (raw: string, symbol: string): string => {
+    const n = BigInt(raw), fraction = String(n % 1_000_000_000n).padStart(9, "0").replace(/0+$/, "");
+    return `${n / 1_000_000_000n}${fraction ? `.${fraction}` : ""} ${symbol}`;
+  };
+  const tokenAmount = (raw: string, asset: string): string => asset === "So11111111111111111111111111111111111111112"
+    ? preciseNative(raw, "WSOL")
+    : asset === mint ? `${tokens(raw, p.facts.token.decimals)} ${symbolOf(asset)}`
+      : `${raw} base units of ${symbolOf(asset)} (decimals not read)`;
+  const nativeAmount = (raw: string): string => BigInt(raw) > 0n && BigInt(raw) < 5_000_000n ? preciseNative(raw, "SOL") : sol(raw);
   const tokenMoves = tx.moves.filter(m => m.asset !== "SOL");
   const solMoves = tx.moves.filter(m => m.asset === "SOL");
   const payer = tx.fee_payer;
 
+  if (tx.trades !== undefined && tx.trades.length > 0 && tx.kind === "swap") {
+    return tx.trades.map(t => {
+      const launch = p.facts.launches.find(l => l.mint === t.mint && l.creator === t.trader);
+      const what = t.mint === mint ? `${share(t.token_raw, p.supply)} of current supply` : launch === undefined ? `${t.token_raw} base units of ${symbolOf(t.mint)}` : `${share(t.token_raw, BigInt(launch.dev_bought_raw))} of the creator's observed initial ${symbolOf(t.mint)} purchase`;
+      return t.quote_raw === null ? T.tradeNoSol({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what })
+        : T.trade({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what, sol: sol(t.quote_raw), ...(t.trader === payer ? {} : { payer: short(payer) }) });
+    }).join("; ");
+  }
+  if (tx.kind === "transfer" && tx.moves.some(m => m.instruction !== undefined)) {
+    return tx.moves.map(m => T.transfer({ from: `${short(m.from)}`, to: `${short(m.to)}`, amount: m.asset === "SOL" ? nativeAmount(m.raw) : tokenAmount(m.raw, m.asset) })).join("; ");
+  }
   switch (tx.kind) {
     case "create": {
-      const created = tokenMoves[0]?.asset ?? mint;
+      const launch = p.facts.launches.find(l => l.create_signature === tx.signature);
+      const created = tx.signature === p.facts.token.create_signature ? mint : launch?.mint ?? tokenMoves[0]?.asset ?? mint;
       /* An earlier launch of the deployer is a pump.fun create: those are the only launches read (ADR 0036). */
       const launchpad = created === mint ? p.facts.token.launchpad : "pump.fun";
-      return T.create({
+      const creation = T.create({
         ...(launchpad === null ? {} : { launchpad }),
         ...(created === mint ? {} : { symbol: symbolOf(created) }),
-        creator: short(payer),
+        creator: short(created === mint ? p.facts.token.creator : launch?.creator ?? payer),
       });
+      const purchases = tx.initial_supply_raw === undefined ? [] : (tx.trades ?? []).map(t => {
+        const what = `${share(t.token_raw, BigInt(tx.initial_supply_raw ?? "0"))} of initial ${symbolOf(t.mint)} supply`;
+        return t.quote_raw === null ? T.tradeNoSol({ wallet: short(t.trader), side: "buys", what }) : T.trade({ wallet: short(t.trader), side: "buys", what, sol: sol(t.quote_raw) });
+      });
+      if (purchases.length === 0 && p.facts.history_reads !== undefined && launch !== undefined) {
+        const received = tx.moves.filter(m => m.asset === created && m.to === launch.creator).reduce((sum, m) => sum + BigInt(m.raw), 0n);
+        if (received > 0n) purchases.push(`${short(launch.creator)} receives ${String(received)} base units of ${symbolOf(created)} in this transaction`);
+      }
+      return [creation, ...purchases].join("; ");
     }
     case "migrate": {
       const venue = (p.labelOf(p.facts.token.pool ?? "") ?? "the pool").split(" ")[0] ?? "the pool";
@@ -205,20 +236,22 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
       const got = sold === undefined ? tokenMoves.find(m => !p.isKnown(m.to)) : undefined;
       const trader = sold?.from ?? got?.to ?? payer;
       const token = sold ?? got;
-      const solMove = sold !== undefined ? solMoves.find(m => m.to === trader) : solMoves.find(m => m.from === trader);
+      const solMove = sold !== undefined ? solMoves.find(m => m.to === trader && m.from === sold.to) : solMoves.find(m => m.from === trader && m.to === got?.from);
       if (token === undefined) throw new Error(`swap ${tx.signature} moves no token`);
+      const prior = p.facts.history_reads === undefined ? undefined : p.facts.launches.find(l => l.mint === token.asset && l.creator === trader);
+      const what = token.asset === mint ? share(token.raw, p.supply) : prior === undefined ? symbolOf(token.asset) : `${share(token.raw, BigInt(prior.dev_bought_raw))} of the creator's observed initial ${symbolOf(token.asset)} purchase (${token.raw} base units)`;
       /* A sale on the pump.fun curve pays SOL without a transfer instruction: no SOL leg to quote. */
       if (solMove === undefined) {
         return T.tradeNoSol({
           wallet: short(trader),
           side: sold !== undefined ? "sells" : "buys",
-          what: token.asset === mint ? share(token.raw, p.supply) : symbolOf(token.asset),
+          what,
         });
       }
       return T.trade({
         wallet: short(trader),
         side: sold !== undefined ? "sells" : "buys",
-        what: token.asset === mint ? share(token.raw, p.supply) : symbolOf(token.asset),
+        what,
         sol: sol(solMove.raw),
         ...(trader === payer ? {} : { payer: short(payer) }),
       });
@@ -233,13 +266,12 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
     case "transfer": {
       const move = tokenMoves[0] ?? solMoves.sort((a, b) => Number(BigInt(b.raw) - BigInt(a.raw)))[0];
       if (move === undefined) throw new Error(`transfer ${tx.signature} moves nothing`);
-      /* Another token is read with the case token's decimals (pump.fun mints all use 6); engine.md notes it. */
       const amount =
         move.asset === "SOL"
           ? sol(move.raw)
           : move.asset === mint
             ? `${share(move.raw, p.supply)} ${p.symbol()}`
-            : `${tokens(move.raw, p.facts.token.decimals)} ${symbolOf(move.asset)}`;
+            : tokenAmount(move.raw, move.asset);
       return T.transfer({ from: p.named(move.from), to: p.named(move.to), amount });
     }
   }

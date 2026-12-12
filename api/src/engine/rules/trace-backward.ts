@@ -40,7 +40,7 @@ const activityEnd = template(
 const programEnd = template(
   `${id}.end.program`,
   (p: { whose: string; wallet: string; label: string }) =>
-    `${p.whose} funding comes from ${p.wallet}, ${p.label}: an account a program controls pools funds of many users, so the trace does not follow it.`,
+    `${p.whose} funding comes from ${p.wallet}, ${p.label}: the trace stops at the program boundary. Its beneficiaries and withdrawal conditions require a separate account read.`,
   [{ whose: "The deployer's", wallet: "Hq7m…2bNw", label: "program-controlled address (no private key)" }],
 );
 const coverageEnd = template(

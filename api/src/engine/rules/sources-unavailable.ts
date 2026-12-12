@@ -45,6 +45,8 @@ const handledElsewhere = (read: { module: string; what: string }): boolean =>
 export function run(ctx: Context): void {
   for (const read of ctx.facts.source_reads) {
     if (read.outcome === "ok" || handledElsewhere(read)) continue;
+    const comparison = read.what === "the holder count" && ctx.facts.market.some(m => m.field === "holder_count")
+      ? "Jupiter comparison only: " : "";
     const gap =
       read.outcome === "not_found" || read.outcome === "not_queried"
         ? makeGap(ctx, {
@@ -52,7 +54,7 @@ export function run(ctx: Context): void {
             module: read.module,
             kind: "unverifiable",
             tag: "open",
-            text: read.outcome === "not_found" ? missing({ what: read.what, detail: read.detail }) : notQueried({ what: read.what, detail: read.detail }),
+            text: comparison + (read.outcome === "not_found" ? missing({ what: read.what, detail: read.detail }) : notQueried({ what: read.what, detail: read.detail })) + (comparison ? " The displayed holder count comes from the RPC scan." : ""),
             keys: [],
           })
         : read.outcome === "budget" || read.outcome === "truncated"
@@ -69,7 +71,7 @@ export function run(ctx: Context): void {
             module: read.module,
             kind: "source_unavailable",
             tag: "partial",
-            text: failed({ what: read.what, outcome: OUTCOMES[read.outcome], detail: read.detail }),
+            text: comparison + failed({ what: read.what, outcome: OUTCOMES[read.outcome], detail: read.detail }) + (comparison ? " The displayed holder count comes from the RPC scan." : ""),
             keys: [],
           });
     ctx.note(gap.id, id, [`${read.source}: ${read.outcome} (${read.detail})`]);

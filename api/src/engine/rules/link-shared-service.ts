@@ -73,7 +73,7 @@ export function run(ctx: Context): void {
 
       const keys: string[] = [];
       const withdrawalRuns = [...new Set([runOf(a), runOf(b)])];
-      for (const run of withdrawalRuns) keys.push(citeGroup(ctx, run.map(m => m.tx), { kind: "withdrawals", wallets: run.map(m => m.to) }));
+      for (const run of withdrawalRuns) keys.push(...citeGroup(ctx, run.map(m => m.tx), { kind: "withdrawals", wallets: run.map(m => m.to) }));
 
       const buyA = ctx.buys(m => m.to === a.to)[0];
       const buyB = ctx.buys(m => m.to === b.to)[0];
@@ -87,7 +87,7 @@ export function run(ctx: Context): void {
           const isBuyOfPair = (m: Move) => m.tx.signature === buyA.tx.signature || m.tx.signature === buyB.tx.signature;
           const buyRun = runs(buys, m => m.tx.at, ctx.threshold("evidenceGroupWindowMinutes")).find(r => r.some(isBuyOfPair));
           const txs: TransactionFact[] = (buyRun ?? [buyA, buyB]).map(m => m.tx);
-          keys.push(citeGroup(ctx, txs, { kind: "buys", wallets: (buyRun ?? [buyA, buyB]).map(m => m.to) }));
+          keys.push(...citeGroup(ctx, txs, { kind: "buys", wallets: (buyRun ?? [buyA, buyB]).map(m => m.to) }));
         }
       }
 

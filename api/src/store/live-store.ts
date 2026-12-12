@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { caseEvidence, evidence, evidenceRaw, providerCalls, rawResponses } from "../db/schema.js";
+import { buildEvidence, caseEvidence, evidence, evidenceRaw, providerCalls, rawResponses } from "../db/schema.js";
 import type { CallRecord, Meter } from "../providers/meter.js";
 import { bodyHashOf, canonical, type RawEntry, type RawRef, type RawStore } from "../providers/raw-store.js";
 
@@ -78,7 +78,7 @@ export class DbMeter implements Meter {
   }
 }
 
-export type ContractEvidenceRow = { kind: "tx" | "social"; at: string; text: string; ref: string };
+export type ContractEvidenceRow = import("../presenters/evidence.js").ContractEvidence;
 
 /** Lock key per case for alias assignment. */
 const lockKey = (caseId: string): number => {
@@ -130,6 +130,7 @@ export class EvidenceStore {
     rows: Record<string, ContractEvidenceRow>,
     raws: { alias: string; rawId: string }[],
     signatures: Record<string, readonly string[]> = {},
+    buildId?: string,
   ): Promise<void> {
     const values = Object.entries(rows).map(([alias, row]) => ({ caseId, alias, ...row, signatures: [...(signatures[alias] ?? [])] }));
     /* A row saved before signatures were kept gets them on the next read of the case; nothing else changes. */
@@ -138,6 +139,18 @@ export class EvidenceStore {
         .insert(evidence)
         .values(values)
         .onConflictDoUpdate({ target: [evidence.caseId, evidence.alias], set: { signatures: sql`excluded.signatures` }, where: sql`jsonb_array_length(${evidence.signatures}) = 0` });
+    }
+    if (buildId !== undefined && values.length > 0) {
+      await this.db.transaction(async tx => {
+        await tx.execute(sql`select pg_advisory_xact_lock(${lockKey(buildId)})`);
+        for (const value of values) {
+          const [prior] = await tx.select().from(buildEvidence).where(and(eq(buildEvidence.buildId, buildId), eq(buildEvidence.alias, value.alias)));
+          const movements = value.movements ?? [];
+          if (prior !== undefined && canonical(prior.movements) !== canonical(movements)) throw new Error(`Conflicting movements for ${value.alias} in build ${buildId}`);
+          if (prior !== undefined && movements.length > 0 && canonical([prior.kind, prior.at, prior.text, prior.ref, prior.signatures]) !== canonical([value.kind, value.at, value.text, value.ref, value.signatures])) throw new Error(`Conflicting transaction description for ${value.alias} in build ${buildId}`);
+          if (prior === undefined) await tx.insert(buildEvidence).values({ ...value, movements, buildId });
+        }
+      });
     }
     if (raws.length > 0) await this.db.insert(evidenceRaw).values(raws.map(r => ({ caseId, ...r }))).onConflictDoNothing();
   }

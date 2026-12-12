@@ -1,3 +1,5 @@
+import { creatorSolLedger } from "../engine/creator-activity.js";
+import { Context } from "../engine/context.js";
 import { shortDateTime, shortDay, sol, share } from "../format/index.js";
 import type { Hop } from "../domain/analysis.js";
 import { template } from "../text/templates.js";
@@ -7,7 +9,7 @@ import type { Presenting } from "./context.js";
 const T = {
   withdrawal: template("present.funding.withdrawal", () => "withdrawal; the exchange's customer is not visible onchain", [{}]),
   untraced: template("present.funding.untraced", () => "second inflow, not traced yet", [{}]),
-  devBuy: template("present.funding.dev_buy", (p: { share: string }) => `dev buy, ${p.share} of supply`, [{ share: "3.1%" }]),
+  devBuy: template("present.funding.dev_buy", (p: { share: string; basis?: string }) => `dev buy, ${p.share} of ${p.basis ?? "current"} supply`, [{ share: "3.1%" }]),
   bridge: template("present.funding.bridge", () => "destination chain and address not resolved", [{}]),
   bridgeIn: template("present.funding.bridge_in", () => "came in through a bridge; the other chain is not visible from Solana", [{}]),
   deposit: template("present.funding.deposit", () => "deposit to an exchange; what happened after is not visible onchain", [{}]),
@@ -67,7 +69,8 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
     if (p.categoryOf(address) === "launchpad") return p.venue(address);
     return p.display(address);
   };
-  const createBuy = facts.transactions.find(tx => tx.signature === facts.token.create_signature)?.moves.find(m => m.to === facts.token.creator && m.asset === mint);
+  const createTx = facts.transactions.find(tx => tx.signature === facts.token.create_signature);
+  const createBuy = createTx?.moves.find(m => m.to === facts.token.creator && m.asset === mint);
 
   const groups = PHASES.map(([phase, label]) => ({
     label,
@@ -81,7 +84,7 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
           hop.kind === "untraced"
             ? T.untraced({})
             : hop.kind === "dev_buy" && createBuy !== undefined
-              ? T.devBuy({ share: share(createBuy.raw, p.supply) })
+              ? T.devBuy({ share: share(createBuy.raw, BigInt(createTx?.initial_supply_raw ?? p.supply)), basis: createTx?.initial_supply_raw === undefined ? "current" : "initial" })
               : hop.kind === "bridge"
                 ? T.bridge({})
                 : fromService && p.categoryOf(hop.from) === "exchange"
@@ -92,9 +95,9 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
         return {
           when: hop.at === undefined ? `${shortDay(hop.day)} ??:??` : shortDateTime(hop.at),
           from: name(hop.from, hop),
-          ...(fromService ? { fromNote: "known service" } : {}),
+          ...(fromService ? { fromNote: p.categoryOf(hop.from) === "high_activity" ? "high activity; service unverified" : "known service" } : {}),
           to: name(hop.to, hop),
-          ...(toService ? { toNote: "known service" } : hop.to === facts.token.creator ? { toNote: "deployer" } : {}),
+          ...(toService ? { toNote: p.categoryOf(hop.to) === "high_activity" ? "high activity; service unverified" : "known service" } : hop.to === facts.token.creator ? { toNote: "deployer" } : {}),
           amount: amount(hop),
           tags,
           ...p.evField(hop.evidence),
@@ -104,5 +107,5 @@ export function presentFunding(p: Presenting): { payload: Record<string, unknown
   })).filter(g => g.hops.length > 0);
 
   const labelSources = facts.wallets.flatMap(w => w.labels.map(l => l.label_source));
-  return { payload: { groups }, sources: p.sources([...facts.transactions.map(t => t.source), ...labelSources]) };
+  return { payload: { groups, ...(p.facts.history_reads === undefined ? {} : { sol_ledger: creatorSolLedger(new Context(p.facts)) }) }, sources: p.sources([...facts.transactions.map(t => t.source), ...labelSources]) };
 }

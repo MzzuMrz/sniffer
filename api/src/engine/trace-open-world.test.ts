@@ -205,7 +205,7 @@ describe("trace over history that was read (live facts)", () => {
     const analysis = analyzeCase(facts);
     const gap = traceGaps(analysis).find(g => g.reason === "program");
     expect(gap?.text).toBe(
-      "The deployer's funding comes from 8eZ1…44dQ, program-controlled address (no private key): an account a program controls pools funds of many users, so the trace does not follow it.",
+      "The deployer's funding comes from 8eZ1…44dQ, program-controlled address (no private key): the trace stops at the program boundary. Its beneficiaries and withdrawal conditions require a separate account read.",
     );
     expect(reasons(analysis)).not.toContain("service_exchange");
     expectCutsVisible(analysis, facts);
@@ -222,7 +222,7 @@ describe("trace over history that was read (live facts)", () => {
     const analysis = analyzeCase(facts);
     const followed = analysis.hops.filter(h => h.from === W.subject && h.kind === "transfer" && h.ends === undefined);
     expect(followed).toHaveLength(5);
-    expect(traceGaps(analysis).map(g => g.text)).toContain("9cTe…4b7W sent 3 more transfers after 03-12 (12 SOL in total) that are not followed.");
+    expect(traceGaps(analysis).map(g => g.text)).toContain("3 transfers from 9cTe…4b7W after 03-12 (12 SOL in total) are not followed.");
     expectCutsVisible(analysis, facts);
   });
 });

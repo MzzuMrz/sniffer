@@ -38,7 +38,7 @@ export function run(ctx: Context): void {
   /* Transfers the backward trace followed, and where it stopped (a service withdrawal, inflows left out). */
   for (const node of ctx.trace.filter(n => n.direction === "backward" && n.via !== undefined)) {
     const move = node.via;
-    if (move === undefined || !once(move.tx, "trace")) continue;
+    if (move === undefined || !once(move.tx, `move ${move.instruction ?? `${move.from}|${move.to}|${move.raw}`}`)) continue;
     /* A withdrawal from a service is where the trace stops: the hop carries that gap. */
     add(move, "transfer", [{ asset: "SOL", raw: move.raw }], node.gap);
   }
@@ -57,14 +57,14 @@ export function run(ctx: Context): void {
     add(sale, "sell", [{ asset: ctx.mint, raw: sale.raw }, ...(proceeds === undefined ? [] : [{ asset: "SOL" as const, raw: proceeds.raw }])]);
   }
   for (const move of ctx.tokenTransfers(m => m.from === ctx.deployer)) {
-    if (once(move.tx, "token")) add(move, "token_transfer", [{ asset: ctx.mint, raw: move.raw }]);
+    if (once(move.tx, `move ${move.instruction ?? `${move.from}|${move.to}|${move.raw}`}`)) add(move, "token_transfer", [{ asset: ctx.mint, raw: move.raw }]);
   }
 
   /* What hubs sent to group members. */
   const members = new Set(ctx.out.groups.flatMap(g => g.members));
   const groupHubs = new Set(ctx.out.groups.flatMap(g => g.hubs));
   for (const move of ctx.solTransfers(m => groupHubs.has(m.from) && members.has(m.to) && m.tx.at >= ctx.createdAt.slice(0, 10))) {
-    if (once(move.tx, "hub")) add(move, "transfer", [{ asset: "SOL", raw: move.raw }]);
+    if (once(move.tx, `move ${move.instruction ?? `${move.from}|${move.to}|${move.raw}`}`)) add(move, "transfer", [{ asset: "SOL", raw: move.raw }]);
   }
 
   /* What members put into a pool, and what they sent past a service. */
@@ -81,11 +81,14 @@ export function run(ctx: Context): void {
   /* Where the forward trace went: each transfer it followed, and the one where it stops (a bridge is its own kind). */
   for (const node of ctx.trace.filter(n => n.direction === "forward" && n.via !== undefined)) {
     const move = node.via;
-    if (move === undefined || !once(move.tx, `forward ${move.to}`)) continue;
+    if (move === undefined || !once(move.tx, `move ${move.instruction ?? `${move.from}|${move.to}|${move.raw}`}`)) continue;
     const bridge = node.gap !== undefined && ctx.out.gaps.find(g => g.id === node.gap)?.reason === "service_bridge";
     add(move, bridge ? "bridge" : "transfer", [{ asset: "SOL", raw: move.raw }], node.gap);
   }
 
+  if (ctx.txs.some(tx => tx.native_balances !== undefined)) for (const move of ctx.solTransfers(m => (m.from === ctx.deployer || m.to === ctx.deployer) && m.tx.at >= ctx.createdAt)) {
+    if (once(move.tx, `move ${move.instruction ?? `${move.from}|${move.to}|${move.raw}`}`)) add(move, "transfer", [{ asset: "SOL", raw: move.raw }]);
+  }
   /* Untraced inflows were added by trace.backward; keep everything in time order within each phase. */
   ctx.out.hops.push(...hops);
   if (hops.length > 0) ctx.note("funding hops", id, hops.map(h => `${h.kind} ${h.from} -> ${h.to} on ${h.day}`));

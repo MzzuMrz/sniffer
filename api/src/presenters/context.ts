@@ -106,7 +106,7 @@ export class Presenting {
 
   pctText(address: string): string {
     const value = this.pct(address);
-    return value === 0 ? "0%" : `${percent(value)}%`;
+    return this.holding(address) > 0n && value < 0.01 ? "<0.01%" : value === 0 ? "0%" : `${percent(value)}%`;
   }
 
   labelOf(address: string): string | undefined {
@@ -122,7 +122,7 @@ export class Presenting {
   }
 
   isKnown(address: string): boolean {
-    return ["exchange", "bridge", "pool", "launchpad", "program", "market_maker", "high_activity"].includes(this.categoryOf(address) ?? "");
+    return ["exchange", "bridge", "pool", "launchpad", "market_maker", "high_activity"].includes(this.categoryOf(address) ?? "");
   }
 
   /** The venue a pool or a curve belongs to, from its label: `PumpSwap`, `pump.fun bonding curve`. */

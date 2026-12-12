@@ -1,8 +1,10 @@
 import { z } from "zod";
-import type { MoveFact, TransactionFact, TransactionKind } from "../domain/facts.js";
+import type { MoveFact, TradeFact, TransactionFact, TransactionKind } from "../domain/facts.js";
+import { getAddressDecoder } from "@solana/kit";
 import type { FullTransaction, ParsedInstruction } from "../providers/helius.js";
+import { nativeAccounting } from "./native-accounting.js";
 import { BRIDGE_PROGRAMS } from "./bridges.js";
-import { AMM_PROGRAMS, DISCRIMINATORS, PUMP_PROGRAM, discriminatorOf, isEvent } from "./pump.js";
+import { AMM_PROGRAMS, DISCRIMINATORS, PUMP_PROGRAM, PUMP_AMM_PROGRAM, base58Bytes, discriminatorOf, isEvent } from "./pump.js";
 
 /*
  * A parsed transaction (getTransactionsForAddress, jsonParsed) as the engine's TransactionFact: who
@@ -40,9 +42,16 @@ const TOKEN_PROGRAMS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "
 
 /** Every instruction, outer then inner, in execution order. */
 export function allInstructions(tx: FullTransaction): ParsedInstruction[] {
+  return positionedInstructions(tx).map(i => i.instruction);
+}
+
+export function positionedInstructions(tx: FullTransaction): { instruction: ParsedInstruction; position: string }[] {
   const outer = tx.transaction.message.instructions;
   const inner = new Map((tx.meta?.innerInstructions ?? []).map(group => [group.index, group.instructions]));
-  return outer.flatMap((instruction, index) => [instruction, ...(inner.get(index) ?? [])]);
+  return outer.flatMap((instruction, index) => [
+    { instruction, position: String(index) },
+    ...(inner.get(index) ?? []).map((instruction, child) => ({ instruction, position: `${index}.${child}` })),
+  ]);
 }
 
 export type ParseOptions = {
@@ -50,7 +59,7 @@ export type ParseOptions = {
   mint: string;
   /** The wallet whose history this transaction comes from: what a bridge moved is read for it. */
   subject?: string;
-  /** Pools, curves and program-controlled accounts: a token move with one of them is a swap. */
+  /** Known market authorities; a label alone is never sufficient to infer a swap. */
   isKnownAccount: (address: string) => boolean;
   source: string;
   readAt: string;
@@ -129,8 +138,12 @@ export function movesOf(tx: FullTransaction): MoveFact[] {
     const account = keys[balance.accountIndex];
     if (account !== undefined) tokenAccounts.set(account, { mint: balance.mint, ...(balance.owner === undefined ? {} : { owner: balance.owner }) });
   }
+  for (const i of allInstructions(tx)) {
+    const init = z.object({ type: z.enum(["initializeAccount", "initializeAccount2", "initializeAccount3"]), info: z.object({ account: z.string(), mint: z.string(), owner: z.string() }) }).safeParse(i.parsed);
+    if (TOKEN_PROGRAMS.has(i.programId) && init.success) tokenAccounts.set(init.data.info.account, { owner: init.data.info.owner, mint: init.data.info.mint });
+  }
   const moves: MoveFact[] = [];
-  for (const instruction of allInstructions(tx)) {
+  for (const { instruction, position } of positionedInstructions(tx)) {
     const parsed = parsedSchema.safeParse(instruction.parsed);
     if (!parsed.success) continue;
     if (instruction.programId === SYSTEM && (parsed.data.type === "transfer" || parsed.data.type === "transferWithSeed")) {
@@ -138,7 +151,7 @@ export function movesOf(tx: FullTransaction): MoveFact[] {
       /* SOL wrapped into the sender's own token account stays the sender's. */
       const wrap = info.success && tokenAccounts.get(info.data.destination)?.owner === info.data.source;
       if (info.success && !wrap && info.data.lamports > 0 && info.data.source !== info.data.destination) {
-        moves.push({ from: info.data.source, to: info.data.destination, asset: "SOL", raw: String(info.data.lamports) });
+        moves.push({ from: info.data.source, to: info.data.destination, asset: "SOL", raw: String(info.data.lamports), instruction: position, operation: "transfer" });
       }
       continue;
     }
@@ -152,10 +165,49 @@ export function movesOf(tx: FullTransaction): MoveFact[] {
       const from = source?.owner ?? info.data.authority ?? info.data.multisigAuthority;
       const to = destination?.owner;
       if (mint === undefined || raw === undefined || from === undefined || to === undefined || raw === "0" || from === to) continue;
-      moves.push({ from, to, asset: mint, raw });
+      moves.push({ from, to, asset: mint, raw, instruction: position, operation: "transfer", source_account: info.data.source, destination_account: info.data.destination });
     }
   }
   return moves;
+}
+
+const WSOL = "So11111111111111111111111111111111111111112";
+
+/** A trade needs an economic counter-leg or a matching protocol event, never a PDA label. */
+export function tradesOf(tx: FullTransaction, moves: MoveFact[], options: Pick<ParseOptions, "mint" | "isKnownAccount">): TradeFact[] {
+  if (isPumpMigration(tx)) return [];
+  const programs = new Set(allInstructions(tx).map(i => i.programId));
+  if (![...programs].some(p => SWAP_PROGRAMS.has(p))) return [];
+  const events = positionedInstructions(tx).flatMap(({ instruction }) => {
+    if (instruction.programId !== PUMP_PROGRAM || !isEvent(instruction.data, "bddb7fd34ee661ee")) return [];
+    const bytes = base58Bytes(instruction.data ?? "");
+    if (bytes.length < 129) return [];
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return [{ mint: getAddressDecoder().decode(bytes.subarray(16, 48)), quote: view.getBigUint64(48, true), raw: view.getBigUint64(56, true), buy: bytes[64] === 1,
+      trader: getAddressDecoder().decode(bytes.subarray(65, 97)), virtualSol: view.getBigUint64(105, true), virtualToken: view.getBigUint64(113, true) }];
+  });
+  const trades: TradeFact[] = [];
+  for (const move of moves.filter(m => m.asset === options.mint)) {
+    const eventIndex = events.findIndex(e => e.mint === move.asset && e.raw === BigInt(move.raw) && (e.buy ? move.to : move.from) === e.trader);
+    const event = eventIndex < 0 ? undefined : events.splice(eventIndex, 1)[0];
+    const buy = event?.buy ?? options.isKnownAccount(move.from);
+    const market = buy ? move.from : move.to;
+    const trader = buy ? move.to : move.from;
+    if (event === undefined && !options.isKnownAccount(market)) continue;
+    const quote = moves.filter(m => (m.asset === "SOL" || m.asset === WSOL) &&
+      m.from === (buy ? trader : market) && m.to === (buy ? market : trader) &&
+      m.instruction?.split(".")[0] === move.instruction?.split(".")[0]);
+    const pumpBuy = allInstructions(tx).some(i => i.programId === PUMP_PROGRAM && ["66063d1201daebea", "38fc74089edfcd5f"].includes(discriminatorOf(i.data)) && i.accounts?.[2] === move.asset && i.accounts[3] === market && i.accounts[6] === trader);
+    if (event === undefined && quote.length === 0 && !pumpBuy) continue;
+    move.operation = buy ? "buy" : "sell";
+    for (const leg of quote) leg.operation = "quote";
+    const ambiguousQuote = moves.filter(m => m.asset === move.asset && m.from === move.from && m.to === move.to && m.instruction?.split(".")[0] === move.instruction?.split(".")[0]).length > 1;
+    const quoteRaw = event?.quote ?? (ambiguousQuote ? 0n : quote.reduce((sum, m) => sum + BigInt(m.raw), 0n));
+    trades.push({ instruction: move.instruction ?? String(trades.length), trader, market, mint: move.asset, side: buy ? "buy" : "sell", token_raw: move.raw,
+      quote_asset: "SOL", quote_raw: quoteRaw === 0n ? null : String(quoteRaw), basis: event === undefined ? "matched_transfers" : "pump_event",
+      ...(event === undefined ? {} : { virtual_sol_reserves: String(event.virtualSol), virtual_token_reserves: String(event.virtualToken) }) });
+  }
+  return trades;
 }
 
 /**
@@ -167,6 +219,7 @@ export function movesOf(tx: FullTransaction): MoveFact[] {
 export function toTransactionFact(tx: FullTransaction, options: ParseOptions): TransactionFact | null {
   if (tx.meta === null || tx.meta.err !== null || tx.blockTime === null) return null;
   const moves = movesOf(tx);
+  const trades = tradesOf(tx, moves, options);
   const bridgeOnly = options.subject !== undefined && allInstructions(tx).some(i => BRIDGE_PROGRAMS[i.programId] !== undefined);
   if (moves.length === 0 && !bridgeOnly) return null;
   const signature = tx.transaction.signatures[0];
@@ -174,25 +227,51 @@ export function toTransactionFact(tx: FullTransaction, options: ParseOptions): T
   if (signature === undefined || feePayer === undefined) return null;
   const programs = new Set(allInstructions(tx).map(i => i.programId));
   const bridge = [...programs].find(program => BRIDGE_PROGRAMS[program] !== undefined);
-  const bridged = bridge === undefined || options.subject === undefined ? null : bridgeMove(tx, options.subject, bridge);
+  const bridged = bridge === undefined ? null : bridgeMove(tx, feePayer, bridge);
   let kind: TransactionKind = "transfer";
   let kept: MoveFact[] = moves;
   if (pumpCreate(tx, options.mint) !== null || initializesMint(tx, options.mint)) kind = "create";
   else if (isPumpMigration(tx)) kind = "migrate";
   else if (bridged !== null) {
     /* SOL into a bridge, or out of one: what the wallet's balance says, with the bridge program as the other side. */
-    kind = bridged.from === options.subject ? "bridge_deposit" : "transfer";
+    kind = bridged.from === feePayer ? "bridge_deposit" : "transfer";
     kept = [bridged, ...moves.filter(m => m.asset === options.mint)];
-  } else if (moves.some(m => m.asset === options.mint && (options.isKnownAccount(m.from) || options.isKnownAccount(m.to)))) kind = "swap";
-  else if ([...programs].some(p => SWAP_PROGRAMS.has(p)) || new Set(moves.filter(m => m.asset !== "SOL").map(m => m.asset)).size >= 2) kind = "swap";
+  } else if (trades.length > 0) kind = "swap";
+  if (kind === "migrate") for (const move of kept) move.operation = "migration";
+  const initialSupply = allInstructions(tx).reduce((sum, i) => {
+    const p = parsedSchema.safeParse(i.parsed);
+    if (!TOKEN_PROGRAMS.has(i.programId) || !p.success || !["mintTo", "mintToChecked"].includes(p.data.type)) return sum;
+    const info = z.object({ mint: z.string(), amount: z.string().optional(), tokenAmount: z.object({ amount: z.string() }).optional() }).loose().safeParse(p.data.info);
+    return info.success && info.data.mint === options.mint ? sum + BigInt(info.data.amount ?? info.data.tokenAmount?.amount ?? "0") : sum;
+  }, 0n);
   return {
     signature,
     at: new Date(tx.blockTime * 1000).toISOString().replace(".000Z", "Z"),
     slot: tx.slot,
+    ...(tx.transactionIndex === undefined ? {} : { transaction_index: tx.transactionIndex }),
     kind,
     fee_payer: feePayer,
     fee_lamports: tx.meta.fee,
     moves: kept,
+    trades,
+    programs: [...programs],
+    protocol_actions: [...new Set(allInstructions(tx).flatMap(i => {
+      const d = discriminatorOf(i.data);
+      return (i.programId === PUMP_PROGRAM && ["1416567bc61cdb84", "cf118af204221338"].includes(d)) ||
+        (i.programId === PUMP_AMM_PROGRAM && d === "a039592ab58b2b42") ? ["creator_fee_collection"] : [];
+    }))],
+    token_balances: ownerTokenBalances(tx),
+    native_accounting: nativeAccounting(tx, allInstructions(tx)),
+    custody_contracts: allInstructions(tx).flatMap(i => {
+      const p = z.object({ type: z.literal("createAccount"), info: z.object({ owner: z.literal("strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m"), newAccount: z.string() }) }).safeParse(i.parsed);
+      return p.success ? [p.data.info.newAccount] : [];
+    }),
+    native_balances: tx.transaction.message.accountKeys.flatMap((k, i) => {
+      const pre = tx.meta?.preBalances?.[i];
+      const post = tx.meta?.postBalances?.[i];
+      return pre === undefined || post === undefined ? [] : [{ account: k.pubkey, pre: String(pre), post: String(post) }];
+    }),
+    ...(initialSupply === 0n ? {} : { initial_supply_raw: String(initialSupply) }),
     source: options.source,
     read_at: options.readAt,
   };
@@ -211,4 +290,18 @@ function bridgeMove(tx: FullTransaction, subject: string, bridge: string): MoveF
   const change = BigInt(post) - BigInt(pre) + (index === 0 ? BigInt(tx.meta?.fee ?? 0) : 0n);
   if (change === 0n) return null;
   return change < 0n ? { from: subject, to: bridge, asset: "SOL", raw: (-change).toString() } : { from: bridge, to: subject, asset: "SOL", raw: change.toString() };
+}
+
+function ownerTokenBalances(tx: FullTransaction): NonNullable<TransactionFact["token_balances"]> {
+  const rows = new Map<string, { owner: string; asset: string; pre: bigint; post: bigint }>();
+  for (const [side, balances] of [["pre", tx.meta?.preTokenBalances], ["post", tx.meta?.postTokenBalances]] as const) {
+    for (const b of balances ?? []) {
+      if (b.owner === undefined) continue;
+      const key = `${b.owner}:${b.mint}`;
+      const row = rows.get(key) ?? { owner: b.owner, asset: b.mint, pre: 0n, post: 0n };
+      row[side] += BigInt(b.uiTokenAmount.amount);
+      rows.set(key, row);
+    }
+  }
+  return [...rows.values()].map(r => ({ ...r, pre: String(r.pre), post: String(r.post) }));
 }

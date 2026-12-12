@@ -80,7 +80,7 @@ const coverageOne = template(
 const coverageMany = template(
   `${id}.end.coverage.many`,
   (p: { count: number; total: string; wallet: string; since: string }) =>
-    `${p.wallet} sent ${p.count} more transfers after ${p.since} (${p.total} in total) that are not followed.`,
+    `${p.count} transfers from ${p.wallet} after ${p.since} (${p.total} in total) are not followed.`,
   [{ count: 7, total: "4.2 SOL", wallet: "9cTe…4b7W", since: "03-12" }],
 );
 const notReadEnd = template(

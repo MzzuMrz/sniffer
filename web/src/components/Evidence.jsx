@@ -24,8 +24,10 @@ export const useEvidence = () => useContext(EvidenceContext);
 export const LINE = "li, dd, tr, .sum-item, .hop, .tl-row, .check, p";
 const lineOf = el => (el && el.isConnected ? el.closest(LINE) || el.parentElement : null);
 
-export function EvidenceProvider({ caseId, children }) {
+export function EvidenceProvider({ caseId, buildId, children }) {
   const [shown, setShown] = useState(null);
+  const request = useRef(0);
+  useEffect(() => { request.current++; setShown(null); }, [caseId, buildId]);
   /* The stage's evidence column, while the stage is on screen. */
   const [slot, setSlot] = useState(null);
   const wide = useMedia("(min-width: 1100px)");
@@ -51,11 +53,14 @@ export function EvidenceProvider({ caseId, children }) {
     returnTo.current = from || null;
     mark(from);
     setShown({ id: evId, state: "loading" });
-    const res = await api.getEvidence(caseId, evId);
+    const generation = ++request.current;
+    const res = await api.getEvidence(caseId, evId, { buildId });
+    if (generation !== request.current) return;
     setShown(s => (s && s.id === evId ? (res.ok ? { id: evId, state: "ready", e: res.data, meta: res.meta } : { id: evId, state: "error", message: res.error.message }) : s));
-  }, [caseId, mark]);
+  }, [caseId, buildId, mark]);
 
   const close = useCallback(() => {
+    request.current++;
     setShown(null);
     mark(null);
     const el = returnTo.current;

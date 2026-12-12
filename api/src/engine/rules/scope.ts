@@ -11,7 +11,7 @@ import type { Context, Move } from "../context.js";
 export function caseWallets(ctx: Context): Set<string> {
   const wallets = new Set<string>([...ctx.holders(), ctx.deployer]);
   for (const move of directFundersOfDeployer(ctx)) wallets.add(move.from);
-  for (const move of ctx.tokenTransfers(m => wallets.has(m.from) && !ctx.isKnownAccount(m.to))) wallets.add(move.to);
+  for (const move of ctx.tokenTransfers(m => wallets.has(m.from) && !ctx.isExcludedFromConcentration(m.to))) wallets.add(move.to);
   return wallets;
 }
 
@@ -45,7 +45,7 @@ export function hubs(ctx: Context, wallets: Set<string>): Set<string> {
 export function nameOf(ctx: Context, address: string, options: { capital?: boolean } = {}): string {
   let name: string;
   if (address === ctx.deployer) name = "the deployer";
-  else if (directFundersOfDeployer(ctx).some(m => m.from === address)) name = "the funder";
+  else if (directFundersOfDeployer(ctx).some(m => m.from === address)) name = new Set(directFundersOfDeployer(ctx).map(m => m.from)).size === 1 ? "the funder" : `${short(address)} (prelaunch funder)`;
   else name = short(address);
   return options.capital === true ? capitalized(name) : name;
 }

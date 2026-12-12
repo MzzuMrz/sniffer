@@ -214,8 +214,8 @@ const api = (() => {
     },
 
     /** GET /cases/{id}/modules/{module} — one module's payload. */
-    getModule(id, mod) {
-      return request("GET", `/cases/${enc(id)}/modules/${enc(mod)}`, `/cases/${id}/modules/${mod}`);
+    getModule(id, mod, options = {}) {
+      return request("GET", `/cases/${enc(id)}/modules/${enc(mod)}${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`, `/cases/${id}/modules/${mod}`);
     },
 
     /** GET /cases/{id}/links/{link_id} — a link with its reason, caveat and transactions. */
@@ -224,8 +224,8 @@ const api = (() => {
     },
 
     /** GET /cases/{id}/evidence/{evidence_id} — the citable detail of one piece of evidence. */
-    getEvidence(id, evId) {
-      return request("GET", `/cases/${enc(id)}/evidence/${enc(evId)}`, `/cases/${id}/evidence/${evId}`);
+    getEvidence(id, evId, options = {}) {
+      return request("GET", `/cases/${enc(id)}/evidence/${enc(evId)}${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`, `/cases/${id}/evidence/${evId}`);
     },
 
     /** GET /cases/{id}/notes — private notes. */
@@ -249,8 +249,8 @@ const api = (() => {
     },
 
     /** GET /cases/{id}/signals — the case in short: what looks off, fine or unchecked (C26). */
-    getSignals(id) {
-      return request("GET", `/cases/${enc(id)}/signals`, `/cases/${id}/signals`);
+    getSignals(id, options = {}) {
+      return request("GET", `/cases/${enc(id)}/signals${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`, `/cases/${id}/signals`);
     },
 
     /** GET /cases/{id}/share — findings, gaps, sources and read dates. Never notes. */

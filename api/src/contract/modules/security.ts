@@ -1,3 +1,4 @@
+import { concentrationMetricsSchema } from "../accounting.js";
 import { z } from "zod";
 import { displayTextSchema, evidenceIdsSchema } from "../primitives.js";
 import { defineModule } from "./define.js";
@@ -36,5 +37,6 @@ export type SecurityCheck = z.infer<typeof securityCheckSchema>;
 /** 03 Token security: what the token's authorities can still change. */
 export const securityModule = defineModule("security", {
   checks: z.array(securityCheckSchema),
+  concentration: concentrationMetricsSchema.optional(),
 });
 export type SecurityPayload = z.infer<typeof securityModule.payload>;

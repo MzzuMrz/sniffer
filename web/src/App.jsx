@@ -131,7 +131,7 @@ function CaseSite() {
   if (stage === "gate") {
     return (
       <>
-        <EvidenceProvider caseId={app.caseId}>
+        <EvidenceProvider caseId={app.caseId} buildId={app.buildId}>
           <main id="top" className="gate-page">
             <Gate app={app} onInvestigate={investigateFromGate} onEnter={enter} onConnect={connect} hunt={huntLine} onOpenNow={finishHunt} />
             <Findings onEnter={enter} />
@@ -149,7 +149,7 @@ function CaseSite() {
   return (
     <>
       <AddressBook.Provider value={book}>
-        <EvidenceProvider caseId={app.caseId}>
+        <EvidenceProvider caseId={app.caseId} buildId={app.buildId}>
           <CaseApp app={app} onPick={pickByHand} onInvestigate={investigate} onHome={goHome} />
           {/* An easter egg: a toy box at the bottom right; drag a toy onto the page and the cat comes to play. */}
           <ToyBox />

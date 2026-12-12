@@ -10,6 +10,7 @@ import type { Context } from "./context.js";
  * a rule. Drafts carry evidence keys; aliases are given at the end (ADR 0013).
  */
 export class InvariantError extends Error {}
+export class EvidenceMismatch extends InvariantError {}
 
 const fail = (rule: string, what: string): never => {
   throw new InvariantError(`${rule}: ${what}`);
@@ -123,6 +124,7 @@ export function makeGroup(
 /* ---- findings ---------------------------------------------------------------------------------- */
 
 export type FindingDraft = {
+  claim?: { kind: "funding_return"; from: string; to: string; asset: string; raw: string };
   rule: string;
   module: ModuleId;
   level: EvidenceLevel;
@@ -141,6 +143,13 @@ export type FindingDraft = {
 };
 
 export function makeFinding(ctx: Context, draft: FindingDraft): FindingDraft {
+  if (draft.claim !== undefined) {
+    const claim = draft.claim;
+    const cited = new Set(draft.keys.flatMap(key => ctx.evidence.signaturesOf(key)));
+    const funding = ctx.solTransfers(m => cited.has(m.tx.signature) && m.from === claim.to && m.to === claim.from && m.tx.at <= ctx.createdAt && !ctx.isDust(m.raw));
+    const returned = ctx.moves(m => cited.has(m.tx.signature) && m.from === claim.from && m.to === claim.to && m.asset === claim.asset && funding.some(f => f.tx.at < m.tx.at));
+    if (funding.length === 0 || returned.reduce((sum, m) => sum + BigInt(m.raw), 0n) !== BigInt(claim.raw)) throw new EvidenceMismatch("Cited movements do not support the asserted funding return");
+  }
   const label = `${draft.rule} (${draft.level})`;
   if (draft.keys.length + draft.gaps.length === 0) fail("golden rule", `${label} has neither evidence nor gap`);
   if (draft.level === "fact" && draft.keys.length === 0) fail("fact", `${label} is a fact without evidence that proves it`);

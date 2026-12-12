@@ -148,7 +148,7 @@ describe("live mode, sources answering", () => {
     expect(String(deployer["attribution"])).toContain("signed as its user");
     /* What it did with this coin's allocation, read from its history after the create, with the evidence. */
     const held = parseOrFail(z.array(z.object({ k: z.string(), note: z.string().optional(), noteEv: z.array(z.string()).optional() }).loose()), deployer["profile"], "profile").find(row => row.k === "BARCORE held");
-    expect(held?.note).toBe("dev buy 3.4% · sold 3.4%");
+    expect(held?.note).toBe("dev buy 3.4% of initial supply · sold 3.4%");
     expect(held?.noteEv?.length).toBeGreaterThan(0);
     /* No earlier launch: no pattern is described, and the table has only this coin. */
     expect(deployer["pattern"]).toMatchObject({ level: "fact", text: "0 earlier launches; no pattern is described below 3." });
@@ -201,7 +201,7 @@ describe("live mode, sources answering", () => {
     /* One holder scan per build, shared by every module that needs it: recorded under whichever ran it, once. */
     const scans = LIVE.flatMap(m => diagnostics.modules[m]?.calls.filter(c => c.endpoint === "getProgramAccountsV2" && !c.cached) ?? []);
     expect(scans).toHaveLength(1);
-    expect(diagnostics.modules["overview"]?.calls.some(c => c.provider === "dexscreener")).toBe(true);
+    expect(LIVE.some(m => diagnostics.modules[m]?.calls.some(c => c.provider === "dexscreener"))).toBe(true);
     expect(diagnostics.evidence.length).toBeGreaterThan(0);
     /* Every call is the case's, but the check that the mint exists, made before the case was opened (B12). */
     for (const call of s.api.runtime.live?.memory.calls ?? []) {

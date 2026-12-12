@@ -9,6 +9,35 @@ import { pdfText, wrap } from "../src/lib/pdf.js";
 const text = bytes => String.fromCharCode(...bytes);
 
 describe("the case report", () => {
+  it("pins a build during refresh, includes signal-only evidence beyond 80 IDs, and omits localhost", async () => {
+    const seen = [];
+    const meta = { read_at: "2026-12-09T00:00:00Z", build_id: "old-build" };
+    const ids = Array.from({ length: 85 }, (_, i) => `E-${String(i + 1).padStart(2, "0")}`);
+    const source = {
+      getCase: async () => ({ ok: true, data: { mint: "mint", modules: {} }, meta }),
+      getModule: async (_id, m, opts) => {
+        seen.push(opts.buildId);
+        if (m === "security") return { ok: false, error: { message: "Unavailable check" }, meta };
+        return { ok: true, data: m === "summary" ? { blocks: [{ level: "fact", items: [{ text: "Allocation", ev: ids }] }] } : {}, meta };
+      },
+      getSignals: async (_id, opts) => {
+        seen.push(opts.buildId);
+        return { ok: true, data: { complete: true, items: [{ kind: "off", level: "fact", title: "Signal", ev: ["E-86"] }] }, meta };
+      },
+      getEvidence: async (_id, id, opts) => {
+        seen.push(opts.buildId);
+        return { ok: true, data: { id, at: "2026-12-09 00:00", text: "Recorded transfer", ref: `signature-${id}`, kind: "tx" }, meta };
+      },
+    };
+    const { bytes } = await buildCaseReport(source, { caseId: "fud", url: "http://127.0.0.1:5180" });
+    const pdf = new TextDecoder("latin1").decode(bytes);
+    expect(new Set(seen)).toEqual(new Set(["old-build"]));
+    expect(pdf).toContain("signature-E-86");
+    expect(pdf).toContain("NOT READ: Module security: Unavailable check");
+    expect(pdf).not.toContain("127.0.0.1");
+    source.getModule = async () => ({ ok: true, data: {}, meta: { ...meta, build_id: "new-build" } });
+    await expect(buildCaseReport(source, { caseId: "fud" })).rejects.toThrow(/build/i);
+  });
   it("is a PDF with Sniffer as author, creator and producer, in the Info dictionary and in XMP", async () => {
     const { bytes, file } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true, url: "https://example.trycloudflare.com" });
     const pdf = text(bytes);
@@ -42,9 +71,9 @@ describe("the case report", () => {
   it("draws the holder map: the windows, the reasons on their wires, the cluster's frame, the loose holders", async () => {
     const { bytes } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true });
     const pdf = text(bytes);
-    const holders = pdf.indexOf("(Holder connections) Tj");
-    const security = pdf.indexOf("(Token security) Tj");
-    const map = pdf.slice(holders, security);
+    const holders = pdf.match(/BT \/F4 23 Tf[^\n]+\(Appendix B \/ Holder connections\) Tj/)?.index;
+    const evidence = pdf.match(/BT \/F4 23 Tf[^\n]+\(Appendix D \/ Evidence\) Tj/)?.index;
+    const map = pdf.slice(holders, evidence);
     expect(map).toContain("(cluster A \\(4 wallets\\) · 18.4%) Tj");
     expect(map).toContain("(No link found) Tj");
     expect(map).toContain("(shared funding) Tj");
@@ -59,9 +88,13 @@ describe("the case report", () => {
   it("is the detailed version: it carries what the screen leaves out", async () => {
     const { bytes } = await buildCaseReport(api, { caseId: api.DEMO_CASE, demo: true });
     const pdf = text(bytes);
-    /* The answer's checks, what looks fine included, with the why of each. */
-    expect(pdf).toContain("Looks off \u00b7 2");
-    expect(pdf).toContain("Looks fine \u00b7 4");
+    /* Findings are deduplicated; positive checks retain their evidence instead of a green tally. */
+    expect(pdf).toContain("What the evidence establishes");
+    expect(pdf).toContain("/BaseFont /Helvetica");
+    expect(pdf).toContain("/Type /Outlines");
+    expect(pdf).toContain("/Subtype /Link");
+    expect(pdf).toContain("Freeze authority: Revoked");
+    expect(pdf).toContain("Metadata: Immutable");
     expect(pdf).toContain("Mint authority: Revoked");
     /* Every launch of the deployer, the pattern's criterion and the documented connections. */
     expect(pdf).toContain("Tokens created by this address");

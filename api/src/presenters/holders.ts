@@ -1,3 +1,4 @@
+import { concentrationField } from "./security.js";
 import { count, distinctShorts, list, percent, shareValue, word } from "../format/index.js";
 import type { Link } from "../domain/analysis.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
@@ -29,7 +30,7 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
   const members = new Set(analysis.groups.flatMap(g => g.members));
   const hubs = new Set(analysis.groups.flatMap(g => g.hubs));
   const linked = new Set(analysis.links.flatMap(l => [l.from, l.to]));
-  const holders = facts.holdings.map(h => h.owner);
+  const holders = [...new Set(facts.holdings.map(h => h.owner))];
   const minPct = ENGINE_CONFIG.holderMapMinPct.value;
 
   /* Nodes: known accounts, other large or linked holders, group members, hubs, the deployer, former holders. */
@@ -65,11 +66,12 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
     const pct = p.pct(address);
     let label = p.isKnown(address) ? (p.labelOf(address) ?? short(address)) : short(address);
     if (p.isKnown(address)) label = p.categoryOf(address) === "pool" ? `${p.venue(address)} pool` : `${p.labelOf(address) ?? short(address)} (labeled)`;
+    else if (p.categoryOf(address) === "program" || p.facts.wallets.find(w => w.address === address)?.custody !== undefined) label = `${short(address)} (${p.labelOf(address) ?? "custody unverified"})`;
     else if (address === facts.token.creator) label = `${short(address)} (deployer, ${p.pctText(address)})`;
     else if (hubs.has(address)) label = `${short(address)} (funder)`;
     else if (focus.has(address)) label = `${short(address)} (subject)`;
-    else if (pct === 0) label = `${short(address)} (0%)`;
-    const kind = p.isKnown(address) ? "known" : members.has(address) ? "clu" : hubs.has(address) ? "fund" : pct === 0 ? "zero" : undefined;
+    else if (pct === 0) label = `${short(address)} (${p.pctText(address)})`;
+    const kind = p.isKnown(address) ? "known" : members.has(address) ? "clu" : hubs.has(address) ? "fund" : p.holding(address) === 0n ? "zero" : undefined;
     nodes[keyOf(address)] = {
       x: placed?.x ?? 0,
       y: placed?.y ?? 0,
@@ -83,7 +85,7 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
     const id = view?.links.find(v => v.from === link.from && v.to === link.to)?.id ?? link.id;
     const other = link.title_from === link.from ? link.to : link.from;
     const title =
-      link.type === "mixed"
+      link.type === "mixed" && !link.caveat.includes("same direction")
         ? `${short(link.title_from)} <-> ${short(other)}`
         : link.level === "weak"
           ? `${short(link.from)} · ${short(link.to)}`
@@ -122,31 +124,39 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
       note: knownNote({}),
     });
   }
-  const formerHolders = [...former, ...deployer.filter(a => p.holding(a) === 0n)];
+  const tokenHistory = new Set(facts.transactions.flatMap(tx => tx.moves.filter(m => m.asset === facts.token.mint && BigInt(m.raw) > 0n).flatMap(m => [m.from, m.to])));
+  const emptyLinked = [...former, ...deployer.filter(a => p.holding(a) === 0n)];
+  const formerHolders = emptyLinked.filter(a => tokenHistory.has(a));
+  const otherLinked = emptyLinked.filter(a => !tokenHistory.has(a));
+  if (otherLinked.length > 0) groups.push({ k: "Other linked addresses", v: otherLinked.map(short).join(", "), note: "No current token balance or token movement in the history read; retained for their recorded links." });
   if (formerHolders.length > 0) groups.push({ k: "Former holders", v: formerHolders.map(short).join(", "), note: formerNote({}) });
 
   /* Supply bar: pool, each group, other drawn holders, hubs and labeled exchanges, everyone else. */
   const pool = known.filter(a => p.categoryOf(a) === "pool");
   const exchanges = known.filter(a => p.categoryOf(a) !== "pool");
-  const sum = (addresses: readonly string[]) => addresses.reduce((total, a) => total + p.pct(a), 0);
+  const custody = others.filter(a => p.facts.wallets.find(w => w.address === a)?.custody !== undefined || p.categoryOf(a) === "program");
+  const ordinary = others.filter(a => !custody.includes(a));
+  const sum = (addresses: readonly string[]) => shareValue([...new Set(addresses)].reduce((total, a) => total + p.holding(a), 0n), p.supply);
   const round = (value: number) => Math.round(value * 10) / 10;
   const supply: Record<string, unknown>[] = [
     ...pool.map(a => ({ cls: "pool", pct: p.pct(a), label: `${p.venue(a)} pool` })),
     ...analysis.groups.map(g => ({ cls: "clu", pct: shareValue(g.raw, p.supply), label: `${g.label.replace(/^Cluster/, "cluster")} (${g.members.length} wallets)` })),
-    ...(others.length === 0 ? [] : [{ cls: "oth", pct: round(sum(others)), label: "other top holders" }]),
+    ...custody.map(a => ({ cls: "oth", pct: p.pct(a), label: `${short(a)}: ${p.facts.wallets.find(w => w.address === a)?.custody?.category ?? "unclassified program"}` })),
+    ...(ordinary.length === 0 ? [] : [{ cls: "oth", pct: round(sum(ordinary)), label: "other top holders" }]),
     ...(hubNodes.length + exchanges.length === 0
       ? []
-      : [{ cls: "oth faded", pct: round(sum([...hubNodes, ...exchanges])), label: list([...(hubNodes.length > 0 ? ["funder"] : []), ...(exchanges.length > 0 ? ["exchange"] : [])]).replace(" and ", " + ") }]),
+      : [{ cls: "oth faded", pct: round(sum([...hubNodes, ...exchanges])), label: list([...(hubNodes.length > 0 ? ["funder"] : []), ...(exchanges.length > 0 ? [exchanges.every(a => p.categoryOf(a) === "exchange") ? "exchange" : "identified services"] : [])]).replace(" and ", " + ") }]),
   ];
   const drawn = supply.reduce((total, s) => total + Number(s["pct"]), 0);
   const counted = facts.holdings.filter(h => BigInt(h.raw) > 0n && order.includes(h.owner)).length;
   const counts = p.readings("holder_count").map(r => Number(r.value));
   const othersCount = (counts.length === 0 ? [facts.holdings.length] : [...new Set(counts)]).map(n => count(n - counted)).join(" or ");
-  supply.push({ cls: "rest", pct: round(100 - drawn), label: othersLabel({ count: othersCount }) });
+  const remainingRaw = p.supply - [...new Set([...pool, ...analysis.groups.flatMap(g => g.members), ...custody, ...ordinary, ...hubNodes, ...exchanges])].reduce((total, address) => total + p.holding(address), 0n);
+  supply.push({ cls: "rest", pct: facts.history_reads === undefined ? round(Math.max(0, 100 - drawn)) : shareValue(remainingRaw > 0n ? remainingRaw : 0n, p.supply), label: othersLabel({ count: othersCount }) });
 
   const labelSources = facts.wallets.flatMap(w => w.labels.map(l => l.label_source));
   return {
-    payload: { holders: `${p.holderCount()} holders`, supply, nodes, links, groups },
+    payload: { holders: `${p.holderCount()} holders`, supply, nodes, links, groups, ...concentrationField(p), ...(p.facts.history_reads === undefined ? {} : { custody: p.facts.wallets.flatMap(w => w.custody === undefined ? [] : [w.custody]) }) },
     sources: p.sources([...facts.transactions.map(t => t.source), ...facts.holdings.map(h => h.source), ...labelSources]),
   };
 }

@@ -297,7 +297,7 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
     for (const tx of createPage.data.data) {
       if (!flagged.has(tx.transaction.signatures[0] ?? "") || transactions.some(t => t.signature === tx.transaction.signatures[0])) continue;
       const fact = toTransactionFact(tx, { mint, isKnownAccount: known, source: SOURCE.history, readAt: iso(createPage.raw.fetchedAt) });
-      if (fact !== null) transactions.push(fact);
+      if (fact !== null) { transactions.push(fact); r.raws.set(`tx:${fact.signature}`, createPage.raw); }
     }
     launchWindow = {
       create_slot: windowRead.create.slot,
@@ -500,7 +500,7 @@ export async function readOwnerLabels(
         const amm = program === undefined ? undefined : AMM_PROGRAMS[program];
         const label = (text: string, category: string): LabelFact => ({ label: text, category, label_source: "onchain-account-owner", read_at: readAt });
         if (amm !== undefined) wallets.push({ address: owner, labels: [label(`${amm} pool account`, "pool")] });
-        else if (isProgramDerived(owner)) wallets.push({ address: owner, labels: [label("program-controlled address (no private key)", "program")] });
+        else if (isProgramDerived(owner)) wallets.push({ address: owner, labels: [label("program address; controlling authority and lock terms unverified", "program")] });
         else if (program !== undefined && program !== SYSTEM_PROGRAM && account?.executable !== true) {
           wallets.push({ address: owner, labels: [label(`account owned by program ${program.slice(0, 4)}…${program.slice(-4)}`, "program")] });
         }
