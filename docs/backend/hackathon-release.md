@@ -44,6 +44,14 @@ The `hackathon-proof` GitHub Actions workflow reproduces the recordings and test
 journey. Existing `api`, `web` and `no-env` workflows remain in place. Check their actual run status before
 merging; a missing check is not a successful run.
 
+## Cloudflare account check
+
+The first branch build returned a failed `Workers Builds: sniffer` check. GitHub exposes only its
+[dashboard link](https://dash.cloudflare.com/676fe1f334786faefa5c85f0af47f728/workers/services/view/sniffer/production/builds/2878d9ca-48b1-4547-b3c8-206d47e87d3d),
+not the error or logs. No Cloudflare account session is available to this checkout. The local Wrangler
+4.173.1 dry run succeeds with 23 static assets; this does not prove the account build works. Inspect the
+authenticated log and retry the branch build before merging. The PDF includes this manual step.
+
 ## Publish after approval
 
 1. Review and merge the PR into `main`.

@@ -1563,3 +1563,52 @@ nuevo recorrido live: la guía lo identifica como montaje editorial de evidencia
   no se volvió a correr para esta edición audiovisual. El aviso previo de bundle >500 kB permanece.
 - Entrega: nuevo ZIP de pruebas y MP4 separado en Descargas. Misma rama `feat/hackathon-proof`, sin push
   ni deploy. El ZIP anterior se conserva.
+
+## Sesión 2026-12-12 · rama de entrega y guía manual
+
+Pedido: preparar la hackatón en una rama para aprobar, revisar otras ramas e integrar lo útil. Las
+acciones de cuenta, publicación del video y formulario quedan a cargo del usuario, explicadas en un PDF.
+
+**Rama y revisión:** `feat/hackathon-ready`, PR [#5](https://github.com/MzzuMrz/sniffer/pull/5) en Draft.
+- Se preservó el trabajo previo del workspace en `bb4f667` y se incorporó `origin/main`.
+- Merge de `feat/hackathon-proof` (`e60635f`): capturas, snapshot, replay, video de 28 s y herramientas.
+- Las otras ramas remotas ya eran ancestros de main; `docs/readme-for-judges` y
+  `MzzuMrz/feat-long-tail-analytics` apuntaban al mismo commit que main. No quedaron commits útiles afuera.
+- Resueltos los cruces de README, progreso, estilos y PDF. El informe conserva C36 y ADR 0040; el chart
+  compartido se exporta desde el layout actual. No se restauró el exportador antiguo.
+
+**Entrega:**
+- Se regeneraron las tres capturas, ambos PDFs y el video. Atribución «Data by Coingecko API» junto a los
+  datos, en capturas, reporte y video. Los hashes cubren también el layout nuevo.
+- `web/wrangler.jsonc` explicita el sitio estático en el Worker existente. ADR 0041 reemplaza el hosting de
+  Vercel/VM para esta entrega. Sin API alojada, sin backfill nuevo ni llamadas pagas.
+- Workflow `hackathon-proof`: replay, hashes y recorrido estático en Chromium. `pnpm verify:hackathon`
+  reúne los checks locales; los pasos están en `hackathon-release.md`.
+- `docs/hackathon/guia-entrega.pdf`: cuatro páginas en español, PR, revisión, Cloudflare, subida a YouTube,
+  campos del formulario con respuestas para copiar y confirmación del envío. Los handles y el enlace
+  externo al video están marcados como datos que completa el usuario. Fuente reproducible:
+  `scripts/proof/manual.py`; copia de entrega en `output/pdf/sniffer-guia-entrega-hackaton.pdf`.
+
+**Validación ejecutada:**
+- API `pnpm verify`: 743 tests / 76 archivos, typecheck, lint, build, OpenAPI 1.11.0.
+- Web: 136 tests / 15 archivos y build actualizado.
+- API `pnpm test:e2e`: 6 tests / 2 archivos en Chromium.
+- Replay: ocho respuestas guardadas, cuatro mercados, cero consultas de red. Snapshot: 6.285 creates,
+  158 seguidos, 150 con trading, uno al día 7; fechas originales conservadas.
+- Smoke del sitio construido: 1440 y 375 px, video reproducido, enlaces y PDFs, ambas rutas del estudio,
+  cero errores de navegador, recursos rotos o llamadas a la API.
+- Revisión visual de capturas, los 15 folios del PDF ficticio, el replay de un folio, seis cuadros del
+  video y las cuatro páginas de la guía. La guía no desborda márgenes y sus enlaces están anotados.
+- Wrangler 4.173.1 `deploy --dry-run`: 23 assets, sin bindings, sin publicación.
+- GitHub Actions empezó a ejecutar en esta rama: web, API, imagen, proof y no-env tienen corridas
+  exitosas; consultar el PR por el estado del último commit. No se modifica main.
+
+**Pendiente manual, informado en el PDF:** el check externo `Workers Builds: sniffer` falló en la primera
+corrida de rama. GitHub sólo expone el enlace al dashboard (build `2878d9ca-48b1-4547-b3c8-206d47e87d3d`),
+sin logs ni causa. Este checkout no tiene sesión de Cloudflare. El usuario debe leer ese log autenticado,
+contrastar la configuración y repetir la prueba antes del merge; el dry run local no demuestra éxito
+remoto. Después: aprobar/mergear, comprobar la publicación, subir el MP4 a YouTube/Loom/X y enviar el
+formulario con los handles reales. Cierre oficial: 15/12, 23:59:59 UTC (20:59:59 Argentina).
+
+No se envió la inscripción ni se publicó manualmente el sitio o el video. La API en vivo y las cohortes
+completas siguen fuera del paquete estático, como en la decisión de costo cero del 4/12.
