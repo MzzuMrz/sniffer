@@ -80,6 +80,8 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     return found === undefined ? [] : [found.alias];
   };
   const marketCap = p.market("market_cap_usd");
+  const marketActivity = p.market("market_active_days");
+  const holderDisplay = p.facts.history_reads === undefined ? undefined : p.holderDisplay();
   const top = p.market("peak_market_cap_usd");
   const volume = p.market("volume_24h_usd");
   const liquidity = p.market("liquidity_usd");
@@ -124,15 +126,16 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     },
     {
       k: "Holders",
-      v: p.holderCount(),
-      ...(p.conflictNote("holder_count") !== undefined
-        ? { note: p.conflictNote("holder_count") }
+      v: holderDisplay?.label ?? p.holderCount(),
+      ...(holderDisplay?.note !== undefined || p.conflictNote("holder_count") !== undefined
+        ? { note: holderDisplay?.note ?? p.conflictNote("holder_count") }
         : opened?.values.holder_count !== undefined
           ? { note: snapshot({ value: opened.values.holder_count.toLocaleString("en-US"), day: screenDate(opened.taken_at) }) }
           : p.market("holder_count")?.source === "jupiter"
             ? { note: perSource({ source: "Jupiter" }) }
             : {}),
     },
+    ...(marketActivity ? [{ k: "Last active day", v: marketActivity.at ? screenDate(marketActivity.at) : "No active day observed", note: "Active days have at least 1% of the busiest day's volume (CoinGecko)." }] : []),
     { k: "Deployer", v: short(token.creator), addr: true, note: pump ? deployerNote({}) : payerNote({}), ...p.evField(ev(token.create_signature), "noteEv") },
     ...(links.length === 0 ? [] : [{ k: "Public links", v: links.join(" · "), note: linksNote({}) }]),
   ];
@@ -140,7 +143,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
   const findings = overviewFindings(p).map(f => ({ level: f.level, text: f.headline_text ?? f.text, ...p.evField(f.headline_evidence) }));
   const gaps = overviewGaps(p).map(g => ({ tag: g.kind === "source_unavailable" ? "partial" : "open", text: g.overview_text ?? g.text, ...p.evField(g.evidence) }));
 
-  const marketSources = [marketCap, volume, liquidity, p.market("peak_market_cap_usd")].filter(m => m !== undefined).map(m => m.source);
+  const marketSources = [marketCap, volume, liquidity, marketActivity, p.market("peak_market_cap_usd"), ...p.readings("holder_count"), p.market("observed_holder_count")].filter(m => m !== undefined).map(m => m.source);
   const mintRead = p.facts.account_reads.find(r => r.kind === "mint");
   return {
     payload: {

@@ -3,13 +3,23 @@
 import { ICON_PATH } from "../components/Brand.jsx";
 import { textWidth, wrapPoints, wrap } from "./pdf.js";
 import { sparkColumns, sparkLabel, WINDOW_DAYS } from "./survival.js";
+import { evidenceGroups, evidenceLabel } from "./evidence-refs.js";
+import { solscanAccount, solscanToken, solscanTx } from "./explorer.js";
+import { saleTiming } from "./sale-timing.js";
 
 const INK = [0.08, 0.13, 0.16], MUTED = [0.32, 0.38, 0.41], RULE = [0.8, 0.84, 0.85];
 const TINT = [0.95, 0.97, 0.97], ACCENT = [0.05, 0.37, 0.39], AMBER = [0.57, 0.32, 0.07];
 const LEVEL = { fact: "FACT", indication: "INDICATION", hypothesis: "HYPOTHESIS", weak: "WEAK" };
 const date = v => String(v ?? "").replace("T", " ").slice(0, 16);
-const refs = ids => ids?.length ? ` [${[...new Set(ids)].join(", ")}]` : "";
-const unique = rows => [...new Map(rows.map(r => [r.text, r])).values()];
+const refs = ids => ids?.length ? ` [${evidenceGroups(ids).map(evidenceLabel).join(", ")}]` : "";
+const unique = rows => {
+  const merged = new Map();
+  for (const row of rows) {
+    const prior = merged.get(row.text);
+    merged.set(row.text, prior ? { ...prior, ev: [...new Set([...(prior.ev || []), ...(row.ev || [])])] } : row);
+  }
+  return [...merged.values()];
+};
 const short = v => v?.length > 20 ? `${v.slice(0, 4)}…${v.slice(-4)}` : v || "not read";
 const csv = rows => rows.map(row => row.map(v => `"${String(v ?? "").replaceAll('"', '""')}"`).join(",")).join("\r\n");
 const rawSol = raw => {
@@ -95,7 +105,9 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
     doc.space(9);
   };
   const kv = rows => table(["Item", "Observation"], rows.map(r => [r.k, `${r.v}${refs(r.ev)}${r.note ? `\n${r.note}${refs(r.noteEv)}` : ""}`]), [112, doc.width - 112]);
-  const coinGecko = module => { if (modules[module]?.meta?.sources?.includes("coingecko")) note("Data by Coingecko API. Powered by CoinGecko (coingecko.com)."); };
+  const coinGecko = module => {
+    if (modules[module]?.meta?.sources?.includes("coingecko")) paragraph("Data provided by CoinGecko · Powered by CoinGecko", { size: 10, color: ACCENT, url: "https://www.coingecko.com/" });
+  };
 
   // Cover: only the primary findings. Their explanations live beside the relevant detail below.
   doc.page.section = "Case findings";
@@ -104,7 +116,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
   doc.space(58);
   paragraph(`${name || symbol || "Token"} / case report`, { size: 28, bold: true, gap: 8 });
   note(`Solana · case ${c.caseId} · generated ${date(generated)} UTC`);
-  paragraph(mint, { size: 9.5, font: "mono", color: MUTED, gap: 13, url: `https://solscan.io/token/${mint}` });
+  paragraph(mint, { size: 9.5, font: "mono", color: MUTED, gap: 13, url: c.demo ? undefined : solscanToken(mint) });
   if (c.demo) paragraph("FICTIONAL DEMO DATA. All tokens, addresses and amounts in this case are invented.", { bold: true, color: AMBER });
   if (caseUrl) paragraph(`Open the case, with every piece of evidence: ${caseUrl}`, { size: 10, color: ACCENT, url: caseUrl });
   doc.anchor("findings", "Case findings");
@@ -180,7 +192,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
 
   if (dep || fund) {
     section("creator", "Creator and funds", "Observed sales, token transfers and native SOL movements are accounted for separately.");
-    if (dep?.address) paragraph(`Creator ${dep.address}`, { size: 9.5, font: "mono" });
+    if (dep?.address) paragraph(`Creator ${dep.address}`, { size: 9.5, font: "mono", url: c.demo ? undefined : solscanAccount(dep.address) });
     kv((dep?.profile || []).filter(r => !/^Transferred to /.test(r.k)));
     for (const item of summaryItems.filter(i => i.why && !/transferred .*recipient addresses/.test(i.text))) fact(item);
     const allocationFinding = summaryItems.find(i => /transferred .*recipient addresses/.test(i.text));
@@ -192,7 +204,7 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
       subhead("Tokens created by this address");
       for (const launch of dep.launches) {
         paragraph(`${launch.token} · ${launch.created}`, { size: 12, bold: true, gap: 4 });
-        paragraph(`Creator activity: ${launch.dev}. Peak ${launch.peak}; now ${launch.now}${launch.active ? `; ${launch.active}` : ""}. Promoted by ${launch.by || "no linked account"}.`, { size: 10.5 });
+        paragraph(`Creator activity: ${saleTiming(launch.dev)}. Peak ${launch.peak}; now ${launch.now}${launch.active ? `; ${launch.active}` : ""}. Promoted by ${launch.by || "no linked account"}.`, { size: 10.5 });
         if (launch.chart) drawLaunchSpark(doc, launch.chart);
       }
     }
@@ -302,20 +314,31 @@ export function renderReport(doc, { c, kase, modules, signals, evidence, missing
   if (evidence.length) {
     section("evidence", "Appendix D / Evidence", `${evidence.length} cited records, ordered by ID. Full signatures are clickable explorer links. All timestamps are UTC.`);
     note("One ID identifies one canonical record. A transaction can contain several movements; those movements do not become different transactions. Unknown foreign-token decimals are shown as raw base units.");
+    const movements = evidence.flatMap(e => (e.movements || []).map(m => [
+      e.id, m.signature, m.asset, m.from, m.to, m.operation, m.raw, m.instruction,
+    ]));
+    if (movements.length) {
+      doc.attach("evidence-movements.csv", csv([["evidence_id", "signature", "asset", "from", "to", "operation", "raw_amount", "instruction"], ...movements]), "Decoded movements keyed by evidence ID and transaction signature.");
+      note("The attached evidence-movements.csv lists decoded assets, addresses, operations and exact amounts by evidence ID.");
+    }
     for (const e of evidence) {
       const textLines = wrapPoints(e.text, doc.width, { size: 10 });
-      const signatures = e.signatures?.length ? e.signatures : e.ref ? [e.ref] : [];
-      const height = 15 + textLines.length * 12.5 + signatures.length * 12 + 8;
-      doc.need(Math.min(height, 640));
+      const signatures = e.signatures?.length ? [...new Set(e.signatures)] : e.ref ? [e.ref] : [];
+      const height = 17 + textLines.length * 12.5 + signatures.reduce((n, s) =>
+        n + wrapPoints(s, doc.width, { size: 9, font: "mono" }).length * 10.8 + 2, 0);
+      doc.need(height <= 841.89 - doc.top - doc.bottom ? height : 40);
       doc.anchor(e.id);
-      paragraph(`${e.id}  ${e.at} UTC`, { size: 9.5, bold: true, color: ACCENT, gap: 2, leading: 1.25 });
+      paragraph(`${e.id}  ${e.at} UTC`, { size: 9.5, bold: true, color: ACCENT, gap: 2, leading: 1.25, linkEvidence: false });
       paragraph(e.text, { size: 10, leading: 1.25, gap: 2 });
       for (const signature of signatures) {
-        const url = e.kind === "tx" && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature) ? `https://solscan.io/tx/${signature}` : /^https?:\/\//.test(signature) ? signature : undefined;
+        const url = e.kind === "tx" ? (c.demo ? undefined : solscanTx(signature)) : /^https?:\/\//.test(signature) ? signature : undefined;
         paragraph(signature, { size: 9, font: "mono", color: MUTED, leading: 1.2, gap: 2, ...(url ? { url } : {}) });
       }
       doc.space(1); doc.line(doc.margin, doc.y, doc.margin + doc.width, doc.y, RULE, 0.45); doc.space(3);
     }
+  }
+  for (const { id } of evidence) {
+    if (!doc.anchors.has(id)) throw new Error(`Evidence ${id} is missing from the PDF appendix`);
   }
   if (fund?.groups?.length) doc.attach("funding-trace.csv", csv([["group", "utc", "from", "from_note", "to", "to_note", "amount", "evidence_ids", "note"], ...fund.groups.flatMap(g => g.hops.map(h => [g.label, h.when, h.from, h.fromNote, h.to, h.toNote, h.amount, h.ev?.join("; "), h.note]))]), "All funding trace rows, with roles, amounts and evidence IDs.");
 

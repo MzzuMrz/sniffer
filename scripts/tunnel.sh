@@ -14,8 +14,8 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-COMPOSE=(docker compose -f "$ROOT/deploy/tunnel/docker-compose.yml")
 ENV_FILE="$ROOT/api/.env"
+COMPOSE=(docker compose --env-file "$ENV_FILE" -f "$ROOT/deploy/tunnel/docker-compose.yml")
 
 current_url() {
   # No URL yet is not an error (set -e and pipefail would end the script on grep's empty match).

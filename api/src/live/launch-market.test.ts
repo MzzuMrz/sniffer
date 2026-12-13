@@ -47,6 +47,7 @@ function reader(options: { coingecko?: boolean; fail?: (key: string) => boolean;
     backoffMs: 1,
     maxBackoffMs: 1,
     rateLimits: {},
+    now: () => new Date("2026-12-02T18:00:00Z"),
   });
   return {
     asked,
@@ -116,6 +117,7 @@ describe("market history of earlier launches (ADR 0037)", () => {
     const { histories } = await read({ fail: key => key.includes("6dyCW5zwuHbPEJtEMuiqtScjrH4Tdg8E2QTc6cveoguW/ohlcv") });
     expect([...histories.histories.keys()].some(m => m.startsWith("27TZ"))).toBe(false);
     expect(histories.histories.size).toBe(3);
+    expect([...histories.quotes?.values() ?? []]).toEqual([{ value: "1359.46", read_at: "2026-12-02T18:00:00Z", source: "coingecko" }]);
     expect(histories.sourceReads).toHaveLength(1);
     expect(histories.sourceReads[0]).toMatchObject({ module: "deployer", outcome: "error", source: "coingecko" });
     /* The survival study (ADR 0038) tells a failed read apart from a token CoinGecko does not list. */

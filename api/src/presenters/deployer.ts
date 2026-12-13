@@ -87,13 +87,13 @@ const T = {
     [{ launches: 1, min: 3 }],
   ),
   noPatternExits: template("present.deployer.no_exits", (p: { launches: number }) => `In none of ${p.launches} earlier launches did the deployer sell its entire allocation within a day.`, [{ launches: 3 }]),
-  devSold: template("present.deployer.dev_sold", (p: { pct: string; how: string }) => `sold ${p.pct} ${p.how}`, [{ pct: "100%", how: "in 6 h" }]),
+  devSold: template("present.deployer.dev_sold", (p: { pct: string; how: string }) => `sold ${p.pct} of allocation size in observed swaps · ${p.how}`, [{ pct: "100%", how: "first sale after 6 h" }]),
   devCurrent: template(
     "present.deployer.dev_current",
     (p: { sold: string; sent?: string; to?: string }) => `direct sales observed: ${p.sold}${p.sent === undefined ? "" : `, transferred ${p.sent} to ${p.to ?? "recipient addresses"}`}`,
     [{ sold: "2.0%", sent: "1.1%" }],
   ),
-  devHeld: template("present.deployer.dev_held", () => "still holds its allocation", [{}]),
+  devHeld: template("present.deployer.dev_held", () => "no sales observed", [{}]),
   attribution: template(
     "present.deployer.attribution",
     (p: { launchpad: string; deployer: string; usernames?: string }) =>
@@ -212,9 +212,6 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
 
   const promoted = new Map((analysis.social?.states ?? []).filter(s => s.promoted !== undefined).map(s => [s.promoted?.symbol ?? "", s.username]));
   const launches: Record<string, unknown>[] = earlier.map(l => {
-    const soldTotal = l.dev_sells.reduce((s, x) => s + BigInt(x.raw), 0n);
-    const pctSold = Number((soldTotal * 100n) / (BigInt(l.dev_bought_raw) || 1n));
-    const last = l.dev_sells.at(-1);
     const active = activeDays(l);
     return {
       token: l.symbol,
@@ -234,22 +231,19 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
                     : T.activeUntil({ day: active.day, after: active.after }),
           }),
       ...chartOf(l),
-      dev:
-        BigInt(l.dev_bought_raw) === 0n
-          ? T.devNone({})
-          : last === undefined
-            ? T.devHeld({})
-            : T.devSold({ pct: wholePercent(Math.min(100, pctSold)), how: `${l.dev_sells.length > 1 ? "over" : "in"} ${sellDuration(l.created_at, last.at)}` }),
+      dev: launchSales(l),
       by: promoted.has(l.symbol) ? `@${promoted.get(l.symbol) ?? ""}` : "",
     };
   });
   const peak = p.market("peak_market_cap_usd");
   const current = p.market("market_cap_usd");
+  const marketActivity = p.market("market_active_days");
   launches.push({
     token: facts.token.symbol,
     created: screenDate(createdAt),
     peak: peak === undefined ? "not read" : usd(peak.value),
     now: current === undefined ? "not read" : usd(current.value),
+    ...(marketActivity === undefined ? {} : { active: marketActivity.at === undefined ? T.activeNone({}) : `last active ${screenDate(marketActivity.at)}` }),
     dev: T.devCurrent({ sold: share(soldRaw, p.supply), ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply) } : {}) }),
     by: analysis.social?.current_username === null || analysis.social === null ? "" : `@${analysis.social.current_username}`,
     current: true,
@@ -281,6 +275,28 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       ...(peak?.source === SOURCE.coingecko ? [peak.source] : []),
     ]),
   };
+}
+
+export function launchSales(launch: Pick<LaunchFact, "created_at" | "dev_bought_raw" | "dev_sells">): string {
+  const allocation = BigInt(launch.dev_bought_raw);
+  if (allocation === 0n) return T.devNone({});
+  const sales = [...launch.dev_sells].filter(s => BigInt(s.raw) > 0n).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const first = sales[0], last = sales.at(-1);
+  if (first === undefined || last === undefined) return T.devHeld({});
+  let total = 0n;
+  let completedAt: string | undefined;
+  for (const sale of sales) {
+    total += BigInt(sale.raw);
+    if (total >= allocation && completedAt === undefined) completedAt = sale.at;
+  }
+  const timing = (label: string, from: string, to: string) => `${label}: ${sellDuration(from, to)}`;
+  const elapsed = [
+    timing("launch to first sale", launch.created_at, first.at),
+    sales.length === 1 ? "one observed sale" : timing("first to last observed sale", first.at, last.at),
+    ...(completedAt === undefined ? [] : [timing("launch to allocation-sized sales", launch.created_at, completedAt)]),
+  ];
+  const pctSold = Number((total * 100n) / allocation);
+  return T.devSold({ pct: pctSold === 0 ? "<1%" : wholePercent(Math.min(100, pctSold)), how: elapsed.join(" · ") });
 }
 
 const DAY_MS = 86_400_000;

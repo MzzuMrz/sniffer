@@ -12,29 +12,39 @@ describe("the case report", () => {
   it("pins a build during refresh, includes signal-only evidence beyond 80 IDs, and omits localhost", async () => {
     const seen = [];
     const meta = { read_at: "2026-12-09T00:00:00Z", build_id: "old-build" };
-    const ids = Array.from({ length: 85 }, (_, i) => `E-${String(i + 1).padStart(2, "0")}`);
+    const ids = Array.from({ length: 128 }, (_, i) => `E-${String(i + 1).padStart(2, "0")}`).filter(id => id !== "E-79");
+    const signature = "A".repeat(89);
     const source = {
       getCase: async () => ({ ok: true, data: { mint: "mint", modules: {} }, meta }),
       getModule: async (_id, m, opts) => {
         seen.push(opts.buildId);
         if (m === "security") return { ok: false, error: { message: "Unavailable check" }, meta };
-        return { ok: true, data: m === "summary" ? { blocks: [{ level: "fact", items: [{ text: "Allocation", ev: ids }] }] } : {}, meta };
+        return { ok: true, data: m === "summary" ? { blocks: [{ level: "fact", items: [{ text: "Allocation", ev: [...ids, ids[0]] }] }] } : {}, meta };
       },
       getSignals: async (_id, opts) => {
         seen.push(opts.buildId);
-        return { ok: true, data: { complete: true, items: [{ kind: "off", level: "fact", title: "Signal", ev: ["E-86"] }] }, meta };
+        return { ok: true, data: { complete: true, items: [{ kind: "off", level: "fact", title: "Signal", ev: ["E-129"] }] }, meta };
       },
       getEvidence: async (_id, id, opts) => {
         seen.push(opts.buildId);
-        return { ok: true, data: { id, at: "2026-12-09 00:00", text: "Recorded transfer", ref: `signature-${id}`, kind: "tx" }, meta };
+        return { ok: true, data: { id, at: "2026-12-09 00:00", text: "Recorded transfer", ref: `signature-${id}`, kind: "tx", ...(id === "E-129" ? { signatures: [signature, signature] } : {}) }, meta };
       },
     };
     const { bytes } = await buildCaseReport(source, { caseId: "fud", url: "http://127.0.0.1:5180" });
     const pdf = new TextDecoder("latin1").decode(bytes);
     expect(new Set(seen)).toEqual(new Set(["old-build"]));
-    expect(pdf).toContain("signature-E-86");
+    expect([...pdf.matchAll(/\((E-\d+) 2026-12-09/g)].map(m => m[1])).toEqual([...ids, "E-129"]);
+    expect(pdf.match(/FACT Allocation \[[^\]]+\]/)?.[0]).toBe("FACT Allocation [E-01–E-78, E-80–E-128]");
+    expect(pdf.split(`https://solscan.io/tx/${signature}`)).toHaveLength(2);
     expect(pdf).toContain("NOT READ: Module security: Unavailable check");
     expect(pdf).not.toContain("127.0.0.1");
+    const getEvidence = source.getEvidence;
+    source.getEvidence = async (...args) => args[1] === "E-80" ? { ok: false, error: { message: "Not found" } } : getEvidence(...args);
+    await expect(buildCaseReport(source, { caseId: "fud" })).rejects.toThrow("Evidence E-80 could not be read");
+    source.getEvidence = async (...args) => args[1] === "E-80" ? { ok: true, meta, data: { id: "E-79" } } : getEvidence(...args);
+    await expect(buildCaseReport(source, { caseId: "fud" })).rejects.toThrow("Evidence E-80 returned a different ID");
+    source.getEvidence = async (...args) => args[1] === "E-80" ? { ok: true, meta, data: { id: "E-80", signatures: [signature], movements: [{ signature: "B".repeat(88) }] } } : getEvidence(...args);
+    await expect(buildCaseReport(source, { caseId: "fud" })).rejects.toThrow("movement from an uncited transaction");
     source.getModule = async () => ({ ok: true, data: {}, meta: { ...meta, build_id: "new-build" } });
     await expect(buildCaseReport(source, { caseId: "fud" })).rejects.toThrow(/build/i);
   });

@@ -89,7 +89,7 @@ const api = (() => {
     return answer;
   }
 
-  async function requestOnce(method, path, routePath, body, headers) {
+  async function requestOnce(method, path, routePath, body, headers, waitForRateLimit = false) {
     const route = `${method} ${routePath}`;
     try {
       const writes = method === "POST" || method === "DELETE";
@@ -102,6 +102,11 @@ const api = (() => {
       }
       const response = await fetch(BASE + path, init);
       remember(response);
+      const wait = Number(response.headers.get("retry-after"));
+      if (waitForRateLimit && response.status === 429 && wait > 0 && wait <= 60) {
+        await new Promise(resolve => setTimeout(resolve, wait * 1000));
+        return requestOnce(method, path, routePath, body, headers);
+      }
       let parsed = null;
       try {
         parsed = await response.json();
@@ -225,7 +230,9 @@ const api = (() => {
 
     /** GET /cases/{id}/evidence/{evidence_id} — the citable detail of one piece of evidence. */
     getEvidence(id, evId, options = {}) {
-      return request("GET", `/cases/${enc(id)}/evidence/${enc(evId)}${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`, `/cases/${id}/evidence/${evId}`);
+      const path = `/cases/${enc(id)}/evidence/${enc(evId)}${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`;
+      const route = `/cases/${id}/evidence/${evId}`;
+      return requestOnce("GET", path, route, undefined, undefined, options.waitForRateLimit);
     },
 
     /** GET /cases/{id}/notes — private notes. */

@@ -16,7 +16,7 @@ import type { CallContext } from "./meter.js";
 
 export const PROVIDER = "coingecko";
 
-/** Pools per `pools/multi` call (CoinGecko's limit). */
+/** Pools per `pools/multi` call, below the Analyst plan's documented cap of 50. */
 export const POOLS_PER_CALL = 30;
 
 const decimalText = z.union([z.string().regex(/^\d+(\.\d+)?([eE][+-]?\d+)?$/), z.number().nonnegative()]).nullish();

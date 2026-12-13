@@ -145,21 +145,21 @@ export class PdfDoc {
   attach(name, content, description) { this.attachments.push({ name, content, description }); }
 
   /** A measured line, with optional URL and automatic evidence-reference links. */
-  textAt(x, y, text, { size = 9, bold = false, color = [0, 0, 0], font = this.meta.font ?? "mono", url } = {}, page = this.page) {
+  textAt(x, y, text, { size = 9, bold = false, color = [0, 0, 0], font = this.meta.font ?? "mono", url, linkEvidence = true } = {}, page = this.page) {
     const face = font === "mono" ? (bold ? "F2" : "F1") : (bold ? "F4" : "F3");
     page.ops.push(`BT /${face} ${num(size)} Tf ${rgb(color)} rg ${num(x)} ${num(y)} Td (${pdfText(text)}) Tj ET`);
     if (url) this.link(x, y - 2, textWidth(text, size, font, bold), size + 4, { url }, page);
-    if (this.meta.evidenceLinks) for (const match of String(text).matchAll(/\b[ES]-\d+\b/g)) {
+    if (this.meta.evidenceLinks && linkEvidence) for (const match of String(text).matchAll(/\b([ES]-\d+)(?:–[ES]-\d+)?\b/g)) {
       const left = textWidth(String(text).slice(0, match.index), size, font, bold);
-      this.link(x + left, y - 2, textWidth(match[0], size, font, bold), size + 4, { id: match[0] }, page);
+      this.link(x + left, y - 2, textWidth(match[0], size, font, bold), size + 4, { id: match[1] }, page);
     }
   }
 
-  text(text, { size = 10.5, bold = false, color = [0, 0, 0], indent = 0, gap = 5, leading = 1.4, font = this.meta.font ?? "mono", url } = {}) {
+  text(text, { size = 10.5, bold = false, color = [0, 0, 0], indent = 0, gap = 5, leading = 1.4, font = this.meta.font ?? "mono", url, linkEvidence } = {}) {
     for (const line of wrapPoints(text, this.width - indent, { size, font, bold })) {
       this.need(size * leading);
       this.y -= size * leading;
-      this.textAt(this.margin + indent, this.y, line, { size, bold, color, font, url });
+      this.textAt(this.margin + indent, this.y, line, { size, bold, color, font, url, linkEvidence });
     }
     this.y -= gap;
   }

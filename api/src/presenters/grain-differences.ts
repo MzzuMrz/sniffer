@@ -290,6 +290,15 @@ export const GRAIN_DIFFERENCES: readonly Difference[] = [
       { path: "FIXTURE.funding.groups.1.hops.1.note", value: "dev buy, 3.1% of current supply" },
     ],
   },
+  {
+    id: "D-24", title: "Earlier launches distinguish three sale intervals", kind: "text",
+    because: "Wording: the timestamps establish when the first sale occurred, the span of observed sales and, where observed, when cumulative sales reached the allocation size.",
+    changes: [
+      { path: "FIXTURE.deployer.launches.0.dev", value: "sold 100% of allocation size in observed swaps · launch to first sale: about 5.9 h · one observed sale · launch to allocation-sized sales: about 5.9 h" },
+      { path: "FIXTURE.deployer.launches.1.dev", value: "sold 100% of allocation size in observed swaps · launch to first sale: about 19.1 h · one observed sale · launch to allocation-sized sales: about 19.1 h" },
+      { path: "FIXTURE.deployer.launches.2.dev", value: "sold 60% of allocation size in observed swaps · launch to first sale: about 6.6 d · first to last observed sale: about 12.9 d" },
+    ],
+  },
 ];
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);

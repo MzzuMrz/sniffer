@@ -6,6 +6,7 @@ vi.mock("../src/contract.js", () => ({ api: { DEMO_CASE: "demo", getEvidence: (.
   return new Promise(resolve => pending.resolve.push(resolve));
 } } }));
 import { EvidenceProvider, useEvidence } from "../src/components/Evidence.jsx";
+import { Evs } from "../src/components/ui.jsx";
 function Open() { const e = useEvidence(); return <button onClick={() => e.open("E-16")}>Inspect transfer</button>; }
 it("pins the evidence drawer and ignores an older build's late answer after a refresh", async () => {
   const view = render(<EvidenceProvider caseId="fud" buildId="first"><Open /></EvidenceProvider>);
@@ -19,4 +20,15 @@ it("pins the evidence drawer and ignores an older build's late answer after a re
   await act(async () => pending.resolve[0](reply("Stale transfer")));
   expect(screen.queryByText(/Stale transfer/)).toBeNull();
   expect(pending.calls[1]).toEqual(["fud", "E-16", { buildId: "second" }]);
+});
+
+it("expands only consecutive evidence aliases and opens each record in the current build", () => {
+  render(<EvidenceProvider caseId="fud" buildId="grouped"><div><Evs ids={["E-08", "E-09", "E-10", "E-09", "E-12"]} /></div></EvidenceProvider>);
+  const group = screen.getByText("E-08–E-10").closest("details");
+  expect(group.open).toBe(false);
+  fireEvent.click(group.querySelector("summary"));
+  expect(group.open).toBe(true);
+  expect(screen.queryByRole("button", { name: "Open evidence E-11" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open evidence E-09" }));
+  expect(pending.calls.at(-1)).toEqual(["fud", "E-09", { buildId: "grouped" }]);
 });

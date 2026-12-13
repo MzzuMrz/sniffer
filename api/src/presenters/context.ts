@@ -151,7 +151,8 @@ export class Presenting {
   }
 
   market(field: string): CaseFacts["market"][number] | undefined {
-    return this.facts.market.filter(m => m.field === field).sort((a, b) => b.read_at.localeCompare(a.read_at))[0];
+    const readings = this.readings(field);
+    return (field === "market_cap_usd" ? readings.find(r => r.source === "coingecko") : undefined) ?? readings[0];
   }
 
   /** The latest reading of a field per source, newest first. Two sources that disagree are both kept. */
@@ -173,6 +174,19 @@ export class Presenting {
     const readings = this.readings("holder_count");
     if (readings.length === 0) return "unknown";
     return this.conflicting("holder_count") ? either({ values: readings.map(r => count(r.value)) }) : count(readings[0]?.value ?? 0);
+  }
+
+  /** Scope of the onchain scan, with any third-party estimate attributed separately. */
+  holderDisplay(): { label: string; note?: string } | undefined {
+    const observed = this.market("observed_holder_count");
+    const complete = this.readings("holder_count").find(r => r.source === "helius-rpc");
+    const jupiter = this.readings("holder_count").find(r => r.source === "jupiter");
+    const reading = complete ?? observed;
+    if (reading === undefined) return jupiter === undefined ? undefined : { label: `${count(jupiter.value)} holders reported by Jupiter` };
+    const estimate = jupiter === undefined ? "" : ` Jupiter separately reports ${count(jupiter.value)} holders.`;
+    return complete !== undefined
+      ? { label: `${count(complete.value)} unique token-account owners`, note: `Completed onchain scan of positive balances, including program-owned accounts. Read ${reading.read_at}.${estimate}` }
+      : { label: `${count(reading.value)} observed token-account owners (partial)`, note: `Total unknown. Positive balances in pages read ${reading.read_at}, including program-owned accounts.${estimate}` };
   }
 
   /** The note that names each source when they disagree. */

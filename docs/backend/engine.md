@@ -195,6 +195,7 @@ la misma lista aplicada y comparan todo lo demás exacto.
 
 | D-22 | Retorno al funder con ambas patas citadas; transferencias separadas de ventas directas | texto y evidencia | Un destino distinto o dos salidas no prueban un retorno; la hipótesis identifica el ingreso pendiente. |
 | D-23 | Inmutabilidad limitada a campos onchain; denominador explícito en la compra del timeline | texto | Una URI inmutable no fija su contenido remoto; supply inicial y actual no son intercambiables. |
+| D-24 | Tiempos de venta en lanzamientos anteriores | texto | Los timestamps permiten distinguir la primera venta, el tramo observado y el momento en que las ventas alcanzaron el tamaño de la asignación. |
 
 ## Casos B y C
 

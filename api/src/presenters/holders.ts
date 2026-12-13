@@ -163,7 +163,7 @@ export function presentHolders(p: Presenting): { payload: Record<string, unknown
 
   const labelSources = facts.wallets.flatMap(w => w.labels.map(l => l.label_source));
   return {
-    payload: { holders: `${p.holderCount()} holders`, supply, nodes, links, groups, ...concentrationField(p), ...(p.facts.history_reads === undefined ? {} : { custody: p.facts.wallets.flatMap(w => w.custody === undefined ? [] : [w.custody]) }) },
+    payload: { holders: (facts.history_reads === undefined ? undefined : p.holderDisplay()?.label) ?? `${p.holderCount()} holders`, supply, nodes, links, groups, ...concentrationField(p), ...(p.facts.history_reads === undefined ? {} : { custody: p.facts.wallets.flatMap(w => w.custody === undefined ? [] : [w.custody]) }) },
     sources: p.sources([...facts.transactions.map(t => t.source), ...facts.holdings.map(h => h.source), ...labelSources]),
   };
 }

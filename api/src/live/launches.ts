@@ -126,6 +126,7 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
 
   /* 2. What the deployer did with each allocation: sold, sent, received, from the oldest create on. */
   const flows = new Map(creates.map(c => [c.mint, { sold: [] as { signature: string; at: string; raw: string }[], sent: 0n, received: 0n }]));
+  const seen = new Set<string>();
   const oldest = creates.at(-1);
   let token_: string | undefined;
   let complete = false;
@@ -152,29 +153,26 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
       reachedAt = page.data.scan.scannedThrough?.blockTime;
       for (const tx of page.data.data ?? []) {
         const p = tx.parsed;
-        if (p === null || p === undefined || p.blockTime === null || tx.parserStatus !== "OK") continue;
+        if (p === null || p === undefined || p.blockTime === null || seen.has(tx.signature)) continue;
         const swap = p.summary?.type === "swap";
+        const fact = parsedToFact(tx, swap ? "swap" : "transfer", pageAt);
+        if (fact === null) continue;
+        seen.add(tx.signature);
         for (const c of creates) {
           const flow = flows.get(c.mint);
-          if (flow === undefined || tx.signature === c.signature) continue;
+          if (flow === undefined || tx.signature === c.signature || fact.at < c.at) continue;
           const amount = (from: boolean) =>
-            (p.tokenTransfers ?? [])
-              .filter(t => t.mint === c.mint && (from ? t.fromUserAccount === creator && t.toUserAccount !== creator : t.toUserAccount === creator && t.fromUserAccount !== creator))
-              .reduce((sum, t) => sum + BigInt(typeof t.rawTokenAmount === "number" ? Math.trunc(t.rawTokenAmount) : t.rawTokenAmount), 0n);
+            fact.moves.filter(m => m.asset === c.mint && (from ? m.from === creator : m.to === creator))
+              .reduce((sum, m) => sum + BigInt(m.raw), 0n);
           const out = amount(true);
           const into = amount(false);
           if (out === 0n && into === 0n) continue;
           if (out > 0n && swap) flow.sold.push({ signature: tx.signature, at: iso(p.blockTime), raw: out.toString() });
           else if (out > 0n) flow.sent += out;
           if (into > 0n) flow.received += into;
-          /* Only this launch's token moves: the rest of the transaction is not about it. */
-          const fact = parsedToFact(tx, swap ? "swap" : "transfer", pageAt);
-          if (fact !== null && out > 0n) {
-            const own = fact.moves.filter(m => m.asset === c.mint);
-            if (own.length > 0) {
-              transactions.set(tx.signature, { ...fact, moves: own });
-              r.raws.set(`tx:${tx.signature}`, page.raw);
-            }
+          if (out > 0n && !transactions.has(tx.signature)) {
+            transactions.set(tx.signature, fact);
+            r.raws.set(`tx:${tx.signature}`, page.raw);
           }
         }
       }
@@ -214,7 +212,7 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
   const histories: Map<string, MarketHistory> = history.histories;
   sourceReads.push(...history.sourceReads);
   const marketCaps = new Map<string, { value: string; read_at: string }>();
-  const withoutNow = creates.filter(c => (histories.get(c.mint)?.now ?? null) === null);
+  const withoutNow = creates.filter(c => !histories.get(c.mint)?.now && !history.quotes?.has(c.mint));
   if (withoutNow.length > 0) {
     try {
       const answer = await r.dex.pairsOf(withoutNow.map(c => c.mint), r.ctx, r.signal);
@@ -239,7 +237,7 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
     const h = histories.get(c.mint);
     const fromHistory = (value: { value: string } | null | undefined) =>
       value === null || value === undefined || h === undefined ? null : { value: value.value, source: h.source, read_at: h.read_at };
-    const now = fromHistory(h?.now);
+    const now = fromHistory(h?.now) ?? history.quotes?.get(c.mint);
     return {
       mint: c.mint,
       symbol: c.symbol,

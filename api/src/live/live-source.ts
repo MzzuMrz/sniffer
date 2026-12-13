@@ -267,7 +267,7 @@ export class LiveModuleSource implements ModuleSource {
         ? []
         : [{ module, what: "the rest of the holder list", outcome: "truncated", detail: T.holdersCut({ pages: holders.pages }), source: SOURCE.rpc, read_at: holders.readAt }];
       const labels = await this.once(build, "holder-labels", () => readOwnerLabels(r, holders.holdings.slice(0, this.deps.config.topHolders).map(h => h.owner).filter(a => a !== token.pool && a !== token.bonding_curve), holders.readAt));
-      return { ...EMPTY, holdings: holders.holdings, wallets: labels.wallets, market: [{ field: "holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt }], sourceReads: [...sourceReads, ...labels.sourceReads.map(s => ({ ...s, module }))] };
+      return { ...EMPTY, holdings: holders.holdings, wallets: labels.wallets, market: [{ field: holders.complete ? "holder_count" : "observed_holder_count", value: String(holders.count), source: SOURCE.rpc, read_at: holders.readAt }], sourceReads: [...sourceReads, ...labels.sourceReads.map(s => ({ ...s, module }))] };
     } catch (error) {
       return { ...EMPTY, sourceReads: [failedRead(r, module, "the holder list", error)] };
     }
@@ -413,7 +413,10 @@ export class LiveModuleSource implements ModuleSource {
       reads.push(this.once(build, "market", () => readMarket(r, token.token.mint, "overview"))
         .then(market => ({ ...EMPTY, market: market.readings, sourceReads: market.sourceReads.map(s => ({ ...s, module })) })));
     }
-    if (module === "overview") reads.push(readHolderCount(r, token.token.mint, module).then(count => ({ ...EMPTY, sourceReads: count.sourceReads })));
+    if (module === "overview" || module === "holders") {
+      reads.push(this.once(build, "third-party-holder-count", () => readHolderCount(r, token.token.mint, "overview"))
+        .then(count => ({ ...EMPTY, market: count.readings, sourceReads: module === "overview" ? count.sourceReads : [] })));
+    }
     if (module === "social" || module === "summary" || module === "cases") reads.push(this.socialPart(r, token, build, started));
     if (module === "security" || module === "summary") reads.push(this.thirdPartyPart(r, token, build));
     if (module === "overview" || module === "deployer") reads.push(this.historyPart(r, token, build));
@@ -443,7 +446,12 @@ export class LiveModuleSource implements ModuleSource {
       if (r.coingecko === undefined) return EMPTY;
       const read = await readMarketHistories(r, "overview", [await targetOfToken(token.token)], token.token.symbol, this.historyOptions());
       const h = read.histories.get(token.token.mint);
-      const market: MarketReading[] = h?.peak === null || h?.peak === undefined ? [] : [{ field: "peak_market_cap_usd", value: h.peak.value, at: h.peak.at, source: h.source, read_at: h.read_at }];
+      const market: MarketReading[] = [];
+      if (h?.peak) market.push({ field: "peak_market_cap_usd", value: h.peak.value, at: h.peak.at, source: h.source, read_at: h.read_at });
+      if (h?.now) market.push({ field: "market_cap_usd", value: h.now.value, source: h.source, read_at: h.read_at });
+      const quote = read.quotes?.get(token.token.mint);
+      if (quote) market.push({ field: "market_cap_usd", ...quote });
+      if (h) market.push({ field: "market_active_days", value: String(h.active_days), ...(h.last_active_at ? { at: h.last_active_at } : {}), source: h.source, read_at: h.read_at });
       return { ...EMPTY, market, sourceReads: read.sourceReads };
     });
   }

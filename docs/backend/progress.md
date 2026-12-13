@@ -1665,3 +1665,22 @@ las pruebas locales no demuestran que ese servicio externo haya quedado resuelto
 La revisión visual final también corrigió la tabla de distribución: porcentajes pequeños conservados,
 «titulares mostrados» separados del top 10, y oferta no conciliada separada de los balances de otros
 titulares observados. Regresión específica con una sola unidad y oferta sin leer.
+
+## Sesión 2026-12-13 · revisión del primer despliegue público
+
+- La URL pública del caso BROK sirve un bundle anterior. Su exportador hacía un recorte de 80 antes
+  de leer los registros. Los módulos públicos citaron 128 aliases distintos y la API devolvió los 128.
+  La exportación valida alias, build y firma de los movimientos, pagina el anexo y compacta citas
+  consecutivas. Las firmas completas enlazan a Solscan cuando están disponibles.
+- Overview y holders usan el mismo conteo del escaneo onchain e identifican si cubre todas las
+  páginas. Una lectura de Jupiter se atribuye por separado. Las ventas de lanzamientos anteriores
+  distinguen la espera hasta vender, el intervalo observado y cuándo se alcanzó el tamaño de la
+  asignación con ventas acumuladas.
+- En producción, el caso guardado registra CoinGecko apagado. Se verificó el flujo de variables
+  de Docker y se preparó la actualización en `deploy/tunnel/README.md`. Quedan pendientes la clave
+  y el plan del operador, la actualización autorizada del stack y un nuevo build del caso. La sesión
+  usó únicamente lecturas públicas de producción.
+- Verificación local aprobada: 773 pruebas de API con PostgreSQL y Redis, typecheck, lint,
+  build y OpenAPI, más 6 pruebas en Chromium. Pasaron la suite web, el build, las regresiones
+  focalizadas y la construcción local de la imagen Docker. La reproducción del PDF de BROK
+  contiene 128 aliases únicos y 128 enlaces que coinciden con las firmas de la API pública.

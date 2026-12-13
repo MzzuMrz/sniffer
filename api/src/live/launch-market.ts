@@ -54,7 +54,14 @@ export type MarketHistory = {
  * `unlisted`: targets CoinGecko lists no pool for. `failed`: targets whose read failed (they have no
  * history and a source read says why). Every other target has a history.
  */
-export type HistoriesRead = { histories: Map<string, MarketHistory>; sourceReads: SourceRead[]; unlisted: Set<string>; failed: Set<string> };
+export type HistoriesRead = {
+  histories: Map<string, MarketHistory>;
+  /** Current quotes that survived a failed candle read. */
+  quotes?: Map<string, { value: string; source: string; read_at: string }>;
+  sourceReads: SourceRead[];
+  unlisted: Set<string>;
+  failed: Set<string>;
+};
 
 /** Days of a launch's shape kept (ADR 0038): the window the survival study and the mini-charts show. */
 export const PATH_DAYS = 30;
@@ -106,7 +113,7 @@ const OFF = "CoinGecko is off in this deployment";
  */
 const refusedKey = (error: unknown): error is ProviderError =>
   error instanceof ProviderError && error.failure === "http" && (error.status === 401 || error.status === 403);
-const REFUSED = (error: ProviderError): string => `CoinGecko refused this deployment's key (HTTP ${error.status ?? "4xx"}): its access ended or was revoked`;
+const REFUSED = (error: ProviderError): string => `CoinGecko refused this deployment's key (HTTP ${error.status ?? "4xx"}); check the key and its plan access`;
 /** CoinGecko's onchain API answers 404 for a token it does not know: no pool listed, not a failure. */
 const unknownToken = (error: unknown): boolean => error instanceof ProviderError && error.failure === "http" && error.status === 404;
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -250,6 +257,7 @@ export async function readMarketHistories(
   options: HistoryOptions,
 ): Promise<HistoriesRead> {
   const histories = new Map<string, MarketHistory>();
+  const quotes = new Map<string, { value: string; source: string; read_at: string }>();
   const sourceReads: SourceRead[] = [];
   const subject = `the peak market cap and last active day of ${what}`;
   const all = (): Set<string> => new Set(targets.map(t => t.mint));
@@ -345,6 +353,11 @@ export async function readMarketHistories(
           return;
         }
         failed.push(t.mint);
+        // The pool's current quote is independent of the failed historical read.
+        if (options.launchDays !== true) {
+          const quote = historyOf(t, [], pools, options.activeVolumePct, { source: SOURCE.coingecko, read_at: (readAts.get(t.mint) ?? []).sort()[0] ?? iso(r.now()) });
+          if (quote.now !== null) quotes.set(t.mint, { ...quote.now, source: quote.source, read_at: quote.read_at });
+        }
         if (failed.length === 1) sourceReads.push(failedRead(r, module, `the daily prices of ${targets.length === 1 ? what : `${what} (${t.mint.slice(0, 4)}… and any other that failed)`}`, error));
       }
     }),
@@ -360,5 +373,5 @@ export async function readMarketHistories(
       read_at: poolsReadAt ?? iso(r.now()),
     });
   }
-  return { histories, sourceReads, unlisted: new Set(missing.map(t => t.mint)), failed: new Set([...unread, ...failed]) };
+  return { histories, quotes, sourceReads, unlisted: new Set(missing.map(t => t.mint)), failed: new Set([...unread, ...failed]) };
 }

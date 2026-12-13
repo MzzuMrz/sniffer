@@ -6,30 +6,32 @@ import { T } from "../components/Addr.jsx";
 import { St, KV } from "../components/ui.jsx";
 import { Spark } from "../components/Spark.jsx";
 import { CreatorActivity } from "../components/CreatorAccounting.jsx";
+import { saleTiming } from "../lib/sale-timing.js";
 
 /** How many launches the screen draws; the rest are in the PDF. */
 const SHOWN = 12;
 
 function Launches({ launches }) {
-  const charted = (launches || []).filter(l => !l.current && l.chart);
-  if (charted.length === 0) return null;
-  const shown = charted.slice(0, SHOWN);
-  const rest = (launches || []).filter(l => !l.current).length - shown.length;
+  const earlier = (launches || []).filter(l => !l.current);
+  if (earlier.length === 0) return null;
+  const shown = [...earlier.filter(l => l.chart), ...earlier.filter(l => !l.chart)].slice(0, SHOWN);
+  const rest = earlier.length - shown.length;
   return (
     <div className="panel launches">
-      <span className="label">Earlier launches · first 30 days</span>
-      <p className="dim launches-key">Each column is a day with trades, as high as that day&apos;s top price against the peak; ticks mark days 1, 7 and 30.</p>
+      <span className="label">{shown.some(l => l.chart) ? "Earlier launches · first 30 days" : "Earlier launches"}</span>
+      {shown.some(l => l.chart) && <p className="dim launches-key">Charts show the first 30 days. Columns show each day&apos;s high against the peak. Ticks mark days 1, 7 and 30.</p>}
       <ul className="launch-list">
         {shown.map(l => (
           <li key={`${l.token}-${l.created}`}>
             <b className="launch-token"><T>{l.token}</T></b>
             <span className="dim launch-date">{l.created}</span>
-            <span className="launch-peak">{l.peak === "not read" ? <span className="dim">peak not read</span> : <>peak <T>{l.peak}</T></>}</span>
-            <Spark chart={l.chart} />
+            <span className="launch-peak">peak <T>{l.peak}</T><br />now <T>{l.now}</T></span>
+            {l.chart ? <Spark chart={l.chart} /> : <span />}
             <span className="launch-active muted">{l.active ? <T>{l.active}</T> : null}</span>
-            {l.chart.pool_url ? (
+            {l.chart?.pool_url ? (
               <a className="launch-pool" href={l.chart.pool_url} target="_blank" rel="noopener noreferrer" aria-label={`${l.token} pool on GeckoTerminal`}>pool ↗</a>
             ) : <span />}
+            <span className="launch-sales muted"><T>{saleTiming(l.dev)}</T></span>
           </li>
         ))}
       </ul>

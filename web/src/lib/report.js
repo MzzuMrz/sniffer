@@ -58,9 +58,15 @@ export async function buildCaseReport(api, c) {
   const ids = [...citedIds([...Object.values(modules).map(m => m.data), signals.items])];
   const evidence = [];
   for (const id of ids) {
-    const res = sameBuild(await api.getEvidence(c.caseId, id, options));
-    if (res.ok) evidence.push(res.data);
-    else missing.push(`Evidence ${id}: ${res.error?.message || "unavailable"}`);
+    const res = sameBuild(await api.getEvidence(c.caseId, id, { ...options, waitForRateLimit: true }));
+    if (!res.ok) throw new Error(`Evidence ${id} could not be read: ${res.error?.message || "unavailable"}`);
+    if (res.data?.id !== id) throw new Error(`Evidence ${id} returned a different ID`);
+    const record = res.data;
+    const signatures = new Set(record.signatures);
+    if (record.movements?.some(move => !signatures.has(move.signature))) {
+      throw new Error(`Evidence ${id} contains a movement from an uncited transaction`);
+    }
+    evidence.push(record);
   }
   /* Listed by id, as the lines cite them: E-01 to E-16, then S-01. */
   evidence.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));

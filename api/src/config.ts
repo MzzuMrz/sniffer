@@ -83,7 +83,7 @@ const envSchema = z.object({
    * and on without COINGECKO_API_KEY does not start. The key lives only in api/.env.
    */
   COINGECKO_ENABLED: booleanFlag.default(false),
-  COINGECKO_API_KEY: z.string().min(1).optional(),
+  COINGECKO_API_KEY: z.string().trim().transform(value => value || undefined).optional(),
   COINGECKO_URL: z.url().default("https://pro-api.coingecko.com/api/v3/"),
   /** Requests per second to CoinGecko (the hackathon's Analyst access allows 500 per minute). */
   COINGECKO_RPS: z.coerce.number().positive().default(8),
@@ -261,7 +261,7 @@ export type AppConfig = {
   queue: { freeTotal: number; closesAt: Date | null; walletFirstTxBefore: Date | null; perIp: number; concurrency: number; buildTimeoutMs: number; tickMs: number };
   rateLimits: { enabled: boolean; ipPerMin: number; userPerMin: number; newCasePerMin: number; authPerMin: number };
   limits: { notesPerSession: number; snapshotsPerCase: number; watchesPerSession: number; watchTargetMax: number };
-  retention: { rawDays: number; eventDays: number; intervalMs: number; providerHours: Record<string, number> };
+  retention: { rawDays: number; eventDays: number; intervalMs: number; providerHours: { coingecko: number } };
   logFormat: "json" | "text";
   metricsPort: number;
   watch: {
@@ -291,7 +291,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   /* CoinGecko on needs its key, named here (ADR 0037). */
   if (e.COINGECKO_ENABLED && e.COINGECKO_API_KEY === undefined) {
-    throw new Error("Invalid environment: COINGECKO_ENABLED=true needs COINGECKO_API_KEY (set it in api/.env)");
+    throw new Error("Invalid environment: COINGECKO_ENABLED=true needs a CoinGecko Pro API key in COINGECKO_API_KEY");
+  }
+  if (e.COINGECKO_ENABLED && new URL(e.COINGECKO_URL).hostname === "api.coingecko.com") {
+    throw new Error("Invalid environment: COINGECKO_URL must use the CoinGecko Pro endpoint for this integration");
   }
   /* The survival study reads live sources with CoinGecko (ADR 0038). */
   if (e.STUDY_ENABLED && (e.DATA_MODE !== "live" || !e.COINGECKO_ENABLED)) {

@@ -120,14 +120,16 @@ export function spanInWords(from: string, to: string): string {
   return `${Math.round(days / 365)} years`;
 }
 
-/** `6 h`, `19 h`, `3 weeks`: the time a deployer took to sell. */
+/** Block times have second precision. Equal timestamps leave the interval unresolved. */
 export function sellDuration(from: string, to: string): string {
-  const hours = (Date.parse(to) - Date.parse(from)) / 3_600_000;
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
-  if (hours < 48) return `${Math.round(hours)} h`;
-  const days = hours / 24;
-  if (days < 14) return `${Math.round(days)} days`;
-  return `${Math.round(days / 7)} weeks`;
+  const elapsed = Date.parse(to) - Date.parse(from);
+  if (!Number.isFinite(elapsed) || elapsed < 0) return "time unknown";
+  if (elapsed < 1000) return "within the same recorded second";
+  const seconds = Math.floor(elapsed / 1000);
+  if (seconds < 60) return `${seconds} s`;
+  const [unit, label] = seconds < 3600 ? [60, "min"] : seconds < 86400 ? [3600, "h"] : [86400, "d"];
+  const value = Math.floor(seconds * 10 / unit) / 10;
+  return `${seconds % unit === 0 ? "" : "about "}${value} ${label}`;
 }
 
 /** `MOSS and TALLOW`, `GRAIN, MOSS and TALLOW`. */

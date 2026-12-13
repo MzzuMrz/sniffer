@@ -70,7 +70,7 @@ export function EvidenceProvider({ caseId, buildId, children }) {
 
   /** The previous or next evidence id inside `root` (the open module), from the one shown; no wrap. */
   const step = useCallback((dir, root) => {
-    const ids = root ? [...root.querySelectorAll("button.ev")] : [];
+    const ids = root ? [...root.querySelectorAll("button.ev")].filter(el => !el.closest("details:not([open])")) : [];
     if (!ids.length) return;
     const at = ids.indexOf(returnTo.current);
     const next = at === -1 ? ids[dir > 0 ? 0 : ids.length - 1] : ids[at + dir];
@@ -161,7 +161,7 @@ const shortSig = s => `${s.slice(0, 4)}…${s.slice(-4)}`;
  */
 function ExplorerLinks({ e, caseId }) {
   if (caseId === api.DEMO_CASE || !Array.isArray(e.signatures)) return null;
-  const links = e.signatures.map(s => [s, solscanTx(s)]).filter(([, href]) => href !== null);
+  const links = [...new Set(e.signatures)].map(s => [s, solscanTx(s)]).filter(([, href]) => href !== null);
   if (links.length === 0) return null;
   return (
     <div className="explorer" id="drawer-explorer">

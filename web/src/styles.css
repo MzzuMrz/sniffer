@@ -449,6 +449,9 @@ footer .legal { color: var(--dim); font-size: 0.75rem; max-width: 90ch; grid-col
 button.ev { all: unset; cursor: pointer; color: var(--c-thread); font-size: var(--fs-micro); white-space: nowrap; padding: 7px 3px; margin: -7px -1px; }
 button.ev:hover { text-decoration: underline; text-underline-offset: 3px; }
 button.ev:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.evidence-range { display: inline; }
+.evidence-range > summary { display: inline list-item; cursor: pointer; }
+.evidence-range-items { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 8px; }
 .drawer .cite { font-size: var(--step--1); color: var(--gray); border: 1px dashed var(--line); padding: 12px; overflow-wrap: anywhere; }
 
 /* ---------- forms inside the app ---------- */
@@ -1682,12 +1685,14 @@ footer .legal { font-size: var(--t-with); }
 .launches-more { margin: 12px 0 0; }
 .launch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: var(--t-with); }
 .launch-list li { display: grid; grid-template-columns: 12ch 11ch 13ch 155px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.launch-sales { grid-column: 1 / -1; }
 .launch-token { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) {
-  .launch-list li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "token pool" "date peak" "spark spark" "active active";
+  .launch-list li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "token pool" "date peak" "spark spark" "active active" "sales sales";
     gap: 4px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--faint); }
   .launch-token { grid-area: token; } .launch-date { grid-area: date; } .launch-peak { grid-area: peak; text-align: right; }
   .launch-list .spark { grid-area: spark; } .launch-active { grid-area: active; } .launch-pool { grid-area: pool; }
+  .launch-sales { grid-area: sales; }
 }
 
 /* ---- the study page (/launchpads): one reading column wide enough for its table ---------------------- */

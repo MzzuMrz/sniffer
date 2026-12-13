@@ -153,7 +153,7 @@ function txEvidence(p: Presenting, e: Extract<Evidence, { kind: "tx" }>): Contra
       text = `${T.generic({ kind: first.kind.replace("_", " ") })} The detailed interpretation could not be established; inspect the cited transaction and decoded movements. No amount is inferred from its kind.`;
     }
   }
-  return { kind: "tx", at, text, ref, ...(txs.some(tx => tx.moves.some(m => m.instruction !== undefined)) ? { movements: txs.flatMap(tx => tx.moves.map(m => ({ ...m, signature: tx.signature }))) } : {}) };
+  return { kind: "tx", at, text, ref, ...(p.facts.history_reads !== undefined || txs.some(tx => tx.moves.some(m => m.instruction !== undefined)) ? { movements: txs.flatMap(tx => tx.moves.map(m => ({ ...m, signature: tx.signature }))) } : {}) };
 }
 
 function groupedBuys(p: Presenting, txs: TransactionFact[]): string {

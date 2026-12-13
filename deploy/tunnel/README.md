@@ -54,3 +54,44 @@ workers en el mismo proceso, nginx con la web y `/api` en el mismo origen, y `cl
 - La URL es pública: cualquiera que la tenga entra. Apagala con `pnpm tunnel:stop` cuando no la uses.
 - La key de Helius de `api/.env` hoy es la del otro proyecto (cuota compartida). Conviene una propia.
 - Los 10 casos de `pnpm dev:cases` no están en esta base: es otra.
+
+## Actualizar un stack Docker en ejecución
+
+Desde el checkout que usa el stack, conservá su nombre de proyecto y los volúmenes existentes.
+Esta variante sirve `web/dist` desde nginx y configura `/api` en el HTML al servirlo.
+
+Configurá el archivo privado `api/.env` en el host que ejecuta Compose:
+
+```dotenv
+DATA_MODE=live
+COINGECKO_ENABLED=true
+COINGECKO_API_KEY=<clave privada de CoinGecko Analyst o superior>
+COINGECKO_URL=https://pro-api.coingecko.com/api/v3/
+COINGECKO_RPS=8
+STUDY_ENABLED=false
+```
+
+Conservá las variables operativas del archivo, incluido `HELIUS_API_KEY`. Ajustá
+`COINGECKO_RPS` al límite del plan y al margen que requieran otros consumidores de la clave. La
+configuración de 8 RPS corresponde a Analyst (500/min), con los lotes de pools que usa Sniffer.
+El estudio requiere acceso a Megafilter y
+tiene su propio cupo diario, `STUDY_COINGECKO_DAILY_CALLS`. Las lecturas de casos usan lotes de pools
+y un máximo de 20 lanzamientos anteriores. El caché por defecto es de 15 min, limitado por la
+retención de respuestas crudas (hasta 24 h). Con el proveedor desactivado, usá
+`COINGECKO_ENABLED=false` y dejá la clave vacía u omitila.
+
+Una vez que tengas el checkout actualizado y las credenciales, corré:
+
+```sh
+pnpm --dir web build
+docker compose --env-file api/.env -f deploy/tunnel/docker-compose.yml config --quiet
+docker compose --env-file api/.env -f deploy/tunnel/docker-compose.yml up -d --build --no-deps --force-recreate api web
+curl -fsS http://127.0.0.1:8090/api/ready
+docker compose --env-file api/.env -f deploy/tunnel/docker-compose.yml ps
+```
+
+Si el stack se inició con otro nombre de proyecto, agregá el mismo `-p NOMBRE` a los comandos de
+Compose. La API lee el entorno del contenedor, cargado desde `api/.env`. Reiniciá la revisión de un
+caso desde la interfaz para generar un build con lecturas nuevas. Los resultados de CoinGecko,
+la cobertura de holders y la nueva precisión de tiempos requieren ese build. La exportación
+actualizada puede volver a leer y adjuntar las evidencias disponibles de un caso anterior.

@@ -173,7 +173,10 @@ export async function createRuntime(
     const helius = new HeliusClient(http, apiKey, config.live.heliusRpcUrl, ttl);
     const dex = new DexScreenerClient(http, config.live.dexscreenerUrl, config.live.cacheMarketTtlMs);
     /* With its key, on only when COINGECKO_ENABLED (ADR 0037); its answers refresh within 24 h (its terms, 6.1.1). */
-    const coingecko = config.live.coingecko === null ? undefined : new CoinGeckoClient(http, config.live.coingecko.url, config.live.coingecko.apiKey, config.live.cacheChainTtlMs);
+    const coingecko = config.live.coingecko === null ? undefined : new CoinGeckoClient(
+      http, config.live.coingecko.url, config.live.coingecko.apiKey,
+      Math.min(config.live.cacheChainTtlMs, config.retention.providerHours.coingecko * 3_600_000),
+    );
     const wayback = config.live.sources.socialArchive ? new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs) : undefined;
     const liveSource =
       options.source === undefined

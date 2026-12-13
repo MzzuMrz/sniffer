@@ -241,7 +241,9 @@ export const marketFieldSchema = z.enum([
   "volume_24h_usd",
   "liquidity_usd",
   "holder_count",
+  "observed_holder_count",
   "peak_market_cap_usd",
+  "market_active_days",
 ]);
 export type MarketField = z.infer<typeof marketFieldSchema>;
 

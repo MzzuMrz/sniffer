@@ -134,11 +134,13 @@ describe("the deployer's launches", () => {
     expect(screen.getByRole("img", { name: /First 30 days: trades on 3 days/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: "$GRT pool on GeckoTerminal" }).getAttribute("href")).toBe(POOL);
     expect(screen.queryByText("$THIS")).toBeNull();
-    expect(screen.getByText("1 more launch in the detailed PDF.")).toBeTruthy();
+    expect(screen.getByText("$OLD")).toBeTruthy();
+    expect(screen.getAllByText("now", { exact: false })).toHaveLength(2);
   });
 
-  it("without any market history, the screen stays as it was", () => {
-    render(<Deployer d={{ ...base, launches: [launch("$OLD")] }} />);
+  it("shows observed sales for launches without charts and handles rounded times in legacy builds", () => {
+    render(<Deployer d={{ ...base, launches: [{ ...launch("$OLD"), dev: "sold 100% over 0 h" }] }} />);
     expect(screen.queryByText("Earlier launches · first 30 days")).toBeNull();
+    expect(screen.getByText(/timing unavailable at the recorded precision/)).toBeTruthy();
   });
 });
