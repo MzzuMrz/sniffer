@@ -167,9 +167,9 @@ export class BuildStore {
    * payload comes whole and is read here: Postgres refuses to extract a string holding a NUL character
    * as text, and one token named that way would fail the whole list.
    */
-  async recentPublicCases(limit: number): Promise<{ caseId: string; mint: string; readAt: Date; name: unknown; symbol: unknown; partial: boolean }[]> {
-    const result = await this.db.execute<{ case_id: string; mint: string; read_at: Date | string; overview: unknown; partial: boolean }>(sql`
-      select l.case_id, c.mint,
+  async recentPublicCases(limit: number, mint?: string): Promise<{ caseId: string; buildId: string; mint: string; readAt: Date; name: unknown; symbol: unknown; partial: boolean }[]> {
+    const result = await this.db.execute<{ case_id: string; build_id: string; mint: string; read_at: Date | string; overview: unknown; partial: boolean }>(sql`
+      select l.case_id, l.id as build_id, c.mint,
         coalesce((select max(m.read_at) from ${moduleResults} m where m.build_id = l.id), l.read_at) as read_at,
         o.payload as overview,
         exists (select 1 from ${moduleRuns} r where r.build_id = l.id and r.status in ('partial', 'failed')) as partial
@@ -177,6 +177,7 @@ export class BuildStore {
         select distinct on (b.case_id) b.id, b.case_id, b.read_at, b.created_at
         from ${builds} b
         where b.session_id is null
+          ${mint === undefined ? sql`` : sql`and b.case_id in (select id from ${cases} where mint = ${mint})`}
           and exists (select 1 from ${moduleRuns} r where r.build_id = b.id)
           and not exists (select 1 from ${moduleRuns} r where r.build_id = b.id and r.status in ('queued', 'building'))
         order by b.case_id, b.created_at desc
@@ -187,6 +188,7 @@ export class BuildStore {
       limit ${limit}`);
     return result.rows.map(row => ({
       caseId: row.case_id,
+      buildId: row.build_id,
       mint: row.mint,
       readAt: row.read_at instanceof Date ? row.read_at : new Date(row.read_at),
       name: fieldOf(row.overview, "name"),
@@ -295,12 +297,17 @@ export class BuildStore {
     return rows.sort((a, b) => moduleIndex(a.module) - moduleIndex(b.module));
   }
 
-  async findEvidence(caseId: string, alias: string, buildId?: string): Promise<(EvidenceRow & { movements?: (import("../domain/facts.js").MoveFact & { signature: string })[] }) | undefined> {
+  async findEvidence(caseId: string, alias: string, buildId?: string, requireBuildCitation = false): Promise<(EvidenceRow & { movements?: (import("../domain/facts.js").MoveFact & { signature: string })[] }) | undefined> {
     if (buildId !== undefined) {
       const [version] = await this.db.select().from(buildEvidence).where(and(eq(buildEvidence.buildId, buildId), eq(buildEvidence.caseId, caseId), eq(buildEvidence.alias, alias)));
       if (version !== undefined) return version;
       const [modern] = await this.db.select({ alias: buildEvidence.alias }).from(buildEvidence).where(eq(buildEvidence.buildId, buildId)).limit(1);
       if (modern !== undefined) return undefined;
+      if (requireBuildCitation) {
+        const [citation] = await this.db.select({ alias: evidenceCitations.alias }).from(evidenceCitations)
+          .where(and(eq(evidenceCitations.buildId, buildId), eq(evidenceCitations.alias, alias))).limit(1);
+        if (citation === undefined) return undefined;
+      }
     }
     const [row] = await this.db
       .select()

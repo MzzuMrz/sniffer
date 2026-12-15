@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "../src/App.jsx";
-import { MODULES } from "../src/contract.js";
+import { A, MODULES } from "../src/contract.js";
 
 const main = () => document.getElementById("app-main");
 const node = id => document.getElementById(`node-${id}`);
@@ -454,17 +454,23 @@ describe("spot the cluster", () => {
 
 describe("the gate's contract field", () => {
   /* Builds the case in the mock (which keeps its state per file), so it runs after the tests that read the cached case. */
-  it("is the loader while the case is read, then opens the case on its summary (the mockup opens the example for any valid address)", async () => {
+  it("labels the example analysis and stays on the gate until the reader opens the summary", async () => {
     render(<App />);
-    expect(document.getElementById("gate-cat").dataset.mode).toBe("idle");
+    expect(document.getElementById("gate-cat")).toBeTruthy();
     fireEvent.submit(document.getElementById("gate-form"));
-    /* The gate stays: the bait is gone, the cat hunts, a line says how far the reading is. */
-    await waitFor(() => expect(document.getElementById("gate-hunt").textContent).toMatch(/^Reading .+ · \d of 9 modules read/));
-    expect(document.getElementById("gate-cat").dataset.mode).toBe("hunt");
-    expect(document.querySelector("#gate-cat figcaption").textContent).toBe("it ran off. I'll sniff it out.");
-    expect(document.getElementById("gate-ca").disabled).toBe(true);
+    const status = () => document.querySelector("#gate-hunt [role=status]");
+    await waitFor(() => expect(status()?.textContent).toContain("Example case"));
+    expect(status().textContent).toContain("Preparing the example from fictional data.");
+    const track = document.getElementById("gate-hunt-track");
+    expect(track.getAttribute("data-phase")).toBe("reading");
+    expect(track.getAttribute("aria-hidden")).toBe("true");
+    expect(document.getElementById("gate-cat")).toBeNull();
+    expect(document.getElementById("gate-form")).toBeNull();
     expect(main()).toBeNull();
-    /* The summary is the last module the mock finishes (3.7 s): the case opens on it. */
+    await waitFor(() => expect(status()?.textContent).toContain("The summary is ready"), { timeout: 6000 });
+    expect(main()).toBeNull();
+    expect(track.getAttribute("data-phase")).toBe("ready");
+    fireEvent.click(document.getElementById("gate-open-now"));
     await waitFor(() => expect(main()?.dataset.route).toBe("GET /cases/0142/modules/summary"), { timeout: 8000 });
     expect(document.querySelector(".gate")).toBeNull();
     /* The mock builds it on its own clock: the next test starts once this build is over. */
@@ -477,23 +483,24 @@ describe("the gate's contract field", () => {
 });
 
 describe("hero form", () => {
-  it("refuses a bad mint and builds the case for a good one, without moving the frame", async () => {
+  it("refuses other mints and builds the fictional example without moving the frame", async () => {
     await boot();
     press("/");
     const input = document.getElementById("ca");
     expect(document.activeElement).toBe(input);
     expect(input.value).toBe("");
-    /* What the mockup does with any address is said under the prompt. */
-    expect(document.querySelector("#prompt-sheet .fine").textContent).toContain("any valid address builds case 0142");
-    const go = document.querySelector("#ca-form button[type=submit]");
+    expect(document.querySelector("#prompt-sheet .fine").textContent).toContain("This demo opens the fictional $GRAIN case.");
 
     fireEvent.change(input, { target: { value: "0OIl" } });
     fireEvent.submit(document.getElementById("ca-form"));
-    expect(go.textContent).toBe("starting…");
     await waitFor(() => expect(document.getElementById("ca-error").hidden).toBe(false));
     expect(document.getElementById("ca-error").textContent).toContain("That is not a Solana address");
 
     fireEvent.change(input, { target: { value: "So11111111111111111111111111111111111111112" } });
+    fireEvent.submit(document.getElementById("ca-form"));
+    expect(document.getElementById("ca-error").textContent).toContain("This demo only opens the fictional $GRAIN case.");
+
+    fireEvent.change(input, { target: { value: A.mint } });
     fireEvent.submit(document.getElementById("ca-form"));
     /* The prompt closes on its own once the case is asked for; the MOTD and the glyphs say the rest. */
     await waitFor(() => expect(motd().textContent).toMatch(/^READING · [■□]{9} \d\/9/));
@@ -969,7 +976,7 @@ describe("more of the references (step 7)", () => {
     const gate = document.querySelector(".gate");
     const art = gate.querySelector(".scene-art");
     expect(art.querySelector("#mark")).toBeTruthy();
-    /* The cat says nothing while it waits: the prompt asks for the contract (it speaks once a case is asked for). */
+    /* The idle scene keeps the original cat. The contract prompt supplies the instruction. */
     expect(art.querySelector("#gate-cat svg")).toBeTruthy();
     expect(art.querySelector("#gate-cat figcaption")).toBeNull();
     expect(art.querySelector("h1 #mark").getAttribute("aria-label")).toBe("Sniffer");
@@ -1048,6 +1055,6 @@ describe("the fundamental case and the detailed PDF (step 9)", () => {
     await opened("social");
     expect(main().textContent).toContain("Posts against onchain events");
     expect(main().textContent).not.toContain("Dates are the first capture");
-    expect(document.getElementById("export-btn").textContent).toContain("detailed pdf");
+    expect(document.getElementById("export-btn").textContent).toContain("export PDF");
   });
 });

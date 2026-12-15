@@ -197,12 +197,15 @@ function oneTx(p: Presenting, tx: TransactionFact): string {
   const payer = tx.fee_payer;
 
   if (tx.trades !== undefined && tx.trades.length > 0 && tx.kind === "swap") {
-    return tx.trades.map(t => {
+    const trades = tx.trades.map(t => {
       const launch = p.facts.launches.find(l => l.mint === t.mint && l.creator === t.trader);
       const what = t.mint === mint ? `${share(t.token_raw, p.supply)} of current supply` : launch === undefined ? `${t.token_raw} base units of ${symbolOf(t.mint)}` : `${share(t.token_raw, BigInt(launch.dev_bought_raw))} of the creator's observed initial ${symbolOf(t.mint)} purchase`;
       return t.quote_raw === null ? T.tradeNoSol({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what })
-        : T.trade({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what, sol: t.quote_asset === "SOL" ? sol(t.quote_raw) : tokenAmount(t.quote_raw, t.quote_asset), ...(t.trader === payer ? {} : { payer: short(payer) }) });
-    }).join("; ");
+        : T.trade({ wallet: short(t.trader), side: t.side === "buy" ? "buys" : "sells", what, sol: t.quote_asset === "SOL" ? `${sol(t.quote_raw)}${t.basis === "pump_event" && t.side === "sell" ? " quoted by the trade event" : ""}` : tokenAmount(t.quote_raw, t.quote_asset), ...(t.trader === payer ? {} : { payer: short(payer) }) });
+    });
+    const credits = (tx.native_accounting ?? []).flatMap(r => r.protocol_credit === undefined ? [] :
+      [`Verified native settlement to ${short(r.account)}: ${preciseNative(r.protocol_credit, "SOL")} after protocol and creator fees. Network fees are accounted separately.`]);
+    return [...trades, ...credits].join("; ");
   }
   if (tx.kind === "transfer" && tx.moves.some(m => m.instruction !== undefined)) {
     return tx.moves.map(m => T.transfer({ from: `${short(m.from)}`, to: `${short(m.to)}`, amount: m.asset === "SOL" ? nativeAmount(m.raw) : tokenAmount(m.raw, m.asset) })).join("; ");

@@ -2,35 +2,40 @@
   "baseline_commit": "3fd9bb4",
   "study_snapshot_stored_at": "2026-12-03T16:27:02.406Z",
   "source_files_sha256": {
-    "api/src/live/launch-market.ts": "4950d654963ffb736521b1cea6dfe3a15111a4c5cd34edafb8dae78d0a65af1d",
-    "api/src/providers/coingecko.ts": "097016ce6493bac6a1d614c79460b1575be8aa1ea2d53d3f2c5f0198be844b42",
+    "api/src/live/launch-market.ts": "7024ada789cbf0447472e3f9cf42b5048412da30b9cf32aabb6d0b22bfe5972a",
+    "api/src/providers/coingecko.ts": "186aa23c871780ae1ef4fae0f2befd844d6896b130df5a6282cd62b827ecd624",
     "api/src/providers/helius.ts": "e23e7d0697fb743eb174c45848661d2c4e4baeb7fd2e2db069c5388b61f5d256",
     "api/src/providers/http.ts": "9411209a592c0607f2f33ca7109d15fcdc0782be6a21ee0b67a9d327c48fe6c8",
     "api/src/study/store.ts": "9baa5a91411301c3f7e725a3ab4e877a137417f82c9da6f89078b297f2c1cd72",
-    "web/src/views/Study.jsx": "e3a28b6b550463c06812f857494c29fb0970e409563caf56dcee1b2aae4ccc29",
+    "web/src/views/Study.jsx": "47e4e1e2ffcf1ab69e367b80eb5de8b0495f37339da215d228e83b7a1206a6d5",
     "web/index.html": "16d256c3b2493ff67fe430adb25725b1ea75d4bd106179799ea2e9ad8173988f",
-    "web/src/App.jsx": "722884c0a688ac54fea72ba7fa8d5c51099e954f985cb9415cd8c6fdaedab39f",
-    "web/src/styles.css": "779d80b21d7ed28004d5e467bace9960d2a047beb2494f6e6b7b5a64c4731c83",
+    "web/src/App.jsx": "6e4e09eb6362ed4c72f71ac9bbd7944cbf176152ef8332491038de2e75ed2b73",
+    "web/src/styles.css": "527211fa9d8b05620a0cc34add43ccfa0ba5cfcd82ea620b89e32300d82880c4",
     "web/src/components/Brand.jsx": "989f347fe4eb8021c988d7fd255eb5023a7acfdae44915e045979d4cc9eb0c10",
-    "web/src/components/CaseApp.jsx": "cf949ce3c2f4df0e49ef4b12a884bd2cd72f2a76678b76b3133244035f2bbf16",
-    "web/src/lib/report-layout.js": "538afbde46d126f8d8e16101cd871eb40dc4bf2a7a931b9494d2acd7eda83577",
-    "web/src/components/Landing.jsx": "b9979ceaa16779c69cb0b420835388da7a5de9a00d17f3caea815e9e0e84f2b8",
+    "web/src/components/CaseApp.jsx": "ec9e2f891057eff776bcb4fce68c803b6a8782309e54e2a854178eda05cd729e",
+    "web/src/components/CaseBar.jsx": "99042318665f5b5dbc2826d85593fc13fcfbdfc5c8acc83f81660b2e1c44c3e4",
+    "web/src/lib/report-layout.js": "ee2f9a8850ca3fcf5532ff228f4f9edbed7c730087983a6ba8ee39a3a78eed01",
+    "web/src/components/Landing.jsx": "20e6def2bc294fe6cb5e6cb1b3d023213509425e27d94ea07616d39e59dbe100",
     "web/src/components/Proof.jsx": "fa97c953919ecc77c935c183f86a041482ca0d9e6602f837b894cfc2a65076e4",
     "web/src/components/Logotype.jsx": "1fde2f4410fd796e0e8fe8d61172d01013fa2120ceb4c98a4e905968af863a18",
     "assets/fonts/JetBrainsMono-Medium.ttf": "d16e6dc99672734698d629705f617c79f6eb6040f5113efe3a145204dc988109",
     "assets/fonts/JetBrainsMono-Regular.ttf": "e6fd0d7e91550b3ed2b735d4312474362c4716edc4fc0577a0f61ed782d5aed1",
     "web/src/components/Spark.jsx": "1014cf1f3e9ef09a95208e0a643a6a9c650a3336684fc3aeaab1e6dcd12363e4",
     "web/src/lib/survival.js": "f1bd6d8f62e61eb794f2258aa751e8aa920fd7b0c71c8c712a1158ecb61ecd5f",
-    "web/src/lib/report.js": "e172e584a36b481a9b99d2bac32b3d16329526ffa1937a340c47095282b45af1",
-    "web/src/lib/pdf.js": "d1e84b19410a912c5f2ae0d5847a55df83a53f9ea944b8f45635b9e1d88194ef",
+    "web/src/lib/report.js": "91c5f5cbe7a8fad99767199fc9842dfee4923809d7e0881002369975128909b1",
+    "web/src/lib/pdf.js": "fee37233b50013ec6c3d42a57a00a9b5c81d3b74af447d71dd94b28ce00b96fa",
+    "web/src/lib/report-executive.js": "f6cf58bb8494d9041974b7f24920ee59eb9d06c3d47f9cae3048d949528525ff",
+    "web/src/lib/token-identity.js": "de5cb8857eabaf428b52dec0515af130fdd755160dd949ad6692847b6e46a266",
+    "web/src/lib/evidence-refs.js": "e2d0a9ae91a73e8175c5e458aab39f52240b9230815a61dcc76694b3adc26502",
+    "web/src/lib/ledger.js": "c79f104fc25b48d897ebdd9a82e16ead4da446b8551d1b1fbed9f221bcc04abf",
     "scripts/proof/export-study.mjs": "3474770a0d641124948b6f39e488979948369bf8d13de7757f82f644d3eb8a88",
     "scripts/proof/prepare.mjs": "680ac5685bb2b9f8d368cf5a3ab3330bf822db2445093d027671609d0a633a77",
     "scripts/proof/markets.jsx": "4f3688b72d50ca035d0de6534dfb37c8f148491b663b70520e2a17a529a20fe8",
     "scripts/proof/capture.mjs": "ef3fd9122cd7acb8cd3854e2c5bad7376a1f01a8d3de786b86f5465303349a84",
     "scripts/proof/edit-video.py": "7c665eb5cc27652d283575d9498756e58a5cd77a4174eb441c28ad49afc003a2",
     "scripts/proof/render-pdfs.py": "c7c3cd7ec9a31c6231bbce444cb172fc8b7ace101c78a712f8cc3837f7f117f0",
-    "scripts/proof/verify.mjs": "02cf40f896b6d84acd9cf0c0a70c571cfb895d9c730d0cf385b8d88c0b91849c",
-    "scripts/proof/smoke.mjs": "522801239abd7defe683ea7a0da79799d0c13285b825ebb1bce30613652ea9d2"
+    "scripts/proof/verify.mjs": "25b08d47e6da3604690d772c399541a08f7771919b31715b05c518ae98bbd33b",
+    "scripts/proof/smoke.mjs": "4521b0f082dd0ccd5fabd2bbe9411a75c781ea63325d29d4f54a0f5bb3245c12"
   },
   "artifacts": {
     "study.json": {
@@ -78,8 +83,8 @@
       "bytes": 979
     },
     "reproduce.html": {
-      "sha256": "a4ff2dda9e738ba34a8da08f3487009e4b5f7f216e0c1688e8a2f88311e3c380",
-      "bytes": 7608
+      "sha256": "33e3647c3214877d88836d1a2c9c15defbcd26d5ec0ffcf1ab13a9cfa031dc57",
+      "bytes": 7658
     }
   },
   "claims": {

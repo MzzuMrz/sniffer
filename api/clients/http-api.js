@@ -196,10 +196,11 @@ const api = (() => {
     },
 
     /** POST /cases — create or rebuild the case for a mint.
-     *  @param {string} mint */
-    async createCase(mint) {
+     *  @param {string} mint
+     *  @param {{ evaluate?: boolean }} [options] */
+    async createCase(mint, { evaluate = false } = {}) {
       const headers = DEMO_FAULT ? { "x-demo-fault": DEMO_FAULT } : {};
-      const res = await request("POST", "/cases", "/cases", { mint }, headers);
+      const res = await request("POST", evaluate ? "/cases?evaluate=true" : "/cases", "/cases", { mint }, headers);
       if (res.ok) follow(res.data.case_id);
       return res;
     },
@@ -214,8 +215,10 @@ const api = (() => {
     },
 
     /** GET /cases/{id} — case summary and status per module. */
-    async getCase(id) {
-      return followIfBuilding(await request("GET", `/cases/${enc(id)}`, `/cases/${id}`));
+    async getCase(id, options = {}) {
+      const path = `/cases/${enc(id)}${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`;
+      const res = await request("GET", path, `/cases/${id}`);
+      return options.buildId ? res : followIfBuilding(res);
     },
 
     /** GET /cases/{id}/modules/{module} — one module's payload. */
@@ -322,10 +325,13 @@ const api = (() => {
     /* ---- only in the real API: what anyone can open, and the anonymous funnel (C31, C32) -------- */
 
     /** GET /recent-cases — cases anyone can open, newest first (finished public builds).
-     *  @param {number} [limit] 1 to 50; 20 when left out */
-    listRecentCases(limit) {
-      const query = limit === undefined ? "" : `?limit=${enc(String(limit))}`;
-      return request("GET", `/recent-cases${query}`, "/recent-cases");
+     *  @param {number} [limit] 1 to 50; 20 when left out
+     *  @param {{ mint?: string }} [options] */
+    listRecentCases(limit, { mint } = {}) {
+      const query = new URLSearchParams();
+      if (limit !== undefined) query.set("limit", String(limit));
+      if (mint !== undefined) query.set("mint", mint);
+      return request("GET", query.size ? `/recent-cases?${query}` : "/recent-cases", "/recent-cases");
     },
 
     /* ---- the launch survival study (C34, ADR 0038): public reads, no cookie ------------------- */

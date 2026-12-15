@@ -48,8 +48,8 @@ export function pdfText(text) {
     const code = ch.codePointAt(0);
     if (WIN_ANSI[ch] !== undefined) out += String.fromCharCode(WIN_ANSI[ch]);
     else if (code === 0x09) out += " ";
-    else if (code >= 0x20 && code <= 0xff && code !== 0x7f) out += ch;
-    else out += "?";
+    else if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)) out += ch;
+    else out += `[U+${code.toString(16).toUpperCase().padStart(4, "0")}]`;
   }
   return out.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
@@ -134,7 +134,8 @@ export class PdfDoc {
   }
 
   anchor(id, title) {
-    this.anchors.set(id, { page: this.pages.length - 1, y: this.y });
+    if (this.anchors.has(id)) throw new Error(`Duplicate PDF destination ${id}`);
+    this.anchors.set(id, { page: this.pages.indexOf(this.page), y: this.y });
     if (title) this.outline.push({ id, title });
   }
 
@@ -142,14 +143,17 @@ export class PdfDoc {
     page.links.push({ x, y, width, height, target });
   }
 
-  attach(name, content, description) { this.attachments.push({ name, content, description }); }
+  attach(name, content, description, mime = "text#2Fcsv") {
+    this.attachments.push({ name, content, description, mime });
+  }
 
   /** A measured line, with optional URL and automatic evidence-reference links. */
   textAt(x, y, text, { size = 9, bold = false, color = [0, 0, 0], font = this.meta.font ?? "mono", url, linkEvidence = true } = {}, page = this.page) {
     const face = font === "mono" ? (bold ? "F2" : "F1") : (bold ? "F4" : "F3");
     page.ops.push(`BT /${face} ${num(size)} Tf ${rgb(color)} rg ${num(x)} ${num(y)} Td (${pdfText(text)}) Tj ET`);
     if (url) this.link(x, y - 2, textWidth(text, size, font, bold), size + 4, { url }, page);
-    if (this.meta.evidenceLinks && linkEvidence) for (const match of String(text).matchAll(/\b([ES]-\d+)(?:–[ES]-\d+)?\b/g)) {
+    if (this.meta.evidenceLinks && linkEvidence) for (const match of String(text).matchAll(/\b([ES]-\d+|EG-[0-9A-Z]+)\b/g)) {
+      if (this.meta.evidenceLinks instanceof Set && !this.meta.evidenceLinks.has(match[1])) continue;
       const left = textWidth(String(text).slice(0, match.index), size, font, bold);
       this.link(x + left, y - 2, textWidth(match[0], size, font, bold), size + 4, { id: match[1] }, page);
     }
@@ -194,7 +198,7 @@ export class PdfDoc {
       const stream = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
       const annotations = page.links.flatMap(l => {
         const anchor = l.target.id ? this.anchors.get(l.target.id) : null;
-        if (!l.target.url && !anchor) return [];
+        if (!l.target.url && !anchor) throw new Error(`Missing PDF destination ${l.target.id}`);
         const action = l.target.url ? `/A << /S /URI /URI (${pdfText(l.target.url)}) >>`
           : `/Dest [${pageIds[anchor.page]} 0 R /XYZ null ${num(anchor.y + 12)} null]`;
         return [add(`<< /Type /Annot /Subtype /Link /Rect [${num(l.x)} ${num(l.y)} ${num(l.x + l.width)} ${num(l.y + l.height)}] /Border [0 0 0] ${action} >>`)];
@@ -218,7 +222,7 @@ export class PdfDoc {
         const bytes = new TextEncoder().encode(a.content);
         let data = "";
         for (const byte of bytes) data += String.fromCharCode(byte);
-        const stream = add(`<< /Type /EmbeddedFile /Subtype /text#2Fcsv /Length ${data.length} /Params << /Size ${data.length} >> >>\nstream\n${data}\nendstream`);
+        const stream = add(`<< /Type /EmbeddedFile /Subtype /${a.mime} /Length ${data.length} /Params << /Size ${data.length} >> >>\nstream\n${data}\nendstream`);
         const spec = add(`<< /Type /Filespec /F (${pdfText(a.name)}) /Desc (${pdfText(a.description)}) /EF << /F ${stream} 0 R >> >>`);
         return `(${pdfText(a.name)}) ${spec} 0 R`;
       });

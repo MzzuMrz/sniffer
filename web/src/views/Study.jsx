@@ -297,9 +297,9 @@ export function StudyPage() {
         <p className="study-lede">How long Solana launches keep trading, by launchpad. Launches counted on chain, markets followed with CoinGecko&apos;s onchain data. No wallet needed.</p>
       </header>
 
-      {state === "unavailable" ? <div className="study-note"><p>This deployment is the fictional demo. The study API is not hosted here.</p><p><a href={`${homeHref}#proof`}>See the real historical run, its underlying tokens and reproduction steps.</a></p></div> : null}
+      {state === "unavailable" ? <div className="study-note"><p>This static preview has no study API.</p><p><a href={`${homeHref}#proof`}>See the real historical run, its underlying tokens and reproduction steps.</a></p></div> : null}
       {state === "loading" ? <p className="study-note dim" role="status">Reading the latest picture…</p> : null}
-      {state === "none" ? <p className="study-note">{message || "The study has no picture yet."}{at ? <> <a href="launchpads">See the latest.</a></> : null}</p> : null}
+      {state === "none" ? <div className="study-note"><p>{message || "The study has no picture yet."}{at ? <> <a href="launchpads">See the latest.</a></> : null}</p><p><a href={`${homeHref}#proof`}>See the real historical run, its underlying tokens and reproduction steps.</a></p></div> : null}
       {state === "error" ? <p className="study-note">{message || "The study could not be read."}</p> : null}
 
       {state === "ready" && picture ? (

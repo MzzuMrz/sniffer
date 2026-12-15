@@ -10,7 +10,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle
 
 ROOT = Path(__file__).resolve().parents[2]
-DEST = ROOT / "docs/hackathon/guia-entrega.pdf"
+DEST = ROOT / "docs/hackathon/archive/guia-entrega-2026-12-12.pdf"
 DEST.parent.mkdir(parents=True, exist_ok=True)
 INK, MUTED, ACCENT = colors.HexColor("#14272c"), colors.HexColor("#52646a"), colors.HexColor("#006c63")
 styles = {
@@ -142,7 +142,7 @@ SimpleDocTemplate(str(DEST), pagesize=A4, rightMargin=52, leftMargin=52, topMarg
                   bottomMargin=57, title="Sniffer - guía de entrega de la hackatón",
                   author="Sniffer", subject="Pasos manuales para aprobar, publicar y enviar la entrega").build(
                       story, onFirstPage=footer, onLaterPages=footer)
-output = ROOT / "output/pdf/sniffer-guia-entrega-hackaton.pdf"
+output = ROOT / "output/pdf/sniffer-guia-historica-2026-12-12.pdf"
 output.parent.mkdir(parents=True, exist_ok=True)
 copyfile(DEST, output)
 print(output)

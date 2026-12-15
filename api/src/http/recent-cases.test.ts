@@ -67,9 +67,9 @@ describe("cases anyone can open", () => {
     await seed({ id: "rcbbbbbbbbbb", createdAt: minutesAgo(20), name: "Beta", symbol: "$BETA", statuses: { social: "partial", funding: "failed" } });
     /* A visitor's own build: not public. */
     const session = await api.runtime.users.createSession();
-    await seed({ id: "rccccccccccc", createdAt: minutesAgo(10), sessionId: session, name: "Mine Only" });
+    const privateMint = await seed({ id: "rccccccccccc", createdAt: minutesAgo(10), sessionId: session, name: "Mine Only" });
     /* Still building: not listed until it ends. */
-    await seed({ id: "rcdddddddddd", createdAt: minutesAgo(5), name: "Building", statuses: { holders: "building" } });
+    const pendingMint = await seed({ id: "rcdddddddddd", createdAt: minutesAgo(5), name: "Building", statuses: { holders: "building" } });
 
     const list = await listed();
     const ids = list.map(c => c.case_id);
@@ -86,13 +86,20 @@ describe("cases anyone can open", () => {
       status: "complete",
     });
     expect(list.find(c => c.case_id === "rcbbbbbbbbbb")?.status).toBe("partial");
+    expect(await listed(`?mint=${mintA}&limit=1`)).toEqual([
+      expect.objectContaining({ case_id: "rcaaaaaaaaaa", build_id: expect.any(String), mint: mintA }),
+    ]);
+    for (const mint of [privateMint, pendingMint, testWallet().address]) expect(await listed(`?mint=${mint}`)).toEqual([]);
+    expect((await recent("?mint=bad-mint")).status).toBe(400);
   });
 
   it("a case whose newest build is still running is listed with the build before it", async () => {
-    await seed({ id: "rceeeeeeeeee", createdAt: minutesAgo(50), name: "Older Read" });
+    const mint = await seed({ id: "rceeeeeeeeee", createdAt: minutesAgo(50), name: "Older Read" });
+    const finished = await api.runtime.builds.cachedBuild("rceeeeeeeeee");
     await seed({ id: "rceeeeeeeeee", createdAt: minutesAgo(1), name: "Rebuilding", statuses: { overview: "queued" } });
     const entry = (await listed()).find(c => c.case_id === "rceeeeeeeeee");
     expect(entry?.name).toBe("Older Read");
+    expect(await listed(`?mint=${mint}`)).toEqual([expect.objectContaining({ name: "Older Read", build_id: finished?.id })]);
   });
 
   it("the demo case is public: listed with its name, in demo mode", async () => {

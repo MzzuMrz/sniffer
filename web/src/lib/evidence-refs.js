@@ -13,3 +13,14 @@ export function evidenceGroups(ids = []) {
 }
 
 export const evidenceLabel = group => group.length === 1 ? group[0] : `${group[0]}–${group.at(-1)}`;
+
+export const EVIDENCE_ALIAS = /^[ES]-\d{2,}$/;
+export const INLINE_EVIDENCE_LIMIT = 5;
+
+/** The same alias set has the same ID in a web claim and in an export, regardless of citation order. */
+export function supportingGroup(ids) {
+  const members = [...new Set(ids)].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  let hash = 0xcbf29ce484222325n;
+  for (const char of members.join(",")) hash = BigInt.asUintN(64, (hash ^ BigInt(char.charCodeAt(0))) * 0x100000001b3n);
+  return { id: `EG-${hash.toString(36).toUpperCase()}`, members, label: `${members.length} supporting records` };
+}

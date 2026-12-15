@@ -2,6 +2,10 @@
 
 Fecha: 2026-11-17 · Estado: aceptada (autoridad técnica, 2026-11-17).
 
+Actualización 2026-12-15. El evaluador de mints pide una wallet antes de abrir o crear un caso.
+El archivo público busca mints exactos y enlaza al último armado terminado. El contrato anterior
+sigue disponible para clientes existentes. Ver C39 en el [contrato](../contract-changes.md).
+
 ## Contexto
 
 La auditoría de producto del 2026-11-17 encontró dos fricciones del recorrido:

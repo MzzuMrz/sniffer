@@ -83,29 +83,61 @@ export function creatorSolLedger(ctx: Context) {
   const endMs = Math.min(Date.parse(ctx.facts.cutoff), Math.max(Date.parse(ctx.createdAt) + 86400000, ...ctx.moves(m => m.from === ctx.deployer && m.tx.at >= ctx.createdAt).map(m => Date.parse(m.tx.at))));
   const to = new Date(endMs).toISOString().replace(".000Z", "Z");
   let previous: { post: bigint; tx: (typeof ctx.txs)[number] } | undefined;
-  const uncertain = new Set<string>();
-  const rows = ctx.txs.filter(tx => tx.at >= from && tx.at <= to).flatMap(tx => {
+  let compared = 0, unverified = 0, accounted = 0, missingBalances = 0;
+  const ambiguous = new Set<string>();
+  const scope = ctx.txs.filter(tx => tx.at >= from && tx.at <= to);
+  const rows = scope.flatMap(tx => {
     const balance = tx.native_balances?.find(b => b.account === ctx.deployer);
-    if (balance === undefined) return [];
+    if (balance === undefined) {
+      if (tx.fee_payer === ctx.deployer || tx.moves.some(m => m.from === ctx.deployer || m.to === ctx.deployer)) missingBalances++;
+      return [];
+    }
     const row = tx.native_accounting?.find(r => r.account === ctx.deployer);
-    const ordered = previous === undefined || previous.tx.slot !== tx.slot || (previous.tx.transaction_index !== undefined && tx.transaction_index !== undefined && previous.tx.transaction_index < tx.transaction_index);
-    if (!ordered) { uncertain.add(tx.signature); if (previous !== undefined) uncertain.add(previous.tx.signature); }
+    const issues: string[] = [];
+    if (row !== undefined || (tx.native_accounting !== undefined && balance.pre === balance.post)) accounted++;
+    else issues.push("accounting_unavailable");
+    const ordered = previous === undefined || previous.tx.slot < tx.slot || (
+      previous.tx.transaction_index !== undefined && tx.transaction_index !== undefined && previous.tx.transaction_index < tx.transaction_index
+    );
+    if (previous !== undefined) {
+      if (ordered) compared++;
+      else {
+        unverified++;
+        ambiguous.add(previous.tx.signature);
+        ambiguous.add(tx.signature);
+      }
+    }
     const discontinuity = previous === undefined || !ordered ? 0n : BigInt(balance.pre) - previous.post;
+    if (discontinuity !== 0n) issues.push("intervening_history_unreconciled");
     previous = { post: BigInt(balance.post), tx };
+    const unexplained = row?.unexplained ?? String(BigInt(balance.post) - BigInt(balance.pre));
+    if (unexplained !== "0" && row !== undefined) issues.push("transaction_movement_unclassified");
     return [{ signature: tx.signature, at: tx.at, protocol_actions: tx.protocol_actions ?? [], pre: balance.pre, post: balance.post, change: String(BigInt(balance.post) - BigInt(balance.pre)),
-      unexplained: row?.unexplained ?? String(BigInt(balance.post) - BigInt(balance.pre)), discontinuity: String(discontinuity),
+      unexplained, discontinuity: String(discontinuity), discontinuity_known: ordered, accounting_issues: issues,
       transfer_in: row?.transfer_in ?? "0", transfer_out: row?.transfer_out ?? "0", rent_paid: row?.rent_paid ?? "0", close_received: row?.close_received ?? "0", fees: row?.fees ?? "0", wrapped: row?.wrapped ?? "0",
+      ...(row?.protocol_credit === undefined ? {} : { protocol_credit: row.protocol_credit }),
+      ...(row?.protocol_debit === undefined ? {} : { protocol_debit: row.protocol_debit }),
+      ...(row?.wsol_in === undefined ? {} : { wsol_in: row.wsol_in }),
+      ...(row?.wsol_out === undefined ? {} : { wsol_out: row.wsol_out }),
     }];
   });
   let coveredUntil = Date.parse(from);
-  for (const read of (ctx.facts.history_reads ?? []).filter(r => r.wallet === ctx.deployer && r.includes_failed === true && (r.gaps?.length ?? 0) === 0)
-    .sort((a, b) => (a.from === null ? -Infinity : Date.parse(a.from)) - (b.from === null ? -Infinity : Date.parse(b.from)))) {
+  const reads = (ctx.facts.history_reads ?? []).filter(r => r.wallet === ctx.deployer && r.includes_failed === true && (r.gaps?.length ?? 0) === 0)
+    .sort((a, b) => (a.from === null ? -Infinity : Date.parse(a.from)) - (b.from === null ? -Infinity : Date.parse(b.from)));
+  for (const read of reads) {
     const start = read.from === null ? -Infinity : Date.parse(read.from);
     const end = Math.min(Date.parse(read.read_at), read.to === null ? Infinity : Date.parse(read.to));
     if (start <= coveredUntil && end > coveredUntil) coveredUntil = end;
   }
-  const complete = (ctx.closedWorld || coveredUntil >= Date.parse(to)) && uncertain.size === 0 && !ctx.txs.some(tx => tx.at >= from && tx.at <= to && (tx.parsing_gaps?.length ?? 0) > 0);
-  return { from, to, complete, opening_raw: uncertain.has(rows[0]?.signature ?? "") ? null : rows[0]?.pre ?? null, closing_raw: uncertain.has(rows.at(-1)?.signature ?? "") ? null : rows.at(-1)?.post ?? null, rows,
-    unresolved: rows.filter(r => r.unexplained !== "0" || r.discontinuity !== "0" || uncertain.has(r.signature)).map(r => r.signature),
+  const historyComplete = ctx.closedWorld || coveredUntil >= Date.parse(to);
+  for (const r of rows) if (ambiguous.has(r.signature)) r.accounting_issues.push("same_slot_order_unverified");
+  const unresolved = rows.filter(r => r.accounting_issues.length > 0).map(r => r.signature);
+  const complete = historyComplete && missingBalances === 0 && unresolved.length === 0 && rows.length > 0;
+  // Unknown order in the first or final slot makes the corresponding endpoint ambiguous.
+  const first = rows[0], last = rows.at(-1);
+  const openingKnown = first !== undefined && !ambiguous.has(first.signature);
+  return { from, to, complete, opening_raw: openingKnown ? first.pre : null, closing_raw: last !== undefined && !ambiguous.has(last.signature) ? last.post : null, rows, unresolved,
+    coverage: { history_complete: historyComplete, accounted_transactions: accounted, compared_boundaries: compared,
+      unverified_boundaries: unverified, missing_balance_transactions: missingBalances },
   };
 }

@@ -974,3 +974,14 @@ enclosing market instruction is unsupported. When true, it is not counted as a w
 trade. Existing operation enum values are unchanged.
 Custody may include `account_reads: [{account, slot, read_at}]`, preserving the separate contract and
 vault observations. A schedule evaluation does not imply these accounts were read atomically.
+
+## C38 · Report snapshot, metadata and native SOL coverage
+
+- `GET /cases/{id}` accepts the same optional `build_id` as module and evidence reads.
+- Overview optionally returns `identity` with the unnormalized chain name and symbol, metadata account, slot, source and read time. Display fields remain compatible. It can also return `market_chart`, using the existing CoinGecko launch chart shape and the same build's captured daily readings.
+- The SOL ledger adds optional coverage counts, per-row comparison availability, accounting issue labels, and exact program credits/debits in lamports. Existing rows and numeric fields remain readable. History completeness and arithmetic reconciliation are separate.
+
+## C39 · Public mint archive and wallet-gated evaluator (1.14.0)
+
+- `GET /recent-cases?mint=<address>` searches finished public cases for an exact Solana mint before applying the result limit. It returns an empty list if no finished public case matches. Each match includes the optional `build_id` for that finished build.
+- `POST /cases?evaluate=true` requires a signed-in wallet before opening or starting a case. The evaluator uses this flag. Existing clients can continue to use the original `POST /cases` behavior.

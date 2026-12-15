@@ -95,11 +95,12 @@ export class ApiService {
     principal: Principal,
     body: unknown,
     faultHeader: string | string[] | undefined,
-    options: { refresh?: boolean; ip?: string } = {},
+    options: { refresh?: boolean; evaluate?: boolean; ip?: string } = {},
   ): Promise<RouteResult> {
     const route = "POST /cases";
     const value = asText(field(body, "mint")).trim();
     if (!BASE58_ADDRESS.test(value)) return fail("createCase", route, "invalid_mint", messages.invalidMint);
+    if (options.evaluate && principal.user === null) return fail("createCase", route, "unauthenticated", messages.evaluatorUnauthenticated);
     const { web, builds, queues, bus, log, config } = this.rt;
     /* Live first: x-demo-fault is never read there (hardening B9). */
     if (config.dataMode === "live") return this.createLiveCase(principal, value, options.refresh === true, options.ip ?? null);
@@ -248,9 +249,9 @@ export class ApiService {
   }
 
   /** GET /cases/{id}: summary and status per module, for the session's current build. */
-  async getCase(sessionId: string, id: string): Promise<RouteResult> {
+  async getCase(sessionId: string, id: string, buildId?: string): Promise<RouteResult> {
     const route = `GET /cases/${id}`;
-    const found = await this.currentBuild(sessionId, id);
+    const found = await this.currentBuild(sessionId, id, buildId);
     if (found === undefined) return fail("getCase", route, "not_found", messages.noCase(id));
     const { kase, build } = found;
     const { modules } = await this.rt.builds.status(build.id);
@@ -314,7 +315,7 @@ export class ApiService {
     const route = `GET /cases/${id}/evidence/${evidenceId}`;
     const found = await this.currentBuild(sessionId, id, buildId);
     if (found === undefined) return fail("getEvidence", route, "not_found", messages.noCase(id));
-    const row = await this.rt.builds.findEvidence(found.kase.id, evidenceId, found.build.id);
+    const row = await this.rt.builds.findEvidence(found.kase.id, evidenceId, found.build.id, buildId !== undefined);
     if (row === undefined) return fail("getEvidence", route, "not_found", messages.noEvidence(evidenceId));
     const citing = await this.rt.builds.citingModules(found.build.id, evidenceId);
     return ok(
@@ -396,15 +397,18 @@ export class ApiService {
    * GET /recent-cases (C31): cases anyone can open, newest first. Public builds only (a live analysis
    * belongs to no session; the demo case is seeded without one): never an owner, a wallet or a note.
    */
-  async listRecentCases(limitParam: unknown): Promise<RouteResult> {
+  async listRecentCases(limitParam: unknown, mintParam?: unknown): Promise<RouteResult> {
     const route = "GET /recent-cases";
     const limit = limitParam === undefined || limitParam === "" ? RECENT_CASES_DEFAULT : Number(limitParam);
     if (!Number.isInteger(limit) || limit < 1 || limit > RECENT_CASES_MAX) return fail("listRecentCases", route, "bad_request", messages.badLimit(RECENT_CASES_MAX));
+    const mint = mintParam === undefined ? undefined : asText(mintParam).trim();
+    if (mint !== undefined && !BASE58_ADDRESS.test(mint)) return fail("listRecentCases", route, "bad_request", messages.invalidMint);
     /* Live: the fictional example case is reached from its own button, never listed as a token someone analyzed. */
     const live = this.rt.config.dataMode === "live";
-    const rows = (await this.rt.builds.recentPublicCases(live ? limit + 1 : limit)).filter(row => !live || row.caseId !== this.rt.web.caseId).slice(0, limit);
+    const rows = (await this.rt.builds.recentPublicCases(live ? limit + 1 : limit, mint)).filter(row => !live || row.caseId !== this.rt.web.caseId).slice(0, limit);
     const data = rows.map(row => ({
       case_id: row.caseId,
+      ...(mint === undefined ? {} : { build_id: row.buildId }),
       mint: row.mint,
       /* An overview that could not read the token names it by its mint and says "not read". */
       name: listText(row.name, [row.mint, NOT_READ]),

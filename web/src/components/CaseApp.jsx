@@ -339,10 +339,10 @@ export function CaseApp({ app, onPick, onInvestigate, onHome }) {
       watchBusy.current = false;
     }
   };
-  const exportPdf = async () => {
+  const exportPdf = async format => {
     if (app.report.busy || app.caseError) return;
     const at = setNotice("PREPARING PDF…");
-    const res = await app.exportReport();
+    const res = await app.exportReport(format);
     sayLater(at, res.ok ? `PDF SAVED · ${res.file}` : `EXPORT FAILED · ${res.error}`);
   };
 
@@ -396,7 +396,7 @@ export function CaseApp({ app, onPick, onInvestigate, onHome }) {
     l: () => openSheet("log"),
     y: copyMint,
     w: watch,
-    x: exportPdf
+    x: () => document.getElementById("export-btn")?.click()
   };
   /* The evidence as a dialog keeps the stage still under it: only stepping through the evidence works,
      and any other key says so instead of doing nothing. */

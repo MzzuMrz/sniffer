@@ -6,7 +6,6 @@ import {
   getBase64Encoder,
   getProgramDerivedAddress,
   getU16Encoder,
-  getUtf8Decoder,
   isOffCurveAddress,
 } from "@solana/kit";
 
@@ -104,32 +103,36 @@ export function decodeBondingCurve(data: Uint8Array): { complete: boolean; creat
 }
 
 /** Metaplex Token Metadata (`MetadataV1`): name, symbol, uri and whether it can still change. */
-export function decodeMetaplexMetadata(data: Uint8Array): { name: string; symbol: string; uri: string; isMutable: boolean; updateAuthority: string } | null {
+export function decodeMetaplexMetadata(data: Uint8Array): { name: string; symbol: string; uri: string; isMutable: boolean; updateAuthority: string; invalidUtf8: boolean } | null {
   if (data.length < 65 || data[0] !== 4) return null;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  let offset = 1;
-  const updateAuthority = addressAt(data, offset);
-  offset += 64;
-  const text = (): string => {
+  const updateAuthority = addressAt(data, 1);
+  let offset = 65, invalidUtf8 = false;
+  const text = (): string | null => {
+    if (offset + 4 > data.length) return null;
     const length = view.getUint32(offset, true);
     offset += 4;
-    const value = getUtf8Decoder().decode(data.subarray(offset, offset + length)).replace(/\0+$/, "");
+    if (length > data.length - offset) return null;
+    const bytes = data.subarray(offset, offset + length);
     offset += length;
-    return value;
+    try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes).replace(/\0+$/, ""); }
+    catch {
+      invalidUtf8 = true;
+      return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes).replace(/\0+$/, "");
+    }
   };
-  const name = text();
-  const symbol = text();
-  const uri = text();
+  const name = text(), symbol = text(), uri = text();
+  if (name === null || symbol === null || uri === null || offset + 3 > data.length) return null;
   offset += 2; // seller_fee_basis_points
-  const hasCreators = data[offset] === 1;
-  offset += 1;
+  const hasCreators = data[offset++] === 1;
   if (hasCreators) {
+    if (offset + 4 > data.length) return null;
     const count = view.getUint32(offset, true);
     offset += 4 + count * 34;
   }
   offset += 1; // primary_sale_happened
   if (offset >= data.length) return null;
-  return { name, symbol, uri, isMutable: data[offset] === 1, updateAuthority };
+  return { name, symbol, uri, isMutable: data[offset] === 1, updateAuthority, invalidUtf8 };
 }
 
 /** The first 8 bytes of base58 instruction data, as hex. */

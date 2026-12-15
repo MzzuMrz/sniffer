@@ -1,3 +1,4 @@
+import { GECKOTERMINAL_POOL } from "../contract/modules/deployer.js";
 import type { Finding, Gap } from "../domain/analysis.js";
 import { screenDate, screenDateTime, short, usd } from "../format/index.js";
 import { template } from "../text/templates.js";
@@ -145,10 +146,22 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
 
   const marketSources = [marketCap, volume, liquidity, marketActivity, p.market("peak_market_cap_usd"), ...p.readings("holder_count"), p.market("observed_holder_count")].filter(m => m !== undefined).map(m => m.source);
   const mintRead = p.facts.account_reads.find(r => r.kind === "mint");
+  const metadata = p.facts.account_reads.find(r => r.kind === "metadata" && r.outcome === "ok");
+  const history = p.facts.market_path;
+  const daysAfter = (at: string | null): number | null => at === null ? null :
+    Math.max(0, Math.round((Date.parse(at.slice(0, 10)) - Date.parse(token.created_at.slice(0, 10))) / 86_400_000));
   return {
     payload: {
       name: token.name,
       symbol: `$${token.symbol}`,
+      ...(metadata !== undefined && metadata.slot !== null && metadata.observed.name !== undefined && metadata.observed.symbol !== undefined ? { identity: {
+        name: metadata.observed.name, symbol: metadata.observed.symbol, account: metadata.account, slot: metadata.slot, source: metadata.source,
+        read_at: metadata.read_at, ...(metadata.observed.invalid_utf8 ? { invalid_utf8: true } : {}),
+      } } : {}),
+      ...(history === undefined ? {} : { market_chart: {
+        window_days: 30 as const, points: history.path, peak_day: daysAfter(history.peak_at), last_active_day: daysAfter(history.last_active_at),
+        pool_url: history.pool === null ? null : `${GECKOTERMINAL_POOL}${history.pool}`, read_at: history.read_at,
+      } }),
       chips: ["Solana", ...(pump ? [token.migrated_at === null ? "pump.fun" : "pump.fun -> PumpSwap"] : token.launchpad === null ? [] : [token.launchpad])],
       intro: intro({}),
       token: rows,

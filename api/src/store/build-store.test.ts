@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { evidenceCitations } from "../db/schema.js";
 import type { ModuleId } from "../contract/index.js";
 import type { ModuleSource } from "../demo/demo-source.js";
 import { ModuleRunner } from "../jobs/module-runner.js";
@@ -45,6 +46,15 @@ describe("a module's status", () => {
     expect((await builds.findEvidence("0142", "E-16", build.id))?.text).toBe(row.text);
     expect((await builds.findEvidence("0142", "E-16", next.build.id))?.text).toBe("Later build description");
     expect(await builds.findEvidence("0142", "E-01", next.build.id)).toBeUndefined();
+  });
+  it("requires build membership when a pinned alias has only a legacy evidence row", async () => {
+    const { builds, database } = api.runtime;
+    const { build } = await builds.createBuild({ caseId: "0142", sessionId: null, mint: MINT, faults: {} });
+    // E-01 already exists in the case's alias catalog, but this build did not cite it.
+    expect(await builds.findEvidence("0142", "E-01", build.id)).toBeDefined();
+    expect(await builds.findEvidence("0142", "E-01", build.id, true)).toBeUndefined();
+    await database.db.insert(evidenceCitations).values({ buildId: build.id, module: "overview", alias: "E-01" });
+    expect(await builds.findEvidence("0142", "E-01", build.id, true)).toBeDefined();
   });
   it("never moves back from how it ended, and a later change is a no-op at the same number", async () => {
     const { builds } = api.runtime;

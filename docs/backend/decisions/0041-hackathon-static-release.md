@@ -1,6 +1,6 @@
 # 0041 · Hackathon release on Cloudflare with dated evidence
 
-Date: 2026-12-12 · Status: prepared for approval on `feat/hackathon-ready`.
+Date: 2026-12-12 · Status: archived for the final delivery. Production assumptions superseded by [ADR 0043](0043-long-tail-live-submission.md).
 
 ## Context
 

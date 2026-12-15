@@ -157,10 +157,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .recent a { display: block; padding: 8px 10px; border: 1px solid var(--faint); text-decoration: none; font-size: var(--step--1);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent a:hover { border-color: var(--edge); }
-.no-wallet a { color: var(--fg); }
 .btn.big { padding: 12px 24px; font-size: var(--step-0); min-width: 260px; justify-content: center; }
 .gate-act .fine { margin-top: 14px; font-size: var(--step--1); color: var(--dim); max-width: 62ch; }
-.gate-error { margin-top: 12px; font-size: var(--step--1); border-left: 2px solid var(--fg); padding-left: 10px; text-align: left; }
 .link { all: unset; cursor: pointer; font-size: var(--step--1); color: var(--gray); border-bottom: 1px solid var(--line); padding-bottom: 1px; }
 .link:hover { color: var(--fg); border-color: var(--fg); }
 .link:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
@@ -472,10 +470,6 @@ textarea.field { resize: vertical; min-height: 4.5em; width: 100%; }
 /* Wallet sign-in, once, at the right of the case bar: what state you are in, in words. */
 .wallet { position: relative; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--step--1); min-width: 0; flex: none; }
 .wallet-who { color: var(--fg); white-space: nowrap; }
-/* The error floats under the control, so the bar never reflows. */
-.wallet-error { position: absolute; top: calc(100% + var(--sp-2)); right: 0; z-index: 16; width: min(340px, 90vw);
-  background: var(--bg); border: 1px solid var(--line); padding: var(--sp-2) var(--sp-3); color: var(--fg); font-size: var(--fs-micro); line-height: 1.5; }
-.wallet-error a { color: var(--fg); }
 .narrow-only { display: none; }
 @media (max-width: 719px) { .narrow-only { display: block; } }
 
@@ -1576,7 +1570,6 @@ footer .legal { font-size: var(--t-with); }
   font: 400 var(--t-with)/1.2 var(--f-read); color: var(--fg); }
 .side > .wallet .cmd.wallet-btn:hover { border-color: var(--fg); }
 .side > .wallet .cmd.wallet-btn:disabled { border-color: var(--line); color: var(--dim); }
-.side > .wallet .wallet-error { position: static; width: auto; margin: 0; padding: 8px 10px; }
 /* A phone: the side column is one line over the module; the wallet keeps one short row under it. */
 @media (max-width: 719px) {
   .side > .wallet { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 6px; padding: 6px 0 0; }
@@ -1775,3 +1768,50 @@ footer .legal { font-size: var(--t-with); }
 }
 .study-method ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width: 86ch; font-size: var(--t-with); color: var(--gray); }
 .study-method b { color: var(--fg); font-weight: 400; }
+
+.report-dialog, .wallet-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  padding: clamp(1rem, 4vw, 1.8rem);
+  border: 1px solid #777;
+  color: #eee;
+  background: #101010;
+  font: inherit;
+}
+.report-dialog::backdrop, .wallet-dialog::backdrop { background: #000a; }
+.report-dialog-head, .wallet-dialog-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.report-dialog h2, .wallet-dialog h2 { font-size: 1.2rem; margin: 0; }
+.report-dialog p { margin: .65rem 0 1.2rem; color: #bbb; }
+.wallet-dialog { width: min(29rem, calc(100vw - 2rem)); background: var(--surface); color: var(--fg); border-color: var(--edge); }
+.wallet-dialog-head > .cmd { min-height: 44px; }
+.wallet-dialog p { margin: .6rem 0; }
+.wallet-dialog .wallet-dialog-mint { overflow-wrap: anywhere; font-family: var(--mono); font-size: .85rem; }
+.wallet-dialog .wallet-dialog-note, .wallet-dialog .wallet-dialog-error { color: var(--gray); }
+.wallet-dialog .wallet-dialog-note { margin-bottom: 1rem; }
+.wallet-dialog .btn { min-height: 44px; }
+.wallet-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.archive { scroll-margin-top: 1.5rem; }
+.archive .archive-form { gap: 8px; margin-top: 1rem; }
+.archive-form input { padding: 10px 12px; border: 1px solid var(--edge); min-height: 44px; }
+.archive-form .btn { min-height: 44px; }
+.archive-status:not(:empty) { margin-top: .75rem; color: var(--gray); }
+.archive-result { margin-top: 8px; }
+.report-choice {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  padding: .8rem 1rem;
+  gap: .35rem .8rem;
+  grid-template-columns: 1fr auto;
+  background: #181818;
+  color: inherit;
+  border: 1px solid #555;
+  font: inherit;
+  cursor: pointer;
+}
+.report-choice + .report-choice { margin-top: .65rem; }
+.report-choice:hover, .report-choice:focus-visible { border-color: #ddd; background: #262626; }
+.report-choice span, .report-choice small { color: #ccc; font-size: .85em; }
+.report-choice small { grid-column: 1 / -1; }
+@media (max-width: 420px) { .report-choice { grid-template-columns: 1fr; } }

@@ -6,13 +6,16 @@ import { layoutHolderMap } from "./holder-map.js";
 import { PdfDoc } from "./pdf.js";
 import { deriveSignals } from "./signals.js";
 import { renderReport } from "./report-layout.js";
+import { renderExecutiveReport } from "./report-executive.js";
+import { EVIDENCE_ALIAS } from "./evidence-refs.js";
+import { tokenIdentity } from "./token-identity.js";
 
 const BLACK = [0.06, 0.06, 0.06];
 const GRAY = [0.42, 0.43, 0.43];
 const LIGHT = [0.85, 0.86, 0.86];
 /* The screen's two warnings, darkened for paper: amber not proven yet, red looks off. */
-const AMBER = [0.72, 0.48, 0.02];
-const RED = [0.78, 0.18, 0.13];
+const AMBER = [0.37, 0.37, 0.37];
+const RED = [0.2, 0.2, 0.2];
 /** Every evidence id a payload cites, in order of appearance. */
 function citedIds(value, into = new Set()) {
   if (Array.isArray(value)) value.forEach(v => citedIds(v, into));
@@ -30,10 +33,15 @@ function citedIds(value, into = new Set()) {
  * @param {object} api  the page's API client (mock or real)
  * @param {{ caseId: string, demo: boolean, title?: string, mint?: string, url?: string }} c
  */
-export async function buildCaseReport(api, c) {
-  const kase = await api.getCase(c.caseId);
+export async function loadReportSnapshot(api, c) {
+  const kase = await api.getCase(c.caseId, { buildId: c.buildId });
   if (!kase.ok) throw new Error(kase.error.message);
   const buildId = kase.meta?.build_id;
+  if (kase.data.id && kase.data.id !== c.caseId) throw new Error("The report received another case.");
+  if (c.buildId && c.buildId !== buildId) throw new Error("The selected build is unavailable. Reopen the case and try again.");
+  if (buildId && Object.values(kase.data.modules || {}).some(status => status === "queued" || status === "building")) {
+    throw new Error("This build is still reading sources. Export is available when the build finishes.");
+  }
   const options = buildId ? { buildId } : {};
   const missing = [];
   const sameBuild = res => {
@@ -41,8 +49,10 @@ export async function buildCaseReport(api, c) {
     return res;
   };
   const modules = {};
-  for (const m of ["overview", "summary", "holders", "security", "deployer", "funding", "social"]) {
-    const res = sameBuild(await api.getModule(c.caseId, m, options));
+  const reportModules = ["overview", "summary", "holders", "security", "deployer", "funding", "social"];
+  const reads = await Promise.all(reportModules.map(m => api.getModule(c.caseId, m, options)));
+  for (const [i, m] of reportModules.entries()) {
+    const res = sameBuild(reads[i]);
     if (res.ok) modules[m] = { data: res.data, meta: res.meta };
     else missing.push(`Module ${m}: ${res.error?.message || "unavailable"}`);
   }
@@ -57,47 +67,83 @@ export async function buildCaseReport(api, c) {
 
   const ids = [...citedIds([...Object.values(modules).map(m => m.data), signals.items])];
   const evidence = [];
-  for (const id of ids) {
+  const evidenceMeta = {};
+  const signaturesSeen = new Map();
+  for (const id of ids) if (!EVIDENCE_ALIAS.test(id)) throw new Error(`Invalid evidence alias: ${id}`);
+  const readEvidence = async id => {
     const res = sameBuild(await api.getEvidence(c.caseId, id, { ...options, waitForRateLimit: true }));
     if (!res.ok) throw new Error(`Evidence ${id} could not be read: ${res.error?.message || "unavailable"}`);
     if (res.data?.id !== id) throw new Error(`Evidence ${id} returned a different ID`);
     const record = res.data;
+    evidenceMeta[id] = res.meta;
     const signatures = new Set(record.signatures);
+    if (!signatures.size && record.kind === "tx" && record.ref) signatures.add(record.ref);
+    // A legacy group can overlap another group. A second canonical record for the same transaction cannot.
+    if (record.kind === "tx" && signatures.size === 1) {
+      const [signature] = signatures;
+      if (signaturesSeen.has(signature)) throw new Error(`Transaction ${signature} has duplicate evidence IDs: ${signaturesSeen.get(signature)} and ${id}`);
+      signaturesSeen.set(signature, id);
+    }
     if (record.movements?.some(move => !signatures.has(move.signature))) {
       throw new Error(`Evidence ${id} contains a movement from an uncited transaction`);
     }
-    evidence.push(record);
+    const movements = new Set();
+    for (const move of record.movements ?? []) {
+      if (move.instruction === undefined) continue;
+      const key = `${move.signature}:${move.instruction}`;
+      if (movements.has(key)) throw new Error(`Evidence ${id} duplicates movement ${key}`);
+      movements.add(key);
+    }
+    return { ...record, ...(record.signatures ? { signatures: [...new Set(record.signatures)] } : {}) };
+  };
+  for (let i = 0; i < ids.length; i += 4) {
+    evidence.push(...await Promise.all(ids.slice(i, i + 4).map(readEvidence)));
   }
   /* Listed by id, as the lines cite them: E-01 to E-16, then S-01. */
   evidence.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 
 
-  const ov = modules.overview?.data;
-  const symbol = ov?.symbol || "";
-  const name = ov?.name || c.title || "";
   const mint = kase.data.mint || c.mint || "";
-  const generated = new Date().toISOString();
-  /* Where the case opens, with every piece of evidence one click away: on the cover and in each footer. */
-  let publicBase = import.meta.env?.VITE_SITE_URL || c.url || "";
+  const identity = tokenIdentity(modules.overview?.data, mint);
+  let publicBase = "";
   try {
-    const parsed = new URL(publicBase);
-    if (!/^https?:$/.test(parsed.protocol) || /^(localhost|127\.|0\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(parsed.hostname)) publicBase = "";
-  } catch { publicBase = ""; }
-  const caseUrl = publicBase ? `${publicBase.replace(/\/+$/, "")}/?case=${encodeURIComponent(c.caseId)}` : "";
+    const url = new URL(import.meta.env?.VITE_SITE_URL || c.url);
+    if (/^https?:$/.test(url.protocol) && !/^(localhost|127\.|0\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname)) publicBase = url.origin;
+  } catch { /* Offline exports have no public origin. */ }
+  const casePath = `/?case=${encodeURIComponent(c.caseId)}`;
+  const caseUrl = publicBase ? `${publicBase}${casePath}${buildId ? `&build_id=${encodeURIComponent(buildId)}` : ""}` : "";
+  const sourceUrl = alias => !c.demo && publicBase && buildId
+    ? `${publicBase}/api/cases/${encodeURIComponent(c.caseId)}/evidence/${alias}?build_id=${encodeURIComponent(buildId)}`
+    : "";
+  const groupUrl = group => caseUrl ? `${caseUrl}&group=${encodeURIComponent(group)}#summary` : "";
+  return { c, kase, modules, signals, evidence, evidenceMeta, missing, buildId, caseUrl, sourceUrl, groupUrl, publicBase, identity, mint };
+}
 
+export function buildReportPdf(snapshot, format = "forensic") {
+  if (!["executive", "forensic"].includes(format)) throw new Error("Unknown report format.");
+  const { c, publicBase, identity, mint, evidence, kase } = snapshot;
+  const name = identity.paperLabel;
+  const edition = format === "executive" ? "Executive report" : "Forensic report";
+  const generated = new Date().toISOString();
   const doc = new PdfDoc({
-    title: `Sniffer case ${c.caseId}${symbol ? ` · ${symbol}` : ""}`,
+    title: `Sniffer ${edition} · ${name} · ${c.caseId}`,
     author: "Sniffer",
-    subject: `Sniffer onchain research case file${name ? ` for ${name}` : ""}. Evidence-backed; no verdicts, no trading advice.`,
+    subject: `Onchain research snapshot ${kase.meta?.read_at || kase.data.opened_at || ""}`,
     keywords: ["Sniffer", "Solana", `case ${c.caseId}`, mint].filter(Boolean),
     creator: `Sniffer${publicBase ? ` (${publicBase})` : ""}`,
     producer: "Sniffer report",
-    font: "sans", evidenceLinks: true, margin: 44, top: 78, bottom: 62,
+    font: "sans", evidenceLinks: format === "forensic" ? new Set(evidence.map(e => e.id)) : false,
+    margin: 44, top: 70, bottom: 61,
   });
+  const model = { ...snapshot, edition, generated, name, drawHolderMap };
+  const bytes = (format === "executive" ? renderExecutiveReport : renderReport)(doc, model);
+  const caseFile = c.caseId.replace(/[^a-z0-9-]/gi, "-");
+  return { bytes, file: `sniffer-case-${caseFile}-${identity.fileLabel}-${format}.pdf`, pages: doc.pages.length, attachments: doc.attachments };
+}
 
-  const bytes = renderReport(doc, { c, kase, modules, signals, evidence, missing, buildId, caseUrl, generated, name, symbol, mint, drawHolderMap });
-  const file = `sniffer-case-${c.caseId}${symbol ? `-${symbol.replace(/[^A-Za-z0-9]/g, "")}` : ""}.pdf`;
-  return { bytes, file, attachments: doc.attachments };
+/** The two formats can be rendered from the same captured response set. */
+export async function buildCaseReport(api, c, format = "forensic") {
+  return buildReportPdf(await loadReportSnapshot(api, c), format);
 }
 
 /* The holder map on paper: the screen's layout (lib/holder-map.js) at Courier 9 pt, in ink. A level is the

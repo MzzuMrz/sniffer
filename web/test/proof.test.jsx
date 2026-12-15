@@ -24,7 +24,7 @@ describe("recorded proof beside the fictional hosted example", () => {
   it.each(["/launchpads", "/launchpads/"])("the mock study at %s points to the recorded evidence on the home page", path => {
     history.replaceState(null, "", path);
     render(<App />);
-    expect(screen.getByText("This deployment is the fictional demo. The study API is not hosted here.")).toBeTruthy();
+    expect(screen.getByText("This static preview has no study API.")).toBeTruthy();
     const target = new URL(screen.getByRole("link", { name: /See the real historical run/ }).href);
     expect(target.pathname).toBe("/");
     expect(target.hash).toBe("#proof");

@@ -9,6 +9,17 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.14.0 · 2026-12-15 · mint archive and evaluator (additive)
+
+An exact `mint` filter on `GET /recent-cases` returns finished public matches with their `build_id`.
+The web evaluator uses `POST /cases?evaluate=true` to require a signed-in wallet even for cached cases.
+
+## 1.13.0 · 2026-12-13 · report snapshot and reconciliation (additive)
+
+Case reads can pin `build_id`. Overview may include original metadata, account provenance and a
+dated CoinGecko market path. Creator SOL ledgers optionally expose protocol settlements, WSOL
+balance effects, ordered comparisons and history coverage separately.
+
 ## 1.12.0 · 2026-12-12 · limitations in every module (additive)
 
 Every module can return optional `gaps` using the existing `{tag, text, ev?}` shape. New live builds

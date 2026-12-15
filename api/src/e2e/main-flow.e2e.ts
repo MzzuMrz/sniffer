@@ -1,9 +1,11 @@
+import { sign } from "node:crypto";
 import type { Server } from "node:http";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
 import { differencesHook } from "../presenters/grain-differences.js";
 import { serveWeb } from "../tools/serve-web.js";
+import { testWallet } from "../testing/wallet.js";
 
 /*
  * The site as it is deployed (web/dist, the React build), unchanged. With THREADLINE_API_BASE set before
@@ -69,9 +71,22 @@ async function pick(page: Page, module: string): Promise<void> {
 
 /** The stage's one prompt (Prompt.jsx), opened from its line at the foot: the contract field lives there. */
 async function askFor(page: Page, mint: string): Promise<void> {
+  const wallet = testWallet();
+  await page.exposeFunction("signEvaluatorMessage", (bytes: number[]) => [...sign(null, Buffer.from(bytes), wallet.privateKey)]);
+  await page.evaluate(address => {
+    Object.assign(globalThis, {
+      phantom: { solana: {
+        connect: () => ({ publicKey: { toBase58: () => address } }),
+        signMessage: async (message: Uint8Array) => ({
+          signature: new Uint8Array(await Reflect.get(globalThis, "signEvaluatorMessage")([...message])),
+        }),
+      } },
+    });
+  }, wallet.address);
   await page.click("#prompt-btn");
   await page.fill("#ca", mint);
   await page.click("#ca-form button[type=submit]");
+  await page.getByRole("dialog", { name: "Connect wallet" }).getByRole("button", { name: "Connect wallet and continue" }).click();
 }
 
 async function openSite(page: Page, query = ""): Promise<string[]> {

@@ -10,6 +10,7 @@ import type { CallContext } from "../providers/meter.js";
 import type { RawRef } from "../providers/raw-store.js";
 import {
   AMM_PROGRAMS,
+  METAPLEX_PROGRAM,
   PUMP_AMM_PROGRAM,
   PUMP_PROGRAM,
   SYSTEM_PROGRAM,
@@ -52,7 +53,7 @@ const parsedMint = z
   })
   .loose();
 const tokenMetadataState = z
-  .object({ updateAuthority: z.string().nullable().optional(), name: z.string(), symbol: z.string(), uri: z.string().optional() })
+  .object({ mint: z.string().optional(), updateAuthority: z.string().nullable().optional(), name: z.string(), symbol: z.string(), uri: z.string().optional() })
   .loose();
 const metadataPointerState = z.object({ authority: z.string().nullable().optional(), metadataAddress: z.string().nullable().optional() }).loose();
 
@@ -132,27 +133,31 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
   let isMutable: boolean | undefined;
   let metadataUri: string | null = null;
   let metadataAccount = mint;
+  let invalidUtf8 = false;
   /* A Token-2022 mint keeps its metadata in its own extension; one without it (as many created
      before the extension existed) has a Metaplex account like any SPL token, read in the same call. */
   const extension = program === TOKEN_2022_PROGRAM ? tokenMetadataState.safeParse(extensions.find(e => e.extension === "tokenMetadata")?.state) : undefined;
-  if (extension?.success === true) {
+  const pointer = metadataPointerState.safeParse(extensions.find(e => e.extension === "metadataPointer")?.state);
+  const pointerTarget = pointer.data?.metadataAddress;
+  const externalPointer = pointerTarget !== null && pointerTarget !== undefined && pointerTarget !== mint;
+  if (extension?.success === true && !externalPointer && (extension.data.mint === undefined || extension.data.mint === mint)) {
     const metadata = extension.data;
-    const pointer = metadataPointerState.safeParse(extensions.find(e => e.extension === "metadataPointer")?.state);
     name = metadata.name;
     metadataUri = metadata.uri === undefined || metadata.uri.trim() === "" ? null : metadata.uri.trim();
     symbol = metadata.symbol;
     const pointerLocked = !pointer.success || ((pointer.data.authority ?? null) === null && (pointer.data.metadataAddress ?? mint) === mint);
     isMutable = !((metadata.updateAuthority ?? null) === null && pointerLocked);
   } else {
-    const data = base64Data(metaplexAccount ?? null);
+    const data = !externalPointer && metaplexAccount?.owner === METAPLEX_PROGRAM && !metaplexAccount.executable ? base64Data(metaplexAccount) : null;
+    if (data !== null) r.raws.set(`account:${pump.metadata}:${slot}`, accounts.raw);
     const metadata = data === null ? null : decodeMetaplexMetadata(data);
-    metadataAccount = pump.metadata;
+    metadataAccount = externalPointer ? pointerTarget : pump.metadata;
     if (metadata !== null) {
       name = metadata.name;
       metadataUri = metadata.uri.trim() === "" ? null : metadata.uri.replace(/\0+$/, "").trim();
       symbol = metadata.symbol;
       isMutable = metadata.isMutable;
-      r.raws.set(`account:${pump.metadata}:${slot}`, accounts.raw);
+      invalidUtf8 = metadata.invalidUtf8;
     }
   }
   const accountReads: AccountRead[] = [
@@ -171,8 +176,8 @@ export async function readToken(r: ReadContext, mint: string, module: ModuleId):
       read_at: readAt,
     },
     isMutable === undefined
-      ? { account: metadataAccount, kind: "metadata", slot: null, outcome: "error", detail: "no metadata found for this mint", observed: {}, source: SOURCE.rpc, read_at: readAt }
-      : { account: metadataAccount, kind: "metadata", slot, outcome: "ok", observed: { is_mutable: isMutable }, source: SOURCE.rpc, read_at: readAt },
+      ? { account: metadataAccount, kind: "metadata", slot: null, outcome: "error", detail: externalPointer ? "an external Token-2022 metadata pointer whose account layout was not verified" : "no valid inline or Metaplex metadata found for this mint", observed: {}, source: SOURCE.rpc, read_at: readAt }
+      : { account: metadataAccount, kind: "metadata", slot, outcome: "ok", observed: { is_mutable: isMutable, name, symbol, ...(invalidUtf8 ? { invalid_utf8: true } : {}) }, source: SOURCE.rpc, read_at: readAt },
   ];
 
   /* Not a pump.fun coin: there is no curve to read the launch from, so the mint's own creation (ADR 0036). */

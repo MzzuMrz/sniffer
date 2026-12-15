@@ -150,6 +150,7 @@ type Part = {
   history_reads: HistoryRead[];
   holdings: CaseFacts["holdings"];
   market: MarketReading[];
+  marketPath?: NonNullable<CaseFacts["market_path"]>;
   launches: LaunchFact[];
   sourceReads: SourceRead[];
 };
@@ -452,7 +453,9 @@ export class LiveModuleSource implements ModuleSource {
       const quote = read.quotes?.get(token.token.mint);
       if (quote) market.push({ field: "market_cap_usd", ...quote });
       if (h) market.push({ field: "market_active_days", value: String(h.active_days), ...(h.last_active_at ? { at: h.last_active_at } : {}), source: h.source, read_at: h.read_at });
-      return { ...EMPTY, market, sourceReads: read.sourceReads };
+      return { ...EMPTY, market, sourceReads: read.sourceReads,
+        ...(h === undefined ? {} : { marketPath: { path: h.path, pool: h.pool, peak_at: h.peak?.at ?? null, last_active_at: h.last_active_at, source: h.source, read_at: h.read_at } }),
+      };
     });
   }
 
@@ -499,6 +502,7 @@ export class LiveModuleSource implements ModuleSource {
       /* A failed metadata read is said once: by social when it ran, by the links part otherwise. */
       source_reads: [...token.sourceReads, ...part.sourceReads, ...(part.social === undefined ? (part.links?.sourceReads ?? []) : [])],
       market: part.market,
+      ...(part.marketPath === undefined ? {} : { market_path: part.marketPath }),
       scores: [],
       launches: part.launches,
       ...(part.thirdParty === undefined ? {} : { third_party_checks: part.thirdParty }),
@@ -657,6 +661,7 @@ function joinParts(parts: readonly Part[]): Part {
   for (const p of parts) wallets.push(...p.wallets);
   const launches = new Map<string, LaunchFact>();
   for (const p of parts) for (const l of p.launches) launches.set(l.mint, l);
+  const marketPath = parts.find(p => p.marketPath !== undefined)?.marketPath;
   const social = parts.find(p => p.social !== undefined)?.social;
   const links = parts.find(p => p.links !== undefined)?.links;
   const thirdParty = parts.find(p => p.thirdParty !== undefined)?.thirdParty;
@@ -669,6 +674,7 @@ function joinParts(parts: readonly Part[]): Part {
     history_reads: parts.flatMap(p => p.history_reads),
     holdings,
     market: parts.flatMap(p => p.market),
+    ...(marketPath === undefined ? {} : { marketPath }),
     launches: [...launches.values()],
     sourceReads: parts.flatMap(p => p.sourceReads),
   };

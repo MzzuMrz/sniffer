@@ -29,15 +29,16 @@ export class CasesController {
     @Body() body: unknown,
     @Headers("x-demo-fault") fault: string | undefined,
     @Headers("cache-control") cacheControl: string | undefined,
+    @Query("evaluate") evaluate: string | undefined,
   ): Promise<void> {
     /* Live mode: `Cache-Control: no-cache` reads every source again ("bajo demanda"). */
     const refresh = /\bno-cache\b/i.test(cacheControl ?? "");
-    await send(reply, this.runtime, this.api.createCase(principalOf(req), body, fault, { refresh, ip: req.ip }));
+    await send(reply, this.runtime, this.api.createCase(principalOf(req), body, fault, { refresh, evaluate: evaluate === "true", ip: req.ip }));
   }
 
   @Get("cases/:id")
-  async getCase(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
-    await send(reply, this.runtime, this.api.getCase(sessionOf(req), id));
+  async getCase(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string, @Query("build_id") buildId?: string): Promise<void> {
+    await send(reply, this.runtime, this.api.getCase(sessionOf(req), id, buildId));
   }
 
   /** Build status as Server-Sent Events: current state on connect, one event per change, then `done`. */
@@ -124,8 +125,8 @@ export class PublicController {
   ) {}
 
   @Get("recent-cases")
-  async listRecentCases(@Res() reply: FastifyReply, @Query("limit") limit: string | undefined): Promise<void> {
-    await send(reply, this.runtime, this.api.listRecentCases(limit));
+  async listRecentCases(@Res() reply: FastifyReply, @Query("limit") limit: string | undefined, @Query("mint") mint: string | undefined): Promise<void> {
+    await send(reply, this.runtime, this.api.listRecentCases(limit, mint));
   }
 
   @Post("events")

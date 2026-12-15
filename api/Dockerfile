@@ -50,7 +50,7 @@ RUN rm -rf api/dist/e2e api/dist/phase1-report.js api/dist/phase2-report.js api/
 FROM ${RUNTIME_IMAGE} AS runtime
 LABEL org.opencontainers.image.title="threadline-api" \
       org.opencontainers.image.description="Sniffer API, module workers and watch service" \
-      org.opencontainers.image.source="https://github.com/akathiago/threadline"
+      org.opencontainers.image.source="https://github.com/MzzuMrz/sniffer"
 COPY --from=assemble /app /app
 WORKDIR /app/api
 ENV NODE_ENV=production \

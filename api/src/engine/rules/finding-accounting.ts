@@ -34,7 +34,7 @@ export function run(ctx: Context): void {
   for (const tx of rowTxs) citeTx(ctx, tx);
   if (!ledger.complete || ledger.unresolved.length > 0 || ledger.rows.length === 0) {
     makeGap(ctx, { rule: id, module: "funding", kind: "check_failed", tag: "open", keys: rowTxs.filter(tx => ledger.unresolved.includes(tx.signature)).map(tx => citeTx(ctx, tx)),
-      text: `Creator SOL ledger ${ledger.from} to ${ledger.to}: ${ledger.complete ? "history interval covered" : "history interval incomplete; coverage of failed-transaction fees and exact decoding are required"}; ${ledger.unresolved.length} transactions have unexplained native balance changes, gaps between recorded balances or unverified same-slot order. ${ledger.rows.filter(r => r.unexplained !== "0" || r.discontinuity !== "0").map(r => `${short(r.signature)}: unexplained ${sol(r.unexplained)}, intervening change ${sol(r.discontinuity)}`).join("; ")}`,
+      text: `Creator SOL ledger ${ledger.from} to ${ledger.to}: ${ledger.coverage.history_complete ? "history interval covered" : "history interval incomplete, including possible failed-transaction fees"}; ${ledger.unresolved.length} of ${ledger.rows.length} observed transactions have unexplained balance changes, gaps between recorded balances or incomplete accounting. See the ledger for amounts and source transactions.`,
     });
   }
   const previousTokens = new Map<string, { post: string; tx: (typeof ctx.txs)[number] }>();

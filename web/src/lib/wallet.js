@@ -3,6 +3,7 @@
    (Phantom, Solflare, Backpack). */
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+export const looksLikeMint = value => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value);
 
 /** Base58, as Solana writes addresses and signatures. */
 export function base58(bytes) {

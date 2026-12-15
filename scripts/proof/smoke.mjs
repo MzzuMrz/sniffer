@@ -36,7 +36,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "guide fits viewport");
     for (const path of ["/launchpads", "/launchpads/"]) {
       await page.goto(`${origin}${path}`);
-      await page.getByText("This deployment is the fictional demo. The study API is not hosted here.").waitFor();
+      await page.getByText("This static preview has no study API.").waitFor();
       await page.getByRole("link", { name: /See the real historical run/ }).click();
       await page.getByRole("heading", { name: "See what the code reads." }).waitFor();
       assert.equal(new URL(page.url()).pathname, "/");
@@ -50,8 +50,11 @@ try {
     await page.locator("#app-main[data-route='GET /cases/0142/modules/summary']").waitFor();
     const download = page.waitForEvent("download");
     await page.keyboard.press("x");
+    const dialog = page.getByRole("dialog", { name: "Export report" });
+    const format = viewport.width === 1440 ? "Executive" : "Forensic";
+    await dialog.getByRole("button", { name: new RegExp(`${format} report`) }).click();
     const file = await download;
-    assert.match(file.suggestedFilename(), /^sniffer-case-0142/);
+    assert.match(file.suggestedFilename(), new RegExp(`^sniffer-case-0142-.*-${format.toLowerCase()}\\.pdf$`));
     await file.saveAs(`${repo}build/proof/download-${viewport.width}.pdf`);
     await context.close();
   }

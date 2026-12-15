@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false, admin: false, listeners: [], newCase: null,
   eligible: true, freeUsed: false, rebuild: null, createErrors: [], signals: null, moduleReadAt: {}, caseUnreadable: "" }));
 const NEW_CASE = "abc123def456";
+const ARCHIVED_BUILD = "60a0630d-7253-4f6d-aded-7c25e99d9c0e";
 const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
 const WALLET = "FQbvcke7yA7NKitW4eUHBmNGR2RHiU7jVsEHJakq5Lzo";
 const SIGNATURE = "4kTq9hZa".repeat(11);
@@ -71,9 +72,12 @@ vi.mock("../src/contract.js", async importOriginal => {
       log("getMe");
       return { ok: true, data: { wallet: state.signedIn ? WALLET : null, free_analysis_used: state.signedIn && state.freeUsed, ...(state.signedIn ? { eligible: state.eligible } : {}) }, error: null, meta: { route: "GET /auth/me" } };
     },
-    listRecentCases: async () => ({ ok: true, data: [
-      { case_id: NEW_CASE, mint: REAL_MINT, name: "Verified by Sniffer", symbol: "BARCORE", read_at: "2026-11-17T10:00:00Z", status: "partial" },
-    ], error: null, meta: { read_at: "2026-11-17T10:00:00Z", sources: [], route: "GET /recent-cases" } }),
+    async listRecentCases(limit, { mint } = {}) {
+      log("listRecentCases", limit, mint);
+      const archived = { case_id: NEW_CASE, mint: REAL_MINT, name: "Verified by Sniffer", symbol: "BARCORE", read_at: "2026-11-17T10:00:00Z", status: "partial" };
+      const data = mint === undefined ? [archived] : mint === REAL_MINT ? [{ ...archived, build_id: ARCHIVED_BUILD }] : [];
+      return { ok: true, data, error: null, meta: { read_at: "2026-11-17T10:00:00Z", sources: [], route: "GET /recent-cases" } };
+    },
     getQueue: async () => ({ ok: true, data: { free_total: 100, free_used: 37, free_left: 63, closes_at: null, open: true, waiting: 0, building: 0, concurrency: 5 }, error: null, meta: { route: "GET /queue" } }),
     async getSignals(id) {
       log("getSignals", id);
@@ -95,13 +99,14 @@ const { default: App } = await import("../src/App.jsx");
 const main = () => document.getElementById("app-main");
 const node = id => document.getElementById(`node-${id}`);
 const wallet = () => document.getElementById("wallet-bar");
+const walletDialog = () => screen.getByRole("dialog", { name: "Connect wallet" });
 /** Waits until the module was asked for under this case id and its payload has rendered. */
 const opened = (caseId, module) =>
   waitFor(() => {
     expect(state.calls).toContain(`getModule ${caseId} ${module}`);
     /* The route stays out of sight, in data-route: the view rendered that module's payload. */
     expect(main()?.dataset.route).toBe(`GET /cases/0142/modules/${module}`);
-  }, { timeout: 6000 });   /* a case asked for from the gate opens after the gate's loader (at least 2.6 s) */
+  }, { timeout: 6000 });
 
 /** Renders the page and goes past the gate the way a reader without a wallet does. */
 function renderInside() {
@@ -152,6 +157,7 @@ beforeEach(() => {
 
 describe("a case the API opened", () => {
   it("uses the case id POST /cases answered for every later call, and stops describing case 0142", async () => {
+    state.signedIn = true;
     renderInside();
     await opened("0142", "summary");
     investigate(REAL_MINT);
@@ -216,6 +222,7 @@ describe("a case the API opened", () => {
 
 describe("an analysis that could not start", () => {
   it("a failure that passes offers to try again, and trying again opens the case", async () => {
+    state.signedIn = true;
     state.createErrors = [{ code: "chain_unavailable", message: "The chain could not be read right now to check this mint. Try again in a minute." }];
     renderInside();
     await opened("0142", "summary");
@@ -228,13 +235,14 @@ describe("an analysis that could not start", () => {
   });
 
   it("the day's cap says when it resets and offers no retry that cannot work", async () => {
+    state.signedIn = true;
     state.createErrors = [{ code: "daily_limit_reached", message: "Today's budget for reading the chain is spent. New analyses open again at 00:00 UTC (in about 5 h). Cases already analyzed still open for free." }];
     renderInside();
     await opened("0142", "summary");
     investigate(REAL_MINT);
     await waitFor(() => expect(document.getElementById("ca-error").textContent).toContain("00:00 UTC"));
     expect(document.getElementById("ca-retry")).toBeNull();
-    expect(document.getElementById("ca-signin")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Connect wallet" })).toBeNull();
   });
 });
 
@@ -345,8 +353,10 @@ describe("the wallet", () => {
     renderInside();
     await opened("0142", "summary");
     investigate(REAL_MINT);
-    await waitFor(() => expect(document.getElementById("ca-error").textContent).toBe("Connect a wallet to analyze a new token."));
-    fireEvent.click(document.getElementById("ca-signin"));
+    const dialog = await screen.findByRole("dialog", { name: "Connect wallet" });
+    expect(dialog.textContent).toContain("Connect a wallet to use the mint evaluator.");
+    expect(state.calls).not.toContain(`createCase ${REAL_MINT}`);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Connect wallet and continue" }));
     await opened(NEW_CASE, "summary");
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
     /* The wallet once, at the foot of the side column, apart from the index: the address and sign out,
@@ -378,6 +388,7 @@ describe("the wallet", () => {
     expect(button.getAttribute("title")).toContain("signs a message");
     expect(button.getAttribute("title")).toContain("No transaction");
     fireEvent.click(button);
+    fireEvent.click(within(walletDialog()).getByRole("button", { name: "Connect wallet" }));
     await waitFor(() => expect(wallet().textContent).toContain("check your wallet…"));
     expect(wallet().dataset.state).toBe("signing");
     release();
@@ -398,6 +409,7 @@ describe("the wallet", () => {
     renderInside();
     await opened("0142", "summary");
     fireEvent.click(within(wallet()).getByText("sign in"));
+    fireEvent.click(within(walletDialog()).getByRole("button", { name: "Connect wallet" }));
     await waitFor(() => expect(wallet().dataset.state).toBe("signed-in"));
     /* Before any token is pasted: the prompt says it as it opens. */
     const line = allowance();
@@ -425,8 +437,8 @@ describe("the wallet", () => {
     renderInside();
     await opened("0142", "summary");
     fireEvent.click(within(wallet()).getByText("sign in"));
-    await waitFor(() => expect(document.querySelector("#wallet-bar .wallet-error").textContent).toContain("No Solana wallet in this browser"));
-    expect(within(wallet()).getByText("Get Phantom").getAttribute("href")).toBe("https://phantom.app/download");
+    expect(walletDialog().textContent).toContain("No Solana wallet in this browser");
+    expect(within(walletDialog()).getByRole("link", { name: "Get Phantom" }).getAttribute("href")).toBe("https://phantom.app/download");
   });
 });
 
@@ -440,6 +452,7 @@ describe("the gate", () => {
     expect(main()).toBeNull();
     expect(document.getElementById("ca-form")).toBeNull();
     fireEvent.click(document.getElementById("gate-connect"));
+    fireEvent.click(within(walletDialog()).getByRole("button", { name: "Connect wallet" }));
     await waitFor(() => expect(document.getElementById("gate-wallet").textContent).toBe("signed in as FQbv…5Lzo"));
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
     expect(document.getElementById("gate-connect")).toBeNull();
@@ -455,6 +468,7 @@ describe("the gate", () => {
     } };
     render(<App />);
     fireEvent.keyDown(document.body, { key: "c" });
+    fireEvent.click(within(walletDialog()).getByRole("button", { name: "Connect wallet" }));
     await waitFor(() => expect(document.getElementById("gate-wallet")).toBeTruthy());
     expect(main()).toBeNull();
   });
@@ -471,21 +485,78 @@ describe("the gate", () => {
   it("without a wallet in the browser, the gate says how to get one and stays", async () => {
     render(<App />);
     fireEvent.click(document.getElementById("gate-connect"));
-    await waitFor(() => expect(document.querySelector(".gate-error").textContent).toContain("No Solana wallet in this browser"));
-    expect(within(document.querySelector(".gate-error")).getByText("Get Phantom").getAttribute("href")).toBe("https://phantom.app/download");
+    expect(walletDialog().textContent).toContain("No Solana wallet in this browser");
+    expect(within(walletDialog()).getByRole("link", { name: "Get Phantom" }).getAttribute("href")).toBe("https://phantom.app/download");
     expect(main()).toBeNull();
   });
 
-  it("asks for the contract first: a token already analyzed opens from the gate without a wallet", async () => {
+  it("requires a wallet in the evaluator and finds the same mint in the public archive", async () => {
     render(<App />);
     expect(document.querySelector(".gate").textContent).toContain("Solana tokens");
     expect(document.getElementById("gate-ca").placeholder).toBe("Paste a Solana token mint");
     expect(document.getElementById("enter-example").textContent).toBe("e see the example case");
     fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("gate-form"));
-    await opened(NEW_CASE, "summary");
-    expect(state.calls).not.toContain(`authVerify ${WALLET} signed`);
-    expect(document.querySelector(".gate")).toBeNull();
+    const dialog = await screen.findByRole("dialog", { name: "Connect wallet" });
+    expect(dialog.textContent).toContain(REAL_MINT);
+    expect(state.calls).not.toContain(`createCase ${REAL_MINT}`);
+    expect(document.getElementById("gate-hunt-track")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    const archive = screen.getByRole("region", { name: "Case archive" });
+    const input = within(archive).getByRole("textbox", { name: "Archived Solana mint" });
+    const search = within(archive).getByRole("button", { name: "Search archive" });
+    fireEvent.change(input, { target: { value: REAL_MINT } });
+    fireEvent.click(search);
+    await waitFor(() => expect(within(archive).getAllByRole("link", { name: /BARCORE/ }).some(a =>
+      a.getAttribute("href") === `?case=${NEW_CASE}&build_id=${ARCHIVED_BUILD}`)).toBe(true));
+    fireEvent.change(input, { target: { value: WALLET } });
+    fireEvent.click(search);
+    await waitFor(() => expect(within(archive).getByRole("status").textContent).toBe("No finished case for this mint."));
+    expect(state.calls.filter(call => call.startsWith("createCase"))).toEqual([]);
+    expect(state.signedIn).toBe(false);
+  });
+
+  it("keeps the requested mint in view as results arrive and lets the reader open an available section", async () => {
+    state.signedIn = true;
+    const queued = Object.fromEntries(["overview", "holders", "security", "deployer", "funding", "social", "summary", "watchlists", "cases"].map(m => [m, "queued"]));
+    state.newCase = { modules: queued, queue: { state: "waiting", position: 2, free: true } };
+    render(<App />);
+    await waitFor(() => expect(document.getElementById("gate-wallet")).toBeTruthy());
+    fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("gate-form"));
+    const status = () => document.querySelector("#gate-hunt [role=status]")?.textContent;
+    await waitFor(() => expect(status()).toContain("Waiting to start · #2 in line."));
+    const track = document.getElementById("gate-hunt-track");
+    expect(track.getAttribute("data-phase")).toBe("queued");
+    const cat = track.querySelector(".hunt-cat");
+    const wondering = () => cat.querySelector(".hunt-question").dataset.visible;
+    const sitting = cat.querySelector("path").getAttribute("d");
+    expect(wondering()).toBe("true");
+    expect(status()).toContain("9XUC…pump");
+    const emit = modules => {
+      state.newCase = { modules, queue: { state: "building", position: null, free: true } };
+      act(() => state.listeners.forEach(fn => fn({ case_id: NEW_CASE, modules })));
+    };
+    emit({ ...queued, watchlists: "ready", summary: "building" });
+    await waitFor(() => expect(status()).toContain("Analyzing onchain data."));
+    expect(track.getAttribute("data-phase")).toBe("reading");
+    emit({ ...queued, watchlists: "ready", overview: "partial", summary: "building" });
+    expect(status()).toContain("Some results are ready. The rest of the analysis is still running.");
+    expect(track.getAttribute("data-phase")).toBe("results");
+    fireEvent.transitionRun(cat);
+    expect(wondering()).toBe("false");
+    expect(cat.querySelector("path").getAttribute("d")).not.toBe(sitting);
+    fireEvent.transitionEnd(cat);
+    expect(wondering()).toBe("false");
+    await waitFor(() => expect(wondering()).toBe("true"));
+    expect(cat.querySelector("path").getAttribute("d")).toBe(sitting);
+    expect(status()).toContain("9XUC…pump");
+    expect(main()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open case" }));
+    await opened(NEW_CASE, "overview");
+    expect(location.search).toBe(`?case=${NEW_CASE}`);
+    emit({ ...queued, watchlists: "ready", overview: "partial", summary: "partial" });
+    expect(location.hash).toBe("#overview");
   });
 
   it("a new token from the gate asks for the wallet there, then builds the case", async () => {
@@ -497,10 +568,45 @@ describe("the gate", () => {
     render(<App />);
     fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("gate-form"));
-    await waitFor(() => expect(document.getElementById("gate-ca-error").textContent).toBe("Connect a wallet to analyze a new token."));
-    fireEvent.click(document.getElementById("gate-ca-signin"));
+    expect(document.getElementById("gate-hunt-track")).toBeNull();
+    const dialog = await screen.findByRole("dialog", { name: "Connect wallet" });
+    expect(dialog.textContent).toContain(REAL_MINT);
+    expect(document.getElementById("gate-hunt-track")).toBeNull();
+    const continueButton = within(dialog).getByRole("button", { name: "Connect wallet and continue" });
+    fireEvent.click(continueButton);
     await opened(NEW_CASE, "summary");
     expect(state.calls).toContain(`authVerify ${WALLET} signed`);
+  });
+
+  it("keeps a rejected signature in the dialog and dismissing a pending signature preserves the mint without starting a case", async () => {
+    state.requireWallet = true;
+    let approve;
+    const pendingSignature = new Promise(resolve => { approve = resolve; });
+    const signMessage = vi.fn()
+      .mockRejectedValueOnce(new Error("Declined"))
+      .mockReturnValueOnce(pendingSignature);
+    globalThis.phantom = { solana: {
+      connect: async () => ({ publicKey: { toBase58: () => WALLET } }),
+      signMessage,
+    } };
+    render(<App />);
+    const mint = document.getElementById("gate-ca");
+    fireEvent.change(mint, { target: { value: REAL_MINT } });
+    fireEvent.submit(document.getElementById("gate-form"));
+    const dialog = await screen.findByRole("dialog", { name: "Connect wallet" });
+    const connect = within(dialog).getByRole("button", { name: "Connect wallet and continue" });
+    fireEvent.click(connect);
+    await waitFor(() => expect(within(dialog).getByRole("alert").textContent).toContain("The wallet did not sign."));
+    expect(walletDialog()).toBe(dialog);
+    fireEvent.click(connect);
+    await waitFor(() => expect(signMessage).toHaveBeenCalledTimes(2));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Connect wallet" })).toBeNull();
+    expect(mint.value).toBe(REAL_MINT);
+    expect(document.activeElement).toBe(mint);
+    await act(async () => { approve({ signature: new Uint8Array(64).fill(7) }); });
+    expect(state.calls.filter(call => call === `createCase ${REAL_MINT}`)).toHaveLength(0);
+    expect(document.getElementById("gate-hunt-track")).toBeNull();
   });
 
   it("on a phone without a wallet, offers to open the page inside Phantom or Solflare, contract included", async () => {
@@ -511,9 +617,8 @@ describe("the gate", () => {
       render(<App />);
       fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
       fireEvent.submit(document.getElementById("gate-form"));
-      await waitFor(() => expect(document.getElementById("gate-ca-signin")).toBeTruthy());
-      fireEvent.click(document.getElementById("gate-ca-signin"));
-      await waitFor(() => expect(document.getElementById("open-in-phantom")).toBeTruthy());
+      const dialog = await screen.findByRole("dialog", { name: "Connect wallet" });
+      expect(within(dialog).getByRole("link", { name: "Open in Phantom" })).toBeTruthy();
       const phantom = new URL(document.getElementById("open-in-phantom").getAttribute("href"));
       expect(phantom.href.startsWith("https://phantom.app/ul/browse/")).toBe(true);
       const page = new URL(decodeURIComponent(phantom.pathname.replace("/ul/browse/", "")));
@@ -625,6 +730,7 @@ describe("a real case", () => {
 
 describe("the build log", () => {
   it("says the case is in line, logs each module with its time behind l, keeps a clock, and never moves the frame", async () => {
+    state.signedIn = true;
     const queued = Object.fromEntries(["overview", "holders", "security", "deployer", "funding", "social", "summary", "watchlists", "cases"].map(m => [m, "queued"]));
     state.newCase = { modules: queued, queue: { state: "waiting", position: 2, free: true } };
     renderInside();
@@ -691,6 +797,7 @@ describe("the case's actions report in the MOTD", () => {
     await opened(NEW_CASE, "summary");
     state.caseUnreadable = "The API is not answering.";
     fireEvent.keyDown(document.body, { key: "x" });
+    fireEvent.click(screen.getByRole("button", { name: /executive report/i }));
     const motd = () => document.getElementById("motd-status").textContent;
     await waitFor(() => expect(motd()).toBe("EXPORT FAILED · The report could not be prepared: The API is not answering."));
     expect(document.getElementById("export-btn").disabled).toBe(false);

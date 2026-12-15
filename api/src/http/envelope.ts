@@ -21,6 +21,7 @@ export const messages = {
   watchGone: "That watch is already gone.",
   /* Production (contract-changes.md C22): not in the mock. */
   unauthenticated: "Sign in with your wallet to analyze a new token. Cases already analyzed open without signing in.",
+  evaluatorUnauthenticated: "Connect a wallet to use the mint evaluator.",
   refreshUnauthenticated: "Sign in with your wallet to rebuild a case with fresh data.",
   walletNotEligible: "This wallet has no earlier transactions. Free analyses need a wallet with at least one.",
   historyUnavailable: "This wallet's history could not be checked right now. Try again in a minute.",

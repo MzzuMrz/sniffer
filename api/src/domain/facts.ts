@@ -131,7 +131,7 @@ export const transactionFactSchema = z.strictObject({
   token_balances: z.array(z.strictObject({ owner: addressSchema, asset: addressSchema, pre: rawSchema, post: rawSchema })).optional(),
   account_token_balances: z.array(z.strictObject({ account: addressSchema, owner: addressSchema, asset: addressSchema, pre: rawSchema.nullable(), post: rawSchema.nullable() })).optional(),
   custody_contracts: z.array(addressSchema).optional(),
-  native_accounting: z.array(z.strictObject({ account: addressSchema, transfer_in: rawSchema, transfer_out: rawSchema, rent_paid: rawSchema, close_received: rawSchema, wrapped: rawSchema, fees: rawSchema, unexplained: z.string().regex(/^-?\d+$/) })).optional(),
+  native_accounting: z.array(z.strictObject({ account: addressSchema, transfer_in: rawSchema, transfer_out: rawSchema, rent_paid: rawSchema, close_received: rawSchema, wrapped: rawSchema, fees: rawSchema, protocol_credit: rawSchema.optional(), protocol_debit: rawSchema.optional(), wsol_in: rawSchema.optional(), wsol_out: rawSchema.optional(), unexplained: z.string().regex(/^-?\d+$/) })).optional(),
   ...read,
 });
 export type TransactionFact = z.infer<typeof transactionFactSchema>;
@@ -193,6 +193,9 @@ export const accountReadSchema = z.strictObject({
     mint_authority: addressSchema.nullable().optional(),
     freeze_authority: addressSchema.nullable().optional(),
     is_mutable: z.boolean().optional(),
+    name: z.string().optional(),
+    symbol: z.string().optional(),
+    invalid_utf8: z.boolean().optional(),
     /** Owner program of the mint and its Token-2022 extensions, if any. */
     owner_program: addressSchema.optional(),
     extensions: z.array(z.string()).optional(),
@@ -440,6 +443,11 @@ export const caseFactsSchema = z.strictObject({
   account_reads: z.array(accountReadSchema),
   source_reads: z.array(sourceReadSchema),
   market: z.array(marketReadingSchema),
+  market_path: z.strictObject({
+    path: z.array(z.tuple([z.number().int().min(0).max(30), z.number().int().min(0).max(1000)])).max(31),
+    pool: addressSchema.nullable(), peak_at: instantSchema.nullable(), last_active_at: instantSchema.nullable(),
+    ...read,
+  }).optional(),
   scores: z.array(scoreFactSchema),
   /** Third-party checks without a score (GoPlus): shown with their source, compared with the chain. */
   third_party_checks: z.array(thirdPartyCheckSchema).optional(),

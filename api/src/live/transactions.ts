@@ -277,6 +277,38 @@ export function tradesOf(tx: FullTransaction, moves: MoveFact[], options: Pick<P
   return trades;
 }
 
+/** Pump sell_v3 sends native SOL directly from the curve to the user. Its self-CPI
+ * TradeEvent independently specifies the gross amount and fees. Without a unique scoped
+ * event, matching token transfer and a native quote, leave the balance difference open. */
+function nativePumpSettlements(tx: FullTransaction, moves: MoveFact[]) {
+  const positioned = positionedInstructions(tx);
+  const scopes = marketScopes(tx);
+  return positioned.flatMap(({ instruction, position }) => {
+    if (instruction.programId !== PUMP_PROGRAM || discriminatorOf(instruction.data) !== "1c92de7726c469d5") return [];
+    const a = instruction.accounts;
+    const mint = a?.[1], quote = a?.[2], curve = a?.[5], trader = a?.[8];
+    if (mint === undefined || quote !== WSOL || !curve || !trader || curve === trader) return [];
+    const scoped = moves.filter(m => scopes.get(m.instruction ?? "") === position);
+    // A settlement already represented by a parsed native/WSOL transfer stays in that ledger column.
+    if (scoped.some(m => (m.asset === "SOL" || m.asset === WSOL) && m.from === curve && m.to === trader)) return [];
+    const transfers = scoped.filter(m => m.asset === mint && m.from === trader && m.to === curve
+      && m.source_account === a?.[9] && m.destination_account === a?.[6]);
+    if (transfers.length !== 1) return [];
+    const events = positioned.filter(p => p.instruction.programId === PUMP_PROGRAM && scopes.get(p.position) === position
+      && isEvent(p.instruction.data, "bddb7fd34ee661ee"));
+    const event = events.length === 1 ? events[0] : undefined;
+    if (!event) return [];
+    const bytes = base58Bytes(event.instruction.data ?? "");
+    // Anchor wrapper + TradeEvent discriminator + the fixed Borsh fields through creator_fee.
+    if (bytes.length < 233 || bytes[64] !== 0 || getAddressDecoder().decode(bytes.subarray(16, 48)) !== mint
+      || getAddressDecoder().decode(bytes.subarray(65, 97)) !== trader) return [];
+    const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (data.getBigUint64(56, true) !== BigInt(transfers[0]?.raw ?? "0")) return [];
+    const raw = data.getBigUint64(48, true) - data.getBigUint64(177, true) - data.getBigUint64(225, true);
+    return raw > 0n ? [{ instruction: event.instruction, from: curve, to: trader, raw }] : [];
+  });
+}
+
 /**
  * Keep balance-only transactions and failed-transaction fees. Failed instructions have no moves.
  * Kind: the pump.fun create or migration by their instruction or event, or the case mint's
@@ -342,7 +374,7 @@ export function toTransactionFact(tx: FullTransaction, options: ParseOptions): T
     }))],
     token_balances: ownerTokenBalances(tx),
     account_token_balances: accountTokenBalances(tx),
-    native_accounting: nativeAccounting(tx, instructions),
+    native_accounting: nativeAccounting(tx, instructions, succeeded ? nativePumpSettlements(tx, moves) : []),
     custody_contracts: instructions.flatMap(i => {
       const p = z.object({ type: z.literal("createAccount"), info: z.object({ owner: z.literal("strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m"), newAccount: z.string() }) }).safeParse(i.parsed);
       return p.success ? [p.data.info.newAccount] : [];

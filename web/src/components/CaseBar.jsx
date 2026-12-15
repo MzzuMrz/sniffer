@@ -3,7 +3,7 @@
    wallet is the reader's, not the case's: it sits at the foot of the side column, Wallet.jsx.) Line 3,
    the meta line: the case, when the API read it, the network, demo or live. Another token is asked for
    at the stage's foot, in its one prompt (Prompt.jsx). */
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
 import { Key } from "./ui.jsx";
 
 const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
@@ -27,6 +27,17 @@ export function CaseBar({ app, reading, watchLabel, actions }) {
       [app.demo ? "Demo" : "Live", "mode"]
     ].filter(([m, cls]) => m || cls === "read");
 
+  const reportDialog = useRef(null);
+  const showReport = () => {
+    const dialog = reportDialog.current;
+    if (dialog.showModal) dialog.showModal();
+    else dialog.setAttribute("open", "");
+  };
+  const closeReport = () => {
+    const dialog = reportDialog.current;
+    if (dialog.close) dialog.close();
+    else dialog.removeAttribute("open");
+  };
   return (
     <header className="bar" id="case-bar">
       {/* The identity, as bokuwatetsuo heads its page: the ticker over a teal band, then the mint. */}
@@ -34,7 +45,7 @@ export function CaseBar({ app, reading, watchLabel, actions }) {
         <h1 className="ticker">
           {/* "…" is the sign for not read yet; a case that does not exist gets a dash, never a wait. */}
           {app.token
-            ? <><b>{app.token.symbol || app.token.name}</b>{app.token.symbol ? <span className="bar-name">{` ${app.token.name}`}</span> : null}</>
+            ? <><b>{app.token.symbol || app.token.name}</b>{app.token.symbol && app.token.symbol !== `$${app.token.name}` ? <span className="bar-name">{` ${app.token.name}`}</span> : null}</>
             : app.caseError
               ? <><span aria-hidden="true">—</span><span className="sr-only">No token</span></>
               : <><span aria-hidden="true">…</span><span className="sr-only">Token not read yet</span></>}
@@ -57,10 +68,32 @@ export function CaseBar({ app, reading, watchLabel, actions }) {
             <Key>w</Key><span className="word"> watch<span className="sr-only">{` ${watchLabel}`}</span></span><span className="short" aria-hidden="true">watch</span>
             <span className="state" aria-hidden="true">{app.watching ? " · on" : " · off"}</span>
           </button>
-          <button className="cmd" id="export-btn" type="button" disabled={app.report.busy || Boolean(app.caseError)} onClick={actions.exportPdf}
-            title="The whole case in detail, with every piece of evidence, as a PDF">
-            <Key>x</Key><span className="word">{app.report.busy ? " preparing pdf…" : " detailed pdf"}</span><span className="short" aria-hidden="true">pdf</span>
+          <button className="cmd" id="export-btn" type="button" disabled={app.report.busy || Boolean(app.caseError)}
+            aria-haspopup="dialog" onClick={showReport} title="Choose a PDF format">
+            <Key>x</Key><span className="word">{app.report.busy ? " preparing pdf…" : " export PDF"}</span><span className="short" aria-hidden="true">pdf</span>
           </button>
+          <dialog className="report-dialog" ref={reportDialog} aria-labelledby="report-dialog-title"
+            onKeyDown={event => {
+              event.stopPropagation();
+              if (event.key === "Escape" && !reportDialog.current.close) closeReport();
+            }}>
+            <div className="report-dialog-head">
+              <h2 id="report-dialog-title">Export report</h2>
+              <button className="cmd" type="button" onClick={closeReport}>Close</button>
+            </div>
+            <p>Both formats use this case’s recorded build.</p>
+            {[
+              ["executive", "Executive report", "4–6 A4 pages", "Principal findings, markets, creator activity, funding and coverage."],
+              ["forensic", "Forensic report", "About 10 to 100+ A4 pages", "All research modules, linked evidence, transaction registers and exact data."],
+            ].map(([format, title, estimate, description]) => (
+              <button key={format} className="report-choice" type="button" onClick={() => {
+                closeReport();
+                actions.exportPdf(format);
+              }}>
+                <strong>{title}</strong><span>{estimate}</span><small>{description}</small>
+              </button>
+            ))}
+          </dialog>
         </div>}
       </div>
       <p className="bar-meta" id="case-meta">

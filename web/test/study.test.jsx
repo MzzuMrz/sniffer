@@ -119,6 +119,7 @@ describe("the study page", () => {
     window.history.pushState(null, "", "/launchpads?at=2026-01-01");
     render(<StudyPage />);
     expect(await screen.findByText("The survival study has no picture of 2026-01-01.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /see the real historical run/i }).getAttribute("href")).toBe("./#proof");
     window.history.pushState(null, "", "/");
   });
 });

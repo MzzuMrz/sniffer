@@ -8,7 +8,7 @@ import { api, A, LIVE, MODULES, WATCH_RULES } from "../contract.js";
 import { readStored, writeStored } from "../lib/env.js";
 import { firstReadable } from "../lib/nodes.js";
 import { eligibleOf, signInWithWallet } from "../lib/wallet.js";
-import { buildCaseReport, download } from "../lib/report.js";
+import { tokenIdentity } from "../lib/token-identity.js";
 import { track as count } from "../lib/track.js";
 
 const DEMO_CASE = api.DEMO_CASE;
@@ -27,6 +27,11 @@ const shortMint = m => (m && m.length > 12 ? `${m.slice(0, 4)}…${m.slice(-4)}`
 const queueText = q => `Waiting for a free slot · #${q.position ?? "?"} in line (5 cases are analyzed at a time)`;
 
 /** The case named in the URL (?case=…), or the demo case. */
+const buildFromUrl = () => new URLSearchParams(location.search).get("build_id");
+const displayedIdentity = (data, mint) => {
+  const identity = tokenIdentity(data, mint);
+  return { name: identity.webLabel, symbol: identity.webSymbol };
+};
 const caseFromUrl = () => {
   try {
     return new URLSearchParams(location.search).get("case") || DEMO_CASE;
@@ -51,6 +56,8 @@ function rememberCase(id) {
     const url = new URL(location.href);
     if (url.searchParams.get("case") === id) return;
     url.searchParams.set("case", id);
+    url.searchParams.delete("build_id");
+    url.searchParams.delete("group");
     history.replaceState(history.state, "", url);
   } catch { /* history unavailable: the case stays open for this visit */ }
 }
@@ -123,6 +130,7 @@ export function useCaseApp({ inStage = false } = {}) {
   const lastModules = useRef({});
   /* Whether the PDF is being prepared; how it went is the answer of exportReport. */
   const [report, setReport] = useState({ busy: false });
+  const reportSnapshot = useRef(null);
   /* What reading the case again answered (C30): queued, or skipped and from when it can be asked. */
   const [rebuildNote, setRebuildNote] = useState("");
 
@@ -271,10 +279,10 @@ export function useCaseApp({ inStage = false } = {}) {
     if (token || !overviewOpen || caseError) return undefined;
     let stale = false;
     api.getModule(caseId, "overview", { buildId }).then(o => {
-      if (!stale && o.ok && o.data.name && caseRef.current === caseId) setToken({ name: o.data.name, symbol: o.data.symbol || "" });
+      if (!stale && o.ok && caseRef.current === caseId) setToken(displayedIdentity(o.data, caseInfo?.mint));
     });
     return () => { stale = true; };
-  }, [caseId, caseError, token, overviewOpen, buildId]);
+  }, [caseId, caseError, token, overviewOpen, buildId, caseInfo?.mint]);
 
   useEffect(() => { setView(null); }, [buildId]);
 
@@ -307,7 +315,7 @@ export function useCaseApp({ inStage = false } = {}) {
       }
       const ctx = await loadContext(caseId, current, res.data, holdersLink, { buildId });
       if (stale) return;
-      if (current === "overview" && res.data.name) setToken({ name: res.data.name, symbol: res.data.symbol || "" });
+      if (current === "overview") setToken(displayedIdentity(res.data, res.data.token?.find(row => row.k === "Mint")?.v));
       const next = { id: current, mod, status, data: res.data, meta: res.meta, ctx };
       shownBefore.current.set(key, next);
       setView(next);
@@ -372,7 +380,8 @@ export function useCaseApp({ inStage = false } = {}) {
 
   /* ---- open a case: its status, its mint, the node from #hash or the first one it can show ------- */
   const openCase = useCallback(async (id, { firstOpen = false } = {}) => {
-    const res = await api.getCase(id);
+    const requestedBuild = firstOpen && LIVE ? buildFromUrl() : null;
+    const res = await api.getCase(id, { buildId: requestedBuild });
     if (caseRef.current !== id) return res;
     if (!res.ok) {
       setCaseError(res.error.message);
@@ -469,7 +478,7 @@ export function useCaseApp({ inStage = false } = {}) {
 
   /* ---- new case from the hero form -------------------------------------------------------------- */
   const investigate = useCallback(async mint => {
-    const res = await api.createCase(mint);
+    const res = await api.createCase(mint, { evaluate: true });
     if (!res.ok) return res;
     const id = res.data.case_id;
     setStatuses(res.data.modules);
@@ -497,16 +506,21 @@ export function useCaseApp({ inStage = false } = {}) {
   /* ---- the report as a PDF ---------------------------------------------------------------------- */
   const title = token ? `${token.name} ${token.symbol}`.trim() : "";
   /** Builds and downloads the report; answers how it went, for the line that reports it. */
-  const exportReport = useCallback(async () => {
+  const exportReport = useCallback(async format => {
     setReport({ busy: true });
     try {
-      const { bytes, file } = await buildCaseReport(api, {
-        caseId: caseRef.current,
-        demo: caseRef.current === DEMO_CASE,
-        title,
-        mint: caseInfo?.mint,
-        url: typeof location === "object" ? location.origin : undefined,
-      });
+      const id = caseRef.current;
+      const { buildReportPdf, loadReportSnapshot, download } = await import("../lib/report.js");
+      const key = `${id}:${buildId ?? ""}`;
+      let snapshot = reportSnapshot.current?.key === key ? reportSnapshot.current.snapshot : null;
+      if (!snapshot) {
+        snapshot = await loadReportSnapshot(api, {
+          caseId: id, demo: id === DEMO_CASE, buildId, mint: caseInfo?.mint,
+          url: typeof location === "object" ? location.origin : undefined,
+        });
+        if (buildId || id === DEMO_CASE) reportSnapshot.current = { key, snapshot };
+      }
+      const { bytes, file } = buildReportPdf(snapshot, format);
       download(bytes, file);
       setReport({ busy: false });
       count("pdf_exported");
@@ -516,7 +530,7 @@ export function useCaseApp({ inStage = false } = {}) {
       setReport({ busy: false });
       return { ok: false, file: "", error: message };
     }
-  }, [title, caseInfo]);
+  }, [buildId, caseInfo?.mint]);
 
   /* ---- holders ---------------------------------------------------------------------------------- */
   const selectLink = useCallback(id => setLinkId(id), []);

@@ -1684,3 +1684,60 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
   build y OpenAPI, más 6 pruebas en Chromium. Pasaron la suite web, el build, las regresiones
   focalizadas y la construcción local de la imagen Docker. La reproducción del PDF de BROK
   contiene 128 aliases únicos y 128 enlaces que coinciden con las firmas de la API pública.
+
+## Sesión 2026-12-13 · informes Executive y Forensic
+
+- Las dos exportaciones se generan desde un build fijado. El formato Executive reúne hallazgos,
+  mercado, concentración, creador, trazas y limitaciones. Forensic incluye índice, anexos
+  paginados, grupos de evidencia que coinciden con la web y el snapshot íntegro como adjunto.
+- El nombre y símbolo crudos del caso `ifcred9501am` son U+1F44D. Se corrigió el fallback
+  de PDF y nombre de archivo, conservando el valor original.
+- Reproducción local del ledger: 11 liquidaciones SOL de Pump verificadas por evento corresponden
+  a 24.016656969 SOL. Una ruta multihop de 5.245523445 SOL sigue abierta. Las 71
+  discontinuidades tienen firmas intermedias omitidas. Se conserva la incertidumbre económica
+  asociada a cobertura, fallos y orden. Los ejemplos conservan sus builds originales.
+- Se verificaron 128 y 386 evidencias en los cuatro PDFs locales. Executive usa 4 páginas
+  por caso y Forensic usa 18 y 92. La [auditoría](research/report-audit-2026-12-13.md)
+  registra fuentes, resultados, comandos y hashes.
+- Verificación final aprobada. API 775 pruebas, typecheck, lint, OpenAPI 1.13.0 y build.
+  Web 138 pruebas y build. Chromium 6 pruebas de integración y smoke de escritorio y móvil.
+  Node 22.24.0 completó 22 regresiones focalizadas de API y 12 de web. Un intento de la
+  prueba de carga registró 80 rechazos frente a un umbral de más de 80. La suite completa
+  pasó en la repetición. Vite conserva su aviso por el tamaño del bundle principal.
+
+## Sesión 2026-12-14 · preparación final Long Tail
+
+- README para jueces, dos capturas del caso público, metodología preservada, formulario y guion
+  en inglés. Demo local H.264/AAC de 126 segundos con subtítulos, armada desde la captura anónima
+  de producción y su export real de 116 páginas. La guía estática del 12 de diciembre quedó archivada.
+- Auditoría redacted de historial, ramas, working tree y bundles. Los candidatos revisados fueron
+  identificadores públicos, inputs de prueba, hashes o un cruce de líneas en un ejemplo. La
+  asignación de Helius que disparó la alerta inicial estaba vacía.
+- La API pública devuelve el caso guardado con CoinGecko y enlaces de evidencia. El estudio
+  público carece de una foto publicada. El estado local sin foto enlaza al ensayo histórico.
+- Node 22: API 775, web 138 y Chromium 6. Pasaron los builds, typecheck, lint, OpenAPI, replay
+  offline, comprobación del contexto de Docker y experiencia anónima. El [estado de entrega](hackathon-release.md)
+  deja los pasos externos de publicación, video, cuenta y verificación del permiso de retención.
+
+## Sesión 2026-12-15 · espera al investigar un mint
+
+- Watchlists puede terminar sin consultar la cadena. Los otros ocho módulos esperan los datos
+  contables del mismo build, que incluyen holders, deployer, custodia y trazas de fondeo. El número
+  de módulos terminados puede quedarse quieto y avanzar de golpe cuando se resuelve esa lectura.
+- La portada muestra la cola, el análisis, los primeros resultados y la disponibilidad del resumen.
+  El lector abre el caso cuando quiere y conserva la sección elegida mientras llegan resultados.
+  Los casos archivados abren con el envío del contrato.
+- No se encontró el build de `4rvX…EK84` en la base local ni entre los casos públicos recientes.
+  Falta medir cuánto demoró ese build y qué fuente marcó su tiempo de análisis.
+
+## Sesión 2026-12-15 · evaluador con wallet y archivo público
+
+- La web exige una wallet antes de enviar un mint al evaluador, y `POST /cases?evaluate=true`
+  verifica la sesión antes de devolver un caso guardado o admitir uno nuevo. C39 mantiene el
+  comportamiento del endpoint para clientes que usan la ruta sin el parámetro.
+- El archivo usa una búsqueda exacta en `GET /recent-cases?mint=…` sobre casos públicos terminados.
+  Cada resultado enlaza al build archivado. La consulta usa la base local de casos y no llama a proveedores.
+- El proxy local del puerto 5190 apuntaba a una API iniciada en modo demo. Se reemplazó esa instancia
+  por la API en live sobre la misma base. Con sesión anónima, el evaluador devolvió 401 para un mint
+  archivado y el archivo devolvió 200 con su build. Se probaron los dos recorridos en escritorio y móvil.
+- Verificación aprobada con 775 pruebas de API, 140 de web, 6 de Chromium y OpenAPI 1.14.0.

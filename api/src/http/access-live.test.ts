@@ -141,7 +141,12 @@ describe("today's credit cap (C29)", () => {
     await spend(s, 10_000);
     expect(errorOf((await session.call("POST", "/cases", { mint: testWallet().address })).body)?.code).toBe("daily_limit_reached");
     /* The mint already asked for answers its case as it stands: no reads, no cap. */
-    expect((await new HttpSession(s.api.url).call("POST", "/cases", { mint })).status).toBe(201);
+    const anonymous = new HttpSession(s.api.url);
+    expect((await anonymous.call("POST", "/cases", { mint })).status).toBe(201);
+    const evaluator = await anonymous.call("POST", "/cases?evaluate=true", { mint });
+    expect(evaluator.status).toBe(401);
+    expect(errorOf(evaluator.body)?.code).toBe("unauthenticated");
+    expect((await session.call("POST", "/cases?evaluate=true", { mint })).status).toBe(201);
   });
 });
 

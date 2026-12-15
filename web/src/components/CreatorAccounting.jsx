@@ -1,10 +1,6 @@
 import { T } from "./Addr.jsx";
 
-const sol = raw => {
-  const n = BigInt(raw || "0");
-  const absolute = n < 0n ? -n : n;
-  return `${n < 0n ? "-" : ""}${absolute / 1000000000n}.${String(absolute % 1000000000n).padStart(9, "0").replace(/0+$/, "") || "0"}`;
-};
+import { ledgerMagnitude, solAmount as sol } from "../lib/ledger.js";
 
 export function CreatorActivity({ activity }) {
   if (!activity) return null;
@@ -27,14 +23,16 @@ export function CreatorSolLedger({ ledger }) {
   if (!ledger) return null;
   return <div className="panel">
     <span className="label">Creator SOL reconciliation</span>
-    <p>{ledger.from} to {ledger.to}. History coverage: {ledger.complete ? "complete" : "incomplete"}; {ledger.unresolved.length} unresolved balances or gaps between transactions.</p>
-    <p>Opening balance: {ledger.opening_raw === null ? "not read" : `${sol(ledger.opening_raw)} SOL`}. Closing balance: {ledger.closing_raw === null ? "not read" : `${sol(ledger.closing_raw)} SOL`}.</p>
+    <p>{ledger.from} to {ledger.to}. History coverage: {(ledger.coverage?.history_complete ?? ledger.complete) ? "complete" : "incomplete"} · {ledger.unresolved.length} unresolved balances or gaps between transactions.</p>
+    <p>First recorded balance: {ledger.opening_raw === null ? "not read" : `${sol(ledger.opening_raw)} SOL`}. Last recorded balance: {ledger.closing_raw === null ? "not read" : `${sol(ledger.closing_raw)} SOL`}.</p>
+    <ul>{ledgerMagnitude(ledger).map(text => <li key={text}>{text}</li>)}</ul>
+    {ledger.coverage && <p className="dim">{ledger.coverage.compared_boundaries} ordered boundaries compared. {ledger.coverage.unverified_boundaries} order boundaries unverified. {ledger.coverage.missing_balance_transactions} observed transactions lack a creator balance pair.</p>}
     <details>
       <summary>{ledger.rows.length} recorded transactions · balances, fees and account closures</summary>
       {ledger.rows.map(row => <div key={row.signature} className="accounting-row">
         <p>{row.at} · {sol(row.pre)} → {sol(row.post)} SOL</p>
-        <p className="dim">In {sol(row.transfer_in)}; out {sol(row.transfer_out)}; rent {sol(row.rent_paid)}; account closures {sol(row.close_received)}; wrapped {sol(row.wrapped)}; fees {sol(row.fees)} SOL.</p>
-        <p className="dim">Unexplained: {sol(row.unexplained)} SOL. Intervening gap: {sol(row.discontinuity)} SOL.{row.protocol_actions.includes("creator_fee_collection") ? " Includes creator fee collection." : ""}</p>
+        <p className="dim">In {sol(row.transfer_in)}; out {sol(row.transfer_out)}; rent {sol(row.rent_paid)}; account closures {sol(row.close_received)}; wrapped {sol(row.wrapped)}; fees {sol(row.fees)} SOL.{(row.protocol_credit || row.protocol_debit) && ` Protocol credits ${sol(row.protocol_credit)} SOL, debits ${sol(row.protocol_debit)} SOL.`}</p>
+        <p className="dim">Unexplained: {sol(row.unexplained)} SOL. Intervening gap: {row.discontinuity_known === false ? "order unverified" : `${sol(row.discontinuity)} SOL`}.{row.protocol_actions.includes("creator_fee_collection") ? " Includes creator fee collection." : ""}</p>
         <a href={`https://solscan.io/tx/${encodeURIComponent(row.signature)}`} target="_blank" rel="noopener noreferrer">Transaction ↗</a>
       </div>)}
     </details>

@@ -2,7 +2,7 @@
    with the cursor, and the way to use it (/ analyze another token): a click or / opens it in place.
    Open, the contract is typed after the same $, and its sheet opens over the stage, above the line. */
 import { useEffect, useRef, useState } from "react";
-import { LIVE } from "../contract.js";
+import { A, LIVE } from "../contract.js";
 import { InvestigateError, RecentCases } from "./Landing.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
 import { track } from "../lib/track.js";
@@ -30,7 +30,7 @@ export function Ps1({ where, cursor = false }) {
 
 /** What the signed-in wallet may do, or what works without one, as the API says it (C28). */
 function allowanceLine(app) {
-  if (!LIVE) return "No wallet connection. Public data only. This page is a mockup that runs on one fictional token: any valid address builds case 0142.";
+  if (!LIVE) return "This demo opens the fictional $GRAIN case.";
   const { me, quota } = app;
   const over = quota && (!quota.open || quota.left === 0);
   if (me.wallet) {
@@ -45,7 +45,7 @@ function allowanceLine(app) {
             : `1 free analysis${quota ? ` (${quota.left} of ${quota.total} left this week)` : ""}`;
     return `Signed in as ${short(me.wallet)} · ${may}. A wallet signs a message, never a transaction.`;
   }
-  return "Public data only. Reopening an analyzed token is free; a new analysis needs a wallet that signs a message, never a transaction.";
+  return "Connect a wallet to use the mint evaluator.";
 }
 
 /**
@@ -152,13 +152,15 @@ export function Prompt({ app, onInvestigate, onClose, onCopyMint }) {
       <form className="prompt-form" id="ca-form" autoComplete="off" onSubmit={submit}>
         <Ps1 where={app.caseId} />
         <label htmlFor="ca" className="sr-only">Contract address</label>
-        <input id="ca" name="ca" ref={input} spellCheck={false} placeholder="paste a contract: base58, 32 to 44 characters (pump.fun mints end in pump)" />
-        <button className="cmd" type="submit" disabled={inv.busy}>{inv.busy ? "starting…" : <><Key>enter</Key><span className="word"> investigate</span><span className="short" aria-hidden="true">investigate</span></>}</button>
+        <input id="ca" name="ca" ref={input} onChange={inv.clearError} spellCheck={false}
+          placeholder={LIVE ? "paste a contract: base58, 32 to 44 characters (pump.fun mints end in pump)" : A.mint} />
+        <button className="cmd" type="submit" disabled={inv.busy}>{inv.busy ? "starting…" : <><Key>enter</Key><span className="word"> {LIVE ? "investigate" : "run example"}</span><span className="short" aria-hidden="true">{LIVE ? "investigate" : "run example"}</span></>}</button>
         <button className="cmd" type="button" onClick={onClose}><Key>esc</Key><span className="short" aria-hidden="true">close</span><span className="sr-only"> close the prompt</span></button>
       </form>
       <div className="sheet prompt-sheet" id="prompt-sheet">
-        <InvestigateError inv={inv} id="ca" />
+        <InvestigateError inv={inv} app={app} id="ca" input={input} />
         <p className="fine">{allowanceLine(app)}</p>
+        {LIVE ? <p className="fine"><a href="./#archive">Search the public archive</a></p> : null}
         {/* A phone has no room for the mint in the bar: it is copied from here. */}
         {app.mint ? <p className="fine narrow-only"><button className="cmd" type="button" onClick={onCopyMint}>{`copy this case's mint ${short(app.mint)}`}</button></p> : null}
         {app.lastCase ? <p className="fine" id="last-case"><a href={`?case=${encodeURIComponent(app.lastCase)}`}>{`Back to the last case you opened (${app.lastCase}) →`}</a></p> : null}

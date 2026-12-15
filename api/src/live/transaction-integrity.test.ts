@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { W, SIG } from "../domain/fixtures/grain.js";
-import type { FullTransaction } from "../providers/helius.js";
+import { fullTransactionSchema, type FullTransaction } from "../providers/helius.js";
 import { address, getAddressEncoder, getBase58Decoder } from "@solana/kit";
 import type { MoveFact } from "../domain/facts.js";
 import { PUMP_PROGRAM, PUMP_AMM_PROGRAM, DISCRIMINATORS } from "./pump.js";
@@ -24,6 +25,22 @@ describe("canonical transaction integrity", () => {
     tx.meta.err = { InstructionError: [0, "Custom"] };
     tx.transaction.message.instructions.push({ programId: SYSTEM, parsed: { type: "transfer", info: { source: W.subject, destination: W.funder, lamports: 1000000 } } });
     expect(toTransactionFact(tx, options)).toMatchObject({ execution_status: "failed", moves: [], native_accounting: [{ fees: "5000", transfer_out: "0", unexplained: "0" }] });
+  });
+  it("replays the native Pump v3 settlement independently of the WSOL wrap and closure", () => {
+    const tx = fullTransactionSchema.parse(JSON.parse(readFileSync(new URL("./fixtures/pump-native-sell-settlement.json", import.meta.url), "utf8")));
+    const creator = tx.transaction.message.accountKeys[0]?.pubkey;
+    const opts = { ...options, mint: "28XczUtv3RQzVoK55Vnhyceg9URVpTAeqz9RjUfmpump" };
+    const accounting = (transaction: FullTransaction) => toTransactionFact(transaction, opts)?.native_accounting?.find(r => r.account === creator);
+    expect(accounting(tx)).toMatchObject({
+      protocol_credit: "2954925841", wrapped: "2956414281", close_received: "2956414281", fees: "75000", unexplained: "0",
+    });
+    // A missing event cannot be replaced by the balance residual.
+    const group = tx.meta?.innerInstructions?.[0];
+    expect(group).toBeDefined();
+    if (!group) throw new Error("Missing captured inner instruction group");
+    group.instructions = group.instructions.filter(i => i.programId !== PUMP_PROGRAM || !i.data || i.stackHeight !== 3);
+    expect(accounting(tx)).not.toHaveProperty("protocol_credit");
+    expect(accounting(tx)?.unexplained).toBe("2954925841");
   });
   it("never substitutes a token delegate for the account owner", () => {
     const tx = transaction();

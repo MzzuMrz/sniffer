@@ -27,9 +27,10 @@ const sources = [
   "api/src/live/launch-market.ts", "api/src/providers/coingecko.ts", "api/src/providers/helius.ts",
   "api/src/providers/http.ts", "api/src/study/store.ts", "web/src/views/Study.jsx",
   "web/index.html", "web/src/App.jsx", "web/src/styles.css", "web/src/components/Brand.jsx",
-  "web/src/components/CaseApp.jsx", "web/src/lib/report-layout.js", "web/src/components/Landing.jsx", "web/src/components/Proof.jsx", "web/src/components/Logotype.jsx",
+  "web/src/components/CaseApp.jsx", "web/src/components/CaseBar.jsx", "web/src/lib/report-layout.js", "web/src/components/Landing.jsx", "web/src/components/Proof.jsx", "web/src/components/Logotype.jsx",
   "assets/fonts/JetBrainsMono-Medium.ttf", "assets/fonts/JetBrainsMono-Regular.ttf",
   "web/src/components/Spark.jsx", "web/src/lib/survival.js", "web/src/lib/report.js", "web/src/lib/pdf.js",
+  "web/src/lib/report-executive.js", "web/src/lib/token-identity.js", "web/src/lib/evidence-refs.js", "web/src/lib/ledger.js",
   "scripts/proof/export-study.mjs", "scripts/proof/prepare.mjs", "scripts/proof/markets.jsx",
   "scripts/proof/capture.mjs", "scripts/proof/edit-video.py", "scripts/proof/render-pdfs.py", "scripts/proof/verify.mjs", "scripts/proof/smoke.mjs",
 ];

@@ -20,6 +20,7 @@ export const RECENT_TEXT_MAX = 40;
  */
 export const recentCaseSchema = z.strictObject({
   case_id: z.string().min(1),
+  build_id: z.uuid().optional(),
   mint: mintSchema,
   name: z.string().min(1).max(RECENT_TEXT_MAX).regex(/^[^\p{Cc}]*$/u, "no control characters").nullable(),
   symbol: z.string().min(1).max(RECENT_TEXT_MAX).regex(/^[^\p{Cc}]*$/u, "no control characters").nullable(),

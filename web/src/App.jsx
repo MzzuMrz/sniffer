@@ -7,17 +7,17 @@
    The case file's state lives in useCaseApp. The launch survival study (/launchpads) is a page of its own,
    with no case and no wallet. */
 import { useCallback, useEffect, useState } from "react";
-import { MODULES } from "./contract.js";
+import { api, MODULES } from "./contract.js";
 import { useCaseApp } from "./hooks/useCaseApp.js";
 import { EvidenceProvider } from "./components/Evidence.jsx";
 import { AddressBook, useCaseBook } from "./components/Addr.jsx";
-import { Findings, Gate, Principles, SiteFooter } from "./components/Landing.jsx";
+import { CaseArchive, Findings, Gate, Principles, SiteFooter } from "./components/Landing.jsx";
 import { SpotSection } from "./components/SpotGame.jsx";
 import { CaseApp } from "./components/CaseApp.jsx";
 import { ToyBox } from "./components/ToyBox.jsx";
 import { MusicPlayer } from "./components/MusicPlayer.jsx";
 import { setTrackMode, track } from "./lib/track.js";
-import { prefersReducedMotion } from "./lib/env.js";
+import { NODES, TERMINAL } from "./lib/nodes.js";
 import { StudyPage } from "./views/Study.jsx";
 import { Proof } from "./components/Proof.jsx";
 
@@ -26,10 +26,8 @@ export const onStudyPage = () => {
   try { return /\/launchpads\/?$/.test(location.pathname); } catch { return false; }
 };
 
-/** A module that has finished, well or not. */
-const TERMINAL = ["ready", "partial", "failed"];
-/** The gate's loader plays at least its escape and a few steps of the search (none with less motion). */
-const HUNT_MIN_MS = 2600;
+const investigationNodes = NODES.filter(node => node.kind !== "ACT");
+const readable = status => status === "ready" || status === "partial";
 
 /** A link that names a case (?case=…) or a module (#holders) skips the gate. */
 function linkedToWork() {
@@ -51,8 +49,7 @@ function CaseSite() {
   const { show } = app;
   useEffect(() => { setTrackMode(() => (app.demo ? "demo" : "live")); }, [app.demo]);
 
-  /* A case asked for from the gate is read with the gate on screen, as its loader (the cat hunts): `hunt`
-     names it and when it was asked for.
+  /* A new case requested from the gate stays there until the reader chooses to open it.
      A session from an earlier visit does not skip the gate: the bare address is the home, always. The stage
      opens from a link to a case, from the example, or from asking for a case. */
   const [hunt, setHunt] = useState(null);
@@ -72,15 +69,23 @@ function CaseSite() {
 
   const pickByHand = useCallback((id, how = "push") => { show(id, { history: how }); }, [show]);
 
-  /** The example case, on the node it opens on. */
+  const openExample = useCallback(id => {
+    if (!app.demo) {
+      const url = new URL(location.pathname, location.href);
+      url.searchParams.set("case", api.DEMO_CASE);
+      if (id) url.hash = id;
+      location.assign(url);
+      return;
+    }
+    setHunt(null);
+    if (id) pickByHand(id);
+    setStage("work");
+  }, [app.demo, pickByHand]);
+
   const enter = useCallback(() => {
     track("example_opened");
-    setStage("work");
-  }, []);
-
-  /* Connecting from the gate stays on the gate: the wallet is there to ask for a new token, so the
-     next step is the contract field (Landing.jsx focuses it), not the example case. */
-  const connect = useCallback(() => app.signIn(), [app.signIn]);
+    openExample();
+  }, [openExample]);
 
   const investigate = useCallback(async mint => {
     const res = await app.investigate(mint);
@@ -91,37 +96,51 @@ function CaseSite() {
     return res;
   }, [app.investigate]);
 
-  /** The gate's ask: the same request, then the loader instead of the stage. */
+  /** Archived cases open directly. New analyses offer a case link as soon as they are accepted. */
   const investigateFromGate = useCallback(async mint => {
     const res = await app.investigate(mint);
     if (res.ok) {
       track("case_requested");
-      setHunt({ caseId: res.data.case_id, mint: res.data.mint, since: Date.now() });
+      if (MODULES.every(m => TERMINAL.includes(res.data.modules[m.id]))) setStage("work");
+      else setHunt({ caseId: res.data.case_id, mint: res.data.mint });
     }
     return res;
   }, [app.investigate]);
 
-  /** The loader ends: the stage, on the summary when it can be read. */
+  /** Start on the best available investigation section. The tools can be ready before any results. */
   const { statuses } = app;
+  const finished = MODULES.every(m => TERMINAL.includes(statuses[m.id]));
+  const firstResult = investigationNodes.find(m => readable(statuses[m.id]))?.id;
   const finishHunt = useCallback(() => {
     setHunt(null);
-    if (statuses.summary === "ready" || statuses.summary === "partial") show("summary", { history: "replace" });
+    show(firstResult ?? "summary", { history: "replace" });
     setStage("work");
-  }, [statuses.summary, show]);
+  }, [firstResult, show]);
 
-  /* The summary has finished (and the escape has played): the case opens. */
-  const summaryDone = Boolean(hunt) && app.caseId === hunt.caseId && TERMINAL.includes(statuses.summary);
-  useEffect(() => {
-    if (!summaryDone) return undefined;
-    const wait = prefersReducedMotion() ? 0 : Math.max(0, hunt.since + HUNT_MIN_MS - Date.now());
-    const timer = setTimeout(finishHunt, wait);
-    return () => clearTimeout(timer);
-  }, [summaryDone, hunt, finishHunt]);
+  const queue = app.build?.caseId === hunt?.caseId ? app.build?.queue : null;
+  const waiting = queue?.state === "waiting";
+  let message = app.demo ? "Preparing the example from fictional data." : "Analyzing onchain data. Results will appear in the case as they become available.";
+  let phase = "reading";
+  if (waiting) {
+    phase = "queued";
+    message = queue.position ? `Waiting to start · #${queue.position} in line.` : "Waiting for an analysis slot.";
+  } else if (readable(statuses.summary)) {
+    phase = "ready";
+    message = statuses.summary === "partial" ? "The summary is ready, with gaps listed in the case." : "The summary is ready.";
+  } else if (finished) {
+    phase = "ended";
+    message = firstResult
+      ? "Some sections are available. The summary couldn’t be prepared."
+      : "The analysis ended without results. Open the case for details.";
+  } else if (firstResult) {
+    phase = "results";
+    message = "Some results are ready. The rest of the analysis is still running.";
+  }
 
-  const huntLine = hunt ? {
-    label: app.token?.symbol || (hunt.mint && hunt.mint.length > 12 ? `${hunt.mint.slice(0, 4)}…${hunt.mint.slice(-4)}` : hunt.mint),
-    done: MODULES.filter(m => TERMINAL.includes(statuses[m.id])).length,
-    total: MODULES.length
+  const huntLine = hunt?.caseId === app.caseId ? {
+    mint: hunt.mint,
+    message,
+    phase
   } : null;
 
   const book = useCaseBook(app);
@@ -134,11 +153,12 @@ function CaseSite() {
       <>
         <EvidenceProvider caseId={app.caseId} buildId={app.buildId}>
           <main id="top" className="gate-page">
-            <Gate app={app} onInvestigate={investigateFromGate} onEnter={enter} onConnect={connect} hunt={huntLine} onOpenNow={finishHunt} />
+            <Gate app={app} onInvestigate={investigateFromGate} onEnter={enter} hunt={huntLine} onOpenNow={finishHunt} />
+            <CaseArchive />
             <Proof />
             <Findings onEnter={enter} />
             {/* The best interactive demo for someone who does not know the product yet: here, before any case. */}
-            <SpotSection onSeeMap={() => { setStage("work"); pickByHand("holders"); }} />
+            <SpotSection onSeeMap={() => openExample("holders")} />
             <Principles />
             <SiteFooter />
           </main>

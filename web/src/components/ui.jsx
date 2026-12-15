@@ -1,10 +1,10 @@
 /* Small pieces every module reuses. Text from payloads goes in as text: React escapes it, so nothing a
    person typed (notes, watch targets) can become markup. */
 import { T } from "./Addr.jsx";
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useEvidence } from "./Evidence.jsx";
 import { GLOSSARY } from "../lib/glossary.js";
-import { evidenceGroups, evidenceLabel } from "../lib/evidence-refs.js";
+import { evidenceGroups, evidenceLabel, INLINE_EVIDENCE_LIMIT, supportingGroup } from "../lib/evidence-refs.js";
 
 /**
  * A state, in its vocabulary's own shape: an evidence level as the thread's line (fact, indication,
@@ -41,7 +41,27 @@ export function Ev({ id }) {
 }
 
 /** Evidence ids after a sentence, each preceded by a space. */
+function SupportingRecords({ group }) {
+  const [open, setOpen] = useState(false);
+  const element = useRef(null);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("group") !== group.id ||
+      element.current !== document.querySelector(`[data-evidence-group="${group.id}"]`)) return;
+    element.current.open = true;
+    element.current.querySelector("summary")?.focus({ preventScroll: true });
+    element.current.scrollIntoView?.({ block: "center" });
+  }, [group.id]);
+  return <details className="evidence-range evidence-support" ref={element} data-evidence-group={group.id}
+    onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="ev">{group.label}</summary>
+    {open && <span className="evidence-range-items" aria-label={group.id}>
+      {group.members.map(id => <Ev key={id} id={id} />)}
+    </span>}
+  </details>;
+}
+
 export function Evs({ ids }) {
+  if (new Set(ids).size > INLINE_EVIDENCE_LIMIT) return <>{" "}<SupportingRecords group={supportingGroup(ids)} /></>;
   return evidenceGroups(ids).map(group => (
     <Fragment key={group[0]}>
       {" "}

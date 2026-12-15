@@ -31,7 +31,10 @@ const BODY_NOTE = z.strictObject({ text: z.string().describe("Up to 1,000 charac
 
 /** Where each route of the contract lives. */
 export const ROUTE_DOCS: Record<RouteName, RouteDoc> = {
-  createCase: { method: "post", path: "/cases", summary: "Create or reopen the case of a mint", status: 201, body: BODY_MINT, tag: "cases" },
+  createCase: {
+    method: "post", path: "/cases", summary: "Create or reopen the case of a mint", status: 201, body: BODY_MINT, tag: "cases",
+    query: [{ name: "evaluate", description: "Require a signed-in wallet, including when the case already exists.", schema: { type: "boolean" } }],
+  },
   getCase: { method: "get", path: "/cases/{id}", summary: "A case and the status of its nine modules (and its place in the queue)", tag: "cases" },
   getModule: { method: "get", path: "/cases/{id}/modules/{module}", summary: "One module's payload, with findings, gaps and evidence ids", tag: "cases" },
   getLink: { method: "get", path: "/cases/{id}/links/{linkId}", summary: "One link of the holders map", tag: "cases" },
@@ -62,7 +65,10 @@ export const ROUTE_DOCS: Record<RouteName, RouteDoc> = {
     path: "/recent-cases",
     summary: "Cases anyone can open, newest first: finished public builds, with the token's own name and symbol",
     tag: "cases",
-    query: [{ name: "limit", description: `How many, 1 to ${RECENT_CASES_MAX}.`, schema: { type: "integer", minimum: 1, maximum: RECENT_CASES_MAX, default: RECENT_CASES_DEFAULT } }],
+    query: [
+      { name: "limit", description: `How many, 1 to ${RECENT_CASES_MAX}.`, schema: { type: "integer", minimum: 1, maximum: RECENT_CASES_MAX, default: RECENT_CASES_DEFAULT } },
+      { name: "mint", description: "Exact Solana mint to look up in the public archive. Matches include the finished build id.", schema: { type: "string", pattern: "^[1-9A-HJ-NP-Za-km-z]{32,44}$" } },
+    ],
   },
   recordEvents: {
     method: "post",
@@ -163,7 +169,7 @@ export function buildOpenApi(): Record<string, unknown> {
           ? {}
           : {
               parameters: [
-                ...(["getModule", "getEvidence", "getSignals"].includes(name) ? [{ name: "build_id", in: "query", required: false, description: "Pin this read to one visible build of the case.", schema: { type: "string", format: "uuid" } }] : []),
+                ...(["getCase", "getModule", "getEvidence", "getSignals"].includes(name) ? [{ name: "build_id", in: "query", required: false, description: "Pin this read to one visible build of the case.", schema: { type: "string", format: "uuid" } }] : []),
                 ...params.map(p => ({ name: p, in: "path", required: true, description: PARAMS[p] ?? p, schema: { type: "string" } })),
                 ...(doc.query ?? []).map(q => ({ name: q.name, in: "query", required: false, description: q.description, schema: q.schema })),
               ],
