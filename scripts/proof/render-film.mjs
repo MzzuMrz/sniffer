@@ -4,7 +4,7 @@
      node scripts/proof/render-film.mjs preview film 3 14.5    one frame per time, to check a layout
    Output: output/long-tail/film/. The page is served from the repo through a routed origin (no server), so the
    art comes from the app's own modules and the captures from output/long-tail/ (capture-live.mjs).
-   render-live-demo.py runs this and then adds the sound. */
+   render-live-film.py runs this and then adds the sound. */
 import { spawn, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile } from "node:fs/promises";

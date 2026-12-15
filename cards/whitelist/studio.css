@@ -122,6 +122,13 @@ h1, h2 { font-weight: 500; letter-spacing: -0.01em; }
 .flist .level { font-size: 21px; color: var(--gray); margin-top: 8px; }
 .rule-solid { display: inline-block; width: 44px; height: 3px; background: var(--fg); vertical-align: middle; margin-right: 4px; box-shadow: 0 0 6px rgb(244 245 244 / 0.3); }
 .ev { color: var(--teal); }
+.rule-dash { display: inline-block; width: 44px; height: 0; border-top: 3px dashed var(--amber); vertical-align: middle; margin-right: 4px; }
+.l-indication { color: var(--amber); }
+.l-indication .ev { color: var(--teal); }
+.thread .edge.e-indication { stroke: var(--amber); stroke-dasharray: 10 8; filter: drop-shadow(0 0 4px rgb(226 176 74 / 0.4)); }
+.wcard .wev { font-size: 16px; color: var(--gray); margin-top: 8px; }
+.wcard .wev .rule-solid { width: 26px; height: 2px; }
+.spot .snote { font-size: 18px; color: var(--dim); margin-top: 18px; }
 .thread { display: block; overflow: visible; font-family: var(--f-art); }
 .thread .node rect { fill: #030505; stroke: var(--edge); stroke-width: 2; }
 .thread .n-funder rect { stroke: var(--fg); }

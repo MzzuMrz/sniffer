@@ -76,21 +76,11 @@ flowchart LR
 
 ## Run from a clean clone
 
-Use Node 22.13+ and pnpm 10.17.1. The static example needs neither a provider key nor Docker.
+Use Node 22.13+ and pnpm 10.17.1. The recorded proof needs neither a provider key nor Docker: it replays real provider responses without network calls.
 
 ```sh
 git clone https://github.com/MzzuMrz/sniffer.git
 cd sniffer
-pnpm --dir web install --frozen-lockfile
-pnpm --dir web build
-pnpm --dir web preview --host 127.0.0.1
-```
-
-Open `http://127.0.0.1:4173/?case=0142`. Case 0142 is fictional and exists to show the application flow.
-
-The recorded proof replays real provider responses without network calls.
-
-```sh
 pnpm --dir api install --frozen-lockfile
 pnpm --dir api build
 node scripts/proof/prepare.mjs
@@ -99,12 +89,10 @@ node scripts/proof/verify.mjs
 
 For the full API, copy [`api/.env.example`](api/.env.example) to `api/.env`. PostgreSQL and Redis use the local Compose defaults. Keep `STUDY_ENABLED=false` for case evaluation.
 
-| Path | What it demonstrates | Your own credentials |
+| Path | What it shows | Your own credentials |
 | --- | --- | --- |
 | Production | Public, dated real cases and live API integration. The current production study has no published snapshot through its API. | None |
-| Static example, commands above | Fictional case 0142 and the real application flow. | None |
 | Recorded proof, commands above | A dated four-hour pump.fun trial and four independent market replays. | None |
-| Full API in demo mode, `DATA_MODE=demo scripts/dev.sh` | The same flow served by the API on port 5180. | None. Needs Docker |
 | Live reads, `DATA_MODE=live` | New cases read from mainnet, with market history. | `HELIUS_API_KEY`, plus `COINGECKO_API_KEY` with `COINGECKO_ENABLED=true` |
 
 ## Built during Long Tail
@@ -113,4 +101,4 @@ The token case engine, public case access and creator transaction research exist
 
 Coverage is bounded by provider availability, history windows and case budgets. A wallet is an onchain address, and ownership or intent can remain unknown. Read dates and coverage gaps travel with the evidence. Sniffer is a read-only research tool.
 
-[Source and limitations guide](web/public/proof/reproduce.html) · [Demo script](docs/hackathon/demo-script.md) · [Historical promo film](docs/hackathon/archive/threadline-film.md) · [Long Tail track](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/)
+[Source and limitations guide](web/public/proof/reproduce.html) · [Film script](docs/hackathon/film-script.md) · [Historical promo film](docs/hackathon/archive/threadline-film.md) · [Long Tail track](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/)

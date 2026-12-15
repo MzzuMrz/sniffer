@@ -111,7 +111,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .address-tooltip code { display: block; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .address-tooltip > span { display: block; margin-top: 4px; color: var(--gray); }
 
-/* Dated proof of local runs, beside the fictional interactive example. */
+/* Dated proof of local runs. */
 .proof { scroll-margin-top: 24px; }
 .proof h2 { font-size: var(--step-2); margin-bottom: 20px; }
 .proof-lede { max-width: 78ch; color: var(--gray); }
@@ -171,22 +171,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (prefers-reduced-motion: reduce) { .gate .reveal { transition: none; } }
 @media (max-width: 560px) { .btn.big { min-width: 0; width: 100%; } .gate-act { width: 100%; } }
 
-/* ---------- below the gate: findings, rules, the last call ---------- */
+/* ---------- below the gate: the archive, the proof, the rules ---------- */
 section.quiet .wrap { padding-block: 112px 0; }
 section.quiet h2 { font-size: var(--step-2); line-height: 1.25; margin: 14px 0 40px; max-width: 32ch; }
-.findings li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 24px; padding: 20px 0;
-  border-top: 1px solid var(--faint); align-items: baseline; }
-.findings li:last-child { border-bottom: 1px solid var(--faint); }
-.findings { list-style: none; margin: 0; padding: 0; }
-.findings .n { color: var(--dim); font-size: var(--step--1); }
-.findings p { font-size: var(--step-1); max-width: 58ch; }
-.findings .lv { display: inline-flex; gap: 8px; align-items: baseline; white-space: nowrap; }
 .link.more { margin-top: 34px; display: inline-block; font-size: var(--step-0); color: var(--fg); border-color: var(--dim); }
 .closing .wrap { padding-block: 120px 96px; display: grid; justify-items: center; gap: 26px; text-align: center; }
 .closing p { color: var(--gray); }
 @media (max-width: 880px) {
-  .findings li { grid-template-columns: 32px minmax(0, 1fr); gap: 8px 16px; }
-  .findings .lv { grid-column: 2; }
   section.quiet .wrap { padding-block: 80px 0; }
 }
 
@@ -407,34 +398,6 @@ footer .legal { color: var(--dim); font-size: 0.75rem; max-width: 90ch; grid-col
 .copy-row { display: flex; gap: 0; border: 1px solid var(--line); max-width: 100%; }
 .copy-row code { padding: 8px 12px; font-size: var(--step--1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; color: var(--gray); }
 .copy-row button { border: 0; border-left: 1px solid var(--line); }
-/* ---------- spot the cluster ---------- */
-.spot { display: grid; gap: 22px; }
-.spot-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: end; }
-.spot-lead p { font-size: var(--step-1); max-width: 62ch; }
-.spot-lead .addr { border-bottom: 1px solid var(--fg); }
-.spot-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
-.wcard { all: unset; box-sizing: border-box; display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; min-width: 0;
-  padding: 16px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: var(--step--1); }
-.wcard:hover { border-color: var(--gray); }
-.wcard:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.wcard[aria-pressed="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
-.wcard .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.wcard .who { font-weight: 500; font-size: var(--step-0); white-space: nowrap; }
-.wcard .pick { color: var(--dim); white-space: nowrap; }
-.wcard[aria-pressed="true"] .pick { color: var(--fg); }
-.wcard .pct { color: var(--gray); }
-.wcard ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; color: var(--gray); }
-.wcard ul li::before { content: "· "; color: var(--dim); }
-.wcard .verdict { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
-.wcard .verdict p { color: var(--fg); }
-.spot.checked .wcard { cursor: default; }
-.spot.checked .wcard.out { opacity: 0.62; }
-.spot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-.spot-bar .count { color: var(--gray); font-size: var(--step--1); margin-right: auto; }
-.spot-result { display: grid; gap: 10px; border: 1px solid var(--line); padding: 18px; }
-.spot-result .score { font-size: var(--step-1); font-weight: 500; }
-.spot-result p { color: var(--gray); font-size: var(--step--1); max-width: 80ch; }
-.spot-result .btn { justify-self: start; }
 
 /* ---------- a module still building: a dotted skeleton; a view that failed to render ---------- */
 .skel { display: grid; gap: 16px; margin-top: 26px; }
@@ -922,12 +885,8 @@ hr.dots { background-image: none; border-top: 1px dashed var(--line); height: 0;
 .gate .recent a:hover { border-left-color: var(--c-pulled); }
 .gate-down { font: 20px/1 var(--f-term); color: var(--dim); }
 section.quiet h2, .closing p { font-family: var(--f-read); }
-section.quiet .mud, #spot .mud { text-align: left; color: var(--gray); margin: 0 0 10px; }
+section.quiet .mud { text-align: left; color: var(--gray); margin: 0 0 10px; }
 @media (max-width: 719px) { .gate { margin: 0; border-radius: 0; padding: 28px 16px 56px; } }
-#spot .wrap { padding-top: 96px; }
-#spot .sec-head { display: grid; gap: 8px; margin-bottom: 18px; max-width: 80ch; }
-#spot .sec-head h2 { font-size: var(--step-2); }
-#spot .sec-head p { color: var(--gray); }
 .ev-ref { color: var(--dim); font-size: 14px; }
 /* Step 6: a defined word is underlined with dots; the keys sheet lists the words. */
 dfn { font-style: normal; text-decoration: underline dotted var(--dim); text-underline-offset: 3px; cursor: help; }
@@ -1013,28 +972,16 @@ body.resizing { cursor: col-resize; user-select: none; }
   background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.12) 50%); background-size: 100% 3px; }
 .gate { margin: 0; border-radius: 0; box-shadow: none; background: none; min-height: calc(100svh - 14px); }
 .gate::before, .gate::after { display: none; }
-.gate-page section.quiet .wrap, .gate-page #spot .wrap, .gate-page footer .wrap { max-width: 720px; margin: 0 auto; padding: 44px 0 0; }
-.gate-page section.quiet h2, .gate-page #spot .sec-head h2 { font: 400 26px/1.1 var(--f-term); letter-spacing: 0.01em; max-width: none; margin: 4px 0 18px; }
-.gate-page .findings li { grid-template-columns: 4ch minmax(0, 1fr); gap: 4px 14px; padding: 12px 0; border-color: var(--faint); }
-.gate-page .findings p { font-size: 16px; }
-.gate-page .findings .lv { grid-column: 2; }
+.gate-page section.quiet .wrap, .gate-page footer .wrap { max-width: 720px; margin: 0 auto; padding: 44px 0 0; }
+.gate-page section.quiet h2 { font: 400 26px/1.1 var(--f-term); letter-spacing: 0.01em; max-width: none; margin: 4px 0 18px; }
 .rules { list-style: none; margin: 0; padding: 0; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
 .rules li { color: var(--fg); font-size: 16px; font-weight: 700; }
-/* the game: rows, not cards; commands, not filled buttons */
-.gate-page .spot-lead { grid-template-columns: minmax(0, 1fr); }
-.gate-page .spot-lead p { font-size: 16px; }
-.gate-page .spot-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
-.gate-page .wcard { border: 0; border-top: 1px dotted var(--line); padding: 10px 0; background: none; }
-.gate-page .wcard[aria-pressed="true"] { box-shadow: none; border-top-color: var(--c-pulled); }
-.gate-page .wcard[aria-pressed="true"] .pick { color: var(--c-pulled); }
-.gate-page .spot-bar .btn, .gate-page .spot-result .btn { font: 20px/1 var(--f-term); background: none; border: 0; padding: 0; color: var(--c-thread); }
-.gate-page .spot-bar .btn:hover, .gate-page .spot-result .btn:hover { color: var(--c-pulled); background: none; }
 /* the foot: the MUD's rule, the line, the fine print */
 .gate-page footer .wrap { padding: 40px 0 28px; border-top: 0; }
 .gate-page footer .wrap::before { content: "--------------------------------------------------------------------------------------------------------" / "";
   grid-column: 1 / -1; font: 13px/1 var(--f-art); color: var(--line); white-space: nowrap; overflow: hidden; }
 .gate-page footer .tag-line { font: 19px/1 var(--f-term); }
-@media (max-width: 760px) { .gate-page section.quiet .wrap, .gate-page #spot .wrap, .gate-page footer .wrap { padding-inline: 16px; } .gate-page .spot-cards { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .gate-page section.quiet .wrap, .gate-page footer .wrap { padding-inline: 16px; } }
 @media (max-width: 719px) { .gate-page { margin: 0; border-radius: 0; } }
 @media (max-width: 719px) {
   .sig-line { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1140,9 +1087,6 @@ body.resizing { cursor: col-resize; user-select: none; }
   .stage.tube > .crop { display: none; }
 }
 @media print { .crop { display: none; } }
-/* On the gate, the example's findings are numbered like the plate's tracks. */
-.gate-page .findings .n { font: 34px/1 var(--f-term); color: var(--fg); }
-.gate-page .findings .n::after { content: "." / ""; }
 
 /* ---- the gate as the 3Kingdoms login: one scene across the tube, then the heads, the system, one prompt ---- */
 /* Block, and stretched: the gate's earlier place-items: center would shrink the scene to its art's width. */
@@ -1281,15 +1225,11 @@ button.ev, .ev { font-size: 16px; }
 .gate-note { font-size: 18px; }
 .gate .scene-art .ascii-cat figcaption { font-size: 26px; width: 19ch; }
 .gate-down { font-size: 26px; }
-.gate-page section.quiet .wrap, .gate-page #spot .wrap, .gate-page footer .wrap { max-width: 860px; }
-.gate-page section.quiet h2, .gate-page #spot .sec-head h2 { font-size: 36px; }
-.gate-page .findings p, .gate-page .spot-lead p { font-size: 19px; }
-.gate-page .findings .n { font-size: 44px; }
-.gate-page .findings li { grid-template-columns: 80px minmax(0, 1fr); }
+.gate-page section.quiet .wrap, .gate-page footer .wrap { max-width: 860px; }
+.gate-page section.quiet h2 { font-size: 36px; }
 /* Under 1366 px the mark gives the cat's line its room. */
 @media (min-width: 720px) and (max-width: 1365px) { .scene-art #mark.gate-logo { width: min(46%, 640px); } }
 .rules li { font-size: 20px; }
-.gate-page .spot-bar .btn, .gate-page .spot-result .btn { font-size: 26px; }
 .gate-page footer .tag-line { font-size: 24px; }
 footer .legal { font-size: 15px; }
 
@@ -1419,10 +1359,7 @@ table.term { font-size: var(--t-with); }
 .gate-alt .cmd { font: 400 var(--t-read)/1.3 var(--f-read); }
 .gate-wallet { font: 400 var(--t-read)/1.3 var(--f-read); color: var(--gray); white-space: nowrap; }
 .gate-note { font: 400 var(--t-with)/1.3 var(--f-read); }
-.gate-page .findings p, .gate-page .spot-lead p { font-size: var(--t-read); }
 .rules li { font: 700 var(--t-read)/1.5 var(--f-read); }
-.gate-page .wcard { font-size: var(--t-with); }
-.gate-page .wcard .who { font-size: var(--t-read); }
 .gate-page footer .tag-line { letter-spacing: 0; }
 footer .legal { font-size: var(--t-with); }
 /* The account on X: the third cell of the foot's first row, in the tag line's own type; a full-height

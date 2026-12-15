@@ -34,7 +34,7 @@ const sources = [
   "scripts/proof/export-study.mjs", "scripts/proof/prepare.mjs", "scripts/proof/markets.jsx",
   "scripts/proof/capture.mjs", "scripts/proof/edit-video.py", "scripts/proof/render-pdfs.py", "scripts/proof/verify.mjs", "scripts/proof/smoke.mjs",
 ];
-const assets = ["study.json", "markets.json", "study.png", "tokens.png", "markets.png", "markets-replay.pdf", "demo-case.pdf", "walkthrough.mp4", "walkthrough-poster.png", "walkthrough.vtt", "transcript.txt", "reproduce.html"];
+const assets = ["study.json", "markets.json", "study.png", "tokens.png", "markets.png", "markets-replay.pdf", "walkthrough.mp4", "walkthrough-poster.png", "walkthrough.vtt", "transcript.txt", "reproduce.html"];
 const sourceHashes = {}, artifactHashes = {};
 for (const path of sources) sourceHashes[path] = sha(await readFile(new URL(path, repo)));
 for (const path of assets) {
@@ -64,7 +64,7 @@ const manifest = {
     "four independent market histories, no network calls": "markets.json / provenance and markets; prepare.mjs",
     "same chart renderer in the report": "web/src/lib/report.js / drawLaunchSpark; scripts/proof/markets.jsx",
   },
-  limits: ["Historical four-hour trial; no launchpad-wide inference.", "Creator lookbacks incomplete; no serial-launcher conclusion.", "Other captured launchpads have no followed outcomes in this snapshot.", "Market replay is not a complete case and asserts no shared deployer.", "The hosted interactive case and its separate PDF are fictional."],
+  limits: ["Historical four-hour trial; no launchpad-wide inference.", "Creator lookbacks incomplete; no serial-launcher conclusion.", "Other captured launchpads have no followed outcomes in this snapshot.", "Market replay is not a complete case and asserts no shared deployer."],
 };
 if (process.argv.includes("--write-manifest")) await writeFile(new URL("manifest.json", out), JSON.stringify(manifest, null, 2) + "\n");
 else assert.deepEqual(await readJson(new URL("manifest.json", out)), manifest, "artifact and source hashes must match the reviewed package");

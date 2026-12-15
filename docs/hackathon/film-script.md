@@ -1,4 +1,4 @@
-# Sniffer live product demo
+# Sniffer · the live product film
 
 A 2:44 film drawn in Sniffer's own terminal: typed lines, the block logotype and the cat, over signed-out captures of the deployed case `ifcred9501am`. English narration, with a cut without voice. The captures are read-only Playwright frames taken on 15 Dec 2026 UTC at 1440 × 900 and twice that density, and the PDF came from the deployed export control. The camera moves over those captures; the figures beside them are read from the same capture record. [Public case](https://sniffer.mmrzz.com/?case=ifcred9501am#deployer)
 
@@ -23,8 +23,8 @@ Every scene keeps three things on screen: what kind of material it is (`real cas
 
 **Sound.** Original and synthesised by `scripts/proof/wired.py`, with no samples: a power line's hum that never leaves, a slow D minor drone, a sparse machine pulse at 120 BPM, glass notes with a long echo, bursts of thin data tones, and the terminal itself (a tick per typed character, interference on each cut, a low hit when a figure lands). Every cut falls on a bar. The pulse drops out for the citation, and the bed dips under the voice.
 
-**Voice.** Kokoro (`kokoro-onnx`, voice `af_heart`), a free neural voice that runs locally. Figures are spelled out for it in `render-live-demo.py`. Set `SNIFFER_VOICE` for another voice. [VERIFY] Listen to the whole cut before uploading: no person has auditioned this render yet.
+**Voice.** A natural male narrator from a free voice model that runs locally, set by `SNIFFER_VOICE` in `scripts/proof/render-live-film.py` (its header lists the voices). Figures are spelled out for it there. [VERIFY] Listen to the whole cut before uploading.
 
-**Files for upload.** `output/long-tail/sniffer-live-demo.mp4` with `sniffer-live-demo.en.vtt` captions. `sniffer-live-demo-no-voice.mp4` is the same picture with the bed alone; the typed lines carry the story. [Official video requirement](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/)
+**Files for upload.** `output/long-tail/sniffer-live-film.mp4` with `sniffer-live-film.en.vtt` captions. `sniffer-live-film-no-voice.mp4` is the same picture with the bed alone; the typed lines carry the story. [Official video requirement](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/)
 
 **Teaser, 30 seconds, no voice.** `output/long-tail/sniffer-teaser.mp4`, in the same language. `cat cat.txt`: the cat watches its bait while **every token looks new / some creators aren't** types in. `sniff 28Xc…pump`: the cat walks nose-down while the case prints as a tree (15 earlier launches, 8 of 15 sold all in 24 h, fastest sale 10 s after launch, every claim has its transaction). `cat findings.txt`: one fact and one indication from the case, then **facts indications hypotheses / no verdicts no buy signals**. `exit`: the logotype assembles, with the line and the case URL.

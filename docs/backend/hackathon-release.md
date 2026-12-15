@@ -5,7 +5,7 @@
 | External gate | What clears it |
 | --- | --- |
 | Public judge package | Publish the reviewed branch and open its README as a guest. The repo is public. GitHub's default branch still has the older README. |
-| External video | Upload `output/long-tail/sniffer-live-demo.mp4` to an allowed platform and confirm guest playback. The local video is 2:06. |
+| External video | Upload `output/long-tail/sniffer-live-film.mp4` to an allowed platform and confirm guest playback. The local video is 2:06. |
 | Account and data permission | Confirm team handles, regional eligibility and entry in this one track. Ask the CoinGecko plan owner to resolve the fixture retention question in the [security review](../hackathon/security-review.md). |
 | Form submission | Paste the [prepared answers](../hackathon/submission.md) and actual user-owned links and handles. Submit through Superteam Earn and save the confirmation. |
 
@@ -13,7 +13,7 @@
 
 | Requirement or criterion | Evidence |
 | --- | --- |
-| Working public experience and readable design | Signed-out [real case](https://sniffer.mmrzz.com/?case=ifcred9501am#deployer), real data, evidence drawer and PDF download. The [demo script](../hackathon/demo-script.md) puts the core walkthrough under 150 seconds. |
+| Working public experience and readable design | Signed-out [real case](https://sniffer.mmrzz.com/?case=ifcred9501am#deployer), real data, evidence drawer and PDF download. The [film script](../hackathon/film-script.md) puts the core walkthrough under 150 seconds. |
 | Useful, original analytics | Case-level creator market history connects price and volume outcomes to documented creator actions. The study combines chain launch denominators with market follow-up. [Method and observed limits](../hackathon/methodology.md) |
 | Meaningful CoinGecko use and credit | The case shows CoinGecko attribution next to the source metadata, dated charts and GeckoTerminal pool links. The replay and [README](../../README.md) identify the algorithms and endpoints. |
 | Meaningful Solana use | The mint, creator, cohort and transfer evidence come from Solana reads. Public record [E-63](https://sniffer.mmrzz.com/api/cases/ifcred9501am/evidence/E-63?build_id=c2d8779f-d067-447d-b1ff-44042327726e) links to a funding transaction. |
@@ -71,7 +71,7 @@ pnpm --dir api services:up
 pnpm --dir api exec playwright install chromium
 pnpm verify:hackathon
 node scripts/proof/capture-live.mjs
-python3 scripts/proof/render-live-demo.py
+python3 scripts/proof/render-live-film.py
 ```
 
 The last two commands use public production reads and create local review files. Install FFmpeg, Python with PyMuPDF and Pillow, and use macOS with the Samantha system voice for the supplied English render. Production builds and secrets were not modified during preparation. Review dates, video hashes and observed verification output are recorded with the local delivery artifacts.
@@ -85,6 +85,6 @@ The last two commands use public production reads and create local review files.
 
 | Local artifact | Checked result | SHA-256 |
 | --- | --- | --- |
-| `output/long-tail/sniffer-live-demo.mp4` | 126.021 s, 1920 × 1080 H.264 and AAC, decoded and visually inspected | `8471db9bd4c0c4d7cbd0d071a7a2b0dd81205a5b09235c89950b1d63090e22b9` |
-| `output/long-tail/sniffer-live-demo.en.vtt` | English timed captions | `9f8c9de4d07382afdd67da93596c3e394edbd645728195d423512f52c2197da1` |
+| `output/long-tail/sniffer-live-film.mp4` | 126.021 s, 1920 × 1080 H.264 and AAC, decoded and visually inspected | `8471db9bd4c0c4d7cbd0d071a7a2b0dd81205a5b09235c89950b1d63090e22b9` |
+| `output/long-tail/sniffer-live-film.en.vtt` | English timed captions | `9f8c9de4d07382afdd67da93596c3e394edbd645728195d423512f52c2197da1` |
 | `output/long-tail/production-export.pdf` | Deployed build's 116-page PDF, 386 distinct citations | `7d81b73999beb455bab85b698d4d93109e316f01aa8dd941855cf7aeeada3521` |

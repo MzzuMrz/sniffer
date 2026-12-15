@@ -3,7 +3,7 @@ import { LIVE } from "../contract.js";
 
 export const PROOF_GUIDE = "proof/reproduce.html";
 
-/** Published evidence of local runs. These files do not turn the demo into a live API. */
+/** Published evidence of local runs: dated recordings, separate from what the API reads now. */
 export function Proof() {
   return (
     <section className="quiet proof" id="proof" aria-labelledby="proof-title">
@@ -12,7 +12,7 @@ export function Proof() {
         <h2 id="proof-title">See what the code reads.</h2>
         <p className="proof-lede">Solana says who launched what. CoinGecko says what happened to each market. These recordings show the existing study and market-history readers working with real, dated data.</p>
         <p className="proof-status">{LIVE
-          ? "This deployment is connected to the API. These recordings are separate, dated local runs; example case 0142 remains fictional."
+          ? "This deployment is connected to the API. These recordings are separate, dated local runs."
           : "This hosted build is an interactive fictional demo. The API is not hosted here. The recordings below were made locally; their data is historical."}</p>
         <video controls playsInline preload="none" poster="proof/walkthrough-poster.png" aria-label="Sniffer: 28-second proof reel of historical runs">
           <source src="proof/walkthrough.mp4" type="video/mp4" />
@@ -36,7 +36,6 @@ export function Proof() {
         </div>
         <div className="proof-links">
           <a href="proof/markets-replay.pdf">Market replay PDF</a>
-          <a href="proof/demo-case.pdf">Fictional example PDF</a>
           <a href="proof/study.json">Snapshot and underlying tokens (JSON)</a>
           <a href={PROOF_GUIDE}>Reproduce these runs ↗</a>
         </div>

@@ -47,15 +47,24 @@ afterAll(async () => {
   mockSite?.server.close();
 });
 
+/** The address of case 0142 on the page's own origin: the example opens by its link, like any case. */
+function exampleUrl(page: Page): string {
+  const url = new URL(page.url());
+  url.searchParams.set("case", "0142");
+  url.hash = "";
+  return url.href;
+}
+
 /**
- * Past the gate (the first screen) into the example case, the way a reader without a wallet goes. The gate
- * asks for the contract first (ADR 0031) and offers the example case next to it; with the API a wallet can
- * also sign in from there, on the mock it cannot.
+ * From the gate (the first screen) into the example case. The gate asks for the contract first (ADR 0031) and
+ * offers no example: case 0142 opens from its link. With the API a wallet can sign in from the gate; on the
+ * mock it cannot.
  */
 async function enterExample(page: Page, { canSignIn }: { canSignIn: boolean }): Promise<void> {
   await page.locator("#gate-ca").waitFor();
   expect(await page.locator("#gate-connect").count()).toBe(canSignIn ? 1 : 0);
-  await page.click("#enter-example");
+  expect(await page.locator("#enter-example").count()).toBe(0);
+  await page.goto(exampleUrl(page));
   await page.locator("#node-overview").waitFor({ state: "attached" });
 }
 
@@ -225,7 +234,7 @@ describe("web/dist with http-api.js against the API", () => {
 });
 
 describe("web/dist on a phone (375 px wide)", () => {
-  it("the gate and the case fit the screen: no sideways scroll, the contract field and the example in view", async () => {
+  it("the gate and the case fit the screen: no sideways scroll, the contract field in view", async () => {
     const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     await page.addInitScript(base => {
@@ -236,12 +245,10 @@ describe("web/dist on a phone (375 px wide)", () => {
     const overflow = () => page.evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
     expect(await overflow()).toBe(0);
     /* The way in is on the first screen, not under the mark's animation. */
-    for (const id of ["#gate-ca", "#enter-example"]) {
-      const box = await page.locator(id).boundingBox();
-      expect(box, id).not.toBeNull();
-      expect((box?.y ?? 0) + (box?.height ?? 0), id).toBeLessThanOrEqual(812);
-    }
-    await page.click("#enter-example");
+    const box = await page.locator("#gate-ca").boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(812);
+    await page.goto(exampleUrl(page));
     await page.locator("#node-overview").waitFor({ state: "attached" });
     expect(await overflow()).toBe(0);
     await pick(page, "holders");

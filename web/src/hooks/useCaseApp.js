@@ -26,17 +26,17 @@ const shortMint = m => (m && m.length > 12 ? `${m.slice(0, 4)}…${m.slice(-4)}`
 /** What a line of the queue says (C21). */
 const queueText = q => `Waiting for a free slot · #${q.position ?? "?"} in line (5 cases are analyzed at a time)`;
 
-/** The case named in the URL (?case=…), or the demo case. */
 const buildFromUrl = () => new URLSearchParams(location.search).get("build_id");
 const displayedIdentity = (data, mint) => {
   const identity = tokenIdentity(data, mint);
   return { name: identity.webLabel, symbol: identity.webSymbol };
 };
+/** The case named in the URL (?case=…), or none: the bare address is the home and opens no case. */
 const caseFromUrl = () => {
   try {
-    return new URLSearchParams(location.search).get("case") || DEMO_CASE;
+    return new URLSearchParams(location.search).get("case") || null;
   } catch {
-    return DEMO_CASE;
+    return null;
   }
 };
 
@@ -49,9 +49,9 @@ const viewFromUrl = () => {
   }
 };
 
-/** Keeps ?case=… in the URL, so a reload or a shared link opens the same case: the example's too, so
-    the address names the case instead of leaning on which case is the default. */
+/** Keeps ?case=… in the URL, so a reload or a shared link opens the same case. */
 function rememberCase(id) {
+  if (!id) return;
   try {
     const url = new URL(location.href);
     if (url.searchParams.get("case") === id) return;
@@ -415,8 +415,9 @@ export function useCaseApp({ inStage = false } = {}) {
     return res;
   }, [show, syncWatch, startBuild, openShare]);
 
+  /* Only a case the URL names: the bare address asks the API for no case. */
   useEffect(() => {
-    openCase(caseRef.current, { firstOpen: true });
+    if (caseRef.current) openCase(caseRef.current, { firstOpen: true });
   }, [openCase]);
 
   /* ---- the wallet (real API only) --------------------------------------------------------------- */

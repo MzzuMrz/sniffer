@@ -105,18 +105,8 @@ try {
   await page.screenshot({ path: `${out}/markets.png` });
   await writeFile(`${out}/markets-replay.pdf`, Buffer.from(await page.evaluate(() => window.makeProofPdf())));
   execFileSync("python3", [`${repo}scripts/proof/render-pdfs.py`, `${out}/markets-replay.pdf`, `${scratch}/market-report`]);
-
-  await page.goto(`${origin}/?case=0142#summary`);
-  await page.locator("#app-main[data-route='GET /cases/0142/modules/summary']").waitFor();
-  const pdf = await page.evaluate(async () => {
-    const { buildCaseReport } = await import("/src/lib/report.js");
-    const { api } = await import("/src/contract.js");
-    return Array.from((await buildCaseReport(api, { caseId: "0142", demo: true, url: "https://sniffer.mmrzz.com" })).bytes);
-  });
-  await writeFile(`${out}/demo-case.pdf`, Buffer.from(pdf));
-  execFileSync("python3", [`${repo}scripts/proof/render-pdfs.py`, `${out}/demo-case.pdf`, `${scratch}/demo-report`]);
   await context.close();
-  console.log("Captured three screens, generated both PDFs, and checked the token behind the day-7 figure.");
+  console.log("Captured three screens, generated the replay PDF, and checked the token behind the day-7 figure.");
 
   if (videoEnabled) {
     execFileSync("python3", [`${repo}scripts/proof/edit-video.py`], { stdio: "inherit" });

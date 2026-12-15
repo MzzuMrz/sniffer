@@ -200,24 +200,26 @@ const LINE = ["Trust no rat.", "Sniff every wallet.", "Follow the cheese.", "Ver
 const PITCH = [`${LINE[0]} ${LINE[1]}`, `${LINE[2]} ${LINE[3]}`];
 const COUSIN = { scent: "every wallet leaves a scent", lie: ["Rats lie.", "Wallets don't."] };
 
-/* ---------- the example case (fictional case 0142, $GRAIN: the landing's own example) ---------- */
+/* ---------- the case: a real, public one on the live site (ifcred9501am, $👍), as it read on 2026-12-13.
+   Every line is the case's own wording, with its level and evidence ids. ---------- */
+const CASE = { token: "$👍", mint: "28XczUtv3RQzVoK55Vnhyceg9URVpTAeqz9RjUfmpump", deployer: "DGjv…4Qtr", funder: "EHmZ…MtkS", read: "2026-12-13" };
 const FINDINGS = [
-  { n: "01.", text: "Created on pump.fun on 2026-03-12 at 17:05 UTC, migrated to PumpSwap the next day with its LP burned.", ev: "[E-04] [E-09]" },
-  { n: "02.", text: "5Lf1…a9F3 sent the deployer 24.00 SOL, 18 minutes before launch.", ev: "[E-03]" },
-  { n: "03.", text: "The same wallet funded three wallets that bought 18.4% of supply in the first four minutes.", ev: "▸ [E-05–E-07]" }
+  { n: "01.", level: "fact", text: "Created on pump.fun on 2026-12-06 at 22:32 UTC; migrated to PumpSwap at 23:32.", ev: "[E-65] [E-143]" },
+  { n: "02.", level: "fact", text: `${CASE.funder} sent the deployer 8.04 SOL, 16 minutes before launch.`, ev: "[E-63]" },
+  { n: "03.", level: "indication", text: "In 8 of its 15 earlier launches, the deployer sold its entire allocation within 24 hours.", ev: "▸ 33 records" }
 ];
 const RULES = ["No sniff without a source.", "A hunch is called a hunch.", "The gaps stay on the page.", "We don't call rugs.", "We show the claw marks."];
 const RULES_STILL = [LINE[3], "No sniff without a source.", "A hunch is called a hunch.", "We don't call rugs.", "We show the claw marks."];
-/* SpotGame.jsx's eight holders, with the addresses the landing prints. */
-const SPOT = [
-  { addr: "B7f3…5c8R", pct: 5.5, clues: ["funded by an exchange withdrawal", "Exchange hot wallet 7, on 03-12", "two minutes apart from 22c8…7f15"] },
-  { addr: "9cTe…4b7W", pct: 6.2, clues: ["funded by 5Lf1…a9F3, 18.00 SOL", "03-12 17:06, a minute before its first buy", "funded again on 03-14, 12.50 SOL"] },
-  { addr: "6dQ2…a9e7", pct: 2.7, clues: ["active since 2025-08", "bought on PumpSwap on 03-16", "no transfers with other holders"] },
-  { addr: "3a7F…91c2", pct: 3.6, clues: ["funded by 5Lf1…a9F3, 16.00 SOL", "03-12 17:07, bought 6.9% at 17:08", "sent 2.1% to Hq7m…c2Pv on 03-13"] },
-  { addr: "22c8…7f15", pct: 3.1, clues: ["funded by an exchange withdrawal", "Exchange hot wallet 7, on 03-12", "two minutes apart from B7f3…5c8R"] },
-  { addr: "Pz8w…1kLs", pct: 1.2, clues: ["never received SOL from the funder", "received 1.2% GRAIN from 3a7F…91c2", "on 10-18, without a swap"] },
-  { addr: "48aa…e1Hf", pct: 2.2, clues: ["active since 2025-11", "bought on the curve 03-12 17:31", "funded from its own exchange deposits"] },
-  { addr: "E41x…Zb3d", pct: 7.4, clues: ["funded by 5Lf1…a9F3, 22.00 SOL", "03-12 17:09, bought 7.4% at 17:10", "no activity before that day"] }
+/* Eight of the deployer's fifteen earlier launches, from the case's deployer module and its facts. */
+const TRACK = [
+  { token: "bunnyJAM", date: "2024-11-09", head: "its first launch · now $2.4K", lines: ["creator sold >99.99% of its initial buy", "within about 1 min"], ev: "[E-04] [E-05]" },
+  { token: ":3", date: "2026-10-17", head: "peak $2.07M · traded 41 days", lines: ["creator sold 124.32% of its initial buy", "within about 22.3 h"], ev: "[E-18]…[E-25]" },
+  { token: "Ike", date: "2026-10-20", head: "peak $39K · traded 9 days", lines: ["creator sold 100% of its initial buy", "within 17 s"], ev: "[E-26]…[E-28]" },
+  { token: "WIZARDS", date: "2026-10-21", head: "peak $6.4K · traded 22 days", lines: ["creator sold 100% of its initial buy", "within 19 s"], ev: "[E-29]…[E-31]" },
+  { token: "XD", date: "2026-10-18", head: "peak $56.3K · traded 31 days", lines: ["now $55.2K"] },
+  { token: "cabal", date: "2026-10-22", head: "peak $6.9K · traded 27 days", lines: ["now $1.9K"] },
+  { token: ":)", date: "2026-11-21", head: "peak $66.2K · traded 1 day", lines: ["now $27.7K"] },
+  { token: ":P", date: "2026-11-21", head: "peak $4.5K · launch day only", lines: ["now $35.35"] }
 ];
 
 /* ---------- blocks: each returns its element and an update(t) for the video (t = null: the final state) ---------- */
@@ -240,15 +242,15 @@ function gateBlock({ catAnim = "idle", catFrame = 0 } = {}) {
   };
 }
 
-/** The example's findings, and the thread they draw between the wallets. */
-function findingsBlock(title = "Fat cats eat first.") {
+/** The case's findings, and the thread they draw between the wallets. */
+function findingsBlock(title) {
   const el = h("div", { class: "findings" });
   const head = h("div", { class: "fhead" },
-    mud("EXAMPLE · CASE 0142 · $GRAIN"),
+    mud(`LIVE CASE · ${CASE.token} · PUMP.FUN`),
     h("h2", { text: title }));
   const items = FINDINGS.map(f => {
     const text = h("span", { class: "ftext" });
-    const level = h("p", { class: "level" }, h("span", { class: "rule-solid" }), " fact ", h("span", { class: "ev", text: f.ev }));
+    const level = h("p", { class: `level l-${f.level}` }, h("span", { class: f.level === "fact" ? "rule-solid" : "rule-dash" }), ` ${f.level} `, h("span", { class: "ev", text: f.ev }));
     const li = h("li", {}, h("span", { class: "fn", text: f.n }), h("div", {}, h("p", {}, text), level));
     return { li, text, level, full: f.text };
   });
@@ -271,24 +273,23 @@ function findingsBlock(title = "Fat cats eat first.") {
   };
 }
 
-/** The thread: who funded whom, drawn as the app draws a fact (a solid teal line), with its evidence ids. */
+/** The thread: who funded the deployer, what it created, and what its earlier launches show. A fact is a solid
+    teal line, an indication a dashed amber one, as the app draws them. */
 function threadGraph() {
   const N = {
-    funder: { x: 380, y: 70, label: "5Lf1…a9F3", sub: "funder" },
-    dep: { x: 100, y: 300, label: "D3a9…7e2c", sub: "deployer" },
-    tok: { x: 100, y: 520, label: "$GRAIN", sub: "the token" },
-    w1: { x: 290, y: 300, label: "9cTe…4b7W", sub: "6.2%" },
-    w2: { x: 475, y: 300, label: "3a7F…91c2", sub: "3.6%" },
-    w3: { x: 660, y: 300, label: "E41x…Zb3d", sub: "7.4%" }
+    funder: { x: 380, y: 70, label: CASE.funder, sub: "funder" },
+    dep: { x: 380, y: 290, label: CASE.deployer, sub: "deployer" },
+    tok: { x: 175, y: 520, label: CASE.token, sub: "created 2026-12-06" },
+    past: { x: 585, y: 520, label: "15 earlier", sub: "launches since 2024" }
   };
-  const BW = 172, BH = 70;
+  const BW = 230, BH = 70;
   const svg = h("svg", { class: "thread", viewBox: "0 0 760 620", "aria-hidden": "true" });
-  const edge = (a, z, label, ev, step, lx, ly, anchor = "middle") => {
+  const edge = (a, z, label, ev, step, lx, ly, level = "fact", anchor = "start") => {
     const A = N[a], Z = N[z];
     const y0 = A.y + BH / 2, y1 = Z.y - BH / 2;
     const my = (y0 + y1) / 2;
     const d = `M${A.x} ${y0} C${A.x} ${my} ${Z.x} ${my} ${Z.x} ${y1}`;
-    const p = h("path", { class: "edge", d, pathLength: "1" });
+    const p = h("path", { class: `edge e-${level}`, d, pathLength: level === "fact" ? "1" : null });
     const t = h("text", { class: "elabel", x: lx, y: ly, "text-anchor": anchor }, h("tspan", { text: label }), h("tspan", { class: "ev", dx: "8", text: ev }));
     svg.append(p, t);
     return { step, p, t };
@@ -302,18 +303,12 @@ function threadGraph() {
     return { step, g };
   };
   const edges = [
-    edge("dep", "tok", "created", "E-04", 0, N.dep.x + 16, 418, "start"),
-    edge("funder", "dep", "24.00 SOL", "E-03", 1, N.dep.x + 10, 252, "start"),
-    edge("funder", "w1", "18.00", "E-05", 2, N.w1.x + 10, 252, "start"),
-    edge("funder", "w2", "16.00", "E-06", 2, N.w2.x + 10, 252, "start"),
-    edge("funder", "w3", "22.00", "E-07", 2, N.w3.x + 10, 252, "start")
+    edge("dep", "tok", "created · bought 20.1%", "E-65", 0, 175, 592, "fact", "middle"),
+    edge("funder", "dep", "8.04 SOL · 16 min before launch", "E-63", 1, N.dep.x + 14, 182),
+    edge("dep", "past", "8 of 15 sold out < 24 h", "", 2, 585, 592, "indication", "middle")
   ];
-  const boxes = [box("dep", 0), box("tok", 0), box("funder", 1), box("w1", 2), box("w2", 2), box("w3", 2)];
+  const boxes = [box("dep", 0), box("tok", 0), box("funder", 1), box("past", 2)];
   boxes.forEach(x => svg.append(x.g));
-  const bracket = h("g", { class: "bracket" },
-    h("path", { d: `M${N.w1.x - BW / 2} 352 v14 H${N.w3.x + BW / 2} v-14` }),
-    h("text", { x: (N.w1.x + N.w3.x) / 2, y: 402, "text-anchor": "middle", text: "18.4% of supply · first 4 min" }));
-  svg.append(bracket);
   return {
     el: svg,
     update(t, at) {
@@ -321,10 +316,10 @@ function threadGraph() {
       for (const x of boxes) x.g.style.opacity = clamp01(local(x.step) / 0.2);
       for (const e of edges) {
         const p = ease((local(e.step) - 0.25) / 0.7);
-        e.p.style.strokeDashoffset = String(1 - p);
+        if (e.p.classList.contains("e-fact")) e.p.style.strokeDashoffset = String(1 - p);
+        else e.p.style.opacity = String(p);
         e.t.style.opacity = clamp01((local(e.step) - 0.8) / 0.25);
       }
-      bracket.style.opacity = clamp01((local(2) - 1.2) / 0.3);
     }
   };
 }
@@ -366,7 +361,7 @@ function terminalBlock() {
 
 /** The gate's prompt: the question, the mint going in, the case being read. */
 function promptBlock() {
-  const MINT = "7Gr4iNqVb2Zk9wXe3TcuYp1mDs8fLh6aRjQ5nKpump";
+  const MINT = CASE.mint;
   const input = h("span", { class: "field" });
   const btn = h("span", { class: "btn" }, "Investigate", h("span", { class: "arr", text: "→" }));
   const steps = ["sniffing the deployer", "following the cheese", "counting the dev's nine lives", "smelling the first buyers"];
@@ -391,15 +386,17 @@ function promptBlock() {
   };
 }
 
-function spotBlock(title = "Four mice. One hole.") {
-  const cards = SPOT.map(w => h("div", { class: "wcard" },
-    h("p", { class: "top" }, h("span", { class: "who", text: w.addr }), h("span", { class: "pick", text: "[ ] pick" })),
-    h("p", { class: "pct", text: `holds ${w.pct}% of supply` }),
-    h("ul", {}, w.clues.map(c => h("li", { text: c })))));
+function trackBlock(title) {
+  const cards = TRACK.map(l => h("div", { class: "wcard" },
+    h("p", { class: "top" }, h("span", { class: "who", text: l.token }), h("span", { class: "pick", text: l.date })),
+    h("p", { class: "pct", text: l.head }),
+    h("ul", {}, l.lines.map(c => h("li", { text: c }))),
+    l.ev ? h("p", { class: "wev" }, h("span", { class: "rule-solid" }), " fact ", h("span", { class: "ev", text: l.ev })) : null));
   return h("div", { class: "spot" },
-    h("div", { class: "shead" }, mud("TRY IT"), h("h2", { text: title }),
-      h("p", { class: "lead" }, h("span", { class: "u", text: "5Lf1…a9F3" }), " paid the deployer 18 minutes before launch. Four of these eight holders crawl back to that same hole. Which four? Two smell like it, but aren't.")),
-    h("div", { class: "grid" }, cards));
+    h("div", { class: "shead" }, mud(`TRACK RECORD · ${CASE.token}`), h("h2", { text: title }),
+      h("p", { class: "lead" }, h("span", { class: "u", text: CASE.deployer }), ` created ${CASE.token} after 15 launches of its own. In 8 of them, it sold its entire allocation within 24 hours. Eight of the fifteen:`)),
+    h("div", { class: "grid" }, cards),
+    h("p", { class: "snote", text: `indication: each launch had its own market; a fast exit in one does not set the next · market figures by CoinGecko, read ${CASE.read}` }));
 }
 
 /** The foot of a post: the s, the name, the line, and where to join. */
@@ -476,7 +473,7 @@ const BUILD = {
   },
   "post-spot"() {
     stage.append(tube);
-    tube.append(spotBlock(LINE[1]), footBlock("reply with your picks · whitelist open"), crop());
+    tube.append(trackBlock(LINE[1]), footBlock("open the case · whitelist open"), crop());
     return () => {};
   },
   video() { return buildVideo(); }
@@ -484,7 +481,7 @@ const BUILD = {
 
 /* ---------- the video: 23 bars of the score (170 BPM, ~32.5 s), hard cuts on the bar ----------
    bar  0  the gate: the logotype assembles, the cat watches its bait, the pitch types in (pads, keys, the lead)
-   bar  4  the break drops in: the prompt, the example mint, the case being read
+   bar  4  the break drops in: the prompt, the case's mint, the case being read
    bar  8  the findings, one every bar and a half; the thread draws between the wallets
    bar 13  the rules
    bar 16  the whitelist, in the shell; the cat looks up
@@ -510,7 +507,7 @@ function buildVideo() {
   const sky2 = new Sky(s2, 21);
 
   const s3 = h("div", { class: "scene s3" });
-  const fb = findingsBlock();
+  const fb = findingsBlock(LINE[2]);
   s3.append(fb.el);
 
   const s4 = h("div", { class: "scene s4" });
