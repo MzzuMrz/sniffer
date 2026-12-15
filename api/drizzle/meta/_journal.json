@@ -120,6 +120,13 @@
       "when": 1796849238587,
       "tag": "0016_fat_thanos",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797359609211,
+      "tag": "0017_free_per_wallet",
+      "breakpoints": true
     }
   ]
 }

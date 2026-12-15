@@ -2,6 +2,13 @@
 
 Fecha: 2026-11-13 · Estado: propuesta · Implementa la sección 1 de `docs/tokenomics.md`.
 
+Revisión del 2026-12-15 (autoridad técnica, para la evaluación de la hackatón Long Tail): el tope por wallet
+pasa a ser configurable con `FREE_PER_WALLET` (1 por defecto; 0: sin tope por wallet). El índice único parcial
+`analysis_queue_one_free_per_user` se reemplaza por uno común (migración 0017): el tope se cuenta bajo el mismo
+lock de admisión que el cupo y el tope por conexión, así que dos pedidos a la vez no lo pasan. Con el tope
+apagado siguen valiendo el cupo total, el tope por conexión (`FREE_PER_IP`), la wallet con historial, los límites
+por minuto y `DAILY_CREDIT_CAP`.
+
 ## Contexto
 
 100 análisis gratis en total durante la primera semana, FIFO con la posición visible, uno por wallet,
@@ -47,7 +54,7 @@ la primera vez que la wallet pide un análisis. Un sí queda guardado; un no se 
 10 minutos.
 
 **Configuración.** `FREE_QUOTA_TOTAL` (100), `FREE_WEEK_ENDS_AT` (ISO; sin él, la semana termina solo por
-cupo), `BUILD_CONCURRENCY` (5).
+cupo), `FREE_PER_WALLET` (1; 0: sin tope por wallet, revisión del 2026-12-15), `BUILD_CONCURRENCY` (5).
 
 ## Consecuencias
 

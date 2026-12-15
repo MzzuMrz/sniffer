@@ -20,7 +20,6 @@ import {
   text,
   timestamp,
   unique,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -447,9 +446,10 @@ export const evidenceRaw = pgTable(
 
 /**
  * The analysis queue (ADR 0023): every live build waits here for one of the build slots (5 at a
- * time). `free` entries spend the free week's quota, one per user (partial unique index); a
- * refresh on demand is an entry without quota. FIFO by `id`. `ip_key`: on a free entry, an HMAC of
- * the client's IP (ADR 0035), never the IP itself; it caps free analyses per connection.
+ * time). `free` entries spend the free week's quota, FREE_PER_WALLET per user (one by default;
+ * counted under the admission lock, AnalysisQueue.admitFree); a refresh on demand is an entry
+ * without quota. FIFO by `id`. `ip_key`: on a free entry, an HMAC of the client's IP (ADR 0035),
+ * never the IP itself; it caps free analyses per connection.
  */
 export const analysisQueue = pgTable(
   "analysis_queue",
@@ -472,7 +472,7 @@ export const analysisQueue = pgTable(
   },
   table => [
     check("analysis_queue_state_check", sql.raw(`${table.state.name} in ('waiting','building','done')`)),
-    uniqueIndex("analysis_queue_one_free_per_user").on(table.userId).where(sql`${table.free} and ${table.userId} is not null`),
+    index("analysis_queue_free_user_idx").on(table.userId).where(sql`${table.free} and ${table.userId} is not null`),
     index("analysis_queue_state_idx").on(table.state, table.id),
     index("analysis_queue_free_ip_idx").on(table.ipKey).where(sql`${table.free} and ${table.ipKey} is not null`),
   ],

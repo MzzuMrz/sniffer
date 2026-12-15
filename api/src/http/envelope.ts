@@ -25,7 +25,10 @@ export const messages = {
   refreshUnauthenticated: "Sign in with your wallet to rebuild a case with fresh data.",
   walletNotEligible: "This wallet has no earlier transactions. Free analyses need a wallet with at least one.",
   historyUnavailable: "This wallet's history could not be checked right now. Try again in a minute.",
-  freeAnalysisUsed: "This wallet already used its free analysis. Cases already analyzed still open for free.",
+  freeAnalysisUsed: (perWallet: number) =>
+    perWallet === 1
+      ? "This wallet already used its free analysis. Cases already analyzed still open for free."
+      : `This wallet already used its ${perWallet} free analyses. Cases already analyzed still open for free.`,
   /* ADR 0035: "connection", not "network" (the chain is the network). */
   walletTooNew: (before: Date) =>
     `This wallet's first transaction is from ${before.toISOString().slice(0, 10)} or later. Free analyses need a wallet that was in use before the free week. Cases already analyzed still open for free.`,

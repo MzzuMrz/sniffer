@@ -1,0 +1,2 @@
+DROP INDEX "analysis_queue_one_free_per_user";--> statement-breakpoint
+CREATE INDEX "analysis_queue_free_user_idx" ON "analysis_queue" USING btree ("user_id") WHERE "analysis_queue"."free" and "analysis_queue"."user_id" is not null;

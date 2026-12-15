@@ -202,7 +202,7 @@ export class ApiService {
     const ipKey = queue.config.perIp > 0 && ip !== null ? await this.rt.ipKeys.keyOf(ip) : null;
     const admitted = await queue.admitFree({ mint, userId: principal.user.id, ipKey }, new Date());
     if (!admitted.ok) {
-      if (admitted.reason === "free_used") return fail("createCase", route, "free_analysis_used", messages.freeAnalysisUsed);
+      if (admitted.reason === "free_used") return fail("createCase", route, "free_analysis_used", messages.freeAnalysisUsed(queue.config.perWallet));
       if (admitted.reason === "ip_used") return fail("createCase", route, "free_analysis_used", messages.freeUsedOnConnection);
       return fail("createCase", route, "quota_exhausted", admitted.reason === "week_over" ? messages.weekOver : messages.quotaExhausted(queue.config.freeTotal));
     }

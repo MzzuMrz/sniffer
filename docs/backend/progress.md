@@ -1741,3 +1741,20 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
   por la API en live sobre la misma base. Con sesión anónima, el evaluador devolvió 401 para un mint
   archivado y el archivo devolvió 200 con su build. Se probaron los dos recorridos en escritorio y móvil.
 - Verificación aprobada con 775 pruebas de API, 140 de web, 6 de Chromium y OpenAPI 1.14.0.
+
+## Sesión 2026-12-15 · tope por wallet configurable para la evaluación
+
+- Pedido de la autoridad técnica: que el jurado pueda analizar más de un mint sin estar en `ADMIN_WALLETS`.
+  El "uno por wallet" estaba fijo en el código y en un índice único parcial. Ahora es `FREE_PER_WALLET`
+  (1 por defecto; 0: sin tope por wallet), con la migración 0017 que cambia ese índice por uno común. El tope
+  se cuenta bajo el lock de admisión, como el cupo y el tope por conexión (revisión en el ADR 0023).
+- `free_analysis_used` en `/auth/me` y `/auth/verify` dice si la wallet ya tomó todos los que puede; sin tope,
+  nunca. El contrato no cambia: mismo campo, mismo código de error, OpenAPI 1.14.0 igual.
+- Con el tope apagado siguen valiendo la wallet con historial, `FREE_QUOTA_TOTAL`, `FREE_PER_IP`, los límites
+  por minuto y `DAILY_CREDIT_CAP`.
+- La web no se tocó: la línea del prompt sigue diciendo "1 free analysis" aunque la wallet pueda tomar más.
+- Verificación: tres pruebas nuevas en `queue.test.ts`. `pnpm verify` falló tres veces seguidas por una sola
+  prueba, distinta cada vez y siempre de tiempos (ventana por minuto, reapertura en menos de 1 s, cierre de un
+  test a los 30 s), con la máquina en carga 77; cada una pasa sola. Con los mismos pasos y
+  `vitest run --maxWorkers=3` pasaron typecheck, lint, 778 pruebas, build y `openapi:check`. Ninguna prueba
+  existente se tocó.
