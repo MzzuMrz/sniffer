@@ -33,7 +33,7 @@ describe("signals of case 0142", () => {
         "A few wallets hold a large share of the supply",
       ]),
     );
-    expect(by("ok").map(i => i.title)).toEqual(["Nobody can mint more tokens", "Nobody can freeze your balance", "Name, logo and links can't be changed", "The liquidity can't be pulled"]);
+    expect(by("ok").map(i => i.title)).toEqual(["The mint authority is revoked", "The freeze authority is revoked", "The onchain metadata is immutable", "The observed migration LP tokens were burned"]);
     expect(by("na").map(i => i.title)).toEqual(expect.arrayContaining(["Deals made off-chain"]));
     for (const line of by("off")) {
       expect(["fact", "indication"], line.title).toContain(line.level);

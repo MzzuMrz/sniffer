@@ -101,6 +101,38 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .btn.ghost:hover { border-color: var(--fg); }
 
+.wallet-copy { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.wallet-copy:hover, .wallet-copy:focus-visible { color: var(--fg); }
+.wallet-said { margin-left: 0.5em; font-size: var(--fs-micro); color: var(--gray); }
+.wallet-said:empty { display: none; }
+.address-tooltip { position: fixed; z-index: 200; width: max-content; max-width: calc(100vw - 16px);
+  padding: 10px 12px; border: 1px solid var(--edge); background: var(--bg); color: var(--fg);
+  font-family: var(--mono); font-size: var(--fs-micro); line-height: 1.6; text-shadow: none; }
+.address-tooltip code { display: block; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.address-tooltip > span { display: block; margin-top: 4px; color: var(--gray); }
+
+/* Dated proof of local runs, beside the fictional interactive example. */
+.proof { scroll-margin-top: 24px; }
+.proof h2 { font-size: var(--step-2); margin-bottom: 20px; }
+.proof-lede { max-width: 78ch; color: var(--gray); }
+.proof-status { border-left: 2px solid var(--edge); margin: 24px 0; padding: 8px 16px; max-width: 85ch; font-size: var(--step--1); }
+.proof video { display: block; width: 100%; max-height: 72vh; background: var(--surface); border: 1px solid var(--line); }
+.proof-video-note { margin: 10px 0 32px; color: var(--gray); font-size: var(--step--1); }
+.proof-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.proof figure { margin: 0; min-width: 0; }
+.proof figure > a { display: block; border: 1px solid var(--edge); }
+.proof figure > a:hover { border-color: var(--fg); }
+.proof img { display: block; width: 100%; height: auto; }
+.proof figcaption { font-size: var(--step--1); }
+.proof figcaption b { display: block; font-weight: 500; margin: 16px 0 8px; }
+.proof figcaption span { display: block; color: var(--gray); }
+.proof-links { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 24px 0; margin-top: 20px; border-top: 1px solid var(--line); font-size: var(--step--1); }
+.proof-source { color: var(--gray); font-size: var(--step--1); max-width: 90ch; }
+@media (max-width: 760px) {
+  .proof-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .proof video { max-height: none; }
+}
+
 /* ---------- the gate: the mark, the wordmark, one line, the way in ---------- */
 .gate { min-height: 100svh; display: grid; place-items: center; position: relative;
   padding: 48px max(16px, env(safe-area-inset-left, 0px)) 72px; text-align: center; }
@@ -417,6 +449,9 @@ footer .legal { color: var(--dim); font-size: 0.75rem; max-width: 90ch; grid-col
 button.ev { all: unset; cursor: pointer; color: var(--c-thread); font-size: var(--fs-micro); white-space: nowrap; padding: 7px 3px; margin: -7px -1px; }
 button.ev:hover { text-decoration: underline; text-underline-offset: 3px; }
 button.ev:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.evidence-range { display: inline; }
+.evidence-range > summary { display: inline list-item; cursor: pointer; }
+.evidence-range-items { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 8px; }
 .drawer .cite { font-size: var(--step--1); color: var(--gray); border: 1px dashed var(--line); padding: 12px; overflow-wrap: anywhere; }
 
 /* ---------- forms inside the app ---------- */
@@ -1145,6 +1180,8 @@ body.resizing { cursor: col-resize; user-select: none; }
 .scene .gate-act { max-width: 780px; margin: 26px auto 0; }
 @media (max-width: 719px) {
   .gate { padding: 18px 16px 76px; }
+  .scene .gate-act { margin-top: 14px; }
+  .gate-alt { margin-top: 10px; row-gap: 8px; }
   .scene-art { height: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-top: 30px; }
   .scene-art .stars { display: none; }
   .scene-art #mark, .gate .scene-art .ascii-cat { position: static; }
@@ -1648,12 +1685,14 @@ footer .legal { font-size: var(--t-with); }
 .launches-more { margin: 12px 0 0; }
 .launch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: var(--t-with); }
 .launch-list li { display: grid; grid-template-columns: 12ch 11ch 13ch 155px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.launch-sales { grid-column: 1 / -1; }
 .launch-token { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) {
-  .launch-list li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "token pool" "date peak" "spark spark" "active active";
+  .launch-list li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "token pool" "date peak" "spark spark" "active active" "sales sales";
     gap: 4px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--faint); }
   .launch-token { grid-area: token; } .launch-date { grid-area: date; } .launch-peak { grid-area: peak; text-align: right; }
   .launch-list .spark { grid-area: spark; } .launch-active { grid-area: active; } .launch-pool { grid-area: pool; }
+  .launch-sales { grid-area: sales; }
 }
 
 /* ---- the study page (/launchpads): one reading column wide enough for its table ---------------------- */

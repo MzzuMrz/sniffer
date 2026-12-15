@@ -163,6 +163,7 @@ export function buildOpenApi(): Record<string, unknown> {
           ? {}
           : {
               parameters: [
+                ...(["getModule", "getEvidence", "getSignals"].includes(name) ? [{ name: "build_id", in: "query", required: false, description: "Pin this read to one visible build of the case.", schema: { type: "string", format: "uuid" } }] : []),
                 ...params.map(p => ({ name: p, in: "path", required: true, description: PARAMS[p] ?? p, schema: { type: "string" } })),
                 ...(doc.query ?? []).map(q => ({ name: q.name, in: "query", required: false, description: q.description, schema: q.schema })),
               ],

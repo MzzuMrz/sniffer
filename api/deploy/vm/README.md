@@ -1,5 +1,8 @@
 # La API en una VM gratis de Google (ADR 0039)
 
+> Historical deployment option. The hackathon release uses Cloudflare static assets; see
+> [ADR 0041](../../../docs/backend/decisions/0041-hackathon-static-release.md). Do not provision this VM for the submission.
+
 Una e2-micro del free tier corre la API (con sus workers y el job horario del estudio), Postgres, Redis y Caddy.
 Vercel sirve el front y reenvía `/api/*` a la VM con el header `x-origin-secret`; sin ese header, la VM responde 421.
 

@@ -2,6 +2,8 @@ import type { HistoryRead, LabelFact, TransactionFact, WalletFact } from "../dom
 import { bridgeLabel } from "./bridges.js";
 import { SOURCE, type ReadContext } from "./read-context.js";
 import { toTransactionFact } from "./transactions.js";
+import { ProviderError } from "../providers/errors.js";
+import type { GtfaOptions } from "../providers/helius.js";
 
 /**
  * One page of a wallet's history (getTransactionsForAddress, full transactions), with the stretch it
@@ -32,14 +34,19 @@ export async function readHistory(
   query: HistoryQuery,
   options: { mint: string; isKnownAccount: (address: string) => boolean; highActivityPerHour?: number },
 ): Promise<HistoryPage> {
-  const page = await r.helius.transactions(
-    wallet,
-    query.order === "desc"
-      ? { sortOrder: "desc", limit: query.limit, succeededOnly: true, until: unix(query.until) }
-      : { sortOrder: "asc", limit: query.limit, succeededOnly: true, ...(query.since === undefined ? {} : { since: unix(query.since) }) },
-    r.ctx,
-    r.signal,
-  );
+  const optionsOfQuery: GtfaOptions = query.order === "desc"
+      ? { sortOrder: "desc", limit: query.limit, until: unix(query.until) }
+      : { sortOrder: "asc", limit: query.limit, ...(query.since === undefined ? {} : { since: unix(query.since) }) };
+  let includesFailed = true;
+  let feeCoverageGap: string | undefined;
+  const page = await r.helius.transactions(wallet, optionsOfQuery, r.ctx, r.signal).catch(async (error: unknown) => {
+    // A legacy offline recording may only contain succeeded transactions. Retain it with explicit fee coverage limits.
+    if (!(error instanceof ProviderError) || !(error.failure === "network" || (error.failure === "http" && error.status === 404))) throw error;
+    const legacy = await r.helius.transactions(wallet, { ...optionsOfQuery, succeededOnly: true }, r.ctx, r.signal);
+    includesFailed = false;
+    feeCoverageGap = `The unfiltered history read failed (${error.message}); only succeeded transactions were available. Failed-transaction fees are not covered.`;
+    return legacy;
+  });
   const readAt = new Date(page.raw.fetchedAt).toISOString().replace(/\.\d{3}Z$/, "Z");
   const rows = page.data.data;
   const times = rows.map(tx => tx.blockTime).filter((t): t is number => t !== null);
@@ -52,14 +59,39 @@ export async function readHistory(
       : { wallet, from: query.since ?? null, to: full && newest !== undefined ? iso(newest) : null, source: SOURCE.history, read_at: readAt };
 
   const transactions: TransactionFact[] = [];
+  read.includes_failed = includesFailed;
+  if (feeCoverageGap !== undefined) read.fee_coverage_gap = feeCoverageGap;
+  read.gaps = [];
+  read.excluded_transactions = [];
   const wallets = new Map<string, WalletFact>();
   for (const tx of rows) {
     const fact = toTransactionFact(tx, { mint: options.mint, subject: wallet, isKnownAccount: options.isKnownAccount, source: SOURCE.history, readAt });
-    if (fact === null) continue;
-    const touches = fact.moves.some(m => (m.asset === "SOL" && (m.from === wallet || m.to === wallet)) || m.asset === options.mint);
+    if (fact === null) {
+      const signature = tx.transaction.signatures[0] ?? "unknown";
+      const detail = "Execution metadata, account keys, timestamp or exact fee is unavailable.";
+      if (tx.blockTime === null) read.gaps.push(`Transaction ${signature} could not be decoded: ${detail}`);
+      else {
+        const at = iso(tx.blockTime);
+        read.excluded_transactions.push({ signature, at, detail });
+        // The remaining history interval may still be fully covered. Never bridge the omitted instant.
+        if (query.order === "asc") {
+          const after = iso(tx.blockTime + 1);
+          if (read.from === null || read.from < after) read.from = after;
+        } else {
+          const before = iso(tx.blockTime - 1);
+          if (read.to === null || read.to > before) read.to = before;
+        }
+      }
+      continue;
+    }
+    const touches = tx.transaction.message.accountKeys.some(k => k.pubkey === wallet) || fact.moves.some(m => m.asset === options.mint);
     if (!touches) continue;
     transactions.push(fact);
     r.raws.set(`tx:${fact.signature}`, page.raw);
+    for (const program of fact.programs ?? []) {
+      const label = bridgeLabel(program, readAt);
+      if (label !== null) wallets.set(program, { address: program, labels: [label] });
+    }
     for (const m of fact.moves) {
       for (const side of [m.from, m.to]) {
         const label = bridgeLabel(side, readAt);

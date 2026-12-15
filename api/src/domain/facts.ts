@@ -21,6 +21,36 @@ import {
 
 const read = { source: sourceIdSchema, read_at: instantSchema };
 
+export const custodyFactSchema = z.strictObject({
+  category: z.enum(["pool", "vesting", "lock", "multisig", "service", "unknown"]),
+  token_account: addressSchema,
+  token_authority: addressSchema,
+  owner_program: addressSchema,
+  controller_program: addressSchema.optional(),
+  contract: addressSchema.optional(),
+  account_reads: z.array(z.strictObject({ account: addressSchema, slot: slotSchema, read_at: instantSchema })).optional(),
+  beneficiary: addressSchema.optional(),
+  sender: addressSchema.optional(),
+  start: instantSchema.optional(),
+  cliff: instantSchema.optional(),
+  end: instantSchema.optional(),
+  deposited_raw: rawSchema.optional(),
+  escrow_balance_raw: rawSchema.optional(),
+  protocol_fees_remaining_raw: rawSchema.optional(),
+  pausable: z.boolean().optional(),
+  rate_change_allowed: z.boolean().optional(),
+  withdrawn_raw: rawSchema.optional(),
+  withdrawable_raw: rawSchema.optional(),
+  locked_raw: rawSchema.optional(),
+  cancelable_by_sender: z.boolean().optional(),
+  cancelable_by_recipient: z.boolean().optional(),
+  transferable_by_sender: z.boolean().optional(),
+  transferable_by_recipient: z.boolean().optional(),
+  detail: z.string(),
+  ...read,
+});
+export type CustodyFact = z.infer<typeof custodyFactSchema>;
+
 /** A label of an address, always with the source that gives it (rule 7). */
 export const labelFactSchema = z.strictObject({
   label: z.string().min(1),
@@ -34,6 +64,7 @@ export type LabelFact = z.infer<typeof labelFactSchema>;
 export const walletFactSchema = z.strictObject({
   address: addressSchema,
   labels: z.array(labelFactSchema),
+  custody: custodyFactSchema.optional(),
   /** First transaction that references the wallet. */
   first_seen_at: instantSchema.optional(),
   /** Total transactions that reference the wallet, as counted by a source. */
@@ -46,8 +77,29 @@ export const moveFactSchema = z.strictObject({
   to: addressSchema,
   asset: z.union([z.literal("SOL"), addressSchema]),
   raw: rawSchema,
+  /** Stable execution position within this signature, including inner instructions. */
+  instruction: z.string().optional(),
+  operation: z.enum(["transfer", "buy", "sell", "quote", "fee", "custody", "migration"]).optional(),
+  market_operation_unverified: z.boolean().optional(),
+  source_account: addressSchema.optional(),
+  destination_account: addressSchema.optional(),
 });
 export type MoveFact = z.infer<typeof moveFactSchema>;
+
+export const tradeFactSchema = z.strictObject({
+  instruction: z.string(),
+  trader: addressSchema,
+  market: addressSchema,
+  mint: addressSchema,
+  side: z.enum(["buy", "sell"]),
+  token_raw: rawSchema,
+  quote_asset: z.union([z.literal("SOL"), addressSchema]),
+  quote_raw: rawSchema.nullable(),
+  basis: z.enum(["matched_transfers", "pump_event"]),
+  virtual_sol_reserves: rawSchema.optional(),
+  virtual_token_reserves: rawSchema.optional(),
+});
+export type TradeFact = z.infer<typeof tradeFactSchema>;
 
 export const transactionKindSchema = z.enum([
   "transfer",
@@ -64,10 +116,22 @@ export const transactionFactSchema = z.strictObject({
   signature: signatureSchema,
   at: instantSchema,
   slot: slotSchema,
+  transaction_index: z.number().int().nonnegative().optional(),
   kind: transactionKindSchema,
   fee_payer: addressSchema,
   fee_lamports: z.number().int().nonnegative(),
-  moves: z.array(moveFactSchema).min(1),
+  moves: z.array(moveFactSchema),
+  execution_status: z.enum(["succeeded", "failed"]).optional(),
+  parsing_gaps: z.array(z.string().min(1)).optional(),
+  trades: z.array(tradeFactSchema).optional(),
+  programs: z.array(addressSchema).optional(),
+  protocol_actions: z.array(z.string()).optional(),
+  native_balances: z.array(z.strictObject({ account: addressSchema, pre: rawSchema, post: rawSchema })).optional(),
+  initial_supply_raw: rawSchema.optional(),
+  token_balances: z.array(z.strictObject({ owner: addressSchema, asset: addressSchema, pre: rawSchema, post: rawSchema })).optional(),
+  account_token_balances: z.array(z.strictObject({ account: addressSchema, owner: addressSchema, asset: addressSchema, pre: rawSchema.nullable(), post: rawSchema.nullable() })).optional(),
+  custody_contracts: z.array(addressSchema).optional(),
+  native_accounting: z.array(z.strictObject({ account: addressSchema, transfer_in: rawSchema, transfer_out: rawSchema, rent_paid: rawSchema, close_received: rawSchema, wrapped: rawSchema, fees: rawSchema, unexplained: z.string().regex(/^-?\d+$/) })).optional(),
   ...read,
 });
 export type TransactionFact = z.infer<typeof transactionFactSchema>;
@@ -148,6 +212,10 @@ export const historyReadSchema = z.strictObject({
   wallet: addressSchema,
   from: instantSchema.nullable(),
   to: instantSchema.nullable(),
+  includes_failed: z.boolean().optional(),
+  fee_coverage_gap: z.string().optional(),
+  excluded_transactions: z.array(z.strictObject({ signature: z.string(), at: instantSchema, detail: z.string() })).optional(),
+  gaps: z.array(z.string()).optional(),
   ...read,
 });
 export type HistoryRead = z.infer<typeof historyReadSchema>;
@@ -173,7 +241,9 @@ export const marketFieldSchema = z.enum([
   "volume_24h_usd",
   "liquidity_usd",
   "holder_count",
+  "observed_holder_count",
   "peak_market_cap_usd",
+  "market_active_days",
 ]);
 export type MarketField = z.infer<typeof marketFieldSchema>;
 

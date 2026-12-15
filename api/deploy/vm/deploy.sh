@@ -26,9 +26,12 @@ check_env() {
     echo "$env_file is tracked by git: take it out of the index first." >&2; exit 1
   fi
   local missing=""
-  for key in API_HOST ORIGIN_SECRET HELIUS_API_KEY COINGECKO_API_KEY CORS_ORIGINS AUTH_DOMAIN AUTH_URI; do
+  for key in API_HOST ORIGIN_SECRET HELIUS_API_KEY CORS_ORIGINS AUTH_DOMAIN AUTH_URI; do
     [ -n "$(value "$key")" ] || missing="$missing $key"
   done
+  if [ "$(value COINGECKO_ENABLED)" = true ] && [ -z "$(value COINGECKO_API_KEY)" ]; then
+    missing="$missing COINGECKO_API_KEY"
+  fi
   [ -z "$missing" ] || { echo "Empty in $env_file:$missing" >&2; exit 1; }
   [[ "$(value ORIGIN_SECRET)" =~ ^[0-9a-f]{64,}$ ]] || { echo "ORIGIN_SECRET: 64+ hex characters (openssl rand -hex 32)." >&2; exit 1; }
 }

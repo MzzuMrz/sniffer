@@ -24,20 +24,25 @@ export function run(ctx: Context): void {
     const back = ctx.tokenTransfers(m => m.from === ctx.deployer && m.to === link.to);
     const first = back[0];
     if (first === undefined) continue;
+    const funding = ctx.solTransfers(m => m.from === link.to && m.to === ctx.deployer && m.tx.at <= ctx.createdAt && m.tx.at < first.tx.at && !ctx.isDust(m.raw));
+    if (funding.length === 0 || ctx.isService(link.to)) continue;
+    const fundingProof = funding.at(-1);
+    if (fundingProof === undefined) continue;
     const sent = back.reduce((sum, m) => sum + BigInt(m.raw), 0n);
     const sales = ctx.sells(m => m.from === ctx.deployer && m.tx.at <= first.tx.at);
     const sold = sales.reduce((sum, m) => sum + BigInt(m.raw), 0n);
     makeFinding(ctx, {
       rule: id,
+      claim: { kind: "funding_return", from: ctx.deployer, to: link.to, asset: ctx.mint, raw: String(sent) },
       module: "deployer",
       level: "fact",
       text: sales.length > 0 ? text({ sent: share(sent, ctx.supply), sold: share(sold, ctx.supply) }) : textWithoutSale({ sent: share(sent, ctx.supply) }),
-      keys: [...sales, ...back].map(m => citeTx(ctx, m.tx)),
+      keys: [fundingProof, ...sales, ...back].map(m => citeTx(ctx, m.tx)),
       gaps: [],
       alternatives: [],
       why: why({}),
       in_summary: true,
     });
-    ctx.note("two-way flow", id, [...sales, ...back].map(m => m.tx.signature));
+    ctx.note("two-way flow", id, [fundingProof, ...sales, ...back].map(m => m.tx.signature));
   }
 }

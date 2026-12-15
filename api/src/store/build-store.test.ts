@@ -4,6 +4,10 @@ import type { ModuleSource } from "../demo/demo-source.js";
 import { ModuleRunner } from "../jobs/module-runner.js";
 import type { StatusBus } from "../stream/status-bus.js";
 import { createTestDatabase, startTestApi, type TestApi, type TestDatabase } from "../testing/api-harness.js";
+import { EvidenceStore } from "./live-store.js";
+import { fudFacts } from "../testing/fud.js";
+import { analyzeCase } from "../engine/analyze.js";
+import { presentCase } from "../presenters/index.js";
 
 /*
  * A module that ended stays as it ended. The queue closes a build at its time limit by failing its
@@ -25,6 +29,23 @@ afterAll(async () => {
 });
 
 describe("a module's status", () => {
+  it("keeps both E-16 movements immutable across concurrent modules and pins older builds after refresh", async () => {
+    const { builds } = api.runtime;
+    const { build } = await builds.createBuild({ caseId: "0142", sessionId: null, mint: MINT, faults: {} });
+    const store = new EvidenceStore(api.runtime.database.db);
+    const facts = fudFacts();
+    const row = presentCase({ facts, analysis: analyzeCase(facts), view: null, saved: [] }).evidence["E-16"];
+    if (row === undefined) throw new Error("E-16 missing");
+    await Promise.all([store.save("0142", { "E-16": row }, [], {}, build.id), store.save("0142", { "E-16": row }, [], {}, build.id)]);
+    const saved = await builds.findEvidence("0142", "E-16", build.id);
+    expect(saved?.movements?.filter(m => m.asset === "SOL").map(m => m.raw).sort()).toEqual(["14787198341", "4929066113"]);
+    await expect(store.save("0142", { "E-16": { ...row, movements: row.movements?.slice(1) ?? [] } }, [], {}, build.id)).rejects.toThrow("Conflicting movements");
+    const next = await builds.createBuild({ caseId: "0142", sessionId: null, mint: MINT, faults: {} });
+    await store.save("0142", { "E-16": { ...row, text: "Later build description" } }, [], {}, next.build.id);
+    expect((await builds.findEvidence("0142", "E-16", build.id))?.text).toBe(row.text);
+    expect((await builds.findEvidence("0142", "E-16", next.build.id))?.text).toBe("Later build description");
+    expect(await builds.findEvidence("0142", "E-01", next.build.id)).toBeUndefined();
+  });
   it("never moves back from how it ended, and a later change is a no-op at the same number", async () => {
     const { builds } = api.runtime;
     const { build } = await builds.createBuild({ caseId: "0142", sessionId: null, mint: MINT, faults: {} });

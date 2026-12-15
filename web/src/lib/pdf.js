@@ -1,5 +1,4 @@
-/* A small PDF writer, enough for Sniffer's case report: A4 pages, Courier text (the brand is
-   monospaced) with wrapping, filled rectangles (the pixel mark), lines and dashed paths (the holder map),
+/* A small PDF writer, enough for Sniffer's case report: A4 pages, Helvetica body text and Courier identifiers with measured wrapping, filled rectangles (the pixel mark), lines and dashed paths (the holder map),
    document metadata in the Info dictionary and in XMP. No dependencies: the browser builds the file and
    downloads it. */
 
@@ -7,7 +6,35 @@ const PAGE_W = 595.28;
 const PAGE_H = 841.89;
 
 /* Courier is the PDF standard monospace font: every glyph is 600/1000 of the size wide. */
-const CHAR_W = 0.6;
+
+// Standard-font advance widths, in thousandths of an em (WinAnsi 32..255).
+const SANS = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 0, 556, 1000, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 1000, 611, 1000, 1000, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 1000, 500, 667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500];
+const SANS_BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 0, 556, 1000, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 1000, 611, 1000, 1000, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 1000, 500, 667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556];
+
+export function textWidth(value, size = 10.5, font = "sans", bold = false) {
+  const encoded = pdfText(value).replace(/\\([()\\])/g, "$1");
+  return [...encoded].reduce((n, ch) => n + (font === "mono" ? 600 : (bold ? SANS_BOLD : SANS)[ch.charCodeAt(0) - 32] ?? 600), 0) * size / 1000;
+}
+
+export function wrapPoints(value, width, { size = 10.5, font = "sans", bold = false } = {}) {
+  const result = [];
+  const fits = text => textWidth(text, size, font, bold) <= width;
+  for (const para of String(value).split("\n")) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      if (fits(line ? `${line} ${word}` : word)) { line = line ? `${line} ${word}` : word; continue; }
+      if (line) result.push(line);
+      line = "";
+      for (const ch of word) {
+        if (line && !fits(line + ch)) { result.push(line); line = ""; }
+        line += ch;
+      }
+    }
+    result.push(line);
+  }
+  return result;
+}
+
 
 /* Characters outside Latin-1 that the WinAnsi encoding has, and plain stand-ins for the rest. */
 const WIN_ANSI = { "€": 0x80, "‚": 0x82, "„": 0x84, "…": 0x85, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97, "™": 0x99 };
@@ -62,13 +89,16 @@ export class PdfDoc {
     this.top = meta.top ?? 92;
     this.bottom = meta.bottom ?? 60;
     this.pages = [];
+    this.anchors = new Map();
+    this.outline = [];
+    this.attachments = [];
     this.addPage();
   }
 
   get width() { return PAGE_W - 2 * this.margin; }
 
   addPage() {
-    this.page = { ops: [] };
+    this.page = { ops: [], links: [], section: this.page?.section };
     this.pages.push(this.page);
     this.y = PAGE_H - this.top;
   }
@@ -103,18 +133,33 @@ export class PdfDoc {
     page.ops.push(`${rgb(color)} rg ${points.map(([x, y], i) => `${num(x)} ${num(y)} ${i ? "l" : "m"}`).join(" ")} h f`);
   }
 
-  /** One line of text at a point, no wrapping. */
-  textAt(x, y, text, { size = 9, bold = false, color = [0, 0, 0] } = {}, page = this.page) {
-    page.ops.push(`BT /${bold ? "F2" : "F1"} ${num(size)} Tf ${rgb(color)} rg ${num(x)} ${num(y)} Td (${pdfText(text)}) Tj ET`);
+  anchor(id, title) {
+    this.anchors.set(id, { page: this.pages.length - 1, y: this.y });
+    if (title) this.outline.push({ id, title });
   }
 
-  /** Text that flows down the page, wrapped to the column, starting a new page when it must. */
-  text(text, { size = 9, bold = false, color = [0, 0, 0], indent = 0, gap = 3, leading = 1.35 } = {}) {
-    const width = Math.max(10, Math.floor((this.width - indent) / (size * CHAR_W)));
-    for (const line of wrap(text, width)) {
+  link(x, y, width, height, target, page = this.page) {
+    page.links.push({ x, y, width, height, target });
+  }
+
+  attach(name, content, description) { this.attachments.push({ name, content, description }); }
+
+  /** A measured line, with optional URL and automatic evidence-reference links. */
+  textAt(x, y, text, { size = 9, bold = false, color = [0, 0, 0], font = this.meta.font ?? "mono", url, linkEvidence = true } = {}, page = this.page) {
+    const face = font === "mono" ? (bold ? "F2" : "F1") : (bold ? "F4" : "F3");
+    page.ops.push(`BT /${face} ${num(size)} Tf ${rgb(color)} rg ${num(x)} ${num(y)} Td (${pdfText(text)}) Tj ET`);
+    if (url) this.link(x, y - 2, textWidth(text, size, font, bold), size + 4, { url }, page);
+    if (this.meta.evidenceLinks && linkEvidence) for (const match of String(text).matchAll(/\b([ES]-\d+)(?:–[ES]-\d+)?\b/g)) {
+      const left = textWidth(String(text).slice(0, match.index), size, font, bold);
+      this.link(x + left, y - 2, textWidth(match[0], size, font, bold), size + 4, { id: match[1] }, page);
+    }
+  }
+
+  text(text, { size = 10.5, bold = false, color = [0, 0, 0], indent = 0, gap = 5, leading = 1.4, font = this.meta.font ?? "mono", url, linkEvidence } = {}) {
+    for (const line of wrapPoints(text, this.width - indent, { size, font, bold })) {
       this.need(size * leading);
       this.y -= size * leading;
-      this.textAt(this.margin + indent, this.y, line, { size, bold, color });
+      this.textAt(this.margin + indent, this.y, line, { size, bold, color, font, url, linkEvidence });
     }
     this.y -= gap;
   }
@@ -141,19 +186,51 @@ export class PdfDoc {
     const pagesId = add(null);
     const fontRegular = add("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>");
     const fontBold = add("<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>");
-    const pageIds = this.pages.map(page => {
+    const sans = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    const sansBold = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    const pageIds = this.pages.map(() => add(null));
+    this.pages.forEach((page, i) => {
       const content = page.ops.join("\n");
       const stream = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-      return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(PAGE_W)} ${num(PAGE_H)}] /Resources << /Font << /F1 ${fontRegular} 0 R /F2 ${fontBold} 0 R >> >> /Contents ${stream} 0 R >>`);
+      const annotations = page.links.flatMap(l => {
+        const anchor = l.target.id ? this.anchors.get(l.target.id) : null;
+        if (!l.target.url && !anchor) return [];
+        const action = l.target.url ? `/A << /S /URI /URI (${pdfText(l.target.url)}) >>`
+          : `/Dest [${pageIds[anchor.page]} 0 R /XYZ null ${num(anchor.y + 12)} null]`;
+        return [add(`<< /Type /Annot /Subtype /Link /Rect [${num(l.x)} ${num(l.y)} ${num(l.x + l.width)} ${num(l.y + l.height)}] /Border [0 0 0] ${action} >>`)];
+      });
+      objects[pageIds[i] - 1] = `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(PAGE_W)} ${num(PAGE_H)}] /Resources << /Font << /F1 ${fontRegular} 0 R /F2 ${fontBold} 0 R /F3 ${sans} 0 R /F4 ${sansBold} 0 R >> >> /Contents ${stream} 0 R /Annots [${annotations.map(id => `${id} 0 R`).join(" ")}] >>`;
     });
     objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+    let navigation = "";
+    if (this.outline.length) {
+      const root = add(null);
+      const entries = this.outline.map(() => add(null));
+      this.outline.forEach((entry, i) => {
+        const anchor = this.anchors.get(entry.id);
+        objects[entries[i] - 1] = `<< /Title (${pdfText(entry.title)}) /Parent ${root} 0 R ${i ? `/Prev ${entries[i - 1]} 0 R` : ""} ${i < entries.length - 1 ? `/Next ${entries[i + 1]} 0 R` : ""} /Dest [${pageIds[anchor.page]} 0 R /XYZ null ${num(anchor.y + 12)} null] >>`;
+      });
+      objects[root - 1] = `<< /Type /Outlines /First ${entries[0]} 0 R /Last ${entries.at(-1)} 0 R /Count ${entries.length} >>`;
+      navigation += ` /Outlines ${root} 0 R /PageMode /UseOutlines`;
+    }
+    if (this.attachments.length) {
+      const names = this.attachments.map(a => {
+        const bytes = new TextEncoder().encode(a.content);
+        let data = "";
+        for (const byte of bytes) data += String.fromCharCode(byte);
+        const stream = add(`<< /Type /EmbeddedFile /Subtype /text#2Fcsv /Length ${data.length} /Params << /Size ${data.length} >> >>\nstream\n${data}\nendstream`);
+        const spec = add(`<< /Type /Filespec /F (${pdfText(a.name)}) /Desc (${pdfText(a.description)}) /EF << /F ${stream} 0 R >> >>`);
+        return `(${pdfText(a.name)}) ${spec} 0 R`;
+      });
+      navigation += ` /Names << /EmbeddedFiles << /Names [${names.join(" ")}] >> >>`;
+    }
 
     const m = this.meta;
     const now = new Date();
     const pdfDate = `D:${now.toISOString().replace(/[-:T]/g, "").slice(0, 14)}Z`;
     const xmp = xmpPacket(m, now.toISOString());
     const metadata = add(`<< /Type /Metadata /Subtype /XML /Length ${xmp.length} >>\nstream\n${xmp}\nendstream`);
-    objects[catalog - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R /Metadata ${metadata} 0 R >>`;
+    objects[catalog - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R /Metadata ${metadata} 0 R ${navigation} >>`;
     const info = add(`<< /Title (${pdfText(m.title)}) /Author (${pdfText(m.author)}) /Subject (${pdfText(m.subject)}) /Keywords (${pdfText(m.keywords.join(", "))}) /Creator (${pdfText(m.creator)}) /Producer (${pdfText(m.producer)}) /CreationDate (${pdfDate}) /ModDate (${pdfDate}) >>`);
 
     let out = "%PDF-1.4\n%âãÏÓ\n";

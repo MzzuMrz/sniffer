@@ -260,15 +260,15 @@ export class ApiService {
       "getCase",
       route,
       { id: kase.id, mint: kase.mint, input: build.input, opened_at: isoInstant(kase.openedAt), modules, ...(place === null ? {} : { queue: place }) },
-      { readAt: build.readAt },
+      { ...(this.rt.config.dataMode === "live" ? { buildId: build.id } : {}), readAt: build.readAt },
     );
   }
 
   /** GET /cases/{id}/modules/{module}: the payload, once the module is ready or partial. */
-  async getModule(sessionId: string, id: string, module: string, options: { explain?: boolean } = {}): Promise<RouteResult> {
+  async getModule(sessionId: string, id: string, module: string, options: { explain?: boolean; buildId?: string } = {}): Promise<RouteResult> {
     const route = `GET /cases/${id}/modules/${module}`;
     const moduleId = moduleIdSchema.safeParse(module);
-    const found = await this.currentBuild(sessionId, id);
+    const found = await this.currentBuild(sessionId, id, options.buildId);
     if (found === undefined || !moduleId.success) {
       return fail("getModule", route, "not_found", messages.noModule(module, id));
     }
@@ -277,12 +277,14 @@ export class ApiService {
     if (!SERVED.has(status)) return fail("getModule", route, "module_building", messages.moduleBuilding(module, status));
     const result = await this.rt.builds.result(found.build.id, moduleId.data);
     if (result === undefined) return fail("getModule", route, "module_building", messages.moduleBuilding(module, status));
+    const legacyGaps = this.rt.config.dataMode === "live" && result.payload["gaps"] === undefined
+      ? { gaps: (await this.rt.builds.gaps(found.build.id)).filter(g => g.module === moduleId.data).map(g => ({ tag: g.tag, text: g.text })) } : {};
     const answer = ok(
       "getModule",
       route,
-      { module: moduleId.data, status, ...result.payload },
+      { module: moduleId.data, status, ...result.payload, ...legacyGaps },
       /* When the module's sources were read (hardening A7), not when the build started. */
-      { sources: result.sources, readAt: result.readAt },
+      { sources: result.sources, ...(this.rt.config.dataMode === "live" ? { buildId: found.build.id } : {}), readAt: result.readAt },
     );
     if (options.explain !== true) return answer;
     /* Explain mode: outside the contract, next to the envelope, never inside `data` (C18). */
@@ -308,11 +310,11 @@ export class ApiService {
   }
 
   /** GET /cases/{id}/evidence/{evidence_id}: the citable detail and the modules that cite it. */
-  async getEvidence(sessionId: string, id: string, evidenceId: string): Promise<RouteResult> {
+  async getEvidence(sessionId: string, id: string, evidenceId: string, buildId?: string): Promise<RouteResult> {
     const route = `GET /cases/${id}/evidence/${evidenceId}`;
-    const found = await this.currentBuild(sessionId, id);
+    const found = await this.currentBuild(sessionId, id, buildId);
     if (found === undefined) return fail("getEvidence", route, "not_found", messages.noCase(id));
-    const row = await this.rt.builds.findEvidence(found.kase.id, evidenceId);
+    const row = await this.rt.builds.findEvidence(found.kase.id, evidenceId, found.build.id);
     if (row === undefined) return fail("getEvidence", route, "not_found", messages.noEvidence(evidenceId));
     const citing = await this.rt.builds.citingModules(found.build.id, evidenceId);
     return ok(
@@ -324,10 +326,11 @@ export class ApiService {
         at: row.at,
         text: row.text,
         ref: row.ref,
+        ...(row.movements === undefined ? {} : { movements: row.movements }),
         cited_in: citing.map(m => this.moduleName(m)),
         ...(row.signatures.length > 0 ? { signatures: row.signatures } : {}),
       },
-      { sources: [row.kind === "tx" ? "solana-rpc" : "archive"], readAt: found.build.readAt },
+      { sources: [row.kind === "tx" ? "solana-rpc" : "archive"], ...(this.rt.config.dataMode === "live" ? { buildId: found.build.id } : {}), readAt: found.build.readAt },
     );
   }
 
@@ -511,14 +514,14 @@ export class ApiService {
    * analysis), the modules that failed as lines of what could not be checked, the gist, and whether
    * a module is still on its way. While the summary is not built there are no lines yet.
    */
-  async getSignals(sessionId: string, id: string): Promise<RouteResult> {
+  async getSignals(sessionId: string, id: string, buildId?: string): Promise<RouteResult> {
     const route = `GET /cases/${id}/signals`;
-    const found = await this.currentBuild(sessionId, id);
+    const found = await this.currentBuild(sessionId, id, buildId);
     if (found === undefined) return fail("getSignals", route, "not_found", messages.noCase(id));
     const { modules } = await this.rt.builds.status(found.build.id);
     const summary = SERVED.has(modules.summary) ? await this.rt.builds.result(found.build.id, "summary") : undefined;
     const answer = answerOf(summary?.signals ?? [], modules);
-    return ok("getSignals", route, answer, { sources: ["derived"], readAt: summary?.readAt ?? found.build.readAt });
+    return ok("getSignals", route, answer, { sources: ["derived"], ...(this.rt.config.dataMode === "live" ? { buildId: found.build.id } : {}), readAt: summary?.readAt ?? found.build.readAt });
   }
 
   async listWatches(sessionId: string): Promise<RouteResult> {
@@ -585,10 +588,12 @@ export class ApiService {
   }
 
   /** The case and the build this session sees, or undefined when the case does not exist. */
-  async currentBuild(sessionId: string, id: string): Promise<{ kase: { id: string; mint: string; openedAt: Date }; build: BuildRow } | undefined> {
+  async currentBuild(sessionId: string, id: string, buildId?: string): Promise<{ kase: { id: string; mint: string; openedAt: Date }; build: BuildRow } | undefined> {
     const kase = await this.rt.builds.findCase(id);
     if (kase === undefined) return undefined;
-    const build = await this.rt.builds.currentBuild(kase.id, sessionId);
+    if (buildId !== undefined && !z.uuid().safeParse(buildId).success) return undefined;
+    const build = buildId === undefined ? await this.rt.builds.currentBuild(kase.id, sessionId) : await this.rt.builds.findBuild(buildId);
+    if (build !== undefined && (build.caseId !== kase.id || (build.sessionId !== null && build.sessionId !== sessionId))) return undefined;
     return build === undefined ? undefined : { kase, build };
   }
 

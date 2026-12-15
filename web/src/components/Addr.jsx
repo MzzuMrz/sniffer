@@ -2,6 +2,7 @@
    address on the clipboard. The forms come from the case's address book (lib/addresses.js). */
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { joinBooks, splitWallets } from "../lib/addresses.js";
+import { AddressTooltip } from "./AddressTooltip.jsx";
 
 export const AddressBook = createContext({});
 export const useAddressBook = () => useContext(AddressBook);
@@ -49,13 +50,15 @@ export function Wallet({ short, full }) {
   return (
     /* A span, not a button: a button sits in the line as a block, and the line may break right before the
        comma after it. The role, the focus and the keys make it a button all the same. */
-    <span role="button" tabIndex={0} className="wallet-copy" data-state={state || undefined} title={`Copy ${full}`}
-      aria-label={`${short}, ${state === "copied" ? "whole address copied" : state === "blocked" ? "the browser blocked the copy" : "copy the whole address"}`}
-      onClick={copy} onKeyDown={copy}>
-      {short}
-      {/* Seen, not announced: the page keeps one live line; the button's own name says it was copied. */}
-      <span className="wallet-said" aria-hidden="true">{state === "copied" ? "copied" : state === "blocked" ? "copy blocked" : ""}</span>
-    </span>
+    <AddressTooltip address={full}>
+      <span role="button" tabIndex={0} className="wallet-copy" data-state={state || undefined}
+        aria-label={`${short}, ${state === "copied" ? "whole address copied" : state === "blocked" ? "the browser blocked the copy" : "copy the whole address"}`}
+        onClick={copy} onKeyDown={copy}>
+        {short}
+        {/* Seen, not announced: the page keeps one live line; the button's own name says it was copied. */}
+        <span className="wallet-said" aria-hidden="true">{state === "copied" ? "copied" : state === "blocked" ? "copy blocked" : ""}</span>
+      </span>
+    </AddressTooltip>
   );
 }
 

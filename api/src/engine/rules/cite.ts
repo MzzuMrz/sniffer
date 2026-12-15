@@ -12,7 +12,9 @@ export const citeGroup = (
   ctx: Context,
   txs: readonly TransactionFact[],
   subject: { kind: "buys" | "withdrawals"; wallets: string[] },
-): string => (txs.length === 1 && txs[0] !== undefined ? citeTx(ctx, txs[0]) : ctx.evidence.tx(txs, subject));
+): string[] => txs.some(tx => tx.moves.some(m => m.instruction !== undefined))
+  ? [...new Set(txs.map(tx => citeTx(ctx, tx)))]
+  : [txs.length === 1 && txs[0] !== undefined ? citeTx(ctx, txs[0]) : ctx.evidence.tx(txs, subject)];
 
 /** Splits time-ordered items into runs whose consecutive items are at most `minutes` apart. */
 export function runs<T>(items: readonly T[], at: (item: T) => string, minutes: number): T[][] {

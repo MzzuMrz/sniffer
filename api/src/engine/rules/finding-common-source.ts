@@ -20,16 +20,18 @@ const text = template(
 const confirm = template(
   `${id}.confirm`,
   (p: { upstream?: string; inflow?: string }) =>
-    `a shared funding source${p.upstream === undefined ? "" : ` upstream of ${p.upstream}`}${p.inflow === undefined ? "" : `, or the ${p.inflow} inflow resolving to the deployer`}.`,
+    `the sender and signature of the unresolved ${p.inflow ?? "SOL"} inflow upstream of ${p.upstream ?? "the funding trace"}, showing a direct origin at the deployer.`,
   [{ upstream: "8eZ1", inflow: "40 SOL" }, {}],
 );
 
 export function run(ctx: Context): void {
   const link = ctx.out.links.find(l => l.type === "mixed" && (l.from === ctx.deployer || l.to === ctx.deployer));
   if (link === undefined) return;
+  if (!ctx.out.findings.some(f => f.rule === "finding.two_way_flow")) return;
   const coverage = ctx.out.gaps.find(g => g.kind === "trace_end" && g.reason === "coverage");
   const deepest = ctx.trace.filter(n => n.direction === "backward" && !ctx.isService(n.wallet) && n.gap === undefined).sort((a, b) => b.depth - a.depth)[0];
   const inflow = coverage === undefined ? undefined : /^(\d+(?:\.\d+)? SOL)/.exec(coverage.text)?.[1];
+  if (coverage === undefined || inflow === undefined || deepest === undefined || deepest.depth === 0) return;
   const upstream = deepest === undefined || deepest.depth === 0 ? undefined : short(deepest.wallet);
   makeFinding(ctx, {
     rule: id,

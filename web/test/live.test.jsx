@@ -478,7 +478,8 @@ describe("the gate", () => {
 
   it("asks for the contract first: a token already analyzed opens from the gate without a wallet", async () => {
     render(<App />);
-    expect(document.querySelector(".gate").textContent).toContain("Solana · pump.fun");
+    expect(document.querySelector(".gate").textContent).toContain("Solana tokens");
+    expect(document.getElementById("gate-ca").placeholder).toBe("Paste a Solana token mint");
     expect(document.getElementById("enter-example").textContent).toBe("e see the example case");
     fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("gate-form"));

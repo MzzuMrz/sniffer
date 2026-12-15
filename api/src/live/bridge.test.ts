@@ -80,9 +80,9 @@ function reader(): ReadContext {
 }
 
 describe("a trace that reaches a bridge (live path)", () => {
-  it("reads the deposit as SOL into the bridge program, labeled with the registry as its source", async () => {
+  it("retains observed balances and the bridge label without inventing a deposit", async () => {
     const read = await readHistory(reader(), W.subject, { order: "asc", since: "2026-04-01T00:00:00Z", limit: 100 }, { mint: W.moss, isKnownAccount: () => false });
-    expect(read.transactions).toMatchObject([{ kind: "bridge_deposit", moves: [{ from: W.subject, to: WORMHOLE, asset: "SOL", raw: "91000000000" }] }]);
+    expect(read.transactions).toMatchObject([{ moves: [], native_balances: expect.arrayContaining([{ account: W.subject, pre: "100000000000", post: "8999995000" }]), parsing_gaps: [expect.stringContaining("bridge operation")] }]);
     expect(read.wallets).toEqual([
       { address: WORMHOLE, labels: [{ label: `${BRIDGE_PROGRAMS[WORMHOLE]?.name} bridge program`, category: "bridge", label_source: "bridge-registry", read_at: expect.any(String) }] },
     ]);
@@ -90,7 +90,7 @@ describe("a trace that reaches a bridge (live path)", () => {
     expect(read.read).toMatchObject({ wallet: W.subject, from: "2026-04-01T00:00:00Z", to: null });
   });
 
-  it("ends the trace at the bridge with a gap: visibility ends there, and nothing is traced past it", async () => {
+  it("persists the undecoded bridge as a gap without a fabricated transfer hop", async () => {
     const read = await readHistory(reader(), W.subject, { order: "asc", since: "2026-03-12T17:05:20Z", limit: 100 }, { mint: W.moss, isKnownAccount: () => false });
     const base = structuredClone(grainFacts());
     const addresses = new Set<string>([...base.wallets.map(w => w.address), ...base.transactions.flatMap(t => t.moves.flatMap(m => [m.from, m.to]))]);
@@ -105,15 +105,13 @@ describe("a trace that reaches a bridge (live path)", () => {
       ],
     };
     const analysis = analyzeCase(facts);
-    const gap = analysis.gaps.find(g => g.reason === "service_bridge");
-    expect(gap).toMatchObject({ kind: "trace_end", tag: "trace", text: "Destination of the 91 SOL bridged out on 04-02." });
-    expect(gap?.module_text).toBe("9cTe…4b7W sent 91 SOL into Wormhole Wrapped Token Transfers bridge program on 04-02. Visibility ends at the bridge: the destination chain and address are not read.");
-    expect(analysis.hops.find(h => h.to === WORMHOLE)).toMatchObject({ kind: "bridge", ends: gap?.id });
-    expect(analysis.hops.some(h => h.from === WORMHOLE)).toBe(false);
+    const gap = analysis.gaps.find(g => g.module === "funding" && g.text.includes("bridge operation"));
+    expect(gap).toMatchObject({ kind: "check_failed", tag: "partial" });
+    expect(gap?.text).toContain(SIGNATURE);
+    expect(gap?.text).toContain("Native balance changes do not establish a bridged amount");
+    expect(analysis.hops.some(h => h.to === WORMHOLE || h.from === WORMHOLE)).toBe(false);
     expect(analysis.needs.some(n => n.wallet === WORMHOLE)).toBe(false);
     const funding = presentCase({ facts, analysis, view: null, saved: [] }).modules.funding;
-    const hop = (funding.payload["groups"] as { hops: { to: string; tags: string[]; toNote?: string; note?: string }[] }[]).flatMap(g => g.hops).find(h => h.to.startsWith("Wormhole"));
-    expect(hop).toMatchObject({ tags: ["transfer", "end"], toNote: "known service", note: "destination chain and address not resolved" });
-    expect(funding.sources).toContain("bridge-registry");
+    expect(funding.gaps.some(g => g.text.includes("bridge operation"))).toBe(true);
   });
 });

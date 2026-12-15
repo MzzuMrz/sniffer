@@ -5,8 +5,9 @@ import type { CaseFacts } from "../domain/facts.js";
 import { addressSchema } from "../domain/primitives.js";
 import type { EngineConfig } from "./config.js";
 import { Context } from "./context.js";
-import { checkLink, InvariantError, makeGap } from "./invariants.js";
+import { checkLink, EvidenceMismatch, InvariantError, makeGap } from "./invariants.js";
 import { PolicyError, template } from "../text/templates.js";
+import * as checkCurveSanity from "./rules/check-curve-sanity.js";
 import * as checkAuthorities from "./rules/check-authorities.js";
 import * as checkConcentration from "./rules/check-concentration.js";
 import * as checkLiquidity from "./rules/check-liquidity.js";
@@ -15,6 +16,7 @@ import * as checkOffchain from "./rules/check-offchain.js";
 import * as checkThirdParty from "./rules/check-third-party.js";
 import * as checkThirdPartyScore from "./rules/check-third-party-score.js";
 import * as checkTransferFees from "./rules/check-transfer-fees.js";
+import * as findingAccounting from "./rules/finding-accounting.js";
 import * as findingAccountPromotions from "./rules/finding-account-promotions.js";
 import * as findingAuthorities from "./rules/finding-authorities.js";
 import * as findingCommonFunder from "./rules/finding-common-funder.js";
@@ -63,6 +65,7 @@ export const RULES: readonly Rule[] = [
   traceBackward,
   traceForward,
   traceHops,
+  checkCurveSanity,
   checkAuthorities,
   checkMetadata,
   checkTransferFees,
@@ -74,6 +77,7 @@ export const RULES: readonly Rule[] = [
   socialHistory,
   sourcesConflict,
   sourcesUnavailable,
+  findingAccounting,
   findingCommonFunder,
   findingTwoWayFlow,
   findingPostVsChain,
@@ -125,6 +129,10 @@ export function analyzeCase(facts: CaseFacts, config?: EngineConfig): CaseAnalys
     try {
       run();
     } catch (error) {
+      if (error instanceof EvidenceMismatch) {
+        makeGap(ctx, { rule, module: "summary", kind: "unverifiable", tag: "open", text: `A conclusion from ${rule} was withheld because its cited transaction movements did not support its endpoints, direction or amount.`, keys: [] });
+        return;
+      }
       if (!isPolicyBreak(error)) throw error;
       makeGap(ctx, { rule, module: "summary", kind: "unverifiable", tag: "open", text: policyGap({ rule }), keys: [] });
     }

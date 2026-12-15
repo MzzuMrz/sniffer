@@ -1,3 +1,4 @@
+import { fudFacts } from "../testing/fud.js";
 import { describe, expect, it } from "vitest";
 import type { CaseAnalysis } from "../domain/analysis.js";
 import type { CaseFacts } from "../domain/facts.js";
@@ -249,7 +250,11 @@ describe("every rule runs on at least one of GRAIN, B and C and explains what it
     for (const finding of histories.findings) produced.add(finding.rule);
     expect(histories.findings.find(f => f.rule === "finding.launch_outcomes")).toMatchObject({ level: "indication", module: "deployer" });
     const ruleIds = RULES.map(rule => rule.id);
-    expect(ruleIds).toHaveLength(40);
+    const fud = analyzeCase(fudFacts());
+    for (const entry of fud.explain) produced.add(entry.rule);
+    for (const finding of fud.findings) produced.add(finding.rule);
+    for (const gap of fud.gaps) produced.add(gap.rule);
+    expect(ruleIds).toHaveLength(42);
     for (const rule of ruleIds) expect(produced.has(rule), rule).toBe(true);
   });
 

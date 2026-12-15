@@ -1,3 +1,5 @@
+import { creatorActivity, creatorSolLedger } from "../engine/creator-activity.js";
+import { Context } from "../engine/context.js";
 import { count, minutesBetween, screenDate, sellDuration, share, short, sol, usd, wholePercent } from "../format/index.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
 import { activeDays, bestPeak, launchOutcomes, withHistory } from "../engine/launch-outcomes.js";
@@ -61,7 +63,7 @@ const T = {
   ),
   tradingNote: template(
     "present.deployer.trading_note",
-    (p: { pct: number }) => `a day counts when its volume reaches ${p.pct}% of the launch's busiest day · data provided by CoinGecko`,
+    (p: { pct: number }) => `at least one observed day at or after the threshold with volume >= ${p.pct}% of the busiest observed day; this does not prove uninterrupted trading · data provided by CoinGecko`,
     [{ pct: 1 }],
   ),
   txNote: template("present.deployer.tx_note", () => "activity volume is not a risk signal by itself", [{}]),
@@ -85,13 +87,13 @@ const T = {
     [{ launches: 1, min: 3 }],
   ),
   noPatternExits: template("present.deployer.no_exits", (p: { launches: number }) => `In none of ${p.launches} earlier launches did the deployer sell its entire allocation within a day.`, [{ launches: 3 }]),
-  devSold: template("present.deployer.dev_sold", (p: { pct: string; how: string }) => `sold ${p.pct} ${p.how}`, [{ pct: "100%", how: "in 6 h" }]),
+  devSold: template("present.deployer.dev_sold", (p: { pct: string; how: string }) => `sold ${p.pct} of allocation size in observed swaps · ${p.how}`, [{ pct: "100%", how: "first sale after 6 h" }]),
   devCurrent: template(
     "present.deployer.dev_current",
-    (p: { sold: string; sent?: string }) => `sold ${p.sold}${p.sent === undefined ? "" : `, sent ${p.sent} to funder`}`,
+    (p: { sold: string; sent?: string; to?: string }) => `direct sales observed: ${p.sold}${p.sent === undefined ? "" : `, transferred ${p.sent} to ${p.to ?? "recipient addresses"}`}`,
     [{ sold: "2.0%", sent: "1.1%" }],
   ),
-  devHeld: template("present.deployer.dev_held", () => "still holds its allocation", [{}]),
+  devHeld: template("present.deployer.dev_held", () => "no sales observed", [{}]),
   attribution: template(
     "present.deployer.attribution",
     (p: { launchpad: string; deployer: string; usernames?: string }) =>
@@ -136,7 +138,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       fromStart && first !== undefined
         ? {
             k: "Funded by",
-            v: T.firstFunded({ funder: p.display(first.m.from), amount: sol(first.m.raw), day: screenDate(first.tx.at) }),
+            v: T.firstFunded({ funder: short(first.m.from), amount: sol(first.m.raw), day: screenDate(first.tx.at) }),
             ...p.evField(alias === undefined ? [] : [alias]),
             note: T.firstFundedNote({}),
           }
@@ -147,7 +149,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
     const alias = aliasOf(funding.tx.signature);
     profile.push({
       k: live ? "Funded before launch" : "Funded by",
-      v: T.funded({ funder: p.display(funding.m.from), amount: sol(funding.m.raw), minutes: minutesBetween(funding.tx.at, createdAt) }),
+      v: T.funded({ funder: live ? short(funding.m.from) : p.display(funding.m.from), amount: sol(funding.m.raw), minutes: minutesBetween(funding.tx.at, createdAt) }),
       ...p.evField(alias === undefined ? [] : [alias]),
       ...(repeat !== undefined && fundedEarlier(funding.m.from) ? { note: T.fundedNote({}) } : {}),
     });
@@ -166,13 +168,17 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       k: `${facts.token.symbol} held`,
       v: T.held({ pct: p.pctText(deployer) }),
       note: T.heldNote({
-        bought: share(bought, p.supply),
+        bought: live && create?.initial_supply_raw !== undefined ? `${share(bought, BigInt(create.initial_supply_raw))} of initial supply` : share(bought, p.supply),
         ...(soldRaw > 0n ? { sold: share(soldRaw, p.supply) } : {}),
-        ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply), to: sent[0]?.to === funding?.m.from ? "the funder" : short(sent[0]?.to ?? "") } : {}),
+        ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply), to: new Set(sent.map(m => m.to)).size > 1 ? `${new Set(sent.map(m => m.to)).size} addresses (amounts below)` : sent[0]?.to === funding?.m.from ? "the funder" : short(sent[0]?.to ?? "") } : {}),
       }),
       ...p.evField([...sells, ...sends].map(tx => aliasOf(tx.signature)).filter((a): a is string => a !== undefined), "noteEv"),
     });
   }
+
+  const recipients = new Map<string, bigint>();
+  for (const m of sent) recipients.set(m.to, (recipients.get(m.to) ?? 0n) + BigInt(m.raw));
+  if (live) for (const [address, raw] of recipients) profile.push({ k: `Transferred to ${short(address)}`, v: `${share(raw, p.supply)} of current supply`, note: facts.wallets.find(w => w.address === address)?.custody?.detail ?? p.labelOf(address) ?? "Controller not established by this transfer." });
 
   const earlier = facts.launches.filter(l => l.creator === deployer && l.created_at < createdAt);
   /* What happened to their markets (ADR 0037): only from launches whose market history was read. */
@@ -206,9 +212,6 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
 
   const promoted = new Map((analysis.social?.states ?? []).filter(s => s.promoted !== undefined).map(s => [s.promoted?.symbol ?? "", s.username]));
   const launches: Record<string, unknown>[] = earlier.map(l => {
-    const soldTotal = l.dev_sells.reduce((s, x) => s + BigInt(x.raw), 0n);
-    const pctSold = Number((soldTotal * 100n) / (BigInt(l.dev_bought_raw) || 1n));
-    const last = l.dev_sells.at(-1);
     const active = activeDays(l);
     return {
       token: l.symbol,
@@ -228,22 +231,19 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
                     : T.activeUntil({ day: active.day, after: active.after }),
           }),
       ...chartOf(l),
-      dev:
-        BigInt(l.dev_bought_raw) === 0n
-          ? T.devNone({})
-          : last === undefined
-            ? T.devHeld({})
-            : T.devSold({ pct: wholePercent(Math.min(100, pctSold)), how: `${l.dev_sells.length > 1 ? "over" : "in"} ${sellDuration(l.created_at, last.at)}` }),
+      dev: launchSales(l),
       by: promoted.has(l.symbol) ? `@${promoted.get(l.symbol) ?? ""}` : "",
     };
   });
   const peak = p.market("peak_market_cap_usd");
   const current = p.market("market_cap_usd");
+  const marketActivity = p.market("market_active_days");
   launches.push({
     token: facts.token.symbol,
     created: screenDate(createdAt),
     peak: peak === undefined ? "not read" : usd(peak.value),
     now: current === undefined ? "not read" : usd(current.value),
+    ...(marketActivity === undefined ? {} : { active: marketActivity.at === undefined ? T.activeNone({}) : `last active ${screenDate(marketActivity.at)}` }),
     dev: T.devCurrent({ sold: share(soldRaw, p.supply), ...(sentRaw > 0n ? { sent: share(sentRaw, p.supply) } : {}) }),
     by: analysis.social?.current_username === null || analysis.social === null ? "" : `@${analysis.social.current_username}`,
     current: true,
@@ -258,6 +258,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
   return {
     payload: {
       address: short(deployer),
+      ...(live ? { activity: creatorActivity(new Context(facts)), sol_ledger: creatorSolLedger(new Context(facts)) } : {}),
       profile,
       pattern,
       launches,
@@ -274,6 +275,28 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       ...(peak?.source === SOURCE.coingecko ? [peak.source] : []),
     ]),
   };
+}
+
+export function launchSales(launch: Pick<LaunchFact, "created_at" | "dev_bought_raw" | "dev_sells">): string {
+  const allocation = BigInt(launch.dev_bought_raw);
+  if (allocation === 0n) return T.devNone({});
+  const sales = [...launch.dev_sells].filter(s => BigInt(s.raw) > 0n).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const first = sales[0], last = sales.at(-1);
+  if (first === undefined || last === undefined) return T.devHeld({});
+  let total = 0n;
+  let completedAt: string | undefined;
+  for (const sale of sales) {
+    total += BigInt(sale.raw);
+    if (total >= allocation && completedAt === undefined) completedAt = sale.at;
+  }
+  const timing = (label: string, from: string, to: string) => `${label}: ${sellDuration(from, to)}`;
+  const elapsed = [
+    timing("launch to first sale", launch.created_at, first.at),
+    sales.length === 1 ? "one observed sale" : timing("first to last observed sale", first.at, last.at),
+    ...(completedAt === undefined ? [] : [timing("launch to allocation-sized sales", launch.created_at, completedAt)]),
+  ];
+  const pctSold = Number((total * 100n) / allocation);
+  return T.devSold({ pct: pctSold === 0 ? "<1%" : wholePercent(Math.min(100, pctSold)), how: elapsed.join(" · ") });
 }
 
 const DAY_MS = 86_400_000;

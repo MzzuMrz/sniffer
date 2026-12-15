@@ -41,7 +41,7 @@ describe("finding.launch_outcomes (ADR 0037)", () => {
     expect(f?.text).toBe(
       "In three of its three earlier launches with a market history, trading faded within 7 days of creation, by CoinGecko's daily volumes. The highest peak among them was $1.1M (BRINE, 2026-02-24).",
     );
-    expect(f?.alternatives).toEqual(["Most launchpad tokens stop trading within days, whoever creates them; this measures each market, not the deployer's intent."]);
+    expect(f?.alternatives).toEqual(["The observed volumes describe these markets, not the deployer's intent. No comparison with all launchpad tokens is established here."]);
     /* It cites the creation of each launch it counts. */
     expect(f?.evidence).toHaveLength(3);
   });
@@ -96,8 +96,8 @@ describe("the deployer's profile and launch rows with market histories (C33)", (
     const profile = module.payload["profile"] as { k: string; v: string; note?: string }[];
     expect(profile.slice(-3)).toEqual([
       { k: "Earlier launches' best peak", v: "$1.1M", note: "BRINE on 2026-02-24 · daily high times today's supply · data provided by CoinGecko" },
-      { k: "Still trading after 7 days", v: "1 of 3 earlier launches", note: "a day counts when its volume reaches 1% of the launch's busiest day · data provided by CoinGecko" },
-      { k: "Still trading after 30 days", v: "1 of 3 earlier launches", note: "a day counts when its volume reaches 1% of the launch's busiest day · data provided by CoinGecko" },
+      { k: "Still trading after 7 days", v: "1 of 3 earlier launches", note: "at least one observed day at or after the threshold with volume >= 1% of the busiest observed day; this does not prove uninterrupted trading · data provided by CoinGecko" },
+      { k: "Still trading after 30 days", v: "1 of 3 earlier launches", note: "at least one observed day at or after the threshold with volume >= 1% of the busiest observed day; this does not prove uninterrupted trading · data provided by CoinGecko" },
     ]);
     expect(module.sources).toContain("coingecko");
   });

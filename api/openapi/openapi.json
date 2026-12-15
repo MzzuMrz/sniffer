@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Sniffer API",
-    "version": "1.10.0",
+    "version": "1.12.0",
     "description": "Generated from api/src/contract (pnpm openapi). Changes for the front: docs/backend/api-changelog.md."
   },
   "servers": [
@@ -181,6 +181,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -437,6 +442,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -691,6 +701,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -967,6 +982,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -1252,6 +1272,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -1615,6 +1640,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -2115,6 +2145,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -2645,6 +2680,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -3005,6 +3045,16 @@
         ],
         "parameters": [
           {
+            "name": "build_id",
+            "in": "query",
+            "required": false,
+            "description": "Pin this read to one visible build of the case.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -3061,6 +3111,70 @@
                           "type": "string",
                           "pattern": "^[ES]-\\d{2,}$"
                         },
+                        "movements": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "asset": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "const": "SOL"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "raw": {
+                                "type": "string",
+                                "pattern": "^\\d+$"
+                              },
+                              "instruction": {
+                                "type": "string"
+                              },
+                              "operation": {
+                                "type": "string",
+                                "enum": [
+                                  "transfer",
+                                  "buy",
+                                  "sell",
+                                  "quote",
+                                  "fee",
+                                  "custody",
+                                  "migration"
+                                ]
+                              },
+                              "market_operation_unverified": {
+                                "type": "boolean"
+                              },
+                              "source_account": {
+                                "type": "string"
+                              },
+                              "destination_account": {
+                                "type": "string"
+                              },
+                              "signature": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "to",
+                              "asset",
+                              "raw",
+                              "signature"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "cited_in": {
                           "type": "array",
                           "items": {
@@ -3096,6 +3210,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -3477,6 +3596,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -3756,6 +3880,16 @@
         ],
         "parameters": [
           {
+            "name": "build_id",
+            "in": "query",
+            "required": false,
+            "description": "Pin this read to one visible build of the case.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -3791,6 +3925,41 @@
                         {
                           "type": "object",
                           "properties": {
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "partial",
+                                      "trace",
+                                      "link",
+                                      "social",
+                                      "off-chain"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "ev": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[ES]-\\d{2,}$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "name": {
                               "type": "string",
                               "minLength": 1
@@ -3888,6 +4057,45 @@
                                 "additionalProperties": false
                               }
                             },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
+                            "module": {
+                              "type": "string",
+                              "const": "overview"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "ready",
+                                "partial"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "gaps",
+                            "name",
+                            "symbol",
+                            "chips",
+                            "intro",
+                            "token",
+                            "findings",
+                            "module",
+                            "status"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
                             "gaps": {
                               "type": "array",
                               "items": {
@@ -3923,48 +4131,210 @@
                                 "additionalProperties": false
                               }
                             },
-                            "addresses": {
-                              "type": "object",
-                              "propertyNames": {
-                                "type": "string",
-                                "pattern": "^\\S+…\\S+$"
-                              },
-                              "additionalProperties": {
-                                "type": "string",
-                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
-                              }
-                            },
-                            "module": {
-                              "type": "string",
-                              "const": "overview"
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "ready",
-                                "partial"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "symbol",
-                            "chips",
-                            "intro",
-                            "token",
-                            "findings",
-                            "gaps",
-                            "module",
-                            "status"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
                             "holders": {
                               "type": "string",
                               "minLength": 1
+                            },
+                            "concentration": {
+                              "type": "object",
+                              "properties": {
+                                "top10_pct_total_supply": {
+                                  "type": "number"
+                                },
+                                "denominator_raw": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$"
+                                },
+                                "denominator": {
+                                  "type": "string",
+                                  "const": "total_supply"
+                                },
+                                "excluded": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "address": {
+                                        "type": "string"
+                                      },
+                                      "raw": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "category": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "address",
+                                      "raw",
+                                      "category"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "unclassified_programs_included": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "read_at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                }
+                              },
+                              "required": [
+                                "top10_pct_total_supply",
+                                "denominator_raw",
+                                "denominator",
+                                "excluded",
+                                "unclassified_programs_included",
+                                "read_at"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "custody": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pool",
+                                      "vesting",
+                                      "lock",
+                                      "multisig",
+                                      "service",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "token_account": {
+                                    "type": "string"
+                                  },
+                                  "token_authority": {
+                                    "type": "string"
+                                  },
+                                  "owner_program": {
+                                    "type": "string"
+                                  },
+                                  "controller_program": {
+                                    "type": "string"
+                                  },
+                                  "contract": {
+                                    "type": "string"
+                                  },
+                                  "account_reads": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "account": {
+                                          "type": "string"
+                                        },
+                                        "slot": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "read_at": {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                        }
+                                      },
+                                      "required": [
+                                        "account",
+                                        "slot",
+                                        "read_at"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "beneficiary": {
+                                    "type": "string"
+                                  },
+                                  "sender": {
+                                    "type": "string"
+                                  },
+                                  "start": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                  },
+                                  "cliff": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                  },
+                                  "deposited_raw": {
+                                    "type": "string",
+                                    "pattern": "^\\d+$"
+                                  },
+                                  "escrow_balance_raw": {
+                                    "type": "string",
+                                    "pattern": "^\\d+$"
+                                  },
+                                  "protocol_fees_remaining_raw": {
+                                    "type": "string",
+                                    "pattern": "^\\d+$"
+                                  },
+                                  "pausable": {
+                                    "type": "boolean"
+                                  },
+                                  "rate_change_allowed": {
+                                    "type": "boolean"
+                                  },
+                                  "withdrawn_raw": {
+                                    "type": "string",
+                                    "pattern": "^\\d+$"
+                                  },
+                                  "withdrawable_raw": {
+                                    "type": "string",
+                                    "pattern": "^\\d+$"
+                                  },
+                                  "locked_raw": {
+                                    "type": "string",
+                                    "pattern": "^\\d+$"
+                                  },
+                                  "cancelable_by_sender": {
+                                    "type": "boolean"
+                                  },
+                                  "cancelable_by_recipient": {
+                                    "type": "boolean"
+                                  },
+                                  "transferable_by_sender": {
+                                    "type": "boolean"
+                                  },
+                                  "transferable_by_recipient": {
+                                    "type": "boolean"
+                                  },
+                                  "detail": {
+                                    "type": "string"
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "read_at": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                  }
+                                },
+                                "required": [
+                                  "category",
+                                  "token_account",
+                                  "token_authority",
+                                  "owner_program",
+                                  "detail",
+                                  "source",
+                                  "read_at"
+                                ],
+                                "additionalProperties": false
+                              }
                             },
                             "supply": {
                               "type": "array",
@@ -4188,6 +4558,41 @@
                         {
                           "type": "object",
                           "properties": {
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "partial",
+                                      "trace",
+                                      "link",
+                                      "social",
+                                      "off-chain"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "ev": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[ES]-\\d{2,}$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "checks": {
                               "type": "array",
                               "items": {
@@ -4281,6 +4686,66 @@
                                 "additionalProperties": false
                               }
                             },
+                            "concentration": {
+                              "type": "object",
+                              "properties": {
+                                "top10_pct_total_supply": {
+                                  "type": "number"
+                                },
+                                "denominator_raw": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$"
+                                },
+                                "denominator": {
+                                  "type": "string",
+                                  "const": "total_supply"
+                                },
+                                "excluded": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "address": {
+                                        "type": "string"
+                                      },
+                                      "raw": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "category": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "address",
+                                      "raw",
+                                      "category"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "unclassified_programs_included": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "read_at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                }
+                              },
+                              "required": [
+                                "top10_pct_total_supply",
+                                "denominator_raw",
+                                "denominator",
+                                "excluded",
+                                "unclassified_programs_included",
+                                "read_at"
+                              ],
+                              "additionalProperties": false
+                            },
                             "addresses": {
                               "type": "object",
                               "propertyNames": {
@@ -4314,9 +4779,436 @@
                         {
                           "type": "object",
                           "properties": {
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "partial",
+                                      "trace",
+                                      "link",
+                                      "social",
+                                      "off-chain"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "ev": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[ES]-\\d{2,}$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "address": {
                               "type": "string",
                               "minLength": 1
+                            },
+                            "activity": {
+                              "type": "object",
+                              "properties": {
+                                "bought_raw": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$"
+                                },
+                                "direct_sold_raw": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$"
+                                },
+                                "transferred_raw": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$"
+                                },
+                                "direct_sales_complete": {
+                                  "type": "boolean"
+                                },
+                                "recipients": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "address": {
+                                        "type": "string"
+                                      },
+                                      "raw": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "signatures": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "custody": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "category": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "pool",
+                                                  "vesting",
+                                                  "lock",
+                                                  "multisig",
+                                                  "service",
+                                                  "unknown"
+                                                ]
+                                              },
+                                              "token_account": {
+                                                "type": "string"
+                                              },
+                                              "token_authority": {
+                                                "type": "string"
+                                              },
+                                              "owner_program": {
+                                                "type": "string"
+                                              },
+                                              "controller_program": {
+                                                "type": "string"
+                                              },
+                                              "contract": {
+                                                "type": "string"
+                                              },
+                                              "account_reads": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "account": {
+                                                      "type": "string"
+                                                    },
+                                                    "slot": {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    "read_at": {
+                                                      "type": "string",
+                                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "account",
+                                                    "slot",
+                                                    "read_at"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "beneficiary": {
+                                                "type": "string"
+                                              },
+                                              "sender": {
+                                                "type": "string"
+                                              },
+                                              "start": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                              },
+                                              "cliff": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                              },
+                                              "end": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                              },
+                                              "deposited_raw": {
+                                                "type": "string",
+                                                "pattern": "^\\d+$"
+                                              },
+                                              "escrow_balance_raw": {
+                                                "type": "string",
+                                                "pattern": "^\\d+$"
+                                              },
+                                              "protocol_fees_remaining_raw": {
+                                                "type": "string",
+                                                "pattern": "^\\d+$"
+                                              },
+                                              "pausable": {
+                                                "type": "boolean"
+                                              },
+                                              "rate_change_allowed": {
+                                                "type": "boolean"
+                                              },
+                                              "withdrawn_raw": {
+                                                "type": "string",
+                                                "pattern": "^\\d+$"
+                                              },
+                                              "withdrawable_raw": {
+                                                "type": "string",
+                                                "pattern": "^\\d+$"
+                                              },
+                                              "locked_raw": {
+                                                "type": "string",
+                                                "pattern": "^\\d+$"
+                                              },
+                                              "cancelable_by_sender": {
+                                                "type": "boolean"
+                                              },
+                                              "cancelable_by_recipient": {
+                                                "type": "boolean"
+                                              },
+                                              "transferable_by_sender": {
+                                                "type": "boolean"
+                                              },
+                                              "transferable_by_recipient": {
+                                                "type": "boolean"
+                                              },
+                                              "detail": {
+                                                "type": "string"
+                                              },
+                                              "source": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "read_at": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                                              }
+                                            },
+                                            "required": [
+                                              "category",
+                                              "token_account",
+                                              "token_authority",
+                                              "owner_program",
+                                              "detail",
+                                              "source",
+                                              "read_at"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "address",
+                                      "raw",
+                                      "signatures",
+                                      "custody"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "receiver_sales": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "signature": {
+                                        "type": "string"
+                                      },
+                                      "address": {
+                                        "type": "string"
+                                      },
+                                      "lower_raw": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "upper_raw": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      }
+                                    },
+                                    "required": [
+                                      "signature",
+                                      "address",
+                                      "lower_raw",
+                                      "upper_raw"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "receiver_sold_lower_raw": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$"
+                                },
+                                "receiver_sold_upper_raw": {
+                                  "type": "string",
+                                  "pattern": "^\\d+$"
+                                },
+                                "unresolved_recipients": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "attribution": {
+                                  "type": "string",
+                                  "const": "token_provenance_bounds_not_common_ownership"
+                                }
+                              },
+                              "required": [
+                                "bought_raw",
+                                "direct_sold_raw",
+                                "transferred_raw",
+                                "direct_sales_complete",
+                                "recipients",
+                                "receiver_sales",
+                                "receiver_sold_lower_raw",
+                                "receiver_sold_upper_raw",
+                                "unresolved_recipients",
+                                "attribution"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "sol_ledger": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "complete": {
+                                  "type": "boolean"
+                                },
+                                "opening_raw": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d+$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "closing_raw": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d+$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "rows": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "signature": {
+                                        "type": "string"
+                                      },
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "protocol_actions": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "pre": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "post": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "change": {
+                                        "type": "string",
+                                        "pattern": "^-?\\d+$"
+                                      },
+                                      "unexplained": {
+                                        "type": "string",
+                                        "pattern": "^-?\\d+$"
+                                      },
+                                      "discontinuity": {
+                                        "type": "string",
+                                        "pattern": "^-?\\d+$"
+                                      },
+                                      "transfer_in": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "transfer_out": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "rent_paid": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "close_received": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "fees": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "wrapped": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      }
+                                    },
+                                    "required": [
+                                      "signature",
+                                      "at",
+                                      "protocol_actions",
+                                      "pre",
+                                      "post",
+                                      "change",
+                                      "unexplained",
+                                      "discontinuity",
+                                      "transfer_in",
+                                      "transfer_out",
+                                      "rent_paid",
+                                      "close_received",
+                                      "fees",
+                                      "wrapped"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "unresolved": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "complete",
+                                "opening_raw",
+                                "closing_raw",
+                                "rows",
+                                "unresolved"
+                              ],
+                              "additionalProperties": false
                             },
                             "profile": {
                               "type": "array",
@@ -4593,6 +5485,41 @@
                         {
                           "type": "object",
                           "properties": {
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "partial",
+                                      "trace",
+                                      "link",
+                                      "social",
+                                      "off-chain"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "ev": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[ES]-\\d{2,}$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "groups": {
                               "type": "array",
                               "items": {
@@ -4674,6 +5601,145 @@
                                 "additionalProperties": false
                               }
                             },
+                            "sol_ledger": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "complete": {
+                                  "type": "boolean"
+                                },
+                                "opening_raw": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d+$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "closing_raw": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^\\d+$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "rows": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "signature": {
+                                        "type": "string"
+                                      },
+                                      "at": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                      },
+                                      "protocol_actions": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "pre": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "post": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "change": {
+                                        "type": "string",
+                                        "pattern": "^-?\\d+$"
+                                      },
+                                      "unexplained": {
+                                        "type": "string",
+                                        "pattern": "^-?\\d+$"
+                                      },
+                                      "discontinuity": {
+                                        "type": "string",
+                                        "pattern": "^-?\\d+$"
+                                      },
+                                      "transfer_in": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "transfer_out": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "rent_paid": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "close_received": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "fees": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      },
+                                      "wrapped": {
+                                        "type": "string",
+                                        "pattern": "^\\d+$"
+                                      }
+                                    },
+                                    "required": [
+                                      "signature",
+                                      "at",
+                                      "protocol_actions",
+                                      "pre",
+                                      "post",
+                                      "change",
+                                      "unexplained",
+                                      "discontinuity",
+                                      "transfer_in",
+                                      "transfer_out",
+                                      "rent_paid",
+                                      "close_received",
+                                      "fees",
+                                      "wrapped"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "unresolved": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "complete",
+                                "opening_raw",
+                                "closing_raw",
+                                "rows",
+                                "unresolved"
+                              ],
+                              "additionalProperties": false
+                            },
                             "addresses": {
                               "type": "object",
                               "propertyNames": {
@@ -4707,6 +5773,41 @@
                         {
                           "type": "object",
                           "properties": {
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "partial",
+                                      "trace",
+                                      "link",
+                                      "social",
+                                      "off-chain"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "ev": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[ES]-\\d{2,}$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "partial": {
                               "type": "boolean"
                             },
@@ -4831,41 +5932,6 @@
                                 "additionalProperties": false
                               }
                             },
-                            "gaps": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "tag": {
-                                    "type": "string",
-                                    "enum": [
-                                      "open",
-                                      "partial",
-                                      "trace",
-                                      "link",
-                                      "social",
-                                      "off-chain"
-                                    ]
-                                  },
-                                  "text": {
-                                    "type": "string",
-                                    "minLength": 1
-                                  },
-                                  "ev": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string",
-                                      "pattern": "^[ES]-\\d{2,}$"
-                                    }
-                                  }
-                                },
-                                "required": [
-                                  "tag",
-                                  "text"
-                                ],
-                                "additionalProperties": false
-                              }
-                            },
                             "note": {
                               "type": "string",
                               "minLength": 1
@@ -4961,11 +6027,11 @@
                             }
                           },
                           "required": [
+                            "gaps",
                             "account_id",
                             "account",
                             "handles",
                             "timeline",
-                            "gaps",
                             "note",
                             "module",
                             "status"
@@ -4975,6 +6041,41 @@
                         {
                           "type": "object",
                           "properties": {
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "partial",
+                                      "trace",
+                                      "link",
+                                      "social",
+                                      "off-chain"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "ev": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[ES]-\\d{2,}$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "blocks": {
                               "type": "array",
                               "items": {
@@ -5029,6 +6130,45 @@
                                 "additionalProperties": false
                               }
                             },
+                            "note": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "addresses": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^\\S+…\\S+$"
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                              }
+                            },
+                            "module": {
+                              "type": "string",
+                              "const": "summary"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "ready",
+                                "partial"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "gaps",
+                            "blocks",
+                            "note",
+                            "module",
+                            "status"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
                             "gaps": {
                               "type": "array",
                               "items": {
@@ -5064,45 +6204,6 @@
                                 "additionalProperties": false
                               }
                             },
-                            "note": {
-                              "type": "string",
-                              "minLength": 1
-                            },
-                            "addresses": {
-                              "type": "object",
-                              "propertyNames": {
-                                "type": "string",
-                                "pattern": "^\\S+…\\S+$"
-                              },
-                              "additionalProperties": {
-                                "type": "string",
-                                "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
-                              }
-                            },
-                            "module": {
-                              "type": "string",
-                              "const": "summary"
-                            },
-                            "status": {
-                              "type": "string",
-                              "enum": [
-                                "ready",
-                                "partial"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "blocks",
-                            "gaps",
-                            "note",
-                            "module",
-                            "status"
-                          ],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
                             "addresses": {
                               "type": "object",
                               "propertyNames": {
@@ -5135,6 +6236,41 @@
                         {
                           "type": "object",
                           "properties": {
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "open",
+                                      "partial",
+                                      "trace",
+                                      "link",
+                                      "social",
+                                      "off-chain"
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "ev": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[ES]-\\d{2,}$"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "tag",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
                             "cases": {
                               "type": "array",
                               "items": {
@@ -5236,6 +6372,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -5634,6 +6775,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -5931,6 +7077,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -6474,6 +7625,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -6696,6 +7852,16 @@
         ],
         "parameters": [
           {
+            "name": "build_id",
+            "in": "query",
+            "required": false,
+            "description": "Pin this read to one visible build of the case.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -6852,6 +8018,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -7201,6 +8372,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -7486,6 +8662,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -8025,6 +9206,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -9420,6 +10606,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -10073,6 +11264,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -10432,6 +11628,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -10750,6 +11951,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -11141,6 +12347,11 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
                         },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
                         "sources": {
                           "type": "array",
                           "items": {
@@ -11516,6 +12727,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",
@@ -11901,6 +13117,11 @@
                         "read_at": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+                        },
+                        "build_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "sources": {
                           "type": "array",

@@ -62,18 +62,18 @@ const T = {
   feePayerShort: title("launch_fee_payer.short", () => "the creator paid other buyers' fees at launch", [{}]),
   sameBlock: title("launch_same_block", () => "Wallets bought in the same block as the creation", [{}]),
   sameBlockShort: title("launch_same_block.short", () => "wallets bought in the same block as the creation", [{}]),
-  mintOk: title("mint.ok", () => "Nobody can mint more tokens", [{}]),
+  mintOk: title("mint.ok", () => "The mint authority is revoked", [{}]),
   mintOff: title("mint.off", () => "The mint authority can still create tokens", [{}]),
   mintNa: title("mint.na", () => "Whether more tokens can be minted could not be read", [{}]),
-  freezeOk: title("freeze.ok", () => "Nobody can freeze your balance", [{}]),
+  freezeOk: title("freeze.ok", () => "The freeze authority is revoked", [{}]),
   freezeOff: title("freeze.off", () => "An authority can still freeze balances", [{}]),
   freezeNa: title("freeze.na", () => "Whether balances can be frozen could not be read", [{}]),
-  metadataOk: title("metadata.ok", () => "Name, logo and links can't be changed", [{}]),
+  metadataOk: title("metadata.ok", () => "The onchain metadata is immutable", [{}]),
   metadataOff: title("metadata.off", () => "Name, logo and links can still be changed", [{}]),
   metadataNa: title("metadata.na", () => "Whether name, logo and links can change could not be read", [{}]),
   fees: title("transfer_fee", () => "Transfers carry a fee or a hook", [{}]),
   concentration: title("concentration", () => "A few wallets hold a large share of the supply", [{}]),
-  liquidityOk: title("liquidity.ok", () => "The liquidity can't be pulled", [{}]),
+  liquidityOk: title("liquidity.ok", () => "The observed migration LP tokens were burned", [{}]),
   liquidityOff: title("liquidity.off", () => "The pool's liquidity can still be withdrawn", [{}]),
   curve: title("liquidity.curve", () => "Still on pump.fun's curve: there is no pool yet", [{}]),
   curveWhy: title(
@@ -126,6 +126,9 @@ const MAX_GROUPS = 3;
 function findingLines(p: Presenting): Signal[] {
   return p.analysis.findings.flatMap((f: Finding): Signal[] => {
     const line = FINDING_LINES[f.rule];
+    if (["finding.accounting", "finding.prior_sale"].includes(f.rule) || (f.rule === "finding.dev_buy" && p.facts.history_reads !== undefined)) return [{
+      id: `${f.rule}-${f.id}`, kind: "off", title: f.text, short: f.text, why: f.why ?? "", level: f.level, ev: p.ev(f.evidence), module: f.module, priority: f.rule === "finding.accounting" ? 1 : 2,
+    }];
     if (line === undefined || !LINE_LEVELS.has(f.level)) return [];
     return [{
       id: `${f.rule.replace(/^finding\./, "")}-${f.id}`,
@@ -225,7 +228,8 @@ function socialLines(p: Presenting): Signal[] {
 
 /** Every line the case's analysis supports, before the request decides what is complete. */
 export function signalsOf(p: Presenting): Signal[] {
-  return [...findingLines(p), ...groupLines(p), ...checkLines(p), ...socialLines(p)];
+  const accounting = p.analysis.gaps.filter(g => ["finding.accounting", "check.curve_sanity"].includes(g.rule)).map((g, i): Signal => ({ id: `accounting-open-${i}`, kind: "na", title: g.text, why: "", level: null, ev: p.ev(g.evidence), module: g.module, priority: 3 }));
+  return [...findingLines(p), ...accounting, ...groupLines(p), ...checkLines(p), ...socialLines(p)];
 }
 
 /* ---- the answer of GET /cases/{id}/signals --------------------------------------------------------- */

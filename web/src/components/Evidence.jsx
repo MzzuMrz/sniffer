@@ -24,8 +24,10 @@ export const useEvidence = () => useContext(EvidenceContext);
 export const LINE = "li, dd, tr, .sum-item, .hop, .tl-row, .check, p";
 const lineOf = el => (el && el.isConnected ? el.closest(LINE) || el.parentElement : null);
 
-export function EvidenceProvider({ caseId, children }) {
+export function EvidenceProvider({ caseId, buildId, children }) {
   const [shown, setShown] = useState(null);
+  const request = useRef(0);
+  useEffect(() => { request.current++; setShown(null); }, [caseId, buildId]);
   /* The stage's evidence column, while the stage is on screen. */
   const [slot, setSlot] = useState(null);
   const wide = useMedia("(min-width: 1100px)");
@@ -51,11 +53,14 @@ export function EvidenceProvider({ caseId, children }) {
     returnTo.current = from || null;
     mark(from);
     setShown({ id: evId, state: "loading" });
-    const res = await api.getEvidence(caseId, evId);
+    const generation = ++request.current;
+    const res = await api.getEvidence(caseId, evId, { buildId });
+    if (generation !== request.current) return;
     setShown(s => (s && s.id === evId ? (res.ok ? { id: evId, state: "ready", e: res.data, meta: res.meta } : { id: evId, state: "error", message: res.error.message }) : s));
-  }, [caseId, mark]);
+  }, [caseId, buildId, mark]);
 
   const close = useCallback(() => {
+    request.current++;
     setShown(null);
     mark(null);
     const el = returnTo.current;
@@ -65,7 +70,7 @@ export function EvidenceProvider({ caseId, children }) {
 
   /** The previous or next evidence id inside `root` (the open module), from the one shown; no wrap. */
   const step = useCallback((dir, root) => {
-    const ids = root ? [...root.querySelectorAll("button.ev")] : [];
+    const ids = root ? [...root.querySelectorAll("button.ev")].filter(el => !el.closest("details:not([open])")) : [];
     if (!ids.length) return;
     const at = ids.indexOf(returnTo.current);
     const next = at === -1 ? ids[dir > 0 ? 0 : ids.length - 1] : ids[at + dir];
@@ -156,7 +161,7 @@ const shortSig = s => `${s.slice(0, 4)}…${s.slice(-4)}`;
  */
 function ExplorerLinks({ e, caseId }) {
   if (caseId === api.DEMO_CASE || !Array.isArray(e.signatures)) return null;
-  const links = e.signatures.map(s => [s, solscanTx(s)]).filter(([, href]) => href !== null);
+  const links = [...new Set(e.signatures)].map(s => [s, solscanTx(s)]).filter(([, href]) => href !== null);
   if (links.length === 0) return null;
   return (
     <div className="explorer" id="drawer-explorer">

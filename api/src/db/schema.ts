@@ -222,6 +222,19 @@ export const evidence = pgTable(
 );
 
 /** Which module of which build cites which evidence. Feeds `cited_in`. */
+/** Immutable interpretation of an alias inside one build. */
+export const buildEvidence = pgTable("build_evidence", {
+  buildId: uuid("build_id").notNull().references(() => builds.id, { onDelete: "cascade" }),
+  caseId: text("case_id").notNull().references(() => cases.id, { onDelete: "cascade" }),
+  alias: text("alias").notNull(),
+  kind: text("kind").$type<"tx" | "social">().notNull(),
+  at: text("at").notNull(),
+  text: text("text").notNull(),
+  ref: text("ref").notNull(),
+  signatures: jsonb("signatures").$type<string[]>().notNull(),
+  movements: jsonb("movements").$type<(import("../domain/facts.js").MoveFact & { signature: string })[]>().notNull(),
+}, table => [primaryKey({ columns: [table.buildId, table.alias] })]);
+
 export const evidenceCitations = pgTable(
   "evidence_citations",
   {

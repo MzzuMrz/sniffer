@@ -1,3 +1,4 @@
+import { creatorActivitySchema, solLedgerSchema } from "../accounting.js";
 import { z } from "zod";
 import { displayTextSchema, evidenceLevelSchema, isoInstantSchema, screenDateSchema } from "../primitives.js";
 import { findingSchema, kvSchema } from "../shared.js";
@@ -50,6 +51,8 @@ export type Launch = z.infer<typeof launchSchema>;
 /** 04 Deployer research: who created the token, how they were funded, what else they launched. */
 export const deployerModule = defineModule("deployer", {
   address: displayTextSchema,
+  activity: creatorActivitySchema.optional(),
+  sol_ledger: solLedgerSchema.optional(),
   profile: z.array(kvSchema),
   pattern: deployerPatternSchema,
   launches: z.array(launchSchema),

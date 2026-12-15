@@ -32,7 +32,7 @@ const peakText = template(
 );
 const alternative = template(
   `${id}.alternative`,
-  () => "Most launchpad tokens stop trading within days, whoever creates them; this measures each market, not the deployer's intent.",
+  () => "The observed volumes describe these markets, not the deployer's intent. No comparison with all launchpad tokens is established here.",
   [{}],
 );
 

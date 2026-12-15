@@ -248,7 +248,7 @@ export function run(ctx: Context): void {
       count: funded.length,
       fresh: funded.every(w => ctx.isFreshAt(w, fundings.find(m => m.to === w)?.tx.at ?? first.tx.at)),
       until: lastBuy.tx.at,
-      keys: [citeGroup(ctx, buys.map(m => m.tx), { kind: "buys", wallets: buys.map(m => m.to) })],
+      keys: citeGroup(ctx, buys.map(m => m.tx), { kind: "buys", wallets: buys.map(m => m.to) }),
     });
   }
   for (const sale of ctx.sells(m => m.from === ctx.deployer && m.tx.at <= until)) {

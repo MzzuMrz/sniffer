@@ -16,10 +16,10 @@ import type { CallContext } from "./meter.js";
 
 export const PROVIDER = "coingecko";
 
-/** Pools per `pools/multi` call (CoinGecko's limit). */
+/** Pools per `pools/multi` call, below the Analyst plan's documented cap of 50. */
 export const POOLS_PER_CALL = 30;
 
-const decimalText = z.union([z.string(), z.number()]).nullish();
+const decimalText = z.union([z.string().regex(/^\d+(\.\d+)?([eE][+-]?\d+)?$/), z.number().nonnegative()]).nullish();
 
 const poolSchema = z
   .object({
@@ -45,11 +45,12 @@ export type CoinGeckoPool = z.infer<typeof poolSchema>;
 const poolsSchema = z.object({ data: z.array(poolSchema) }).loose();
 
 /** `[timestamp (s), open, high, low, close, volume]`, newest first, in USD. */
-const candleSchema = z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]);
+export const candleSchema = z.tuple([z.number().int().nonnegative().safe(), z.number().nonnegative(), z.number().nonnegative(), z.number().nonnegative(), z.number().nonnegative(), z.number().nonnegative()])
+  .refine(([, open, high, low, close]) => high >= Math.max(open, close, low) && low <= Math.min(open, close), "OHLC high/low contradict open or close");
 export type Candle = z.infer<typeof candleSchema>;
 
 const ohlcvSchema = z
-  .object({ data: z.object({ attributes: z.object({ ohlcv_list: z.array(candleSchema) }).loose() }).loose() })
+  .object({ data: z.object({ attributes: z.object({ ohlcv_list: z.array(candleSchema).refine(c => new Set(c.map(row => row[0])).size === c.length, "duplicate candle timestamps") }).loose() }).loose() })
   .loose();
 
 /** Tokens per `tokens/multi` call (Analyst plan). */

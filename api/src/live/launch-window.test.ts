@@ -116,9 +116,9 @@ function tx(o: { sig: string; slot: number; index: number; signers: string[]; bu
     transactionIndex: o.index,
     transaction: {
       signatures: [o.sig],
-      message: { accountKeys: keys.map(k => ({ pubkey: k, signer: o.signers.includes(k) || (o.create === true && k === MINT2), writable: true })), instructions },
+      message: { accountKeys: keys.map(k => ({ pubkey: k, signer: o.signers.includes(k) || (o.create === true && k === MINT2), writable: true })), instructions: o.buyer === undefined ? instructions : [{ programId: PUMP_PROGRAM, data: getBase58Decoder().decode(Uint8Array.from(Buffer.from("66063d1201daebea", "hex"))), accounts: ["global", "fee", MINT2, CURVE2, CURVE_ATA, ataOf(o.buyer), o.buyer] }] },
     },
-    meta: { err: null, fee: 5000, innerInstructions: [], postTokenBalances: [balance(CURVE2, CURVE_ATA), ...(o.buyer === undefined ? [] : [balance(o.buyer, ataOf(o.buyer))])] },
+    meta: { err: null, fee: 5000, innerInstructions: o.buyer === undefined ? [] : [{ index: 0, instructions }], postTokenBalances: [balance(CURVE2, CURVE_ATA), ...(o.buyer === undefined ? [] : [balance(o.buyer, ataOf(o.buyer))])] },
   });
 }
 

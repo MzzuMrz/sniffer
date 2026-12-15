@@ -89,7 +89,7 @@ export const GRAIN_DIFFERENCES: readonly Difference[] = [
       {
         path: "FIXTURE.security.checks.5.text",
         value:
-          "The migration burned the LP tokens, so the pool cannot be withdrawn by its creator. The pool is shallow against a $1.84M market cap: a 2% sell moves the price about 8%.",
+          "The migration burned the observed LP tokens. Selling 2% of total supply implies about 8% average execution impact and a 16% final spot-price drop in a constant-product model without fees.",
       },
     ],
   },
@@ -261,7 +261,7 @@ export const GRAIN_DIFFERENCES: readonly Difference[] = [
     changes: [
       {
         path: "FIXTURE.security.checks.4.text",
-        value: "Excluding the pool and labeled accounts, the ten largest holders own 34.6%. Cluster A alone, four wallets joined by one common funder and one direct token transfer between them, holds 18.4%.",
+        value: "The ten largest eligible holders own 34.6% of total supply. Pools and identified services are excluded from the ranking; unclassified program accounts remain included. Cluster A alone, four wallets joined by one common funder and one direct token transfer between them, holds 18.4%.",
       },
     ],
   },
@@ -272,6 +272,32 @@ export const GRAIN_DIFFERENCES: readonly Difference[] = [
     because:
       "Not derivable from rule text, required by the hardening stage (audit III): the token's creator writes the metadata and can list any account, a celebrity's included. The row says the listing does not show that the account took part.",
     changes: [{ path: "FIXTURE.social.account.2.note", value: "listed by the token's creator; it does not show that the account took part", before: "ev" }],
+  },
+  {
+    id: "D-22", title: "Funding returns cite both legs and unresolved sources name the missing transaction", kind: "ev",
+    because: "Rule 1 (C36 / ADR 0040): a return needs its incoming funding transaction; the shared-source hypothesis must say which inflow needs resolution.",
+    changes: [
+      { path: "FIXTURE.summary.blocks.0.items.1.ev", value: ["E-03", "E-10", "E-13"] },
+      { path: "FIXTURE.summary.blocks.2.items.0.why", value: "Would be supported by: the sender and signature of the unresolved 40 SOL inflow upstream of 8eZ1, showing a direct origin at the deployer." },
+      { path: "FIXTURE.deployer.launches.3.dev", value: "direct sales observed: 2.0%, transferred 1.1% to recipient addresses" },
+    ],
+  },
+  {
+    id: "D-23", title: "Metadata immutability and supply denominators have explicit scope", kind: "text",
+    because: "Rule 6: onchain metadata immutability cannot guarantee immutable content at external URLs. A funding percentage must name the supply snapshot it uses.",
+    changes: [
+      { path: "FIXTURE.security.checks.2.text", value: "The onchain metadata fields cannot be updated. Content served by external image or metadata URLs may still change." },
+      { path: "FIXTURE.funding.groups.1.hops.1.note", value: "dev buy, 3.1% of current supply" },
+    ],
+  },
+  {
+    id: "D-24", title: "Earlier launches distinguish three sale intervals", kind: "text",
+    because: "Wording: the timestamps establish when the first sale occurred, the span of observed sales and, where observed, when cumulative sales reached the allocation size.",
+    changes: [
+      { path: "FIXTURE.deployer.launches.0.dev", value: "sold 100% of allocation size in observed swaps · launch to first sale: about 5.9 h · one observed sale · launch to allocation-sized sales: about 5.9 h" },
+      { path: "FIXTURE.deployer.launches.1.dev", value: "sold 100% of allocation size in observed swaps · launch to first sale: about 19.1 h · one observed sale · launch to allocation-sized sales: about 19.1 h" },
+      { path: "FIXTURE.deployer.launches.2.dev", value: "sold 60% of allocation size in observed swaps · launch to first sale: about 6.6 d · first to last observed sale: about 12.9 d" },
+    ],
   },
 ];
 

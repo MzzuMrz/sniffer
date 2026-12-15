@@ -113,3 +113,12 @@ Términos de la API (versión del 5 Sept 2025) y guía de atribución, leídos e
 - **Queda pendiente:**
   - los lanzamientos anteriores siguen siendo solo los de pump.fun (ADR 0036);
   - la cantidad de holders en el tiempo (`holders_chart`) no se lee en esta fase.
+
+### Configuración del despliegue público
+
+El modo live y la activación de CoinGecko son independientes. Docker carga las variables desde
+`api/.env` en el stack con nginx; el despliegue histórico en VM usa su propio `api.env`. La clave
+debe corresponder a la API Pro y al acceso a los endpoints onchain. El estudio requiere además
+Megafilter. El ejemplo de VM deja ambas opciones apagadas hasta configurar ese acceso. Una
+cotización válida de un pool puede conservarse si fallan sus velas; el pico y la actividad quedan
+abiertos. Un 401/403 indica que la solicitud fue rechazada y requiere revisar la clave y el plan.

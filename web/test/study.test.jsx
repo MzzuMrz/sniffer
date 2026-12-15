@@ -90,20 +90,20 @@ describe("the study page", () => {
     const { container } = render(<StudyPage />);
     await screen.findByRole("heading", { name: "by launchpad" });
     expect(container.querySelector(".study-hero-n").textContent).toBe("12.5%");
-    expect(screen.getByText(/of pump.fun tokens that traded at all were still trading 7 days after launch/)).toBeTruthy();
+    expect(screen.getByText(/of pump.fun tokens that traded at all had qualifying volume on or after day 7/)).toBeTruthy();
     expect(screen.getByText(/a 2.5% sample of 48,000 counted on chain/)).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Powered by CoinGecko" }).length).toBeGreaterThan(0);
     const meteora = screen.getByRole("row", { name: /Meteora DBC/ });
     expect(within(meteora).getAllByText(/too few/).length).toBeGreaterThan(0);
     /* Every followed launch: the headline changes base. */
     fireEvent.click(screen.getByRole("button", { name: "every followed launch" }));
-    expect(screen.getByText(/of pump.fun launches followed were still trading/)).toBeTruthy();
+    expect(screen.getByText(/of pump.fun launches followed had qualifying volume/)).toBeTruthy();
   });
 
   it("a share opens its tokens, each with its pool on GeckoTerminal, its case and its spark", async () => {
     render(<StudyPage />);
     const pump = await screen.findByRole("row", { name: /pump\.fun/ });
-    fireEvent.click(within(pump).getByRole("button", { name: /pump.fun still trading at day 7/ }));
+    fireEvent.click(within(pump).getByRole("button", { name: /pump.fun qualifying volume on or after day 7/ }));
     await waitFor(() => expect(calls).toContainEqual(["tokens", { launchpad: "pump.fun", outcome: "d7", limit: 20 }]));
     const list = await screen.findByRole("heading", { name: "the tokens" });
     const section = list.closest("section");
@@ -111,7 +111,7 @@ describe("the study page", () => {
     expect(within(section).getByRole("link", { name: "pool ↗" }).getAttribute("href")).toBe(POOL);
     expect(within(section).getByRole("link", { name: "open case" }).getAttribute("href")).toBe("./?case=1042");
     expect(within(section).getByRole("img", { name: /First 30 days: trades on 3 days, peak on day 0, last active on day 10/ })).toBeTruthy();
-    expect(within(section).getByText("still trading at day 7")).toBeTruthy();
+    expect(within(section).getByText("qualifying volume on or after day 7")).toBeTruthy();
     expect(within(section).getByRole("link", { name: "On-chain data provided by GeckoTerminal" })).toBeTruthy();
   });
 
@@ -134,11 +134,13 @@ describe("the deployer's launches", () => {
     expect(screen.getByRole("img", { name: /First 30 days: trades on 3 days/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: "$GRT pool on GeckoTerminal" }).getAttribute("href")).toBe(POOL);
     expect(screen.queryByText("$THIS")).toBeNull();
-    expect(screen.getByText("1 more launch in the detailed PDF.")).toBeTruthy();
+    expect(screen.getByText("$OLD")).toBeTruthy();
+    expect(screen.getAllByText("now", { exact: false })).toHaveLength(2);
   });
 
-  it("without any market history, the screen stays as it was", () => {
-    render(<Deployer d={{ ...base, launches: [launch("$OLD")] }} />);
+  it("shows observed sales for launches without charts and handles rounded times in legacy builds", () => {
+    render(<Deployer d={{ ...base, launches: [{ ...launch("$OLD"), dev: "sold 100% over 0 h" }] }} />);
     expect(screen.queryByText("Earlier launches · first 30 days")).toBeNull();
+    expect(screen.getByText(/timing unavailable at the recorded precision/)).toBeTruthy();
   });
 });

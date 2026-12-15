@@ -7,12 +7,26 @@
    yet, dim a weak link). The link being read is the thread pulled: cyan, wire and both windows. Its
    evidence is read through the API, never from the fixture, and listed under "why this connection". */
 import { T, copyText, useAddressBook } from "../components/Addr.jsx";
+import { AddressTooltip } from "../components/AddressTooltip.jsx";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { St, Ev, KV, Tag } from "../components/ui.jsx";
 import { layoutHolderMap, SCREEN } from "../lib/holder-map.js";
+import { splitWallets } from "../lib/addresses.js";
 
 const LEVELS = ["fact", "indication", "hypothesis", "weak"];
 const path = pts => pts.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
+
+function Connection({ link, selected, onSelect }) {
+  const book = useAddressBook();
+  const addresses = splitWallets(link.title, book).filter(part => typeof part !== "string").map(part => part.full);
+  return (
+    <AddressTooltip address={addresses.join("\n")} hint="Open this connection">
+      <button type="button" data-link={link.id} aria-pressed={link.id === selected} onClick={() => onSelect(link.id)}>
+        <span>{link.title}</span><St kind={link.level}>{link.level}</St>
+      </button>
+    </AddressTooltip>
+  );
+}
 
 /** A holder as a window: its name, then its role and share, over a bar as long as its share. A click on
     it copies the wallet's whole address, when the case's address book has it (C01). */
@@ -31,15 +45,16 @@ function Window({ b, on, m, full }) {
     onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copy(); } },
   } : {};
   return (
-    <g className={`win ${b.kind}${on ? " on" : ""}${full ? " copyable" : ""}`} {...act}>
-      {full ? <title>{`Copy ${full}`}</title> : null}
-      <rect className="win-box" x={b.x} y={b.y} width={b.w} height={b.h} />
-      <text className="win-name" x={b.x + m.padX} y={base}>{b.name}</text>
-      {said ? <text className="win-said" x={b.x + m.padX} y={base + m.lh} aria-hidden="true">{said}</text>
-        : b.role ? <text className="win-role" x={b.x + m.padX} y={base + m.lh}>{b.role}</text> : null}
-      <text className="win-pct" x={b.x + b.w - m.padX} y={base + m.lh} textAnchor="end">{b.pct}</text>
-      {b.bar > 0 ? <rect className="win-bar" x={b.x + 1} y={b.y + b.h - m.bar - 1} width={Math.max(2, (b.w - 2) * b.bar)} height={m.bar} /> : null}
-    </g>
+    <AddressTooltip address={full}>
+      <g className={`win ${b.kind}${on ? " on" : ""}${full ? " copyable" : ""}`} {...act}>
+        <rect className="win-box" x={b.x} y={b.y} width={b.w} height={b.h} />
+        <text className="win-name" x={b.x + m.padX} y={base}>{b.name}</text>
+        {said ? <text className="win-said" x={b.x + m.padX} y={base + m.lh} aria-hidden="true">{said}</text>
+          : b.role ? <text className="win-role" x={b.x + m.padX} y={base + m.lh}>{b.role}</text> : null}
+        <text className="win-pct" x={b.x + b.w - m.padX} y={base + m.lh} textAnchor="end">{b.pct}</text>
+        {b.bar > 0 ? <rect className="win-bar" x={b.x + 1} y={b.y + b.h - m.bar - 1} width={Math.max(2, (b.w - 2) * b.bar)} height={m.bar} /> : null}
+      </g>
+    </AddressTooltip>
   );
 }
 
@@ -161,11 +176,7 @@ export function Holders({ d, ctx, app }) {
         </div>
         <div className="hold-side">
           <div className="edge-list" id="edge-list" aria-label="Links">
-            {d.links.map(e => (
-              <button key={e.id} type="button" data-link={e.id} aria-pressed={e.id === selected} onClick={() => app.selectLink(e.id)}>
-                <span>{e.title}</span><St kind={e.level}>{e.level}</St>
-              </button>
-            ))}
+            {d.links.map(link => <Connection key={link.id} link={link} selected={selected} onSelect={app.selectLink} />)}
           </div>
           <div className="panel"><span className="label">Groups</span><KV rows={d.groups} /></div>
         </div>

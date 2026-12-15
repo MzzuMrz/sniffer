@@ -4,6 +4,7 @@ import { T } from "./Addr.jsx";
 import { Fragment } from "react";
 import { useEvidence } from "./Evidence.jsx";
 import { GLOSSARY } from "../lib/glossary.js";
+import { evidenceGroups, evidenceLabel } from "../lib/evidence-refs.js";
 
 /**
  * A state, in its vocabulary's own shape: an evidence level as the thread's line (fact, indication,
@@ -41,8 +42,17 @@ export function Ev({ id }) {
 
 /** Evidence ids after a sentence, each preceded by a space. */
 export function Evs({ ids }) {
-  if (!ids || !ids.length) return null;
-  return ids.map(id => <Fragment key={id}>{" "}<Ev id={id} /></Fragment>);
+  return evidenceGroups(ids).map(group => (
+    <Fragment key={group[0]}>
+      {" "}
+      {group.length === 1 ? <Ev id={group[0]} /> : (
+        <details className="evidence-range">
+          <summary className="ev">{evidenceLabel(group)}</summary>
+          <span className="evidence-range-items">{group.map(id => <Ev key={id} id={id} />)}</span>
+        </details>
+      )}
+    </Fragment>
+  ));
 }
 
 /** Interleaves a separator between nodes, like Array.join for elements. */

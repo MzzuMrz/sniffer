@@ -18,12 +18,11 @@ export type SocialDraft = Omit<SocialAnalysis, "linked_evidence" | "posts" | "on
 
 /**
  * Label categories that mark an address as a service: shared by many users, never a person.
- * `high_activity` is a wallet without a third-party label whose transaction rate only a service has
- * (phase 1: the plan's Wallet API, which labels exchanges, is not available).
+ * `high_activity` is a conservative tracing boundary; rate alone does not identify a service.
  */
 const SERVICE_CATEGORIES = new Set(["exchange", "bridge", "market_maker", "high_activity"]);
 /** Accounts that hold supply on behalf of everyone: excluded from holder figures and groups. */
-const KNOWN_CATEGORIES = new Set(["exchange", "bridge", "pool", "launchpad", "program", "market_maker", "high_activity"]);
+const KNOWN_CATEGORIES = new Set(["exchange", "bridge", "pool", "launchpad", "program", "vesting", "lock", "multisig", "market_maker", "high_activity"]);
 
 export type Move = TransactionFact["moves"][number] & { tx: TransactionFact };
 
@@ -69,7 +68,7 @@ export class Context {
     this.mint = facts.token.mint;
     this.deployer = facts.token.creator;
     this.createdAt = facts.token.created_at;
-    this.txs = [...facts.transactions].sort((a, b) => a.at.localeCompare(b.at) || a.slot - b.slot);
+    this.txs = [...facts.transactions].sort((a, b) => a.slot - b.slot || (a.transaction_index ?? 0) - (b.transaction_index ?? 0) || a.at.localeCompare(b.at));
     for (const wallet of facts.wallets) this.labels.set(wallet.address, wallet.labels);
     for (const holding of facts.holdings) {
       this.holdings.set(holding.owner, (this.holdings.get(holding.owner) ?? 0n) + BigInt(holding.raw));
@@ -77,8 +76,10 @@ export class Context {
     this.out = { links: [], groups: [], findings: [], gaps: [], checks: [], hops: [], social: null };
     this.closedWorld = facts.history_reads === undefined;
     for (const read of facts.history_reads ?? []) {
+      if ((read.gaps?.length ?? 0) > 0) continue;
       const spans = this.reads.get(read.wallet) ?? [];
-      spans.push({ from: read.from === null ? -Infinity : Date.parse(read.from), to: read.to === null ? Infinity : Date.parse(read.to) });
+      const readEnd = Math.min(Date.parse(read.read_at), read.to === null ? Infinity : Date.parse(read.to));
+      spans.push({ from: read.from === null ? -Infinity : Date.parse(read.from), to: readEnd >= Date.parse(facts.cutoff) && read.to === null ? Infinity : readEnd });
       this.reads.set(read.wallet, spans);
     }
   }
@@ -149,6 +150,11 @@ export class Context {
     return this.labelsOf(address).some(l => KNOWN_CATEGORIES.has(l.category));
   }
 
+  /** Only identified shared infrastructure is excluded; a PDA is not proof of shared custody. */
+  isExcludedFromConcentration(address: string): boolean {
+    return this.labelsOf(address).some(l => ["exchange", "bridge", "pool", "launchpad", "market_maker"].includes(l.category));
+  }
+
   /** A SOL amount under minFundingLamports: dust and memo spam, never funding (ADR 0008). */
   isDust(raw: string): boolean {
     return BigInt(raw) < BigInt(this.threshold("minFundingLamports"));
@@ -164,7 +170,7 @@ export class Context {
 
   /** Current holders of the case token that are not known accounts. */
   holders(): string[] {
-    return [...this.holdings.entries()].filter(([owner, raw]) => raw > 0n && !this.isKnownAccount(owner)).map(([o]) => o);
+    return [...this.holdings.entries()].filter(([owner, raw]) => raw > 0n && !this.isExcludedFromConcentration(owner)).map(([o]) => o);
   }
 
   firstSeen(address: string): string | undefined {
@@ -175,33 +181,34 @@ export class Context {
   isFreshAt(address: string, at: string): boolean {
     const first = this.firstSeen(address);
     if (first === undefined) return false;
-    return Date.parse(at) - Date.parse(first) <= this.threshold("freshWalletHours") * 3_600_000;
+    const age = Date.parse(at) - Date.parse(first);
+    return age >= 0 && age <= this.threshold("freshWalletHours") * 3_600_000;
   }
 
   moves(filter: (move: Move) => boolean = () => true): Move[] {
-    return this.txs.flatMap(tx => tx.moves.map(move => ({ ...move, tx }))).filter(filter);
+    return this.txs.filter(tx => tx.execution_status !== "failed").flatMap(tx => tx.moves.map(move => ({ ...move, tx }))).filter(filter);
   }
 
   /** SOL transfers (not swaps, not programs) from one wallet to another. */
   solTransfers(filter: (move: Move) => boolean = () => true): Move[] {
-    return this.moves(m => m.asset === "SOL" && m.tx.kind === "transfer" && filter(m));
+    return this.moves(m => m.asset === "SOL" && !m.market_operation_unverified && (m.operation === undefined ? m.tx.kind === "transfer" : m.operation === "transfer" || m.operation === "custody") && filter(m));
   }
 
   /** Direct transfers of the case token between two wallets, without a swap. */
   tokenTransfers(filter: (move: Move) => boolean = () => true): Move[] {
-    return this.moves(m => m.asset === this.mint && m.tx.kind === "transfer" && filter(m));
+    return this.moves(m => m.asset === this.mint && m.from !== m.to && !m.market_operation_unverified && (m.operation === undefined ? m.tx.kind === "transfer" : m.operation === "transfer" || m.operation === "custody") && filter(m));
   }
 
   /** Buys of the case token: a swap that sends the token to the buyer (create included). */
   buys(filter: (move: Move) => boolean = () => true): Move[] {
     return this.moves(
-      m => m.asset === this.mint && (m.tx.kind === "swap" || m.tx.kind === "create") && this.isKnownAccount(m.from) && filter(m),
+      m => m.asset === this.mint && (m.operation === undefined ? (m.tx.kind === "swap" || m.tx.kind === "create") && this.isKnownAccount(m.from) : m.operation === "buy") && filter(m),
     );
   }
 
   /** Sells of the case token: a swap that sends the token from the seller to a pool or curve. */
   sells(filter: (move: Move) => boolean = () => true): Move[] {
-    return this.moves(m => m.asset === this.mint && m.tx.kind === "swap" && this.isKnownAccount(m.to) && filter(m));
+    return this.moves(m => m.asset === this.mint && (m.operation === undefined ? m.tx.kind === "swap" && this.isKnownAccount(m.to) : m.operation === "sell") && filter(m));
   }
 
   nextGapId(): string {

@@ -70,14 +70,14 @@ function writeHash(id, mode) {
 }
 
 /* Extra state a view needs from its own endpoints. */
-async function loadContext(caseId, id, d, linkId) {
+async function loadContext(caseId, id, d, linkId, options = {}) {
   if (id === "holders") {
     const known = d.links.some(l => l.id === linkId) ? linkId : d.links[0]?.id;
     if (!known) return { link: null, evidence: {}, linkRoute: null };
-    const res = await api.getLink(caseId, known);
+    const res = options.buildId ? { ok: true, data: d.links.find(l => l.id === known), meta: { route: `GET /cases/${caseId}/links/${known}` } } : await api.getLink(caseId, known);
     const link = res.ok ? res.data : d.links.find(l => l.id === known);
     /* The evidence behind the link, read through the API: the fixture only knows the demo case. */
-    const read = await Promise.all((link?.ev || []).map(ev => api.getEvidence(caseId, ev)));
+    const read = await Promise.all((link?.ev || []).map(ev => api.getEvidence(caseId, ev, options)));
     const evidence = Object.fromEntries(read.filter(r => r.ok).map(r => [r.data.id, r.data]));
     return { link, evidence, linkRoute: res.meta.route };
   }
@@ -114,6 +114,7 @@ export function useCaseApp({ inStage = false } = {}) {
   const [token, setToken] = useState(null);
   /* When the API read the case (meta.read_at of GET /cases/{id}): the case's one date. */
   const [readAt, setReadAt] = useState(null);
+  const [buildId, setBuildId] = useState(null);
   const [me, setMe] = useState({ wallet: null, freeUsed: false, admin: false, eligible: null, signing: false, error: "" });
   /* The free week as numbers (GET /queue, real API only): how many free analyses are left, and whether it is open. */
   const [quota, setQuota] = useState(null);
@@ -182,6 +183,11 @@ export function useCaseApp({ inStage = false } = {}) {
   /* ---- the build log ------------------------------------------------------------------------------ */
   /** Starts a log for the case: asked for now, or opened while it was still building. */
   const startBuild = useCallback((id, mint, data, how) => {
+    if (how === "asked") {
+      setBuildId(null);
+      shownBefore.current.clear();
+      api.getCase(id).then(res => { if (res.ok && caseRef.current === id) setBuildId(res.meta?.build_id ?? null); });
+    }
     const at = Date.now();
     const entries = [{ at, text: how === "asked" ? `Analysis requested for ${shortMint(mint)}` : "Opened while it is still building" }];
     if (allDone(data.modules)) entries.push({ at, text: "Already analyzed: opened from the archive" });
@@ -235,6 +241,7 @@ export function useCaseApp({ inStage = false } = {}) {
       const res = await api.getCase(buildCase);
       if (!res.ok || caseRef.current !== buildCase) return;
       setStatuses(res.data.modules);
+      setBuildId(res.meta?.build_id ?? null);
       track(buildCase, res.data.modules, res.data.queue ?? null);
     }, 3000);
     return () => clearInterval(timer);
@@ -253,7 +260,7 @@ export function useCaseApp({ inStage = false } = {}) {
     if (!builtAt) return;
     const id = caseRef.current;
     api.getCase(id).then(res => {
-      if (res.ok && caseRef.current === id) setReadAt(res.meta.read_at ?? null);
+      if (res.ok && caseRef.current === id) { setReadAt(res.meta.read_at ?? null); setBuildId(res.meta.build_id ?? null); }
     });
   }, [builtAt]);
 
@@ -263,11 +270,13 @@ export function useCaseApp({ inStage = false } = {}) {
   useEffect(() => {
     if (token || !overviewOpen || caseError) return undefined;
     let stale = false;
-    api.getModule(caseId, "overview").then(o => {
+    api.getModule(caseId, "overview", { buildId }).then(o => {
       if (!stale && o.ok && o.data.name && caseRef.current === caseId) setToken({ name: o.data.name, symbol: o.data.symbol || "" });
     });
     return () => { stale = true; };
-  }, [caseId, caseError, token, overviewOpen]);
+  }, [caseId, caseError, token, overviewOpen, buildId]);
+
+  useEffect(() => { setView(null); }, [buildId]);
 
   /* ---- loading the current module -------------------------------------------------------------- */
   const status = current ? statuses[current] || "ready" : null;
@@ -284,19 +293,19 @@ export function useCaseApp({ inStage = false } = {}) {
       setView({ id: current, mod, building: status });
       return undefined;
     }
-    const key = `${caseId}:${current}:${status}:${holdersLink ?? ""}`;
+    const key = `${caseId}:${buildId ?? ""}:${current}:${status}:${holdersLink ?? ""}`;
     const before = shownBefore.current.get(key);
     if (before) setView(before);
     /* A node the reader only walks past is never read: the fetch waits for the reader to stop. */
     const settle = setTimeout(async () => {
-      const res = await api.getModule(caseId, current);
+      const res = await api.getModule(caseId, current, { buildId });
       if (stale) return;
       if (!res.ok) {
         const building = res.error.code === "module_building" ? "building" : "failed";
         setView({ id: current, mod, building, message: building === "failed" ? res.error.message : "" });
         return;
       }
-      const ctx = await loadContext(caseId, current, res.data, holdersLink);
+      const ctx = await loadContext(caseId, current, res.data, holdersLink, { buildId });
       if (stale) return;
       if (current === "overview" && res.data.name) setToken({ name: res.data.name, symbol: res.data.symbol || "" });
       const next = { id: current, mod, status, data: res.data, meta: res.meta, ctx };
@@ -304,7 +313,7 @@ export function useCaseApp({ inStage = false } = {}) {
       setView(next);
     }, SETTLE_MS);
     return () => { stale = true; clearTimeout(settle); };
-  }, [caseId, caseError, current, status, nonce, holdersLink]);
+  }, [caseId, caseError, current, status, nonce, holdersLink, buildId]);
 
   /* The other nodes, read ahead once the open one has painted: moving through the index then paints the
      next node in the same frame, with no blank step between two nodes. One at a time, in index order,
@@ -319,18 +328,18 @@ export function useCaseApp({ inStage = false } = {}) {
         const st = statuses[m.id];
         if (!isOpen(st) || m.id === current) continue;
         const link = m.id === "holders" ? linkId : null;
-        const key = `${caseId}:${m.id}:${st}:${link ?? ""}`;
+        const key = `${caseId}:${buildId ?? ""}:${m.id}:${st}:${link ?? ""}`;
         if (shownBefore.current.has(key)) continue;
-        const res = await api.getModule(caseId, m.id).catch(() => null);
+        const res = await api.getModule(caseId, m.id, { buildId }).catch(() => null);
         if (stop || !res?.ok) continue;
-        const ctx = await loadContext(caseId, m.id, res.data, link).catch(() => ({}));
+        const ctx = await loadContext(caseId, m.id, res.data, link, { buildId }).catch(() => ({}));
         if (stop) return;
         shownBefore.current.set(key, { id: m.id, mod: m, status: st, data: res.data, meta: res.meta, ctx });
       }
     }, 300);
     return () => { stop = true; clearTimeout(timer); };
     /* `statuses` is a new object on every event: warmKey says when a status changed. */
-  }, [caseId, caseError, Boolean(view && !view.building), warmKey, linkId]);
+  }, [caseId, caseError, Boolean(view && !view.building), warmKey, linkId, buildId]);
 
   /* ---- watch button in the app bar -------------------------------------------------------------- */
   const syncWatch = useCallback(async target => {
@@ -378,6 +387,7 @@ export function useCaseApp({ inStage = false } = {}) {
     setCaseInfo({ id: res.data.id, mint: res.data.mint });
     setStatuses(res.data.modules);
     setReadAt(res.meta?.read_at ?? null);
+    setBuildId(res.meta?.build_id ?? null);
     if (!allDone(res.data.modules)) startBuild(id, res.data.mint, res.data, "opened");
     syncWatch(id === DEMO_CASE ? "$GRAIN" : res.data.mint);
     if (firstOpen && viewFromUrl() === "findings") {
@@ -564,7 +574,7 @@ export function useCaseApp({ inStage = false } = {}) {
 
   return {
     lastCase,
-    caseId, caseInfo, caseError, demo, live: LIVE, title, token, mint, readAt, statuses, current, view, show, build,
+    caseId, buildId, caseInfo, caseError, demo, live: LIVE, title, token, mint, readAt, statuses, current, view, show, build,
     investigate,
     me, quota, canSignIn, signIn, signOut,
     canRebuild, rebuild, rebuildNote,

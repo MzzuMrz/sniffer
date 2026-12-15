@@ -84,7 +84,11 @@ describe("live mode, sources answering", () => {
   it("opens a live case (not the demo's 0142) and builds overview, security, holders and deployer from the coin", async () => {
     /* Random ids since the hardening stage (B12): no counter tells which tokens are investigated. */
     expect(built.caseId).toMatch(/^[a-z0-9]{12}$/);
-    for (const module of [...PHASE_1, "deployer"]) expect(built.modules[module], module).toBe("ready");
+    for (const module of PHASE_1) expect(built.modules[module], module).toBe("ready");
+    // The recording contains an empty transaction at 09:07:58 after launch. It cannot prove complete creator history.
+    expect(built.modules["deployer"]).toBe("partial");
+    const deployer = data((await built.session.call("GET", `/cases/${built.caseId}/modules/deployer`)).body);
+    expect(JSON.stringify(deployer["gaps"])).toContain("2025-10-09T09:07:58Z");
     const overview = data((await built.session.call("GET", `/cases/${built.caseId}/modules/overview`)).body);
     expect(overview).toMatchObject({ module: "overview", name: "Barbone Core", symbol: "$BARCORE", chips: ["Solana", "pump.fun"] });
     const security = data((await built.session.call("GET", `/cases/${built.caseId}/modules/security`)).body);
@@ -143,12 +147,12 @@ describe("live mode, sources answering", () => {
     const deployer = data((await built.session.call("GET", `/cases/${built.caseId}/modules/deployer`)).body);
     const profile = parseOrFail(z.array(z.object({ k: z.string(), v: z.string(), note: z.string().optional() }).loose()), deployer["profile"], "profile");
     const funded = profile.find(row => row.k === "Funded by");
-    expect(funded?.v).toMatch(/^5tzF…uAi9 · 1\.20 SOL on 2025-10-09$/);
+    expect(funded?.v).toBe("5tzF…uAi9 · 1.199 SOL on 2025-10-09");
     expect(funded?.note).toContain("only its immediate sender");
     expect(String(deployer["attribution"])).toContain("signed as its user");
     /* What it did with this coin's allocation, read from its history after the create, with the evidence. */
     const held = parseOrFail(z.array(z.object({ k: z.string(), note: z.string().optional(), noteEv: z.array(z.string()).optional() }).loose()), deployer["profile"], "profile").find(row => row.k === "BARCORE held");
-    expect(held?.note).toBe("dev buy 3.4% · sold 3.4%");
+    expect(held?.note).toBe("dev buy 3.4% of initial supply · sold 3.4%");
     expect(held?.noteEv?.length).toBeGreaterThan(0);
     /* No earlier launch: no pattern is described, and the table has only this coin. */
     expect(deployer["pattern"]).toMatchObject({ level: "fact", text: "0 earlier launches; no pattern is described below 3." });
@@ -161,10 +165,11 @@ describe("live mode, sources answering", () => {
     const funding = gaps.filter(g => g.module === "funding").map(g => g.text);
     expect(funding.some(text => /SOL went after .* is not read\.$/.test(text))).toBe(true);
     const payload = data((await built.session.call("GET", `/cases/${built.caseId}/modules/funding`)).body);
-    const hops = parseOrFail(z.array(z.object({ hops: z.array(z.object({ from: z.string(), to: z.string(), tags: z.array(z.string()) }).loose()) })), payload["groups"], "groups").flatMap(g => g.hops);
+    const hops = parseOrFail(z.array(z.object({ hops: z.array(z.object({ from: z.string(), to: z.string(), fromNote: z.string().optional(), toNote: z.string().optional(), tags: z.array(z.string()) }).loose()) })), payload["groups"], "groups").flatMap(g => g.hops);
     /* The deployer's funding comes from a wallet with a service's rate: shown, never followed past it. */
-    expect(hops[0]?.from).toContain("high-activity wallet");
-    const services = new Set(hops.filter(h => h.to.startsWith("high-activity wallet")).map(h => h.to));
+    expect(hops[0]?.from).toBe("5tzF…uAi9");
+    expect(hops[0]?.fromNote).toBe("high activity; service unverified");
+    const services = new Set(hops.filter(h => h.toNote === "high activity; service unverified").map(h => h.to));
     expect(hops.some(h => services.has(h.from) && h !== hops[0])).toBe(false);
     for (const hop of hops.filter(h => h.to.startsWith("high-activity wallet"))) expect(hop.tags).toContain("end");
     /* The summary is built from partial modules and says so. */
@@ -201,7 +206,7 @@ describe("live mode, sources answering", () => {
     /* One holder scan per build, shared by every module that needs it: recorded under whichever ran it, once. */
     const scans = LIVE.flatMap(m => diagnostics.modules[m]?.calls.filter(c => c.endpoint === "getProgramAccountsV2" && !c.cached) ?? []);
     expect(scans).toHaveLength(1);
-    expect(diagnostics.modules["overview"]?.calls.some(c => c.provider === "dexscreener")).toBe(true);
+    expect(LIVE.some(m => diagnostics.modules[m]?.calls.some(c => c.provider === "dexscreener"))).toBe(true);
     expect(diagnostics.evidence.length).toBeGreaterThan(0);
     /* Every call is the case's, but the check that the mint exists, made before the case was opened (B12). */
     for (const call of s.api.runtime.live?.memory.calls ?? []) {
@@ -408,7 +413,9 @@ describe("live mode, a third party that is limited or has nothing", () => {
   it("GoPlus with no data for the token answered: no partial, and the row never says it did not answer", async () => {
     const { status, row, gaps } = await security({ code: 2021, message: "no info for this contract", result: {} });
     expect(status).not.toBe("partial");
-    expect(gaps).toEqual([]);
+    // C37 persists open limitations as well as partial failures; a successful empty answer stays explicit.
+    expect(gaps).toContain("GoPlus has no check of this token (GoPlus has no check of this mint (code 2021: no info for this contract)).");
+    expect(gaps.some(g => g.startsWith("GoPlus did not answer"))).toBe(false);
     expect(row).toMatchObject({ state: "unverified", result: "No check of this token", text: "GoPlus answered with no check of this token; nothing of it is shown." });
     expect(row?.source).toMatch(/^GoPlus · fetched \d{4}-\d{2}-\d{2} \d{2}:\d{2} · no check of this token$/);
   }, 60_000);

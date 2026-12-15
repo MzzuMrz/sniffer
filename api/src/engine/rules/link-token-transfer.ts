@@ -93,7 +93,8 @@ export function run(ctx: Context): void {
       ctx.moves(m => m.from === to && m.asset === ctx.mint && m.tx.at > first.tx.at && !moves.some(x => x.tx === m.tx)).length > 0 ||
       ctx.moves(m => m.from === to && m.to === from && m.tx.at > first.tx.at).length > 0;
     const fresh = ctx.isFreshAt(to, first.tx.at);
-    const joinsGroups = !dust && (fresh || used);
+    const custody = ctx.labelsOf(to).some(l => ["program", "vesting", "lock", "multisig"].includes(l.category));
+    const joinsGroups = !custody && !dust && (fresh || used);
     let reason: string;
     if (emptied) {
       const sale = ctx.sells(m => m.from === to && m.tx.at >= first.tx.at)[0];
@@ -117,6 +118,9 @@ export function run(ctx: Context): void {
       caveat: "",
       joinsGroups,
       caveatWithGroups: (groups: readonly Group[]) => {
+        const decoded = ctx.facts.wallets.find(w => w.address === to)?.custody;
+        if (decoded && decoded.category !== "unknown") return `This transfer proves an allocation to a ${decoded.category} account. Decoded conditions are listed under custody, read ${decoded.read_at}. The beneficiary's identity is not established, and this account does not join an ownership group.`;
+        if (custody) return "This transfer proves the allocation to a program account. Its controller and withdrawal conditions must be verified separately; it does not join an ownership group.";
         if (dust) return caveatDust({ min: `${ctx.threshold("minTokenTransferBps") / 100}%` });
         /* "the cluster's supply" only when the sender is in a group (GRAIN's Hq7m); otherwise just "supply". */
         if (emptied) return caveatEmptied({ fromGroup: groups.some(g => g.members.includes(from)) });

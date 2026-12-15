@@ -25,7 +25,7 @@ const TRACE_ORDER = ["coverage", "non_sol_asset", "depth", "not_read", "no_inflo
 /** Open gaps of the case, in the order the summary lists them; transient source failures are not. */
 export function summaryGaps(p: Presenting): Gap[] {
   return p
-    .gaps(g => g.kind !== "source_unavailable" && g.kind !== "check_failed" && g.kind !== "conflicting_sources")
+    .gaps(g => ["finding.accounting", "check.curve_sanity"].includes(g.rule) || g.kind !== "source_unavailable" && g.kind !== "check_failed" && g.kind !== "conflicting_sources")
     .sort(
       (a, b) =>
         TAG_ORDER.indexOf(a.tag) - TAG_ORDER.indexOf(b.tag) ||
@@ -50,7 +50,7 @@ export function presentSummary(p: Presenting): { payload: Record<string, unknown
       }),
   })).filter(b => b.items.length > 0);
   return {
-    payload: { blocks, gaps: summaryGaps(p).map(g => ({ tag: g.tag, text: g.text })), note: T.note({}) },
+    payload: { blocks, gaps: summaryGaps(p).map(g => ({ tag: g.tag, text: g.text, ...(p.facts.history_reads === undefined ? {} : p.evField(g.evidence)) })), note: T.note({}) },
     sources: ["derived from modules 01-06"],
   };
 }

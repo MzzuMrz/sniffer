@@ -108,7 +108,7 @@ export const ok = (
   name: RouteName,
   route: string,
   data: unknown,
-  options: { sources?: string[]; readAt?: Date; status?: number; headers?: Record<string, string> } = {},
+  options: { buildId?: string; sources?: string[]; readAt?: Date; status?: number; headers?: Record<string, string> } = {},
 ): RouteResult => ({
   name,
   status: options.status ?? 200,
@@ -117,7 +117,7 @@ export const ok = (
     ok: true,
     data,
     error: null,
-    meta: { read_at: (options.readAt ?? new Date()).toISOString(), sources: options.sources ?? [], route },
+    meta: { read_at: (options.readAt ?? new Date()).toISOString(), sources: options.sources ?? [], route, ...(options.buildId === undefined ? {} : { build_id: options.buildId }) },
   },
 });
 

@@ -53,8 +53,9 @@ export class CasesController {
     @Param("id") id: string,
     @Param("module") module: string,
     @Query("explain") explain: string | undefined,
+    @Query("build_id") buildId: string | undefined,
   ): Promise<void> {
-    await send(reply, this.runtime, this.api.getModule(sessionOf(req), id, module, { explain: explain === "1" }));
+    await send(reply, this.runtime, this.api.getModule(sessionOf(req), id, module, { explain: explain === "1", ...(buildId === undefined ? {} : { buildId }) }));
   }
 
   @Get("cases/:id/links/:linkId")
@@ -73,8 +74,9 @@ export class CasesController {
     @Res() reply: FastifyReply,
     @Param("id") id: string,
     @Param("evidenceId") evidenceId: string,
+    @Query("build_id") buildId: string | undefined,
   ): Promise<void> {
-    await send(reply, this.runtime, this.api.getEvidence(sessionOf(req), id, evidenceId));
+    await send(reply, this.runtime, this.api.getEvidence(sessionOf(req), id, evidenceId, buildId));
   }
 
   @Get("cases/:id/notes")
@@ -103,8 +105,8 @@ export class CasesController {
   }
 
   @Get("cases/:id/signals")
-  async getSignals(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string): Promise<void> {
-    await send(reply, this.runtime, this.api.getSignals(sessionOf(req), id));
+  async getSignals(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param("id") id: string, @Query("build_id") buildId: string | undefined): Promise<void> {
+    await send(reply, this.runtime, this.api.getSignals(sessionOf(req), id, buildId));
   }
 
   @Get("cases/:id/share")

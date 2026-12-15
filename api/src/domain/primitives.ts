@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { evidenceLevelSchema, moduleIdSchema } from "../contract/index.js";
+import { evidenceLevelSchema, moduleIdSchema } from "../contract/primitives.js";
 import { base58ByteLength } from "./base58.js";
 
 /**
@@ -20,11 +20,14 @@ export const signatureSchema = z
 export type Signature = z.infer<typeof signatureSchema>;
 
 /** ISO 8601 in UTC; the `Z` is mandatory. */
-export const instantSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/, "expected an ISO instant in UTC");
+export const instantSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/, "expected an ISO instant in UTC").refine(value => {
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().replace(".000Z", "Z") === value.replace(".000Z", "Z");
+}, "expected a valid calendar instant");
 export type Instant = z.infer<typeof instantSchema>;
 
 /** A calendar day in UTC, for facts whose time of day is not known. */
-export const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD");
+export const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD").refine(value => Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value, "expected a valid calendar day");
 
 /** An integer amount without decimals, as text (never a JS number). */
 export const rawSchema = z.string().regex(/^\d+$/, "expected an integer as text");

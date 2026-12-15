@@ -1,3 +1,5 @@
+import { concentrationMetricsSchema } from "../accounting.js";
+import { custodyFactSchema } from "../../domain/facts.js";
 import { z } from "zod";
 import { linkSchema } from "../link.js";
 import { displayTextSchema } from "../primitives.js";
@@ -32,6 +34,8 @@ export type HolderNode = z.infer<typeof holderNodeSchema>;
 /** 02 Holder connections: who holds the supply and which wallets are related. */
 export const holdersModule = defineModule("holders", {
   holders: displayTextSchema,
+  concentration: concentrationMetricsSchema.optional(),
+  custody: z.array(custodyFactSchema).optional(),
   supply: z.array(supplySegmentSchema),
   nodes: z.record(z.string().min(1), holderNodeSchema),
   links: z.array(linkSchema),

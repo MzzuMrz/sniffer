@@ -89,7 +89,7 @@ const api = (() => {
     return answer;
   }
 
-  async function requestOnce(method, path, routePath, body, headers) {
+  async function requestOnce(method, path, routePath, body, headers, waitForRateLimit = false) {
     const route = `${method} ${routePath}`;
     try {
       const writes = method === "POST" || method === "DELETE";
@@ -102,6 +102,11 @@ const api = (() => {
       }
       const response = await fetch(BASE + path, init);
       remember(response);
+      const wait = Number(response.headers.get("retry-after"));
+      if (waitForRateLimit && response.status === 429 && wait > 0 && wait <= 60) {
+        await new Promise(resolve => setTimeout(resolve, wait * 1000));
+        return requestOnce(method, path, routePath, body, headers);
+      }
       let parsed = null;
       try {
         parsed = await response.json();
@@ -214,8 +219,8 @@ const api = (() => {
     },
 
     /** GET /cases/{id}/modules/{module} — one module's payload. */
-    getModule(id, mod) {
-      return request("GET", `/cases/${enc(id)}/modules/${enc(mod)}`, `/cases/${id}/modules/${mod}`);
+    getModule(id, mod, options = {}) {
+      return request("GET", `/cases/${enc(id)}/modules/${enc(mod)}${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`, `/cases/${id}/modules/${mod}`);
     },
 
     /** GET /cases/{id}/links/{link_id} — a link with its reason, caveat and transactions. */
@@ -224,8 +229,10 @@ const api = (() => {
     },
 
     /** GET /cases/{id}/evidence/{evidence_id} — the citable detail of one piece of evidence. */
-    getEvidence(id, evId) {
-      return request("GET", `/cases/${enc(id)}/evidence/${enc(evId)}`, `/cases/${id}/evidence/${evId}`);
+    getEvidence(id, evId, options = {}) {
+      const path = `/cases/${enc(id)}/evidence/${enc(evId)}${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`;
+      const route = `/cases/${id}/evidence/${evId}`;
+      return requestOnce("GET", path, route, undefined, undefined, options.waitForRateLimit);
     },
 
     /** GET /cases/{id}/notes — private notes. */
@@ -249,8 +256,8 @@ const api = (() => {
     },
 
     /** GET /cases/{id}/signals — the case in short: what looks off, fine or unchecked (C26). */
-    getSignals(id) {
-      return request("GET", `/cases/${enc(id)}/signals`, `/cases/${id}/signals`);
+    getSignals(id, options = {}) {
+      return request("GET", `/cases/${enc(id)}/signals${options.buildId ? `?build_id=${enc(options.buildId)}` : ""}`, `/cases/${id}/signals`);
     },
 
     /** GET /cases/{id}/share — findings, gaps, sources and read dates. Never notes. */

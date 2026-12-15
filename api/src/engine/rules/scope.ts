@@ -11,13 +11,21 @@ import type { Context, Move } from "../context.js";
 export function caseWallets(ctx: Context): Set<string> {
   const wallets = new Set<string>([...ctx.holders(), ctx.deployer]);
   for (const move of directFundersOfDeployer(ctx)) wallets.add(move.from);
-  for (const move of ctx.tokenTransfers(m => wallets.has(m.from) && !ctx.isKnownAccount(m.to))) wallets.add(move.to);
+  for (const move of ctx.tokenTransfers(m => wallets.has(m.from) && !ctx.isExcludedFromConcentration(m.to))) wallets.add(move.to);
   return wallets;
+}
+
+/** A block timestamp alone cannot order two transactions in the same slot. */
+export function beforeCreation(ctx: Context, move: Move): boolean {
+  if (ctx.closedWorld) return move.tx.at <= ctx.createdAt;
+  const create = ctx.txs.find(tx => tx.signature === ctx.facts.token.create_signature);
+  if (create === undefined) return move.tx.at < ctx.createdAt;
+  return move.tx.slot < create.slot || (move.tx.slot === create.slot && move.tx.transaction_index !== undefined && create.transaction_index !== undefined && move.tx.transaction_index < create.transaction_index);
 }
 
 /** SOL transfers into the deployer, up to the create, from wallets that are not services (dust left out). */
 export function directFundersOfDeployer(ctx: Context): Move[] {
-  return ctx.solTransfers(m => m.to === ctx.deployer && m.tx.at <= ctx.createdAt && !ctx.isService(m.from) && !ctx.isDust(m.raw));
+  return ctx.solTransfers(m => m.to === ctx.deployer && beforeCreation(ctx, m) && !ctx.isService(m.from) && !ctx.isDust(m.raw));
 }
 
 /**
@@ -25,7 +33,7 @@ export function directFundersOfDeployer(ctx: Context): Move[] {
  * after it. Earlier ones belong to earlier launches (the deployer rules cover those).
  */
 export function launchWindow(ctx: Context, moves: readonly Move[]): Move[] {
-  const before = moves.filter(m => m.tx.at <= ctx.createdAt);
+  const before = moves.filter(m => beforeCreation(ctx, m));
   const last = before.at(-1);
   return last === undefined ? [...moves] : moves.filter(m => m.tx.at >= last.tx.at);
 }
@@ -45,7 +53,7 @@ export function hubs(ctx: Context, wallets: Set<string>): Set<string> {
 export function nameOf(ctx: Context, address: string, options: { capital?: boolean } = {}): string {
   let name: string;
   if (address === ctx.deployer) name = "the deployer";
-  else if (directFundersOfDeployer(ctx).some(m => m.from === address)) name = "the funder";
+  else if (directFundersOfDeployer(ctx).some(m => m.from === address)) name = new Set(directFundersOfDeployer(ctx).map(m => m.from)).size === 1 ? "the funder" : `${short(address)} (prelaunch funder)`;
   else name = short(address);
   return options.capital === true ? capitalized(name) : name;
 }

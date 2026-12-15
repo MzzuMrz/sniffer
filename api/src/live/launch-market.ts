@@ -54,7 +54,14 @@ export type MarketHistory = {
  * `unlisted`: targets CoinGecko lists no pool for. `failed`: targets whose read failed (they have no
  * history and a source read says why). Every other target has a history.
  */
-export type HistoriesRead = { histories: Map<string, MarketHistory>; sourceReads: SourceRead[]; unlisted: Set<string>; failed: Set<string> };
+export type HistoriesRead = {
+  histories: Map<string, MarketHistory>;
+  /** Current quotes that survived a failed candle read. */
+  quotes?: Map<string, { value: string; source: string; read_at: string }>;
+  sourceReads: SourceRead[];
+  unlisted: Set<string>;
+  failed: Set<string>;
+};
 
 /** Days of a launch's shape kept (ADR 0038): the window the survival study and the mini-charts show. */
 export const PATH_DAYS = 30;
@@ -86,6 +93,7 @@ export function launchDays(createdAt: string, series: readonly Candle[][]): { at
   const days = new Map<number, { at: number; high: number; volume: number }>();
   for (const candles of series) {
     for (const [at, , high, , , volume] of candles) {
+      if (at + 3600 <= created) continue;
       /* The candle of the creation's hour starts before it: it is day 0. */
       const k = Math.max(0, Math.floor((at - created) / DAY_S));
       if (k > LAUNCH_HOURS_DAYS) continue;
@@ -105,7 +113,7 @@ const OFF = "CoinGecko is off in this deployment";
  */
 const refusedKey = (error: unknown): error is ProviderError =>
   error instanceof ProviderError && error.failure === "http" && (error.status === 401 || error.status === 403);
-const REFUSED = (error: ProviderError): string => `CoinGecko refused this deployment's key (HTTP ${error.status ?? "4xx"}): its access ended or was revoked`;
+const REFUSED = (error: ProviderError): string => `CoinGecko refused this deployment's key (HTTP ${error.status ?? "4xx"}); check the key and its plan access`;
 /** CoinGecko's onchain API answers 404 for a token it does not know: no pool listed, not a failure. */
 const unknownToken = (error: unknown): boolean => error instanceof ProviderError && error.failure === "http" && error.status === 404;
 const iso = (date: Date): string => date.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -125,7 +133,7 @@ export function usdText(value: number): string {
 const usdOf = (value: number): string | null => (Number.isFinite(value) && value >= 0 ? usdText(value) : null);
 
 const number = (value: string | number | null | undefined): number | undefined => {
-  const n = typeof value === "number" ? value : value === null || value === undefined ? Number.NaN : Number(value);
+  const n = typeof value === "number" ? value : value === null || value === undefined || value.trim() === "" ? Number.NaN : Number(value);
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 };
 
@@ -147,7 +155,7 @@ export async function targetOfToken(token: TokenFact): Promise<MarketTarget> {
   };
 }
 
-const mintAccount = z.object({ data: z.object({ parsed: z.object({ type: z.literal("mint"), info: z.object({ decimals: z.number(), supply: z.string() }).loose() }) }).loose() }).loose();
+const mintAccount = z.object({ data: z.object({ parsed: z.object({ type: z.literal("mint"), info: z.object({ decimals: z.number().int().min(0).max(255), supply: z.string().regex(/^\d+$/) }).loose() }) }).loose() }).loose();
 
 /**
  * Earlier pump.fun launches as targets: their supply today, from one read of their mint accounts
@@ -216,7 +224,7 @@ export function historyOf(
   read: { source: string; read_at: string },
 ): MarketHistory {
   const supply = target.supply === null ? undefined : wholeTokens(target.supply);
-  const top = days.reduce<{ at: number; high: number } | undefined>((best, d) => (best === undefined || d.high > best.high ? d : best), undefined);
+  const top = days.filter(d => d.volume > 0).reduce<{ at: number; high: number } | undefined>((best, d) => (best === undefined || d.high > best.high ? d : best), undefined);
   const busiest = days.reduce((max, d) => Math.max(max, d.volume), 0);
   const active = busiest > 0 ? days.filter(d => d.volume > 0 && d.volume >= (busiest * activeVolumePct) / 100) : [];
   const deepest = [...pools].sort((a, b) => (number(b.attributes.reserve_in_usd) ?? 0) - (number(a.attributes.reserve_in_usd) ?? 0))[0];
@@ -230,7 +238,7 @@ export function historyOf(
     now: now === null ? null : { value: now },
     last_active_at: last === undefined ? null : dayOf(last.at),
     active_days: active.length,
-    path: pathOf(target.created_at, days, top?.high),
+    path: pathOf(target.created_at, days.filter(d => d.volume > 0), top?.high),
     pool: deepest?.attributes.address ?? null,
     listed: pools.map(p => p.attributes.address),
     ...read,
@@ -249,6 +257,7 @@ export async function readMarketHistories(
   options: HistoryOptions,
 ): Promise<HistoriesRead> {
   const histories = new Map<string, MarketHistory>();
+  const quotes = new Map<string, { value: string; source: string; read_at: string }>();
   const sourceReads: SourceRead[] = [];
   const subject = `the peak market cap and last active day of ${what}`;
   const all = (): Set<string> => new Set(targets.map(t => t.mint));
@@ -273,11 +282,13 @@ export async function readMarketHistories(
   const derived = targets.filter(t => t.pools !== null);
   const addresses = [...new Set(derived.flatMap(t => t.pools ?? []))];
   const known = new Map<string, CoinGeckoPool>();
+  const poolReadAts = new Map<string, string>();
   let poolsReadAt: string | undefined;
   for (let i = 0; i < addresses.length; i += POOLS_PER_CALL) {
     try {
       const answer = await coingecko.pools(addresses.slice(i, i + POOLS_PER_CALL), r.ctx, r.signal);
       poolsReadAt = poolsReadAt ?? iso(answer.raw.fetchedAt);
+      for (const address of addresses.slice(i, i + POOLS_PER_CALL)) poolReadAts.set(address, iso(answer.raw.fetchedAt));
       for (const pool of answer.data) known.set(pool.attributes.address, pool);
     } catch (error) {
       if (refusedKey(error)) return refused(error);
@@ -289,7 +300,7 @@ export async function readMarketHistories(
   for (const t of derived) {
     if (unread.has(t.mint)) continue;
     poolsOf.set(t.mint, (t.pools ?? []).map(p => known.get(p)).filter((p): p is CoinGeckoPool => p !== undefined && mintOfTokenId(p.relationships.base_token.data.id) === t.mint));
-    if (poolsReadAt !== undefined) readAts.set(t.mint, [poolsReadAt]);
+    readAts.set(t.mint, (t.pools ?? []).flatMap(address => poolReadAts.get(address) ?? []));
   }
   for (const t of targets.filter(t => t.pools === null)) {
     try {
@@ -325,8 +336,16 @@ export async function readMarketHistories(
         const answers = await Promise.all(
           pools.map(p => (options.launchDays === true ? coingecko.hourlyCandles(p.attributes.address, before, r.ctx, r.signal) : coingecko.dailyCandles(p.attributes.address, r.ctx, r.signal))),
         );
+        if (answers.some(a => a.data.some(c => c[0] * 1000 > a.raw.fetchedAt.getTime()))) throw new Error("Candle timestamps extend beyond the provider response read time");
+        const created = Math.floor(Date.parse(t.created_at) / 1000);
+        const unit = options.launchDays === true ? 3600 : DAY_S;
+        // With a full page, or a range older than the documented six-month request window,
+        // an earliest candle after creation does not establish a lifetime peak or inactivity.
+        const limited = answers.some(a => a.data.length >= 1000 || (options.launchDays !== true && a.raw.fetchedAt.getTime() - Date.parse(t.created_at) > 180 * DAY_S * 1000 && !a.data.some(c => c[0] <= created)));
+        if (limited) throw new Error("Market history may be truncated before the first returned candle; the launch-to-read interval was not established");
         const at = [...(readAts.get(t.mint) ?? []), ...answers.map(a => iso(a.raw.fetchedAt))].sort()[0] ?? iso(r.now());
-        const days = options.launchDays === true ? launchDays(t.created_at, answers.map(a => a.data)) : mergeDays(answers.map(a => a.data));
+        const series = answers.map(a => a.data.filter(c => c[0] + unit > created));
+        const days = options.launchDays === true ? launchDays(t.created_at, series) : mergeDays(series);
         histories.set(t.mint, historyOf(t, days, pools, options.activeVolumePct, { source: SOURCE.coingecko, read_at: at }));
       } catch (error) {
         if (refusedKey(error)) {
@@ -334,6 +353,11 @@ export async function readMarketHistories(
           return;
         }
         failed.push(t.mint);
+        // The pool's current quote is independent of the failed historical read.
+        if (options.launchDays !== true) {
+          const quote = historyOf(t, [], pools, options.activeVolumePct, { source: SOURCE.coingecko, read_at: (readAts.get(t.mint) ?? []).sort()[0] ?? iso(r.now()) });
+          if (quote.now !== null) quotes.set(t.mint, { ...quote.now, source: quote.source, read_at: quote.read_at });
+        }
         if (failed.length === 1) sourceReads.push(failedRead(r, module, `the daily prices of ${targets.length === 1 ? what : `${what} (${t.mint.slice(0, 4)}… and any other that failed)`}`, error));
       }
     }),
@@ -349,5 +373,5 @@ export async function readMarketHistories(
       read_at: poolsReadAt ?? iso(r.now()),
     });
   }
-  return { histories, sourceReads, unlisted: new Set(missing.map(t => t.mint)), failed: new Set([...unread, ...failed]) };
+  return { histories, quotes, sourceReads, unlisted: new Set(missing.map(t => t.mint)), failed: new Set([...unread, ...failed]) };
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BASE58_ADDRESS, servedModuleStatusSchema, type ModuleId } from "../primitives.js";
+import { gapSchema } from "../shared.js";
 
 /**
  * C01, additive: the payload's address book, every short form it shows (`5Lf1…a9F3`) with the whole
@@ -14,7 +15,7 @@ export const addressBookSchema = z.record(z.string().regex(/^\S+…\S+$/, "expec
  *    with `sources` moved to `meta.sources`.
  */
 export const defineModule = <const Id extends ModuleId, Shape extends z.ZodRawShape>(id: Id, shape: Shape) => {
-  const payload = z.strictObject({ ...shape, addresses: addressBookSchema.optional() });
+  const payload = z.strictObject({ gaps: z.array(gapSchema).optional(), ...shape, addresses: addressBookSchema.optional() });
   return {
     id,
     payload,

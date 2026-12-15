@@ -10,7 +10,7 @@ import { curveRuns, dayOf, intervalText, MIN_TOLD, pctText, permalink, rateText,
 
 const DAY_MS = 86_400_000;
 const BUCKETS = { "0": "no earlier launch", "1-9": "1 to 9 earlier launches", "10+": "10 or more earlier launches" };
-const OUTCOME_WORDS = { d1: "still trading at day 1", d7: "still trading at day 7", d30: "still trading at day 30", faded7: "stopped trading before day 7" };
+const OUTCOME_WORDS = { d1: "qualifying volume on or after day 1", d7: "qualifying volume on or after day 7", d30: "qualifying volume on or after day 30", faded7: "no qualifying volume observed on or after day 7" };
 const CG_LINK = "https://www.coingecko.com/en/api?utm_source=sniffer&utm_medium=referral";
 const GT_LINK = "https://www.geckoterminal.com/?utm_source=sniffer&utm_medium=referral";
 
@@ -19,7 +19,7 @@ const daysFrom = (from, to) => (from && to ? Math.max(0, Math.floor((Date.parse(
 
 /** CoinGecko's attribution, linked, next to its data (its terms 4.3). */
 function PoweredBy() {
-  return <a className="study-attr" href={CG_LINK} target="_blank" rel="noopener noreferrer">Powered by CoinGecko</a>;
+  return <><a className="study-attr" href={CG_LINK} target="_blank" rel="noopener noreferrer">Powered by CoinGecko</a> · Data by Coingecko API</>;
 }
 
 /** A share with its interval, and a way into the tokens it counts. */
@@ -32,7 +32,7 @@ function RateCell({ rate, onOpen, label }) {
   return <button type="button" className="cmd study-open" onClick={onOpen} aria-label={`${label}: ${rateText(rate)}, ${toldText(rate)}. Show the tokens`}>{body}</button>;
 }
 
-/** The headline: pump.fun's share still trading at day 7, on the base the reader picked. */
+/** The headline: pump.fun's share qualifying volume on or after day 7, on the base the reader picked. */
 function Headline({ pad, base, picture }) {
   if (!pad) return null;
   const rate = base === "traded" ? pad.trading_traded.d7 : pad.trading.d7;
@@ -41,7 +41,7 @@ function Headline({ pad, base, picture }) {
   return (
     <div className="study-hero">
       <p className="study-hero-n">{pct ?? "too few"}</p>
-      <p className="study-hero-what">of {who} were still trading 7 days after launch.</p>
+      <p className="study-hero-what">of {who} had qualifying volume on or after day 7 in the observed window.</p>
       <p className="dim study-hero-how">
         {pct ? <>95% interval {intervalText(rate)} · </> : null}
         {fmt(rate.told)} tokens launched {dayOf(pad.cohort_from)} to {dayOf(pad.cohort_to)}
@@ -76,12 +76,12 @@ function CurvePanel({ pad, others, onOpen }) {
       <figcaption>
         <span><b>{pad.label}</b> <span className="dim">· {fmt(pad.traded)} that traded</span></span>
         <span className="study-readout" aria-live="polite">
-          {at ? <>day {at.day} · <b>{Math.round(at.share * 1000) / 10}%</b> still trading · {fmt(at.count)} of {fmt(at.told)}</> : <span className="dim">day {day} · too few old enough yet</span>}
+          {at ? <>day {at.day} · <b>{Math.round(at.share * 1000) / 10}%</b> with later qualifying volume · {fmt(at.count)} of {fmt(at.told)}</> : <span className="dim">day {day} · too few old enough yet</span>}
         </span>
       </figcaption>
       {drawable.length === 0 ? <p className="dim">Too few tokens old enough to draw (fewer than {MIN_TOLD} on every day).</p> : (
         <svg viewBox={`0 0 ${L + W + R} ${T + H + B}`} className="study-plot" role="img" tabIndex={0}
-          aria-label={`${pad.label}, share still trading by day since launch, of tokens that traded: ${summary}`}
+          aria-label={`${pad.label}, share with qualifying volume on or after each day since launch, of tokens that traded: ${summary}`}
           onPointerMove={pick}
           onKeyDown={e => {
             if (e.key === "ArrowRight") { e.preventDefault(); setDay(d => Math.min(WINDOW_DAYS, d + 1)); }
@@ -107,7 +107,7 @@ function CurvePanel({ pad, others, onOpen }) {
       <details className="study-table-view">
         <summary>as a table</summary>
         <table>
-          <thead><tr><th>day</th><th>old enough</th><th>still trading</th><th>share</th></tr></thead>
+          <thead><tr><th>day</th><th>old enough</th><th>later qualifying volume</th><th>share</th></tr></thead>
           <tbody>{pad.curve.filter(p => p.told > 0).map(p => (
             <tr key={p.day}><td>{p.day}</td><td>{fmt(p.told)}</td><td>{fmt(p.count)}</td><td>{p.told >= MIN_TOLD ? `${Math.round((p.count / p.told) * 1000) / 10}%` : "too few"}</td></tr>
           ))}</tbody>
@@ -164,7 +164,7 @@ function Deployers({ rows, onOpen }) {
   return (
     <section className="study-section" aria-labelledby="study-deployers">
       <MudHead as="h2" id="study-deployers">who launches them · pump.fun</MudHead>
-      <p className="study-lede">Still trading 7 days after launch, by how many tokens the creator&apos;s wallet launched in the 7 days before. Of every followed launch. A new wallet is not a new person.</p>
+      <p className="study-lede">Qualifying volume on or after day 7, by how many tokens the creator&apos;s wallet launched in the 7 days before. Of every followed launch. A new wallet is not a new person.</p>
       <ul className="study-bars">
         {rows.map(r => {
           const rate = r.trading.d7;
@@ -178,7 +178,7 @@ function Deployers({ rows, onOpen }) {
                   <span className="study-whisker" style={{ left: `${rate.low}%`, width: `${Math.max(0.5, rate.high - rate.low)}%` }} />
                 </> : null}
               </span>
-              <RateCell rate={rate} label={`${BUCKETS[r.bucket]}, still trading at day 7`} onOpen={() => onOpen({ launchpad: "pump.fun", deployers: r.bucket })} />
+              <RateCell rate={rate} label={`${BUCKETS[r.bucket]}, qualifying volume on or after day 7`} onOpen={() => onOpen({ launchpad: "pump.fun", deployers: r.bucket })} />
               <span className="dim study-bar-rest">day 1 {pctText(r.trading.d1) ?? "too few"} · day 30 {pctText(r.trading.d30) ?? "too few"}</span>
             </li>
           );
@@ -195,7 +195,7 @@ function Weeks({ weeks }) {
   return (
     <section className="study-section" aria-labelledby="study-weeks">
       <MudHead as="h2" id="study-weeks">by launch week · pump.fun</MudHead>
-      <p className="study-lede">Still trading 7 days after launch, of the tokens that traded, by the week (from Monday, UTC) they launched.</p>
+      <p className="study-lede">Qualifying volume on or after day 7, of the tokens that traded, by the week (from Monday, UTC) they launched.</p>
       <ol className="study-weeks">
         {pump.map(w => (
           <li key={w.week} title={`week of ${w.week}: ${rateText(w.d7)} ${toldText(w.d7)}`}>
@@ -213,8 +213,8 @@ function TokenRow({ t }) {
   const chart = { window_days: WINDOW_DAYS, points: t.path, peak_day: daysFrom(t.created_at, t.peak_at), last_active_day: daysFrom(t.created_at, t.last_active_at), pool_url: t.pool_url, read_at: t.read_at };
   const label = t.symbol ? `$${t.symbol.replace(/^\$/, "")}` : `${t.mint.slice(0, 4)}…${t.mint.slice(-4)}`;
   const status = t.state === "unlisted" ? "not listed by CoinGecko"
-    : t.trading.d30 ? "still trading at day 30"
-      : t.trading.d7 ? "still trading at day 7"
+    : t.trading.d30 ? "qualifying volume on or after day 30"
+      : t.trading.d7 ? "qualifying volume on or after day 7"
         : chart.last_active_day === null ? "no day of real trading"
           : `last active on day ${chart.last_active_day}`;
   return (
@@ -257,8 +257,8 @@ function Method({ method, permille }) {
       <ul>
         <li><b>pump.fun is counted on chain.</b> Every token it creates passes through its mint authority; Sniffer reads that account&apos;s whole history (Helius), hour by hour, so the denominator includes tokens no market ever listed.</li>
         <li><b>A fixed sample is followed.</b> 1 in {oneIn} pump.fun launches, chosen by a hash of the mint (the same token is always in or out). Other launchpads are taken as CoinGecko lists them while young, so their base is the tokens that got a pool.</li>
-        <li><b>Still trading at day N</b> means real volume (at least {method?.active_volume_pct ?? 1}% of its busiest day) on day N after launch or later, with days counted from the minute it launched. A token younger than N days at its read is not counted for day N.</li>
-        <li><b>Two bases.</b> Every followed launch, and only those that traded at all. Only the second compares launchpads fairly; the curves use it.</li>
+        <li><b>Activity on or after day N</b> means at least one observed day with volume reaching {method?.active_volume_pct ?? 1}% of its busiest observed day at or after that threshold. It does not establish uninterrupted trading. Hourly candles are assigned by their start time to 24-hour windows from creation; a boundary can differ by up to one hour. A token younger than N days at its read is excluded for day N.</li>
+        <li><b>Two bases.</b> Every followed launch, and only those that traded at all. The curves use the second base. Different listing and sampling coverage still limit comparisons between launchpads.</li>
         <li><b>Intervals.</b> Every share has its 95% Wilson interval; below {method?.min_told ?? MIN_TOLD} tokens it says &quot;too few&quot;.</li>
         <li><b>Graduated</b>: pump.fun tokens with a canonical PumpSwap pool listed; others, as CoinGecko reports their launchpad completed.</li>
         <li><b>Sources.</b> Markets from CoinGecko&apos;s onchain API (pools, hourly candles, launchpad details), read at 1, 7 and 30 days after launch; launches and creators from Solana. Only derived figures are kept: raw answers are deleted within 24 hours. Each picture is kept as it was, by day.</li>
@@ -269,6 +269,7 @@ function Method({ method, permille }) {
 }
 
 export function StudyPage() {
+  const homeHref = location.pathname.endsWith("/") ? "../" : "./";
   const at = useMemo(() => {
     try { return new URLSearchParams(location.search).get("at") || ""; } catch { return ""; }
   }, []);
@@ -291,12 +292,12 @@ export function StudyPage() {
   return (
     <main className="study-page" id="top">
       <header className="study-top">
-        <a href="./" className="study-home" aria-label="Sniffer, home"><MarkIcon /><span>sniffer</span></a>
+        <a href={homeHref} className="study-home" aria-label="Sniffer, home"><MarkIcon /><span>sniffer</span></a>
         <MudHead as="h1">launchpad survival</MudHead>
         <p className="study-lede">How long Solana launches keep trading, by launchpad. Launches counted on chain, markets followed with CoinGecko&apos;s onchain data. No wallet needed.</p>
       </header>
 
-      {state === "unavailable" ? <p className="study-note">The survival study runs on the live site, with CoinGecko&apos;s data; this build is the demo.</p> : null}
+      {state === "unavailable" ? <div className="study-note"><p>This deployment is the fictional demo. The study API is not hosted here.</p><p><a href={`${homeHref}#proof`}>See the real historical run, its underlying tokens and reproduction steps.</a></p></div> : null}
       {state === "loading" ? <p className="study-note dim" role="status">Reading the latest picture…</p> : null}
       {state === "none" ? <p className="study-note">{message || "The study has no picture yet."}{at ? <> <a href="launchpads">See the latest.</a></> : null}</p> : null}
       {state === "error" ? <p className="study-note">{message || "The study could not be read."}</p> : null}
@@ -316,8 +317,8 @@ export function StudyPage() {
           <Headline pad={pump} base={base} picture={picture} />
 
           <section className="study-section" aria-labelledby="study-curves">
-            <MudHead as="h2" id="study-curves">still trading, day by day</MudHead>
-            <p className="study-lede">Share of the tokens that traded still trading N days after launch. Faint lines: the other launchpads.</p>
+            <MudHead as="h2" id="study-curves">observed activity, by day</MudHead>
+            <p className="study-lede">Share of traded tokens with qualifying volume on or after each day in the observed window. Faint lines: the other launchpads.</p>
             <div className="study-curves">
               {pads.map(pad => <CurvePanel key={pad.id} pad={pad} others={pads.filter(o => o.id !== pad.id)} onOpen={open} />)}
             </div>

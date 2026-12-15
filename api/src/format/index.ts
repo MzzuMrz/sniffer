@@ -44,26 +44,30 @@ export const clock = (instant: string): string => iso(instant).slice(11, 16);
 /** `03-11` from a day `2026-03-11`. */
 export const shortDay = (day: string): string => day.slice(5, 10);
 
-const LAMPORTS_PER_SOL = 1_000_000_000n;
-
-/** `18.00 SOL`, from lamports. */
-export function sol(lamports: string | bigint): string {
-  const raw = BigInt(lamports);
-  const hundredths = (raw * 100n + LAMPORTS_PER_SOL / 2n) / LAMPORTS_PER_SOL;
-  const whole = hundredths / 100n;
-  const cents = (hundredths % 100n).toString().padStart(2, "0");
-  return `${whole.toLocaleString("en-US")}.${cents} SOL`;
+/** Exact decimal units, without converting the raw integer to floating point. */
+function units(value: string | bigint, decimals: number, minimumFraction = 0): string {
+  const raw = BigInt(value), magnitude = raw < 0n ? -raw : raw, scale = 10n ** BigInt(decimals);
+  const fraction = decimals === 0 ? "" : String(magnitude % scale).padStart(decimals, "0").replace(/0+$/, "").padEnd(minimumFraction, "0");
+  return `${raw < 0n ? "-" : ""}${(magnitude / scale).toLocaleString("en-US")}${fraction ? `.${fraction}` : ""}`;
 }
+
+/** Every lamport, with at least two decimals: `18.00 SOL`, `0.000000001 SOL`. */
+export const sol = (lamports: string | bigint): string => `${units(lamports, 9, 2)} SOL`;
 
 /** A share of supply with one decimal, from raw units: `1.1%`. */
 export function share(raw: string | bigint, supply: string | bigint): string {
+  if (BigInt(supply) <= 0n) return "unavailable (zero supply)";
+  if (BigInt(raw) > 0n && shareValue(raw, supply) < 0.05) return "<0.1%";
+  if (BigInt(raw) < BigInt(supply) && shareValue(raw, supply) >= 99.95) return ">99.9%";
   return `${percent(shareValue(raw, supply))}%`;
 }
 
-/** The share of supply as a number with one decimal (18.4). */
+/** Unrounded ratio for calculations; round only when presenting it. */
 export function shareValue(raw: string | bigint, supply: string | bigint): number {
-  const tenThousandths = (BigInt(raw) * 10_000n + BigInt(supply) / 2n) / BigInt(supply);
-  return Number(tenThousandths) / 100;
+  if (BigInt(supply) <= 0n) return Number.NaN;
+  // Twelve decimal places avoid binary arithmetic artifacts in otherwise exact percentages.
+  const scaled = BigInt(raw) * 100_000_000_000_000n / BigInt(supply);
+  return scaled === 0n && BigInt(raw) !== 0n ? Number(raw) / Number(supply) * 100 : Number(scaled) / 1_000_000_000_000;
 }
 
 /** One decimal, as data.js writes percentages (18.4, 2.0, 0.8). */
@@ -74,8 +78,7 @@ export const wholePercent = (value: number): string => `${Math.round(value)}%`;
 
 /** A token amount with thousands separators: `48,000,000`. */
 export function tokens(raw: string | bigint, decimals: number): string {
-  const whole = BigInt(raw) / 10n ** BigInt(decimals);
-  return whole.toLocaleString("en-US");
+  return units(raw, decimals);
 }
 
 /** `$1.84M`, `$412K`, `$96.3K`, `$4.1K`: two decimals under ten million, one under a hundred thousand. */
@@ -117,13 +120,16 @@ export function spanInWords(from: string, to: string): string {
   return `${Math.round(days / 365)} years`;
 }
 
-/** `6 h`, `19 h`, `3 weeks`: the time a deployer took to sell. */
+/** Block times have second precision. Equal timestamps leave the interval unresolved. */
 export function sellDuration(from: string, to: string): string {
-  const hours = (Date.parse(to) - Date.parse(from)) / 3_600_000;
-  if (hours < 48) return `${Math.round(hours)} h`;
-  const days = hours / 24;
-  if (days < 14) return `${Math.round(days)} days`;
-  return `${Math.round(days / 7)} weeks`;
+  const elapsed = Date.parse(to) - Date.parse(from);
+  if (!Number.isFinite(elapsed) || elapsed < 0) return "time unknown";
+  if (elapsed < 1000) return "within the same recorded second";
+  const seconds = Math.floor(elapsed / 1000);
+  if (seconds < 60) return `${seconds} s`;
+  const [unit, label] = seconds < 3600 ? [60, "min"] : seconds < 86400 ? [3600, "h"] : [86400, "d"];
+  const value = Math.floor(seconds * 10 / unit) / 10;
+  return `${seconds % unit === 0 ? "" : "about "}${value} ${label}`;
 }
 
 /** `MOSS and TALLOW`, `GRAIN, MOSS and TALLOW`. */
@@ -147,6 +153,9 @@ export function fraction(pct: number): string {
 
 /** A share with up to two decimals, trailing zeros dropped: `3.45%`, `1.7%`. */
 export function sharePrecise(raw: string | bigint, supply: string | bigint): string {
+  if (BigInt(supply) <= 0n) return "unavailable (zero supply)";
+  if (BigInt(raw) > 0n && shareValue(raw, supply) < 0.005) return "<0.01%";
+  if (BigInt(raw) < BigInt(supply) && shareValue(raw, supply) >= 99.995) return ">99.99%";
   const tenThousandths = (BigInt(raw) * 10_000n + BigInt(supply) / 2n) / BigInt(supply);
   return `${trim((Number(tenThousandths) / 100).toFixed(2))}%`;
 }

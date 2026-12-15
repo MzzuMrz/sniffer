@@ -9,7 +9,7 @@ import {
   type ModuleStatusMap,
 } from "../contract/index.js";
 import type { Db } from "../db/client.js";
-import { buildEvents, builds, cases, evidence, evidenceCitations, moduleGaps, moduleResults, moduleRuns } from "../db/schema.js";
+import { buildEvidence, buildEvents, builds, cases, evidence, evidenceCitations, moduleGaps, moduleResults, moduleRuns } from "../db/schema.js";
 import type { DemoFaults, ModuleGap, ModuleReading } from "../demo/demo-source.js";
 import type { WebFixture } from "../demo/web-fixture.js";
 import type { ContractEvidence } from "../presenters/index.js";
@@ -295,7 +295,13 @@ export class BuildStore {
     return rows.sort((a, b) => moduleIndex(a.module) - moduleIndex(b.module));
   }
 
-  async findEvidence(caseId: string, alias: string): Promise<EvidenceRow | undefined> {
+  async findEvidence(caseId: string, alias: string, buildId?: string): Promise<(EvidenceRow & { movements?: (import("../domain/facts.js").MoveFact & { signature: string })[] }) | undefined> {
+    if (buildId !== undefined) {
+      const [version] = await this.db.select().from(buildEvidence).where(and(eq(buildEvidence.buildId, buildId), eq(buildEvidence.caseId, caseId), eq(buildEvidence.alias, alias)));
+      if (version !== undefined) return version;
+      const [modern] = await this.db.select({ alias: buildEvidence.alias }).from(buildEvidence).where(eq(buildEvidence.buildId, buildId)).limit(1);
+      if (modern !== undefined) return undefined;
+    }
     const [row] = await this.db
       .select()
       .from(evidence)

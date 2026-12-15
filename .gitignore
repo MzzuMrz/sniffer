@@ -31,3 +31,8 @@ web/dist/assets/*.opus
 web/dist/assets/*.m4a
 web/dist/assets/*.wav
 web/dist/assets/*.flac
+
+# Local dependencies and review artifacts; public proof lives in web/public/proof.
+/node_modules/
+/tmp/
+/output/
