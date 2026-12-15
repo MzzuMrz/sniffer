@@ -550,6 +550,14 @@ describe("the gate", () => {
     expect(wondering()).toBe("false");
     await waitFor(() => expect(wondering()).toBe("true"));
     expect(cat.querySelector("path").getAttribute("d")).toBe(sitting);
+    /* Still waiting, it is lost: the question mark and a drop of sweat stay with it while it looks back
+       over its shoulder and ahead again. */
+    const drop = cat.querySelector(".hunt-drop");
+    expect(drop.dataset.visible).toBe("true");
+    await waitFor(() => expect(cat.querySelector("path").getAttribute("d")).not.toBe(sitting), { timeout: 3000 });
+    expect(wondering()).toBe("true");
+    expect(drop.dataset.visible).toBe("true");
+    await waitFor(() => expect(cat.querySelector("path").getAttribute("d")).toBe(sitting), { timeout: 3000 });
     expect(status()).toContain("9XUC…pump");
     expect(main()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open case" }));

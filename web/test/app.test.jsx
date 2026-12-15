@@ -998,6 +998,14 @@ describe("clean (step 8)", () => {
     expect(gate.querySelector(".enter-line, #gate-sys, .scene-heads")).toBeNull();
     expect(gate.textContent).not.toMatch(/read-only|no advice|not trading/i);
     expect(document.querySelector("footer .legal").textContent).toContain("does not give financial advice");
+    /* The project's account on X: once, at the foot, opening in a new tab without handing over the page. */
+    const onX = [...document.querySelectorAll('a[href*="x.com"]')];
+    expect(onX.map(a => a.getAttribute("href"))).toEqual(["https://x.com/Sniffer_CO"]);
+    expect(onX[0].closest("footer")).not.toBeNull();
+    expect(gate.contains(onX[0])).toBe(false);
+    expect(onX[0].target).toBe("_blank");
+    expect(onX[0].rel).toBe("noopener noreferrer");
+    expect(onX[0].getAttribute("aria-label")).toMatch(/new tab/);
     /* Below it: the rules in a line each, the game without its manual, and no changelog. */
     expect([...document.querySelectorAll("#principles .rules li")].map(li => li.textContent)).toEqual(
       ["Every link has a reason.", "Facts, indications, hypotheses.", "Gaps stay visible.", "No verdicts, no buy signals."]);

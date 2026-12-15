@@ -1425,6 +1425,12 @@ table.term { font-size: var(--t-with); }
 .gate-page .wcard .who { font-size: var(--t-read); }
 .gate-page footer .tag-line { letter-spacing: 0; }
 footer .legal { font-size: var(--t-with); }
+/* The account on X: the third cell of the foot's first row, in the tag line's own type; a full-height
+   tap target, and a row of its own where the line does not fit beside it. */
+footer .wrap { grid-template-columns: auto minmax(0, 1fr) auto; }
+footer .foot-x { justify-self: end; display: inline-block; padding-block: 10px; font-size: var(--step--1); white-space: nowrap; }
+.gate-page footer .foot-x { font: 24px/1 var(--f-term); letter-spacing: 0; }
+@media (max-width: 760px) { footer .foot-x { grid-column: 1 / -1; justify-self: start; } }
 
 @media (max-width: 719px) {
   :root { --t-read: 16px; --t-with: 14px; --t-head: 24px; }

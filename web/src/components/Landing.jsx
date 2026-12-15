@@ -160,7 +160,7 @@ function gateNote(app) {
  * A new analysis puts its status and the link to the case in place of the contract prompt.
  * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }>,
  *           onEnter: () => void,
- *           hunt?: { mint: string, message: string, phase: string } | null, onOpenNow?: () => void }} props
+ *           hunt?: { mint: string, message: string, phase: string, done: number } | null, onOpenNow?: () => void }} props
  */
 export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
   const [ready, setReady] = useState(false);
@@ -194,7 +194,7 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
         <SceneArt>
           {/* The name, as the art the scene opens with: the logotype assembling. */}
           <h1 className="gate-name"><GateLogotype id="mark" onReady={() => setReady(true)} /></h1>
-          {hunt ? <HuntTrack phase={hunt.phase} /> : <SceneCat id="gate-cat" />}
+          {hunt ? <HuntTrack phase={hunt.phase} done={hunt.done} /> : <SceneCat id="gate-cat" />}
         </SceneArt>
         <SceneGround />
         <p className="gate-pitch" id="gate-pitch">Holders, deployer and linked wallets, with the transaction behind every link.</p>
@@ -289,6 +289,9 @@ export function SiteFooter() {
       <div className="wrap">
         <MarkIcon />
         <p className="tag-line">sniffer · onchain research, in one place</p>
+        {/* The project's account, where a page's contact goes: at the foot, off the gate's one action. */}
+        <a className="foot-x" id="foot-x" href="https://x.com/Sniffer_CO" target="_blank" rel="noopener noreferrer"
+          aria-label="Sniffer on X, @Sniffer_CO (opens in a new tab)">@Sniffer_CO on X ↗</a>
         <p className="legal">{LIVE
           ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Sniffer does not give financial advice or trading recommendations."
           : "The interactive example uses fictional data. The recorded runs above use dated historical data; this hosted build has no live API. Sniffer does not give financial advice or trading recommendations."}</p>

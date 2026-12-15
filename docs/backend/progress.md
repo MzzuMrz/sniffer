@@ -1762,3 +1762,17 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
   `api/.env`. La migración 0017 se aplicó al arrancar y la API quedó lista sin reinicios ni errores. Quedó
   abierto: no se probó con una wallet real que tome dos análisis (gasta créditos); `FREE_PER_IP` sigue en 3 y
   el cupo en 99 de 100.
+
+## Sesión 2026-12-15 · cuenta de X en el pie y el loader del gate
+
+- Pedido de la autoridad técnica sobre `web/`. El pie del sitio enlaza `x.com/Sniffer_CO` (una sola vez, fuera
+  del primer pantallazo, en pestaña nueva) y `index.html` declara `twitter:site`. No se agregó un evento de
+  conteo: la lista de eventos es cerrada (C32).
+- El gato que espera en el loader queda perdido: el signo de pregunta parpadea, le cae una gota y mira para
+  atrás y para adelante. Con movimiento reducido queda quieto, con el signo y la gota fijos.
+- La barra del loader ya no salta entre tres valores. Avanza cuadro a cuadro hacia lo que terminó de verdad
+  (secciones terminadas sobre el total) o, mientras no termina nada, hacia lo que sugiere el tiempo, cada vez
+  más lento y sin pasar de 0,9; solo el resumen listo la lleva al final. El gato camina de parada en parada.
+- Verificación: 144 pruebas de web y build. En Chromium se midió una corrida del ejemplo: la barra sube sin
+  saltos de 0 a 1 y sin errores de consola. No se corrió `test:e2e` ni se probó en vivo una espera larga, el
+  estado `ended` ni el modo de movimiento reducido en navegador.

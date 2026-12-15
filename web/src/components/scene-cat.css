@@ -7,23 +7,21 @@
 .hunt-track { position: absolute; right: 7%; bottom: 10px; width: min(46%, 512px); height: auto;
   shape-rendering: crispEdges; color: var(--fg); --advance: 0%; --fill: 0;
   --hunt-motion: 720ms cubic-bezier(.4, 0, .28, 1) 120ms; }
-.hunt-track[data-phase="reading"] { --advance: 18%; --fill: .43; }
-.hunt-track[data-phase="results"] { --advance: 43%; --fill: .68; }
-.hunt-track[data-phase="ready"] { --advance: 56%; --fill: 1; }
-.hunt-track[data-phase="ended"] { --advance: 43%; }
+/* --fill and --advance are written by HuntTrack.jsx: the trail on every frame, the cat at each of its stops. */
 .hunt-rail { fill: var(--faint); stroke: var(--edge); }
 .hunt-rail-marks { stroke: var(--edge); }
-.hunt-trail { fill: var(--c-thread); transform: scaleX(var(--fill)); transform-origin: 4px 0;
-  transition: transform var(--hunt-motion); }
+.hunt-trail { fill: var(--c-thread); transform: scaleX(var(--fill)); transform-origin: 4px 0; }
 .hunt-cat { transform: translateX(var(--advance)); transition: transform var(--hunt-motion);
   filter: drop-shadow(0 0 1px rgb(244 245 244 / .35)); }
 @starting-style {
-  .hunt-trail { transform: scaleX(0); }
   .hunt-cat { transform: translateX(0); }
 }
 .hunt-cat-shade { fill: var(--gray); }
 .hunt-question { opacity: 0; transition: opacity 120ms ease-out; }
-.hunt-question[data-visible="true"] { opacity: 1; }
+.hunt-question[data-visible="true"] { opacity: 1; animation: hunt-blink 1.1s step-end infinite; }
+/* The waiting cat's drop of sweat: it forms by the head, runs down in steps and is gone. */
+.hunt-drop { opacity: 0; }
+.hunt-drop[data-visible="true"] { animation: hunt-drop 1.9s steps(8, end) 400ms infinite; }
 .hunt-mouse { fill: currentColor; }
 .hunt-mouse-shade { fill: var(--dim); }
 .hunt-mouse-eye { fill: var(--bg); }
@@ -34,6 +32,8 @@
 .hunt-crumbs { opacity: 0; animation: hunt-crumbs 1.8s step-end infinite; }
 @keyframes hunt-nibble { 46%, 60% { transform: translate(-1px, -1px); } 54%, 68% { transform: none; } }
 @keyframes hunt-crumbs { 54% { opacity: 1; } 63% { opacity: 0; } }
+@keyframes hunt-blink { 0%, 100% { opacity: 1; } 64% { opacity: 0; } }
+@keyframes hunt-drop { 0% { opacity: 0; transform: none; } 12%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(8px); } }
 
 /* The accepted analysis and its case action take the place of the contract prompt. */
 .hunt-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; width: 100%;
@@ -47,7 +47,8 @@
   .hunt-track { position: static; width: min(100%, 480px); margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hunt-trail, .hunt-cat, .hunt-question { transition: none; }
-  .hunt-mouse-paw, .hunt-crumbs { animation: none; }
+  .hunt-cat, .hunt-question { transition: none; }
+  .hunt-mouse-paw, .hunt-crumbs, .hunt-question[data-visible="true"], .hunt-drop[data-visible="true"] { animation: none; }
+  .hunt-drop[data-visible="true"] { opacity: 1; }
 }
 @media (prefers-contrast: more), print { .scene-cat svg, .hunt-cat { filter: none; } }
