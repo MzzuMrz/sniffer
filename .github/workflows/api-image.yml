@@ -91,6 +91,8 @@ jobs:
         id: push
         if: github.ref == 'refs/heads/main'
         run: |
+          # A registry reference must be lowercase; the owner (MzzuMrz) is not.
+          IMAGE="${IMAGE,,}"
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker tag threadline-api:ci "$IMAGE:${{ github.sha }}"
           docker push "$IMAGE:${{ github.sha }}"
