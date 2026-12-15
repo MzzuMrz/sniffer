@@ -1758,3 +1758,7 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
   test a los 30 s), con la máquina en carga 77; cada una pasa sola. Con los mismos pasos y
   `vitest run --maxWorkers=3` pasaron typecheck, lint, 778 pruebas, build y `openapi:check`. Ninguna prueba
   existente se tocó.
+- Producción (`sniffer.mmrzz.com`, 2026-12-15 18:50 UTC): el commit `339428e` corre con `FREE_PER_WALLET=0` en
+  `api/.env`. La migración 0017 se aplicó al arrancar y la API quedó lista sin reinicios ni errores. Quedó
+  abierto: no se probó con una wallet real que tome dos análisis (gasta créditos); `FREE_PER_IP` sigue en 3 y
+  el cupo en 99 de 100.
