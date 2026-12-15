@@ -1,111 +1,151 @@
-"""Assemble the actual public-case captures and their timed English narration."""
-from pathlib import Path
+"""Builds the Long Tail film and its teaser from the captures capture-live.mjs took.
+     python3 scripts/proof/render-live-demo.py            picture, then sound
+     python3 scripts/proof/render-live-demo.py --sound    only the sound, over the pictures already drawn
+render-film.mjs draws the picture from film/film.html; wired.py is the bed. The film is narrated when Kokoro
+(kokoro-onnx, a free voice model that runs locally) can be imported and KOKORO_DIR holds kokoro-v1.0.onnx and
+voices-v1.0.bin; a cut without narration is written either way, because the picture carries its own text. The
+teaser has no voice. Output: output/long-tail/. Needs Node with Playwright's Chromium, NumPy and ffmpeg.
+"""
+import hashlib
 import json
+import os
 import re
 import subprocess
+import sys
+import wave
+from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
-import pymupdf
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from wired import SR, make_wired, under, write  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "output" / "long-tail"
-TEMP = REPO / "tmp" / "long-tail" / "video"
-TEMP.mkdir(parents=True, exist_ok=True)
-W, H = 1920, 1080
+OUT = REPO / "output/long-tail"
+WORK = OUT / "film"
+VOICE = os.environ.get("SNIFFER_VOICE", "af_heart")
+SPEED = float(os.environ.get("SNIFFER_VOICE_SPEED", "1.0"))
+LEAD, GAP = 0.9, 0.32     # seconds before a scene's first sentence, and between sentences
+NAMES = {"film": "sniffer-live-demo", "teaser": "sniffer-teaser"}
 
-def run(*args):
-    subprocess.run(args, check=True)
+# What is written for the eye and what is said: figures and names a voice model would stumble on.
+SPOKEN = [
+    ("$2.07M", "two point oh seven million dollars"), ("$39K", "thirty-nine thousand dollars"),
+    ("8.04 SOL", "eight point oh four Sol"), ("E-63", "E sixty-three"), ("pump.fun", "pump dot fun"),
+    ("Solscan", "Sol scan"), ("CoinGecko", "Coin Gecko"), ("8 of 15", "eight of fifteen"),
+    ("10 of 14", "ten of fourteen"), ("4 of 11", "four of eleven"), ("1 of 150", "one of a hundred and fifty"),
+    ("92 pages", "ninety-two pages"), ("386", "three hundred and eighty-six"), ("December 6", "December sixth"),
+    ("November 20", "November twentieth"), ("day 7", "day seven"), ("after 30", "after thirty"),
+    ("after 7 days", "after seven days"), ("16 minutes", "sixteen minutes"), ("15 launches", "fifteen launches"),
+    ("10 seconds", "ten seconds"), ("56", "fifty-six"), ("41 days", "forty-one days"), ("9 days", "nine days"),
+    ("24 hours", "twenty-four hours"),
+]
 
-def seconds(mark):
-    m, s = map(int, mark.split(":"))
-    return 60 * m + s
 
-def stamp(t):
-    return f"00:{t // 60:02}:{t % 60:02}.000"
+def spoken(text):
+    for written, said in SPOKEN:
+        text = text.replace(written, said)
+    if re.search(r"\d", text):
+        raise SystemExit(f"a figure reaches the voice unspelled: {text}")
+    return text
 
-def font(size, weight="Regular"):
-    return ImageFont.truetype(str(REPO / "assets" / "fonts" / f"JetBrainsMono-{weight}.ttf"), size)
 
-def frame(screenshot, caption, dest):
-    canvas = Image.new("RGB", (W, H), "#101010")
-    source = Image.open(OUT / screenshot).convert("RGB")
-    if screenshot == "05-report-evidence.png":
-        source = source.crop((0, 0, source.width, int(source.height * .68)))
-    source.thumbnail((1720, 910), Image.Resampling.LANCZOS)
-    canvas.paste(source, ((W - source.width) // 2, 58))
-    d = ImageDraw.Draw(canvas)
-    d.text((66, 24), "SNIFFER  /  LONG TAIL", fill="#fff", font=font(23, "Medium"))
-    d.text((1854, 24), "PUBLIC CASE CAPTURE  ·  14 DEC 2026 UTC", fill="#bcbcbc", font=font(20), anchor="ra")
-    d.line((66, 980, 1854, 980), fill="#4a4a4a", width=1)
-    d.text((66, 1006), caption, fill="#eee", font=font(26))
-    if screenshot == "06-recorded-study.png":
-        d.text((66, 1045), "sniffer.mmrzz.com/?case=ifcred9501am#deployer", fill="#bcbcbc", font=font(19))
-    canvas.save(dest)
+def narrator():
+    folder = os.environ.get("KOKORO_DIR")
+    if not folder:
+        return None
+    try:
+        from kokoro_onnx import Kokoro
+    except ImportError:
+        return None
+    return Kokoro(str(Path(folder) / "kokoro-v1.0.onnx"), str(Path(folder) / "voices-v1.0.bin"))
 
-def clip(index, shot, caption, audio, offset, duration):
-    still = TEMP / f"{index:02}.png"
-    path = TEMP / f"{index:02}.mp4"
-    frame(shot, caption, still)
-    run("ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", "24", "-i", str(still),
-        "-ss", str(offset), "-i", str(audio), "-af", "apad", "-t", str(duration),
-        "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p", "-c:a", "aac",
-        "-ar", "48000", "-ac", "1", "-b:a", "128k", str(path))
-    return path
 
-def main():
-    capture = json.loads((OUT / "capture.json").read_text())
-    if not capture.get("download"):
-        raise SystemExit("This cut depends on an actual public PDF download.")
-    expected = "In 8 of 15 earlier launches, the deployer sold its entire allocation within 24 hours."
-    assert capture["pattern"] == expected and capture["launch"]["peak"] == "$2.07M"
-    assert capture["citedRecord"] == "E-63" and "8.03574656 SOL" in capture["evidenceText"]
-    with pymupdf.open(OUT / capture["download"]["file"]) as report:
-        evidence_page = next(page for _, title, page in report.get_toc() if "Evidence" in title)
-        assert "386 cited records" in report[evidence_page - 1].get_text()
-        report[evidence_page - 1].get_pixmap(matrix=pymupdf.Matrix(1.65, 1.65), alpha=False).save(OUT / "05-report-evidence.png")
-    script = (REPO / "docs" / "hackathon" / "demo-script.md").read_text()
-    scenes = re.findall(r"^\| (\d+:\d+)–(\d+:\d+) \| [^|]+ \| ([^|]+) \|$", script, re.M)
-    story = [
-        [("01-token.png", "LIVE CASE  /  Solana mint and dated source reads", 14)],
-        [("02-deployer.png", "DEPLOYER  /  8 of 15 earlier launches · observed sales within 24 hours", 20)],
-        [("03-launches.png", "MARKET HISTORY  /  Data by Coingecko API · GeckoTerminal", 26)],
-        [("04-evidence.png", "E-63  /  Verify the funding transfer on Solscan", 21)],
-        [("05-export.png", "REPORT  /  Download from the public case", 5),
-         ("05-report-evidence.png", "REPORT  /  386 cited records in the deployed PDF", 18)],
-        [("06-recorded-study.png", "HISTORICAL TRIAL  /  4 counted hours · Data by Coingecko API", 22)],
-    ]
-    assert len(scenes) == len(story)
-    clips = []
-    vtt = ["WEBVTT", ""]
-    for i, ((start, end, narration), shots) in enumerate(zip(scenes, story)):
-        t = seconds(end) - seconds(start)
-        assert t == sum(x[2] for x in shots)
-        audio = TEMP / f"{i}.aiff"
-        run("say", "-v", "Samantha", "-r", "165", "-o", str(audio), narration)
-        spoken = float(subprocess.check_output([
-            "ffprobe", "-v", "error", "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1", str(audio)
-        ], text=True))
-        if spoken > t - .2:
-            run("say", "-v", "Samantha", "-r", str(round(165 * spoken / (t - .7))), "-o", str(audio), narration)
-        offset = 0
-        for screenshot, caption, duration in shots:
-            clips.append(clip(len(clips), screenshot, caption, audio, offset, duration))
-            offset += duration
-        sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", narration)
-        total = sum(len(s.split()) for s in sentences)
-        elapsed = 0
-        for sentence in sentences:
-            begin = seconds(start) + round(t * elapsed / total)
-            elapsed += len(sentence.split())
-            finish = seconds(start) + round(t * elapsed / total)
-            vtt.extend([f"{stamp(begin)} --> {stamp(finish)}", sentence, ""])
-    assert seconds(scenes[-1][1]) <= 150
-    (OUT / "sniffer-live-demo.en.vtt").write_text("\n".join(vtt))
-    manifest = TEMP / "concat.txt"
-    manifest.write_text("".join(f"file '{p.name}'\n" for p in clips))
-    run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(manifest),
-        "-c", "copy", "-movflags", "+faststart", str(OUT / "sniffer-live-demo.mp4"))
+def say(model, text):
+    """One sentence at SR, trimmed to the speech itself. Each is kept, so a second run only reads it back."""
+    said = spoken(text)
+    cache = WORK / "voice" / f"{hashlib.sha1(f'{VOICE}|{SPEED}|{said}'.encode()).hexdigest()[:16]}.npy"
+    if cache.exists():
+        return np.load(cache)
+    samples, rate = model.create(said, voice=VOICE, speed=SPEED, lang="en-us")
+    samples = np.asarray(samples, dtype=np.float64).reshape(-1)
+    loud = np.flatnonzero(np.abs(samples) > 0.01)
+    samples = samples[max(0, loud[0] - rate // 50):loud[-1] + rate // 10]
+    factor = SR // rate
+    up = np.fft.irfft(np.fft.rfft(samples), len(samples) * factor) * factor
+    spectrum = np.fft.rfft(up)
+    f = np.fft.rfftfreq(len(up), 1 / SR)
+    up = np.fft.irfft(spectrum / np.sqrt(1 + (75 / np.maximum(f, 1e-6)) ** 8), len(up))   # nothing below the voice
+    edge = SR // 200
+    up[:edge] *= np.linspace(0, 1, edge)
+    up[-edge:] *= np.linspace(1, 0, edge)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    np.save(cache, up)
+    return up
+
+
+def narration(model, timeline):
+    """The narration as one track, and when each sentence is said."""
+    n = int(timeline["duration"] * SR)
+    track, cues = np.zeros(n), []
+    for scene in timeline["scenes"]:
+        at = scene["from"] + LEAD
+        for text in scene["vo"]:
+            clip = say(model, text)
+            end = at + len(clip) / SR
+            if end > scene["to"] - 0.15:
+                raise SystemExit(f"{scene['name']}: the narration ends at {end - scene['from']:.1f} s of {scene['to'] - scene['from']} s. Give the scene another bar or say less.")
+            track[int(at * SR):int(at * SR) + len(clip)] += clip
+            cues.append((at, end, text, scene["name"], at - scene["from"]))
+            at = end + GAP
+    active = track[np.abs(track) > 0.004]
+    return track * 0.11 / np.sqrt(np.mean(active ** 2)), cues
+
+
+def stamp(seconds):
+    return f"{int(seconds // 3600):02d}:{int(seconds // 60 % 60):02d}:{seconds % 60:06.3f}"
+
+
+def loudness(path):
+    report = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                            capture_output=True, text=True).stderr
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
+
+
+def mux(picture, sound, target, file):
+    """The picture with a sound brought to `target` LUFS, with a ceiling at -1.5 dBFS. The limiter works at four
+    times the rate, so peaks between samples are held too."""
+    gain = target - loudness(sound)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(picture), "-i", str(sound),
+                    "-filter_complex", f"[1:a]volume={gain:.2f}dB,aresample=192000,alimiter=limit=0.84:level=disabled,aresample={SR}[a]",
+                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", str(SR),
+                    "-movflags", "+faststart", "-shortest", str(file)], check=True)
+    print(f"{file.relative_to(REPO)} · {loudness(file):.1f} LUFS")
+
+
+def main(kind, draw):
+    if draw:
+        subprocess.run(["node", str(Path(__file__).with_name("render-film.mjs")), kind], check=True)
+    timeline = json.loads((WORK / f"{kind}.timeline.json").read_text())
+    picture = WORK / f"{kind}.picture.mp4"
+    name = NAMES[kind]
+    bed = make_wired(timeline)
+    write(WORK / f"{kind}.bed.wav", bed)
+    model = narrator() if any(scene["vo"] for scene in timeline["scenes"]) else None
+    if model is None:
+        mux(picture, WORK / f"{kind}.bed.wav", -15, OUT / f"{name}.mp4")
+        return
+    voice, cues = narration(model, timeline)
+    for at, end, text, scene, within in cues:
+        print(f"  {scene:9} {within:5.1f}–{within + end - at:5.1f}  {text[:70]}")
+    spoken_rms = np.sqrt(np.mean(voice[np.abs(voice) > 0.004] ** 2))
+    quiet = bed * spoken_rms * 10 ** (-8.5 / 20) / np.sqrt(np.mean(bed ** 2))
+    write(WORK / f"{kind}.mix.wav", under(quiet, voice) + voice)
+    (OUT / f"{name}.en.vtt").write_text("WEBVTT\n\n" + "".join(f"{stamp(at)} --> {stamp(end)}\n{text}\n\n" for at, end, text, *_ in cues))
+    mux(picture, WORK / f"{kind}.mix.wav", -14, OUT / f"{name}.mp4")
+    mux(picture, WORK / f"{kind}.bed.wav", -15, OUT / f"{name}-no-voice.mp4")
+
 
 if __name__ == "__main__":
-    main()
+    for kind in NAMES:
+        main(kind, "--sound" not in sys.argv)

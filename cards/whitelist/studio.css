@@ -1,0 +1,277 @@
+/* The studio's look is the app's (web/src/styles.css): a terminal on a black field, one mono family to read
+   (JetBrains Mono) and VT323 for the MUD's heads and the shell, gray for hierarchy, teal for a thread you can
+   pull, a phosphor's bloom, a whisper of scanlines. Sizes are in CSS px at the frame's own size. */
+@font-face { font-family: "JBM"; src: url("/assets/fonts/JetBrainsMono-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+@font-face { font-family: "JBM"; src: url("/assets/fonts/JetBrainsMono-Medium.ttf") format("truetype"); font-weight: 500 700; font-display: block; }
+
+:root {
+  --fg: #f4f5f4; --gray: #9a9e9c; --dim: #7d817f; --line: #262928; --edge: #5f6361; --faint: #141615;
+  --teal: #6fd3c7; --amber: #e2b04a; --red: #ff6e61;
+  --f-term: "VT323", monospace; --f-art: "JBM", monospace;
+  --bloom: drop-shadow(0 0 1px rgb(244 245 244 / 0.55)) drop-shadow(0 0 12px rgb(244 245 244 / 0.22));
+}
+html, body { margin: 0; background: #0c0c0c; }
+#stage { position: relative; overflow: hidden; background: #0c0c0c; color: var(--fg); font-family: var(--f-art);
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+p, h1, h2, ul, ol { margin: 0; padding: 0; }
+h1, h2 { font-weight: 500; letter-spacing: -0.01em; }
+.dim { color: var(--dim); }
+
+/* ---- the tube: rounded glass, a vignette, scanlines ---- */
+.tube { position: absolute; inset: 16px; border-radius: 26px / 32px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #050807 0%, #000 70%); box-shadow: 0 0 0 1px #1d1d1d;
+  text-shadow: 0 0 0.35em color-mix(in srgb, currentColor 24%, transparent); }
+.tube::before, .band::before, .pfp::before { content: ""; position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.10) 50%); background-size: 100% 4px; }
+.tube::after { content: ""; position: absolute; inset: 0; z-index: 31; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 50%, transparent 74%, rgb(0 0 0 / 0.28) 93%, rgb(0 0 0 / 0.55) 100%); }
+.f-tall .tube { inset: 14px; border-radius: 24px / 26px; }
+.crop { position: absolute; inset: 16px; z-index: 32; pointer-events: none; }
+.crop i { position: absolute; width: 20px; height: 20px; border: 0 solid var(--dim); }
+.crop .c1 { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+.crop .c2 { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+.crop .c3 { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+.crop .c4 { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+.crop .tk { width: 2px; height: 10px; border: 0; background: var(--dim); }
+.crop .tk.t { top: -16px; }
+.crop .tk.b { bottom: -16px; }
+.scene { position: absolute; inset: 0; }
+
+/* ---- the furniture ---- */
+.stars { position: absolute; inset: 0; margin: 0; overflow: hidden; white-space: pre; font: 18px/22px var(--f-art);
+  color: var(--edge); text-shadow: none; pointer-events: none; z-index: 0; }
+.blk { display: block; color: var(--fg); overflow: visible; filter: var(--bloom); position: relative; z-index: 1; }
+.ground { font: 22px/1.15 var(--f-art); color: var(--gray); text-shadow: none; z-index: 1; }
+.ground p { display: flex; margin: 0; white-space: pre; }
+.ground .run { flex: 1; min-width: 0; overflow: hidden; }
+.ground .rule { margin-top: 3px; color: var(--edge); }
+.mud { font-family: var(--f-term); text-transform: uppercase; letter-spacing: 0.02em; color: var(--fg); line-height: 1; }
+.mud .mk { color: var(--teal); }
+.cta { line-height: 1; }
+.btn { display: inline-flex; align-items: center; gap: 0.7em; padding: 0.5em 0.85em; border: 2px solid var(--fg);
+  background: var(--fg); color: #000; font-weight: 500; text-shadow: none; box-shadow: 0 0 22px rgb(244 245 244 / 0.2); }
+.btn .arr { font-weight: 400; }
+.link { color: var(--teal); }
+
+/* ---- the gate (the landing's first screen) ---- */
+.gate { position: absolute; left: 0; right: 0; top: 0; }
+.gate .art { position: absolute; left: 0; right: 0; top: 0; }
+.gate .gate-logo { position: absolute; }
+.gate .gate-cat { position: absolute; bottom: 0; }
+.gate .ground { position: absolute; left: 40px; right: 40px; }
+
+.f-wide .gate { height: 660px; }
+.f-wide .gate .art { height: 570px; }
+.f-wide .gate .gate-logo { left: 110px; top: 120px; width: 960px; }
+.f-wide .gate .gate-cat { right: 110px; width: 610px; }
+.f-wide .gate .ground { top: 570px; }
+
+.f-tall .gate { height: 830px; }
+.f-tall .gate .art { height: 740px; }
+.f-tall .gate .gate-logo { left: 74px; top: 92px; width: 900px; }
+.f-tall .gate .gate-cat { right: 54px; width: 540px; }
+.f-tall .gate .ground { top: 740px; left: 30px; right: 30px; font-size: 20px; }
+
+/* ---- the profile pictures: a circle-safe square ---- */
+.pfp { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 50%, #08110f 0%, #000 64%); }
+.pfp .stars { font: 26px/32px var(--f-art); }
+.pfp .blk { filter: drop-shadow(0 0 2px rgb(244 245 244 / 0.6)) drop-shadow(0 0 22px rgb(244 245 244 / 0.25)); }
+.k-pfp-cat .pfp-art { width: 400px; margin: 40px 0 0 -40px; }
+.k-pfp-cat .pfp-ground { font: 26px/1 var(--f-art); color: var(--gray); margin-top: 4px; width: 26ch; overflow: hidden; white-space: pre; position: relative; z-index: 1; }
+.k-pfp-s .pfp-art { width: 540px; }
+.k-pfp-nose .pfp-art { width: 820px; }
+
+/* ---- the banners: 1500×500, the avatar covers the bottom-left corner (about 40–375 × 333–500) ---- */
+.band { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #050807 0%, #000 75%);
+  text-shadow: 0 0 0.35em color-mix(in srgb, currentColor 24%, transparent); }
+.band .gate { height: 500px; }
+.band .gate .art { height: 392px; }
+.band .gate .gate-logo { left: 96px; top: 48px; width: 650px; }
+.band .gate .gate-cat { right: 110px; width: 470px; }
+.band .gate .ground { top: 392px; left: 0; right: 0; font-size: 16px; }
+.band .stars { font: 14px/17px var(--f-art); }
+.band-copy { position: absolute; left: 100px; top: 240px; z-index: 2; }
+.band-copy .pitch { font-size: 21px; line-height: 1.45; color: var(--gray); }
+.band-copy .mud { font-size: 38px; }
+.band-copy .go { font-size: 21px; margin-top: 10px; }
+
+/* ---- post: the announcement ---- */
+.copy { position: absolute; z-index: 2; }
+.copy .mud { font-size: 58px; }
+.copy h1 { font-size: 92px; line-height: 1.02; margin-top: 18px; }
+.copy .pitch { font-size: 30px; line-height: 1.45; color: var(--gray); }
+.copy .cta { margin-top: 30px; font-size: 34px; }
+.f-wide .copy { left: 110px; right: 110px; top: 676px; display: grid; grid-template-columns: 1fr auto; gap: 60px; align-items: end; }
+.f-tall .copy { left: 74px; right: 74px; top: 850px; }
+.f-tall .copy .mud { font-size: 54px; }
+.f-tall .copy h1 { font-size: 80px; margin: 14px 0 28px; }
+.f-tall .copy .pitch { font-size: 26px; }
+/* A one-line head ("Trust no rat.") takes the room the two-line one had. */
+.f-wide .copy h1.solo { font-size: 120px; }
+.f-tall .copy h1.solo { font-size: 100px; }
+
+/* ---- the findings and the thread ---- */
+.findings { position: absolute; z-index: 2; }
+.fhead .mud { font-size: 40px; }
+.fhead h2 { font-size: 48px; line-height: 1.2; margin: 18px 0 26px; }
+.flist { list-style: none; }
+.flist li { display: grid; grid-template-columns: 96px 1fr; padding: 22px 0; border-top: 2px solid var(--line); }
+.flist .fn { font: 46px/1 var(--f-term); }
+.flist p { font-size: 28px; line-height: 1.42; }
+.flist .level { font-size: 21px; color: var(--gray); margin-top: 8px; }
+.rule-solid { display: inline-block; width: 44px; height: 3px; background: var(--fg); vertical-align: middle; margin-right: 4px; box-shadow: 0 0 6px rgb(244 245 244 / 0.3); }
+.ev { color: var(--teal); }
+.thread { display: block; overflow: visible; font-family: var(--f-art); }
+.thread .node rect { fill: #030505; stroke: var(--edge); stroke-width: 2; }
+.thread .n-funder rect { stroke: var(--fg); }
+.thread .nlabel { fill: var(--fg); font-size: 21px; font-weight: 500; }
+.thread .nsub { fill: var(--gray); font-size: 16px; }
+.thread .edge { fill: none; stroke: var(--teal); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 4px rgb(111 211 199 / 0.45)); }
+.thread .elabel { fill: var(--gray); font-size: 17px; }
+.thread .elabel .ev { fill: var(--teal); }
+.thread .bracket path { fill: none; stroke: var(--gray); stroke-width: 2; }
+.thread .bracket text { fill: var(--fg); font-size: 20px; }
+.f-wide .findings { left: 104px; right: 90px; top: 92px; display: grid; grid-template-columns: minmax(0, 1fr) 700px; gap: 64px; align-items: start; }
+.f-wide .findings .thread { margin-top: 96px; }
+.f-tall .findings { left: 64px; right: 64px; top: 74px; }
+.f-tall .fhead .mud { font-size: 34px; }
+.f-tall .fhead h2 { font-size: 38px; margin: 14px 0 16px; }
+.f-tall .flist li { grid-template-columns: 76px 1fr; padding: 16px 0; }
+.f-tall .flist .fn { font-size: 40px; }
+.f-tall .flist p { font-size: 23px; }
+.f-tall .flist .level { font-size: 19px; }
+.f-tall .findings .thread { width: 700px; margin: 18px auto 0; }
+
+/* ---- the rules ---- */
+.rscene { position: absolute; inset: 0 0 150px 0; }
+.rules { position: absolute; z-index: 2; }
+.rules .mud { font-size: 58px; }
+.rules ul { list-style: none; margin-top: 34px; }
+.rules li { font-size: 60px; line-height: 1.3; font-weight: 500; }
+.rscene .ground, .s4 .ground, .s5 .ground, .s6 .ground, .s2 .ground { position: absolute; left: 40px; right: 40px; }
+.rules-cat, .term-cat, .end-cat, .walk-cat { position: absolute; }
+.f-wide .rules { left: 120px; top: 150px; }
+.f-wide .rscene .ground { top: 790px; }
+.f-wide .rscene .rules-cat { right: 200px; top: 250px; height: 540px; width: auto; }
+.f-tall .rules { left: 74px; top: 120px; }
+.f-tall .rules .mud { font-size: 52px; }
+.f-tall .rules li { font-size: 46px; }
+.f-tall .rscene .ground { top: 1100px; left: 30px; right: 30px; font-size: 20px; }
+.f-tall .rscene .rules-cat { right: 130px; top: 610px; height: 490px; width: auto; }
+
+/* ---- spot the cluster ---- */
+.spot { position: absolute; z-index: 2; }
+.shead .mud { font-size: 36px; }
+.shead h2 { font-size: 56px; margin: 14px 0 12px; }
+.shead .lead { font-size: 25px; line-height: 1.4; color: var(--gray); max-width: 1300px; }
+.shead .lead .u { color: var(--fg); text-decoration: underline dotted; text-underline-offset: 5px; }
+.spot .grid { display: grid; gap: 16px; margin-top: 30px; }
+.wcard { border: 2px solid var(--line); background: #030505; padding: 16px 18px 18px; }
+.wcard .top { display: flex; justify-content: space-between; font-size: 23px; }
+.wcard .who { font-weight: 500; }
+.wcard .pick { color: var(--gray); }
+.wcard .pct { font-size: 19px; color: var(--gray); margin: 6px 0 10px; }
+.wcard ul { list-style: none; font-size: 19px; line-height: 1.5; }
+.wcard li { padding-left: 2ch; text-indent: -2ch; }
+.wcard li::before { content: "· "; color: var(--dim); }
+.f-wide .spot { left: 90px; right: 90px; top: 76px; }
+.f-wide .spot .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.f-wide .wcard ul { font-size: 17px; }
+.f-tall .spot { left: 60px; right: 60px; top: 70px; }
+.f-tall .shead h2 { font-size: 52px; }
+.f-tall .shead .lead { font-size: 23px; }
+.f-tall .spot .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+
+/* ---- the foot of a post ---- */
+.foot { position: absolute; z-index: 2; left: 104px; right: 104px; bottom: 56px; display: flex; justify-content: space-between;
+  align-items: center; font-size: 24px; border-top: 2px dotted var(--edge); padding-top: 20px; }
+.foot .brand { display: flex; align-items: center; gap: 14px; font-weight: 500; }
+.foot .mk-s { width: 26px; height: auto; filter: none; }
+.f-tall .foot { left: 64px; right: 64px; bottom: 46px; font-size: 21px; }
+.foot .go { white-space: nowrap; }
+.f-tall.k-post-spot .foot .brand .dim { display: none; }
+
+/* ---- the video's scenes ---- */
+.s1 .pitch { position: absolute; left: 0; right: 0; text-align: center; font-size: 40px; line-height: 1.4; font-weight: 500; z-index: 2; }
+.f-wide .s1 .pitch { top: 742px; }
+.f-tall .s1 .pitch { top: 910px; font-size: 38px; }
+
+.head-logo { position: absolute; z-index: 2; }
+.prompt { position: absolute; z-index: 2; }
+.prompt .ask { font: 54px/1 var(--f-term); }
+.prompt .act { display: flex; gap: 16px; margin-top: 22px; }
+.prompt .field { flex: 1; min-width: 0; border: 2px solid var(--edge); padding: 18px 22px; font-size: 26px; white-space: nowrap; overflow: hidden; }
+.prompt .field.empty { color: var(--dim); }
+.prompt .btn { font-size: 28px; padding: 18px 26px; }
+.prompt .btn.down { background: #000; color: var(--fg); }
+.prompt .log { margin-top: 34px; }
+.tline { display: flex; align-items: baseline; font-size: 28px; line-height: 1.75; white-space: nowrap; }
+.tline > span { white-space: pre; }
+.tline .leader { flex: 1; margin: 0 0.5em; border-bottom: 3px dotted var(--edge); transform: translateY(-0.3em); }
+.tline .ok { color: var(--fg); }
+.prompt .note { margin-top: 22px; font-size: 18px; color: var(--dim); }
+.f-wide .head-logo { left: 70px; top: 56px; width: 300px; }
+.f-wide .prompt { left: 170px; top: 250px; width: 1080px; }
+.f-wide .s2 .walk-cat { right: 70px; top: 520px; width: 520px; }
+.f-wide .s2 .ground { top: 878px; }
+.f-tall .head-logo { left: 56px; top: 50px; width: 260px; }
+.f-tall .prompt { left: 60px; right: 60px; top: 210px; }
+.f-tall .prompt .ask { font-size: 48px; }
+.f-tall .prompt .act { flex-direction: column; }
+.f-tall .prompt .field { font-size: 24px; }
+.f-tall .prompt .btn { align-self: flex-start; font-size: 26px; padding: 14px 22px; }
+.f-tall .tline { font-size: 25px; }
+.f-tall .s2 .walk-cat { right: 40px; top: 790px; width: 520px; }
+.f-tall .s2 .ground { top: 1150px; left: 30px; right: 30px; font-size: 20px; }
+
+.f-wide .s3 .findings { top: 110px; }
+.f-tall .s3 .findings { top: 90px; }
+
+.f-wide .s4 .ground { top: 820px; }
+.f-wide .s4 .rules-cat { right: 90px; top: 380px; width: 640px; }
+.f-tall .s4 .ground { top: 1130px; left: 30px; right: 30px; font-size: 20px; }
+.f-tall .s4 .rules-cat { right: 40px; top: 690px; width: 640px; }
+
+.terminal { position: absolute; z-index: 2; }
+.terminal .mud { font-size: 50px; }
+.terminal .sheet { margin-top: 26px; border: 2px solid var(--line); background: #030505; padding: 30px 40px 34px; }
+.ps1 { font: 46px/1.2 var(--f-term); color: var(--gray); white-space: nowrap; }
+.ps1 .who { color: var(--teal); }
+.ps1 .cmd { color: var(--fg); }
+.terminal .tline { font-size: 32px; margin-top: 10px; }
+.terminal .v-open { color: var(--fg); font-weight: 500; }
+.terminal .v-link { color: var(--teal); }
+.cursor { color: var(--fg); margin-left: 0.15em; }
+.tline .cursor { font-size: 0.9em; }
+.f-wide .terminal { left: 140px; top: 150px; width: 1120px; }
+.f-wide .s5 .term-cat { right: 200px; top: 300px; height: 560px; width: auto; }
+.f-wide .s5 .ground { top: 860px; }
+.f-tall .terminal { left: 56px; right: 56px; top: 130px; }
+.f-tall .terminal .mud { font-size: 46px; }
+.f-tall .terminal .sheet { padding: 26px 30px 30px; }
+.f-tall .ps1 { font-size: 40px; }
+.f-tall .terminal .tline { font-size: 27px; }
+.f-tall .s5 .term-cat { right: 150px; top: 640px; height: 480px; width: auto; }
+.f-tall .s5 .ground { top: 1120px; left: 30px; right: 30px; font-size: 20px; }
+
+.end-logo { position: absolute; z-index: 2; }
+.end-copy { position: absolute; left: 0; right: 0; text-align: center; z-index: 2; }
+.end-copy .mud { font-size: 60px; }
+.end-copy h1 { font-size: 104px; line-height: 1; margin-top: 22px; }
+.end-copy .cta { font-size: 40px; margin-top: 40px; }
+.end-foot { position: absolute; left: 0; right: 0; text-align: center; font-size: 21px; color: var(--gray); z-index: 2; }
+.f-wide .end-logo { left: 410px; top: 120px; width: 1100px; }
+.f-wide .end-copy { top: 480px; }
+.f-wide .s6 .end-cat { right: 120px; top: 560px; height: 330px; width: auto; }
+.f-wide .s6 .ground { top: 890px; }
+.f-wide .end-foot { top: 985px; }
+.f-tall .end-logo { left: 90px; top: 170px; width: 900px; }
+.f-tall .end-copy { top: 500px; }
+.f-tall .end-copy .mud { font-size: 54px; }
+.f-tall .end-copy h1 { font-size: 84px; }
+.f-tall .end-copy .cta { font-size: 34px; }
+.f-tall .s6 .end-cat { right: 110px; top: 830px; height: 300px; width: auto; }
+.f-tall .s6 .ground { top: 1130px; left: 30px; right: 30px; font-size: 20px; }
+.f-tall .end-foot { top: 1250px; font-size: 19px; }

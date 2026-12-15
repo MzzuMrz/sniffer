@@ -60,11 +60,15 @@ provider call or generated market value is used. The poster and captions are gen
 
 ## Capture the deployed real case
 
-Install Playwright Chromium, FFmpeg and Python with PyMuPDF and Pillow. The English assembly uses the macOS Samantha system voice. Run from the repository root.
+Install Playwright Chromium, FFmpeg and Python with PyMuPDF, Pillow and NumPy. Run from the repository root.
 
 ```sh
 node scripts/proof/capture-live.mjs
 python3 scripts/proof/render-live-demo.py
 ```
 
-The capture makes public reads and refuses mutation requests. It records the case build and linked evidence, and waits for the actual deployed PDF. The English cut is tied to the observations in [the script](../../docs/hackathon/demo-script.md). Outputs go to the ignored `output/long-tail/` directory.
+The capture makes public reads and refuses mutation requests. It records the case build and linked evidence, and waits for the actual deployed PDF. Outputs go to the ignored `output/long-tail/` directory.
+
+The film is drawn, not screen-recorded: `film/film.html` is a page whose every frame is a function of time, built from the app's own logotype and cat and from the captures, and `render-film.mjs` steps it at 30 fps into FFmpeg. `wired.py` synthesises the sound from the same timeline, so cuts and landings fall where the picture puts them. `render-live-demo.py --sound` redoes only the sound. `node scripts/proof/render-film.mjs preview film 61.5` writes one frame, to check a layout.
+
+Narration is optional. With `kokoro-onnx` installed and `KOKORO_DIR` pointing at a folder with `kokoro-v1.0.onnx` and `voices-v1.0.bin`, the film is narrated by that local model and gets captions; a cut without voice is written either way. The words and what each scene shows are in [the script](../../docs/hackathon/demo-script.md).
