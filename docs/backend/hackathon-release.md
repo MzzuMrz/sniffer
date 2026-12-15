@@ -5,7 +5,7 @@
 | External gate | What clears it |
 | --- | --- |
 | Public judge package | Publish the reviewed branch and open its README as a guest. The repo is public. GitHub's default branch still has the older README. |
-| External video | Upload `output/long-tail/sniffer-live-film.mp4` to an allowed platform and confirm guest playback. The local video is 2:06. |
+| External video | On YouTube, <https://youtu.be/RlVUHc8sytE>, viewable without signing in (15 Dec 2026). The local video is 2:52. |
 | Account and data permission | Confirm team handles, regional eligibility and entry in this one track. Ask the CoinGecko plan owner to resolve the fixture retention question in the [security review](../hackathon/security-review.md). |
 | Form submission | Paste the [prepared answers](../hackathon/submission.md) and actual user-owned links and handles. Submit through Superteam Earn and save the confirmation. |
 

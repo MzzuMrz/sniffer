@@ -63,10 +63,18 @@ p, h1, h2, ul, ol { margin: 0; padding: 0; }
 .kv b { font-weight: 400; color: var(--fg); }
 
 /* ---- the camera over a capture ---- */
-.cam { overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--line), 0 0 60px rgb(111 211 199 / 0.06); text-shadow: none; }
+.cam { overflow: hidden; background: #000; text-shadow: none; transform-origin: 50% 50%; will-change: transform;
+  box-shadow: 0 0 0 1px #2f3d3b, 0 40px 110px rgb(0 0 0 / 0.85), 0 0 90px rgb(111 211 199 / 0.10); }
+.cam .sheen { position: absolute; top: -20%; left: 0; width: 26%; height: 140%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.10) 50%, transparent); }
 .cam .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .cam img { display: block; }
-.cam .spot { position: absolute; box-shadow: 0 0 0 9000px rgb(0 0 0 / 0.66); outline: 2px solid var(--cyan); outline-offset: 2px; opacity: 0; }
+.cam .spot { position: absolute; box-shadow: 0 0 0 9000px rgb(0 0 0 / 0.66); outline: 1px solid rgb(0 255 255 / 0.45); outline-offset: 2px; opacity: 0; }
+.cam .spot i { position: absolute; width: 24px; height: 24px; border: 0 solid var(--cyan); filter: drop-shadow(0 0 6px var(--cyan)); }
+.cam .spot .r1 { left: calc(-1 * var(--o, 10px)); top: calc(-1 * var(--o, 10px)); border-left-width: 3px; border-top-width: 3px; }
+.cam .spot .r2 { right: calc(-1 * var(--o, 10px)); top: calc(-1 * var(--o, 10px)); border-right-width: 3px; border-top-width: 3px; }
+.cam .spot .r3 { left: calc(-1 * var(--o, 10px)); bottom: calc(-1 * var(--o, 10px)); border-left-width: 3px; border-bottom-width: 3px; }
+.cam .spot .r4 { right: calc(-1 * var(--o, 10px)); bottom: calc(-1 * var(--o, 10px)); border-right-width: 3px; border-bottom-width: 3px; }
 
 /* ---- markets ---- */
 .mk-panel { width: 850px; }
@@ -111,3 +119,15 @@ canvas.field { image-rendering: pixelated; }
 .credits { font: 19px/1.7 var(--f-art); color: var(--dim); white-space: pre; text-shadow: none; }
 .tree { font: 30px/1.4 var(--f-term); color: var(--gray); white-space: pre; }
 .tree b { font-weight: 400; color: var(--fg); }
+
+/* ---- motion: the wired behind, grain and the cut's blocks over, the flash and the red/cyan split on a hit ---- */
+.wired, .wipe, .grain, .flash { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wired { z-index: 0; }
+.wipe { z-index: 15; image-rendering: pixelated; }
+.grain { z-index: 29; image-rendering: pixelated; mix-blend-mode: screen; }
+.flash { z-index: 28; background: #f4f5f4; opacity: 0; }
+.tube .num, .tube .big, .tube .mk-num, .tube .mid {
+  text-shadow: calc(-1 * var(--ca, 0px)) 0 rgb(255 40 90 / var(--caa, 0)), var(--ca, 0px) 0 rgb(0 255 255 / var(--caa, 0)),
+    0 0 0.35em color-mix(in srgb, currentColor 24%, transparent); }
+.hud-tc { left: 50%; top: 27px; transform: translateX(-50%); font: 17px/1 var(--f-art); color: var(--dim); letter-spacing: 0.08em; }
+.hud-tc b { font-weight: 400; color: var(--gray); }

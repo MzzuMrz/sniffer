@@ -119,14 +119,27 @@ const mud = text => h("p", { class: "mud" }, h("span", { class: "mk", text: "-=(
 /** A window onto a capture. look([cx, cy, zoom]) centres it on a point of the capture, in the capture's CSS
     pixels; light(box) dims everything but one recorded element. */
 function camera(file, w, hgt, x, y, vw, vh) {
-  const spot = h("div", { class: "spot" });
+  const spot = h("div", { class: "spot" }, ["r1", "r2", "r3", "r4"].map(c => h("i", { class: c })));
   const world = h("div", { class: "world" }, h("img", { src: OUT + file, style: { width: `${w}px`, height: `${hgt}px` } }), spot);
-  const el = put(h("div", { class: "cam", style: { height: `${vh}px` } }, world), x, y, vw);
+  const sheen = h("div", { class: "sheen" });
+  const el = put(h("div", { class: "cam", style: { height: `${vh}px` } }, world, sheen), x, y, vw);
+  const side = x + vw / 2 > 960 ? -1 : 1;   // a screen on the left turns toward the middle, and one on the right too
   return {
     el,
-    look([cx, cy, z]) { world.style.transform = `translate(${vw / 2 - cx * z}px, ${vh / 2 - cy * z}px) scale(${z})`; },
+    look([cx, cy, z]) {
+      world.style.transform = `translate(${vw / 2 - cx * z}px, ${vh / 2 - cy * z}px) scale(${z})`;
+      const e = glide(LT / 1.1);
+      const ry = side * ((1 - e) * 26 + 5.5 - 2.5 * ease(LT / 24) + 1.4 * Math.sin(LT * 0.55));
+      const rx = (1 - e) * -9 + 1.6 + 0.9 * Math.sin(LT * 0.41 + 1);
+      const tz = (1 - e) * -520 + 6 * Math.sin(LT * 0.3);
+      el.style.transform = `perspective(2200px) translateX(${(1 - e) * -side * 140}px) translateZ(${tz.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
+      el.style.opacity = String(ease(LT / 0.5));
+      sheen.style.transform = `translateX(${(-0.7 + 2.4 * ease((LT - 0.35) / 1.3)) * vw}px) skewX(-18deg)`;
+    },
     light(box, alpha = 1, pad = 8) {
-      spot.style.opacity = box ? String(clamp01(alpha)) : "0";
+      const a = clamp01(alpha);
+      spot.style.opacity = box ? String(a) : "0";
+      spot.style.setProperty("--o", `${(10 + (1 - glide(a)) * 90).toFixed(1)}px`);
       if (box) Object.assign(spot.style, { left: `${box.x - pad}px`, top: `${box.y - pad}px`, width: `${box.width + 2 * pad}px`, height: `${box.height + 2 * pad}px` });
     }
   };
@@ -136,6 +149,7 @@ function camera(file, w, hgt, x, y, vw, vh) {
 const CASE_CHIP = `real case · signed out · read ${CAP.readAt.slice(0, 10)} ${CAP.readAt.slice(11, 16)} UTC`;
 const TRIAL_CHIP = "historical trial · snapshot 2026-12-03 16:27 UTC";
 const scenes = [];
+const DECODE = ["num", "big", "mk-num"];
 /** A scene lasts a whole number of bars. `build` lays it out and may return draw(t) for what moves; `vo` is
     what the narrator says over it, a sentence per entry. */
 function scene(name, bars, cmd, build, { chip = CASE_CHIP, vo = [] } = {}) {
@@ -159,14 +173,38 @@ function scene(name, bars, cmd, build, { chip = CASE_CHIP, vo = [] } = {}) {
       for (const { node, text, at, cps, hold } of lines) {
         const lt = t - at;
         const n = lt <= 0 ? 0 : Math.min(text.length, Math.floor(lt * cps));
+        if (DECODE.some(c => node.classList.contains(c))) {
+          // a figure: all of it is there at once, as noise that settles left to right
+          node.textContent = lt <= 0 ? "" : text.slice(0, n) + noise(text.slice(n, n + 6), t, at * 7);
+          continue;
+        }
         const cursor = lt > 0 && lt < text.length / cps + hold;
         node.textContent = text.slice(0, n) + (cursor ? "█" : "");
       }
+      el.querySelectorAll(":scope > .mud, :scope > .tag").forEach((node, i) => slideIn(node, t - 0.15 - i * 0.12));
       draw(t);
     }
   });
 }
 const on = (node, shown) => { node.style.opacity = shown ? "1" : "0"; };
+/** Brings a node in over `dur` seconds from `dt` = 0: it rises, sharpens out of a blur and fades up. */
+function reveal(node, dt, dur = 0.45) {
+  const p = clamp01(dt / dur);
+  node.style.opacity = String(ease(p));
+  node.style.translate = p >= 1 ? "" : `0 ${(1 - glide(p)) * 26}px`;
+  node.style.filter = p >= 1 || p <= 0 ? "" : `blur(${((1 - p) * 8).toFixed(2)}px)`;
+}
+/** The same from the left, for headings. */
+function slideIn(node, dt, dur = 0.5) {
+  const p = clamp01(dt / dur);
+  node.style.opacity = String(ease(p));
+  node.style.translate = p >= 1 ? "" : `${(1 - glide(p)) * -60}px 0`;
+  node.style.filter = p >= 1 || p <= 0 ? "" : `blur(${((1 - p) * 10).toFixed(2)}px)`;
+}
+const GLYPHS = "░▒▓█#$%&@0123456789ABCDEF<>/\\=+*";
+/** Characters that have not landed yet, as noise: the figure decodes rather than types. */
+const noise = (text, t, salt) => [...text].map((ch, i) => (ch === " " || ch === "\n" ? ch : GLYPHS[Math.floor(hash(i + salt, Math.floor(t * 24)) * GLYPHS.length)])).join("");
+let LT = 0;
 
 /* The launches whose rows show an allocation-sized sale, with their place in the tall capture. */
 const SALES = CAP.launches.map(launch => {
@@ -221,14 +259,14 @@ function buildFilm() {
     return t => {
       cam.look(track([{ to: [720, 450, 0.826] }, { at: 5.6, to: [790, 410, 1.3], move: 2.8 }, { at: 10, to: [790, 440, 1.36], move: 4 }], t));
       cam.light({ x: 340, y: 376, width: 760, height: 68 }, (t - 5.2) / 0.4);
-      facts.forEach((p, i) => on(p, t >= 6.6 + i * 0.5));
+      facts.forEach((p, i) => reveal(p, t - (6.6 + i * 0.5)));
     };
   }, { vo: [
     "Sniffer is a research tool for people who write about Solana launches.",
     "One public case holds the answer, and it opens without a wallet.",
   ] });
 
-  scene("pattern", 9, "cd 05.deployer", S => {
+  scene("pattern", 10, "cd 05.deployer", S => {
     const cam = camera("02-deployer.png", 1440, 900, 60, 84, 1190, 866);
     const box = CAP.boxes["02-deployer.png"];
     const panel = { x: box.pattern.x - 18, y: box.pattern.y - 56, width: box.pattern.width + 36, height: box.level.y + box.level.height - box.pattern.y + 76 };
@@ -248,8 +286,8 @@ function buildFilm() {
       const cx = panel.x + panel.width / 2, cy = panel.y + panel.height / 2;
       cam.look(track([{ to: [720, 450, 0.826] }, { at: 5.0, to: [cx - 60, cy, 1.6], move: 2.6 }, { at: 18, to: [cx - 40, cy + 6, 1.72], move: 11 }], t));
       cam.light(panel, (t - 4.6) / 0.4, 0);
-      on(lvl, t >= 11.9);
-      on(src, t >= 1.5);
+      reveal(lvl, t - (11.9));
+      reveal(src, t - (1.5));
     };
   }, { vo: [
     "Solana instructions tie every launch to the same creator address.",
@@ -318,12 +356,12 @@ function buildFilm() {
       S.type(sub, `creator's allocation-sized sales: ${sale.seconds} s after launch`, shown + 0.8, 46);
       S.hit(land);
       return t => {
-        on(chart, t >= shown);
+        reveal(chart, t - (shown));
         for (const { col, day, height } of cols) col.style.height = `${height * ease((t - grow - day * 0.07) / 0.3)}px`;
-        on(mark, t >= marked);
+        reveal(mark, t - (marked));
         num.textContent = t >= land ? `${m.chart.last_active_day} days` : "";
         num.style.color = t >= land && t - land < 0.07 ? "var(--cyan)" : "";
-        on(lbl, t >= land + 0.4);
+        reveal(lbl, t - (land + 0.4));
       };
     };
     S.add(a, b, tag, foot);
@@ -336,8 +374,8 @@ function buildFilm() {
     return t => {
       left(t);
       right(t);
-      on(tag, t >= 5.6);
-      on(foot, t >= 6.4);
+      reveal(tag, t - (5.6));
+      reveal(foot, t - (6.4));
     };
   }, { vo: [
     "On Solana alone, these two launches look alike.",
@@ -346,7 +384,7 @@ function buildFilm() {
     "The other had its last active day 9 days in, and an estimated peak of $39K.",
   ] });
 
-  scene("track", 8, "stat track-record", S => {
+  scene("track", 9, "stat track-record", S => {
     const cam = camera("02b-track-record.png", 1440, 900, 1240, 170, 588, 640);
     const rows = CAP.boxes["02b-track-record.png"];
     const lit = { x: rows.best.x - 10, y: rows.best.y - 8, width: 490, height: rows.after30.y + rows.after30.height - rows.best.y + 16 };
@@ -357,9 +395,9 @@ function buildFilm() {
       S.type(n, figure, from, 14);
       for (let i = 0; i < alive; i++) S.hit(from + 0.7 + i * 0.13, "tick");
       return t => {
-        on(l, t >= from + 0.5);
+        reveal(l, t - (from + 0.5));
         // the empty cells are there from the start, one per launch counted; they fill when the figure is said
-        [...cells.children].forEach((cell, i) => { on(cell, t >= 0.5 + i * 0.04); cell.classList.toggle("on", i < alive && t >= from + 0.7 + i * 0.13); });
+        [...cells.children].forEach((cell, i) => { reveal(cell, t - (0.5 + i * 0.04)); cell.classList.toggle("on", i < alive && t >= from + 0.7 + i * 0.13); });
       };
     };
     const seven = stat(180, "10 of 14", "earlier launches still trading after 7 days", 14, 10, 2.6);
@@ -385,10 +423,10 @@ function buildFilm() {
       cam.light(lit, (t - 0.6) / 0.4, 0);
       seven(t);
       thirty(t);
-      on(note, t >= 7.4);
-      on(title, t >= 8.4);
+      reveal(note, t - (7.4));
+      reveal(title, t - (8.4));
       line.style.transform = `scaleX(${ease((t - 8.8) / 2)})`;
-      for (const x of [...nodes, ...texts]) on(x.el, t >= x.at);
+      for (const x of [...nodes, ...texts]) reveal(x.el, t - (x.at));
     };
   }, { vo: [
     "Across this creator's earlier launches, 10 of 14 were still trading after 7 days, and 4 of 11 after 30.",
@@ -422,9 +460,9 @@ function buildFilm() {
       const d = box.drawer;
       cam.look(track([{ to: [540, 470, 1.5] }, { at: 7.6, to: [548, 462, 1.6], move: 7 }, { at: 9.8, to: [1090, d.y + d.height / 2, 1.66], move: 1.7 }, { at: 20, to: [1096, d.y + d.height / 2 + 14, 1.74], move: 10 }], t));
       cam.light(t < 8.2 ? row : d, t < 8.2 ? (t - 0.6) / 0.3 : (t - 8.2) / 0.3, t < 8.2 ? 0 : 4);
-      on(lbl, t >= 5.4);
-      on(lvl, t >= 6.2);
-      on(verify, t >= 11.6);
+      reveal(lbl, t - (5.4));
+      reveal(lvl, t - (6.2));
+      reveal(verify, t - (11.6));
     };
   }, { vo: [
     "Now check a claim.",
@@ -456,15 +494,15 @@ function buildFilm() {
       bar.textContent = t < 0.5 ? "" : `preparing pdf… ${"█".repeat(Math.floor(p * 12)).padEnd(12, "░")}${p >= 1 ? " done" : ""}`;
       n1.textContent = t >= 4.6 ? thousands(92 * ease((t - 4.6) / 0.6)) : "";
       n2.textContent = t >= 6.4 ? thousands(386 * ease((t - 6.4) / 0.8)) : "";
-      on(l1, t >= 5.0);
-      on(l2, t >= 7.2);
+      reveal(l1, t - (5.0));
+      reveal(l2, t - (7.2));
     };
   }, { vo: [
     "The case also leaves the browser.",
     "This export runs to 92 pages and 386 cited records, with explorer links back to their sources.",
   ] });
 
-  scene("study", 13, "cat proof/study.json", S => {
+  scene("study", 15, "cat proof/study.json", S => {
     const COLS = 105, PITCH = 10, N = STUDY.launched;
     const field = put(h("canvas", { class: "field", width: COLS * PITCH, height: Math.ceil(N / COLS) * PITCH }), 60, 170);
     const ctx = field.getContext("2d");
@@ -509,13 +547,13 @@ function buildFilm() {
         ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
       }
       n1.textContent = t >= 2.0 ? thousands(shown) : "";
-      on(l1, t >= 3.2);
-      on(s1, t >= 6.6);
+      reveal(l1, t - (3.2));
+      reveal(s1, t - (6.6));
       n2.textContent = t < PICK ? "" : t < CULL ? thousands(STUDY.followed) : `${STUDY.followed} → ${STUDY.traded}`;
       l2.textContent = t < PICK ? "" : t < CULL ? "followed: 1 launch in 40, chosen by mint hash" : "followed → with observed trading (CoinGecko)";
       n3.textContent = win ? `${d7.count} of ${d7.told}` : "";
-      on(l3, t >= WIN + 2.6);
-      on(s3, t >= WIN + 3.6);
+      reveal(l3, t - (WIN + 2.6));
+      reveal(s3, t - (WIN + 3.6));
     };
   }, { chip: TRIAL_CHIP, vo: [
     "The same split scales to a cohort.",
@@ -548,8 +586,8 @@ function closing(bars, credits) {
       mark.at(t - 0.2, 1.5);
       ground.style.clipPath = "";
       c.show("escape", 5);
-      on(cta, t >= 3.4);
-      on(roll, t >= 5.6);
+      reveal(cta, t - (3.4));
+      reveal(roll, t - (5.6));
     };
   }, { vo: credits ? ["The token is new. The creator isn't.", "Open the case, and check our work."] : [] });
 }
@@ -586,7 +624,7 @@ function buildTeaser() {
       S.add(l, p);
       S.hit(from, "tick");
       S.type(p, text, from + 0.15, 52);
-      return t => on(l, t >= from);
+      return t => reveal(l, t - (from));
     };
     const fact = block(190, "━━━  fact  [E-63]", "8.03574656 SOL reached the creator address 16 minutes before launch", 0.4);
     const sign = block(340, "━ ━  indication", "in 8 of 15 earlier launches it sold its entire allocation within 24 hours", 2.4);
@@ -601,11 +639,16 @@ function buildTeaser() {
 
 /* ---------- the tube, what stays on screen, and the clock ---------- */
 const tube = h("div", { class: "tube" });
+const wired = h("canvas", { class: "wired", width: 1888, height: 1048 });
+const wipe = h("canvas", { class: "wipe", width: 1888, height: 1048 });
+const grain = h("canvas", { class: "grain", width: 472, height: 262 });
+const flash = h("div", { class: "flash" });
+const timecode = h("p", { class: "hud hud-tc" });
 const chip = h("p", { class: "hud hud-r" });
 const command = h("span", { class: "cmd" });
 const layer = h("p", { class: "hud hud-layer" });
 (KIND === "teaser" ? buildTeaser : buildFilm)();
-tube.append(...scenes.map(s => s.el),
+tube.append(wired, ...scenes.map(s => s.el), wipe, grain, flash, timecode,
   h("p", { class: "hud hud-l" }, h("b", { text: "sniffer" }), "  /  long tail"), chip,
   h("p", { class: "hud hud-rule", text: `${"-".repeat(150)}<read-only>-<public data>-<no advice>---` }),
   h("p", { class: "hud hud-ps1" }, h("span", { class: "who", text: "sniffer" }), `:${KIND === "teaser" ? "~" : CAP.caseId}$ `, command),
@@ -627,19 +670,97 @@ window.SFX = scenes.flatMap(s => [
   ...s.fx.map(({ at, ...rest }) => ({ t: s.from + at, ...rest }))
 ]).sort((a, b) => a.t - b.t);
 
+/* The wired: columns of hex that fall slowly behind everything, and a band of signal that rolls down. */
+const WCOL = 30, WROW = 30;
+function drawWired(t) {
+  const g = wired.getContext("2d");
+  g.clearRect(0, 0, wired.width, wired.height);
+  g.font = "22px VT323";
+  g.textBaseline = "top";
+  for (let c = 0; c < wired.width / WCOL; c++) {
+    if (hash(c, 3) > 0.34) continue;
+    const speed = 22 + hash(c, 5) * 60, head = (t * speed / WROW + hash(c, 7) * 60) % 60, len = 6 + Math.floor(hash(c, 9) * 14);
+    for (let r = 0; r < wired.height / WROW + 1; r++) {
+      const behind = (head - r + 60) % 60;
+      if (behind > len) continue;
+      const a = behind < 1 ? 0.2 : 0.075 * (1 - behind / len);
+      g.fillStyle = behind < 1 ? `rgb(111 211 199 / ${a})` : `rgb(244 245 244 / ${a})`;
+      g.fillText("0123456789abcdef"[Math.floor(hash(c * 31 + r, Math.floor(t * 6 + c)) * 16)], c * WCOL + 6, r * WROW);
+    }
+  }
+  const band = ((t / 7) % 1) * (wired.height + 400) - 200;
+  const grad = g.createLinearGradient(0, band - 120, 0, band + 120);
+  grad.addColorStop(0, "rgb(111 211 199 / 0)");
+  grad.addColorStop(0.5, "rgb(111 211 199 / 0.035)");
+  grad.addColorStop(1, "rgb(111 211 199 / 0)");
+  g.fillStyle = grad;
+  g.fillRect(0, band - 120, wired.width, 240);
+}
+/* Film grain: a fresh field every frame, from the frame number, so a render is repeatable. */
+const grainData = grain.getContext("2d").createImageData(grain.width, grain.height);
+function drawGrain(frame) {
+  let seed = (frame * 2654435761) >>> 0 || 1;
+  const d = grainData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0;
+    const v = seed & 255;
+    d[i] = d[i + 1] = d[i + 2] = 255;
+    d[i + 3] = v > 236 ? 7 + (v & 7) : 0;          // sparse specks, not a veil
+  }
+  grain.getContext("2d").putImageData(grainData, 0, 0);
+}
+/* The cut: the old picture breaks into blocks with a teal edge (the logotype's ░▒▓█), the new one comes
+   out of them. It straddles the bar, so the cut itself stays on the beat. */
+const CELL = 48, WIPE = 0.3;
+function drawWipe(t) {
+  const g = wipe.getContext("2d");
+  const cut = scenes.slice(1).map(s => s.from).find(c => Math.abs(t - c) < WIPE + 0.02);
+  g.clearRect(0, 0, wipe.width, wipe.height);
+  if (cut == null) return;
+  const cols = Math.ceil(wipe.width / CELL), rows = Math.ceil(wipe.height / CELL);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const phi = 0.7 * (c / cols) + 0.3 * hash(c, r * 3 + cut);
+    const level = t < cut ? clamp01((t - (cut - WIPE + phi * 0.2)) / 0.1) : 1 - clamp01((t - (cut + phi * 0.2)) / 0.1);
+    if (level <= 0) continue;
+    const step = Math.ceil(level * 4) / 4;            // ░ ▒ ▓ █
+    g.fillStyle = `rgb(0 0 0 / ${step})`;
+    g.fillRect(c * CELL, r * CELL, CELL, CELL);
+    if (step < 1) {
+      g.fillStyle = `rgb(111 211 199 / ${0.55 * (1 - Math.abs(2 * step - 1))})`;
+      const inset = CELL * (1 - step) / 2;
+      g.fillRect(c * CELL + inset, r * CELL + inset, CELL - 2 * inset, CELL - 2 * inset);
+    }
+  }
+}
+const pad2 = n => String(Math.floor(n)).padStart(2, "0");
+
 window.renderAt = t => {
   const cur = Math.max(0, scenes.findIndex(s => t < s.to));
   const s = scenes[t >= DURATION ? scenes.length - 1 : cur], lt = t - s.from;
   for (const other of scenes) other.el.style.display = other === s ? "" : "none";
+  LT = lt;
   s.update(lt);
   const typedCommand = s.cmd.slice(0, Math.max(0, Math.floor((lt - 0.12) * 26)));
   command.textContent = typedCommand + (typedCommand.length < s.cmd.length || Math.floor(t * 2.2) % 2 === 0 ? "█" : " ");
   chip.textContent = s.chip;
   layer.replaceChildren("layer ", h("b", { text: `${String(scenes.indexOf(s) + 1).padStart(2, "0")}/${String(scenes.length).padStart(2, "0")}` }), `  ·  ${s.name}`);
-  // Cuts are hard and on the bar. The picture only slips sideways for two frames as it lands: no flicker.
-  const frame = Math.round(lt * FPS);
-  tube.style.transform = s.from > 0 && frame < 2 ? `translateX(${(hash(s.from, frame) - 0.5) * 10}px)` : "";
+  // What lands, lands hard: the screen shakes, a flash, and the big type splits into red and cyan for a moment.
+  const frame = Math.round(t * FPS);
+  const last = s.fx.filter(f => (f.kind === "hit" || f.kind === "tick") && f.at <= lt).pop();
+  const dt = last ? lt - last.at : 9;
+  const hard = last?.kind === "hit";
+  const amp = hard ? 11 * (1 - clamp01(dt / 0.35)) ** 2 : 2.5 * (1 - clamp01(dt / 0.12));
+  const zoom = hard ? 1 + 0.012 * (1 - clamp01(dt / 0.3)) ** 2 : 1;
+  tube.style.transform = amp > 0.05 ? `translate(${((hash(frame, 1) - 0.5) * 2 * amp).toFixed(1)}px, ${((hash(frame, 2) - 0.5) * 2 * amp).toFixed(1)}px) scale(${zoom.toFixed(4)})` : "";
+  flash.style.opacity = hard ? String((0.16 * (1 - clamp01(dt / 0.16))).toFixed(3)) : "0";
+  const split = hard ? 9 * (1 - clamp01(dt / 0.3)) : 0;
+  tube.style.setProperty("--ca", `${split.toFixed(1)}px`);
+  tube.style.setProperty("--caa", split > 0.1 ? "0.75" : "0");
   tube.style.opacity = String(Math.min(clamp01(t / 0.5), clamp01((DURATION - t) / 0.9)));
+  drawWired(t);
+  drawGrain(frame);
+  drawWipe(t);
+  timecode.replaceChildren("● ", h("b", { text: `${pad2(t / 60)}:${pad2(t % 60)}:${pad2((t * FPS) % FPS)}` }), `  /  ${pad2(DURATION / 60)}:${pad2(DURATION % 60)}:00`);
 };
 
 window.ready = (async () => {
