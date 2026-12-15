@@ -35,8 +35,9 @@ wallet de `ADMIN_WALLETS`, y pegás contratos.
 `docker-compose.yml`: Postgres y Redis propios (aparte de los de `pnpm dev`), la API en modo live con los
 workers en el mismo proceso, nginx con la web y `/api` en el mismo origen, y `cloudflared`.
 
-- Los visitantes tienen las reglas de la semana gratis: un análisis por wallet con historial, 100 en total
-  (`FREE_QUOTA_TOTAL`), y como mucho 3 por conexión (`FREE_PER_IP`, ADR 0035). Reabrir casos es gratis para
+- Los visitantes tienen las reglas de la semana gratis: un análisis por wallet con historial
+  (`FREE_PER_WALLET`; 0 saca ese tope), 100 en total (`FREE_QUOTA_TOTAL`), y como mucho 3 por conexión
+  (`FREE_PER_IP`, ADR 0035). Reabrir casos es gratis para
   todos. `FREE_WALLET_FIRST_TX_BEFORE` en `api/.env` pide además que la wallet existiera antes de esa fecha.
 - La cookie es `Secure` (el túnel es https) y la IP del visitante se toma a través de los dos proxies
   (`TRUST_PROXY_HOPS=2`), así los límites por IP funcionan.

@@ -11,6 +11,7 @@ import {
   RECENT_CASES_MAX,
   statusEventSchema,
   type RouteName,
+  whitelistInputSchema,
 } from "../contract/index.js";
 import { CONTRACT_VERSION } from "../contract/version.js";
 import { errorStatus } from "../http/envelope.js";
@@ -79,6 +80,14 @@ export const ROUTE_DOCS: Record<RouteName, RouteDoc> = {
     /* navigator.sendBeacon sends its body as text/plain. */
     bodyTypes: ["application/json", "text/plain"],
     tag: "events",
+  },
+  joinWhitelist: {
+    method: "post",
+    path: "/whitelist",
+    summary: "Join the whitelist with an email and a Solana wallet; one row per wallet, never read back over the API (ADR 0044)",
+    status: 201,
+    body: whitelistInputSchema,
+    tag: "whitelist",
   },
   getLaunchSurvival: {
     method: "get",

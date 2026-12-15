@@ -140,7 +140,9 @@ function CaseSite() {
   const huntLine = hunt?.caseId === app.caseId ? {
     mint: hunt.mint,
     message,
-    phase
+    phase,
+    /* How much of the case ended, for the trail: it moves with the work, not only with the three states. */
+    done: MODULES.filter(m => TERMINAL.includes(statuses[m.id])).length / MODULES.length
   } : null;
 
   const book = useCaseBook(app);

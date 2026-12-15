@@ -20,7 +20,6 @@ import {
   text,
   timestamp,
   unique,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -447,9 +446,10 @@ export const evidenceRaw = pgTable(
 
 /**
  * The analysis queue (ADR 0023): every live build waits here for one of the build slots (5 at a
- * time). `free` entries spend the free week's quota, one per user (partial unique index); a
- * refresh on demand is an entry without quota. FIFO by `id`. `ip_key`: on a free entry, an HMAC of
- * the client's IP (ADR 0035), never the IP itself; it caps free analyses per connection.
+ * time). `free` entries spend the free week's quota, FREE_PER_WALLET per user (one by default;
+ * counted under the admission lock, AnalysisQueue.admitFree); a refresh on demand is an entry
+ * without quota. FIFO by `id`. `ip_key`: on a free entry, an HMAC of the client's IP (ADR 0035),
+ * never the IP itself; it caps free analyses per connection.
  */
 export const analysisQueue = pgTable(
   "analysis_queue",
@@ -472,7 +472,7 @@ export const analysisQueue = pgTable(
   },
   table => [
     check("analysis_queue_state_check", sql.raw(`${table.state.name} in ('waiting','building','done')`)),
-    uniqueIndex("analysis_queue_one_free_per_user").on(table.userId).where(sql`${table.free} and ${table.userId} is not null`),
+    index("analysis_queue_free_user_idx").on(table.userId).where(sql`${table.free} and ${table.userId} is not null`),
     index("analysis_queue_state_idx").on(table.state, table.id),
     index("analysis_queue_free_ip_idx").on(table.ipKey).where(sql`${table.free} and ${table.ipKey} is not null`),
   ],
@@ -491,6 +491,25 @@ export const serverKeys = pgTable("server_keys", {
 /** The funnel steps of `events.name`: the same list as EVENT_NAMES in src/contract/public.ts (events.test.ts checks it). */
 export const EVENT_NAMES_SQL =
   "'gate_viewed','example_opened','contract_submitted','case_requested','case_opened','case_built','wallet_prompted','wallet_signed','wallet_failed','module_opened','signal_opened','share_opened','link_copied','pdf_exported','watch_added','rebuild_requested','recent_case_opened','error_shown'";
+
+/**
+ * The whitelist (ADR 0044, contract-changes.md C40): one row per wallet, with the email it was left with
+ * (trimmed, lowercased). A wallet asked for again keeps its first row. Personal data: never logged, never
+ * served back over the API.
+ */
+export const whitelist = pgTable(
+  "whitelist",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    wallet: text("wallet").notNull().unique(),
+    email: text("email").notNull(),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [
+    check("whitelist_email_check", sql.raw(`char_length(${table.email.name}) between 3 and 254 and ${table.email.name} = lower(${table.email.name})`)),
+    check("whitelist_wallet_check", sql.raw(`${table.wallet.name} ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$'`)),
+  ],
+);
 
 /**
  * Anonymous funnel events (ADR 0030, contract-changes.md C32): a step of the funnel, when, and a

@@ -86,6 +86,8 @@ const created = (body: unknown) => parseOrFail(createCaseDataSchema, parseOrFail
 const code = (body: unknown) => parseOrFail(envelope, body, "envelope").error?.code;
 const queueOf = async (s: Setup) => parseOrFail(queueSummarySchema, parseOrFail(envelope, (await new HttpSession(s.api.url).call("GET", "/queue")).body, "q").data, "queue");
 const mint = () => testWallet().address;
+const freeUsedOf = async (session: HttpSession) =>
+  parseOrFail(z.object({ free_analysis_used: z.boolean() }).loose(), parseOrFail(envelope, (await session.call("GET", "/auth/me")).body, "me").data, "me").free_analysis_used;
 
 async function user(s: Setup, wallet: TestWallet = testWallet()): Promise<HttpSession> {
   const session = new HttpSession(s.api.url);
@@ -156,6 +158,38 @@ describe("free queue", () => {
     const second = await alice.call("POST", "/cases", { mint: mint() });
     expect(second.status).toBe(403);
     expect(code(second.body)).toBe("free_analysis_used");
+  });
+
+  it("FREE_PER_WALLET raises a wallet's share: that many, then free_analysis_used", async () => {
+    const s = await setup({ FREE_PER_WALLET: "2" });
+    const alice = await user(s);
+    for (let i = 0; i < 2; i++) expect((await alice.call("POST", "/cases", { mint: mint() })).status).toBe(201);
+    expect(await freeUsedOf(alice)).toBe(true);
+    const third = await alice.call("POST", "/cases", { mint: mint() });
+    expect(third.status).toBe(403);
+    expect(code(third.body)).toBe("free_analysis_used");
+    expect(parseOrFail(envelope, third.body, "envelope").error?.message).toContain("its 2 free analyses");
+    /* Another wallet still has its own share. */
+    expect((await (await user(s)).call("POST", "/cases", { mint: mint() })).status).toBe(201);
+  });
+
+  it("FREE_PER_WALLET=0 turns the cap per wallet off; the week's quota still ends it", async () => {
+    const s = await setup({ FREE_PER_WALLET: "0", FREE_QUOTA_TOTAL: "3" });
+    const alice = await user(s);
+    for (let i = 0; i < 3; i++) expect((await alice.call("POST", "/cases", { mint: mint() })).status).toBe(201);
+    expect(await freeUsedOf(alice)).toBe(false);
+    const late = await alice.call("POST", "/cases", { mint: mint() });
+    expect(late.status).toBe(403);
+    expect(code(late.body)).toBe("quota_exhausted");
+    expect(await queueOf(s)).toMatchObject({ free_total: 3, free_used: 3, free_left: 0, open: false });
+  });
+
+  it("by default a wallet that took its free analysis reads free_analysis_used", async () => {
+    const s = await setup();
+    const alice = await user(s);
+    expect(await freeUsedOf(alice)).toBe(false);
+    expect((await alice.call("POST", "/cases", { mint: mint() })).status).toBe(201);
+    expect(await freeUsedOf(alice)).toBe(true);
   });
 
   it("when the quota is full, a new mint answers quota_exhausted; the queue says it is closed", async () => {

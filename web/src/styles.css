@@ -1425,6 +1425,12 @@ table.term { font-size: var(--t-with); }
 .gate-page .wcard .who { font-size: var(--t-read); }
 .gate-page footer .tag-line { letter-spacing: 0; }
 footer .legal { font-size: var(--t-with); }
+/* The account on X: the third cell of the foot's first row, in the tag line's own type; a full-height
+   tap target, and a row of its own where the line does not fit beside it. */
+footer .wrap { grid-template-columns: auto minmax(0, 1fr) auto; }
+footer .foot-x { justify-self: end; display: inline-block; padding-block: 10px; font-size: var(--step--1); white-space: nowrap; }
+.gate-page footer .foot-x { font: 24px/1 var(--f-term); letter-spacing: 0; }
+@media (max-width: 760px) { footer .foot-x { grid-column: 1 / -1; justify-self: start; } }
 
 @media (max-width: 719px) {
   :root { --t-read: 16px; --t-with: 14px; --t-head: 24px; }
@@ -1791,6 +1797,17 @@ footer .legal { font-size: var(--t-with); }
 .wallet-dialog .wallet-dialog-note { margin-bottom: 1rem; }
 .wallet-dialog .btn { min-height: 44px; }
 .wallet-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The whitelist: the wallet dialog with two labelled fields; the error under them names the field it is about. */
+.whitelist-form { display: grid; gap: 6px; }
+.whitelist-form label { margin-top: 8px; color: var(--gray); }
+.whitelist-form input { width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--edge); border-radius: 0; }
+.whitelist-form input::placeholder { color: var(--dim); }
+.whitelist-form input:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+/* No color for a wrong field (each color means one thing in a case, direction C): a heavier rule in the text color. */
+.whitelist-form input[aria-invalid="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.whitelist-form .wallet-dialog-error { color: var(--fg); margin: 4px 0 0; }
+.whitelist-form .btn { margin-top: 12px; justify-self: start; }
 .archive { scroll-margin-top: 1.5rem; }
 .archive .archive-form { gap: 8px; margin-top: 1rem; }
 .archive-form input { padding: 10px 12px; border: 1px solid var(--edge); min-height: 44px; }

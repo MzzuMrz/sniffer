@@ -1,0 +1,113 @@
+/* The film's look is the app's: a terminal in a black tube, JetBrains Mono to read, VT323 for the shell and
+   the figures, gray for hierarchy, teal for a thread you can pull, cyan for the one you pulled. */
+@font-face { font-family: "JBM"; src: url("/assets/fonts/JetBrainsMono-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+@font-face { font-family: "JBM"; src: url("/assets/fonts/JetBrainsMono-Medium.ttf") format("truetype"); font-weight: 500 700; font-display: block; }
+
+:root {
+  --fg: #f4f5f4; --gray: #9a9e9c; --dim: #7d817f; --line: #262928; --edge: #5f6361;
+  --teal: #6fd3c7; --cyan: #00ffff; --amber: #e2b04a;
+  --f-term: "VT323", monospace; --f-art: "JBM", monospace;
+  --bloom: drop-shadow(0 0 1px rgb(244 245 244 / 0.55)) drop-shadow(0 0 12px rgb(244 245 244 / 0.22));
+}
+html, body { margin: 0; background: #0c0c0c; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #0c0c0c; color: var(--fg);
+  font-family: var(--f-art); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+p, h1, h2, ul, ol { margin: 0; padding: 0; }
+.dim { color: var(--dim); } .gray { color: var(--gray); } .teal { color: var(--teal); } .cyan { color: var(--cyan); } .amber { color: var(--amber); }
+
+.tube { position: absolute; inset: 16px; border-radius: 26px / 32px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #050807 0%, #000 70%); box-shadow: 0 0 0 1px #1d1d1d;
+  text-shadow: 0 0 0.35em color-mix(in srgb, currentColor 24%, transparent); }
+.tube::before { content: ""; position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  background: linear-gradient(rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.10) 50%); background-size: 100% 4px; }
+.tube::after { content: ""; position: absolute; inset: 0; z-index: 31; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 50%, transparent 74%, rgb(0 0 0 / 0.28) 93%, rgb(0 0 0 / 0.55) 100%); }
+.crop { position: absolute; inset: 16px; z-index: 32; pointer-events: none; }
+.crop i { position: absolute; width: 20px; height: 20px; border: 0 solid var(--dim); }
+.crop .c1 { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+.crop .c2 { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+.crop .c3 { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+.crop .c4 { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+.scene { position: absolute; inset: 0; }
+.scene > * { position: absolute; }
+.blk { display: block; color: var(--fg); overflow: visible; filter: var(--bloom); }
+
+/* ---- what stays on screen ---- */
+.hud { position: absolute; z-index: 20; white-space: pre; }
+.hud-l { left: 44px; top: 20px; font: 30px/1 var(--f-term); color: var(--gray); letter-spacing: 0.04em; }
+.hud-l b { font-weight: 400; color: var(--fg); }
+.hud-r { right: 44px; top: 27px; font: 17px/1 var(--f-art); color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+.hud-r .dot { color: var(--teal); }
+.hud-rule { left: 44px; right: 44px; top: 966px; font: 16px/1 var(--f-art); color: var(--edge); overflow: hidden; text-align: right; text-shadow: none; }
+.hud-ps1 { left: 44px; top: 992px; font: 34px/1 var(--f-term); color: var(--fg); }
+.hud-ps1 .who { color: var(--teal); }
+.hud-ps1 .cmd { color: var(--fg); }
+.hud-layer { right: 44px; top: 1000px; font: 18px/1 var(--f-art); color: var(--dim); letter-spacing: 0.06em; }
+.hud-layer b { font-weight: 400; color: var(--fg); }
+
+/* ---- shared pieces ---- */
+.big { font: 150px/0.9 var(--f-term); letter-spacing: 0.01em; white-space: pre; }
+.mid { font: 64px/1 var(--f-term); white-space: pre; }
+.meta { font: 25px/1.5 var(--f-art); color: var(--gray); white-space: pre; }
+.q { font: 500 36px/1.35 var(--f-art); color: var(--teal); white-space: pre; }
+.rule { height: 0; border-top: 2px solid var(--edge); }
+.mud { font: 44px/1 var(--f-term); text-transform: uppercase; letter-spacing: 0.02em; white-space: pre; }
+.mud .mk { color: var(--teal); }
+.say { font: 27px/1.45 var(--f-art); color: var(--fg); white-space: pre-wrap; }
+.note { font: 19px/1.5 var(--f-art); color: var(--dim); white-space: pre-wrap; text-shadow: none; }
+.num { font: 250px/0.82 var(--f-term); white-space: pre; }
+.lbl { font: 24px/1.3 var(--f-art); color: var(--teal); white-space: pre-wrap; }
+.lvl { font: 24px/1 var(--f-art); color: var(--gray); white-space: pre; }
+.tag { font: 17px/1 var(--f-art); color: #000; background: var(--amber); padding: 6px 10px; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: none; }
+.kv { font: 23px/1.75 var(--f-art); color: var(--gray); white-space: pre; }
+.kv b { font-weight: 400; color: var(--fg); }
+
+/* ---- the camera over a capture ---- */
+.cam { overflow: hidden; background: #000; box-shadow: 0 0 0 1px var(--line), 0 0 60px rgb(111 211 199 / 0.06); text-shadow: none; }
+.cam .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.cam img { display: block; }
+.cam .spot { position: absolute; box-shadow: 0 0 0 9000px rgb(0 0 0 / 0.66); outline: 2px solid var(--cyan); outline-offset: 2px; opacity: 0; }
+
+/* ---- markets ---- */
+.mk-panel { width: 850px; }
+.mk-panel > * { position: absolute; }
+.mk-head { left: 0; top: 0; font: 46px/1 var(--f-term); white-space: pre; }
+.mk-sub { left: 0; top: 54px; font: 21px/1 var(--f-art); color: var(--gray); white-space: pre; }
+.chart { left: 0; top: 104px; width: 850px; height: 300px; border-left: 2px solid var(--edge); border-bottom: 2px solid var(--edge); text-shadow: none; }
+.chart .col { position: absolute; bottom: 0; width: 17px; background: var(--fg); box-shadow: 0 0 10px rgb(244 245 244 / 0.25); }
+.chart .tick { position: absolute; bottom: -34px; font: 17px/1 var(--f-art); color: var(--dim); transform: translateX(-50%); }
+.chart .top { position: absolute; left: 0; right: 0; top: 40px; border-top: 2px dashed var(--line); }
+.chart .toplbl { position: absolute; left: 12px; top: 12px; font: 16px/1 var(--f-art); color: var(--dim); }
+.chart .mark { position: absolute; font: 19px/1.3 var(--f-art); color: var(--teal); white-space: pre; }
+.mk-num { left: 0; top: 468px; font: 170px/0.85 var(--f-term); white-space: pre; }
+.mk-lbl { left: 0; top: 618px; font: 23px/1.4 var(--f-art); color: var(--teal); white-space: pre; }
+
+/* ---- track record ---- */
+.cells { display: flex; gap: 12px; }
+.cells i { width: 46px; height: 46px; border: 2px solid var(--edge); box-sizing: border-box; }
+.cells i.on { background: var(--fg); border-color: var(--fg); box-shadow: 0 0 16px rgb(244 245 244 / 0.3); }
+.tl { height: 2px; background: var(--edge); transform-origin: 0 50%; }
+.tl-node { width: 14px; height: 14px; background: var(--fg); transform: translate(-7px, -6px); }
+.tl-node.peak { background: var(--cyan); box-shadow: 0 0 18px var(--cyan); }
+.tl-text { font: 20px/1.35 var(--f-art); color: var(--gray); white-space: pre; }
+.tl-text b { font-weight: 400; color: var(--fg); }
+
+/* ---- the evidence file ---- */
+.file { font: 25px/1.6 var(--f-art); white-space: pre; }
+.file .no { color: var(--edge); } .file .plus { color: var(--teal); } .file .k { color: var(--gray); }
+.verify { font: 36px/1 var(--f-term); color: var(--gray); letter-spacing: 0.06em; border-left: 6px solid var(--teal); padding-left: 16px; white-space: pre; }
+.link { font: 25px/1 var(--f-art); color: var(--cyan); white-space: pre; }
+
+/* ---- the report ---- */
+.page { background: #fff; box-shadow: 0 30px 80px rgb(0 0 0 / 0.8), 0 0 0 1px #333; overflow: hidden; }
+.page img { display: block; width: 100%; }
+
+/* ---- the study ---- */
+canvas.field { image-rendering: pixelated; }
+
+/* ---- the close ---- */
+.cta { font: 500 30px/1 var(--f-art); white-space: pre; }
+.cta .btn { display: inline-flex; gap: 0.7em; padding: 0.55em 0.9em; background: var(--fg); color: #000; text-shadow: none; box-shadow: 0 0 22px rgb(244 245 244 / 0.2); }
+.credits { font: 19px/1.7 var(--f-art); color: var(--dim); white-space: pre; text-shadow: none; }
+.tree { font: 30px/1.4 var(--f-term); color: var(--gray); white-space: pre; }
+.tree b { font-weight: 400; color: var(--fg); }

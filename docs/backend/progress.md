@@ -1741,3 +1741,53 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
   por la API en live sobre la misma base. Con sesión anónima, el evaluador devolvió 401 para un mint
   archivado y el archivo devolvió 200 con su build. Se probaron los dos recorridos en escritorio y móvil.
 - Verificación aprobada con 775 pruebas de API, 140 de web, 6 de Chromium y OpenAPI 1.14.0.
+
+## Sesión 2026-12-15 · tope por wallet configurable para la evaluación
+
+- Pedido de la autoridad técnica: que el jurado pueda analizar más de un mint sin estar en `ADMIN_WALLETS`.
+  El "uno por wallet" estaba fijo en el código y en un índice único parcial. Ahora es `FREE_PER_WALLET`
+  (1 por defecto; 0: sin tope por wallet), con la migración 0017 que cambia ese índice por uno común. El tope
+  se cuenta bajo el lock de admisión, como el cupo y el tope por conexión (revisión en el ADR 0023).
+- `free_analysis_used` en `/auth/me` y `/auth/verify` dice si la wallet ya tomó todos los que puede; sin tope,
+  nunca. El contrato no cambia: mismo campo, mismo código de error, OpenAPI 1.14.0 igual.
+- Con el tope apagado siguen valiendo la wallet con historial, `FREE_QUOTA_TOTAL`, `FREE_PER_IP`, los límites
+  por minuto y `DAILY_CREDIT_CAP`.
+- La web no se tocó: la línea del prompt sigue diciendo "1 free analysis" aunque la wallet pueda tomar más.
+- Verificación: tres pruebas nuevas en `queue.test.ts`. `pnpm verify` falló tres veces seguidas por una sola
+  prueba, distinta cada vez y siempre de tiempos (ventana por minuto, reapertura en menos de 1 s, cierre de un
+  test a los 30 s), con la máquina en carga 77; cada una pasa sola. Con los mismos pasos y
+  `vitest run --maxWorkers=3` pasaron typecheck, lint, 778 pruebas, build y `openapi:check`. Ninguna prueba
+  existente se tocó.
+- Producción (`sniffer.mmrzz.com`, 2026-12-15 18:50 UTC): el commit `339428e` corre con `FREE_PER_WALLET=0` en
+  `api/.env`. La migración 0017 se aplicó al arrancar y la API quedó lista sin reinicios ni errores. Quedó
+  abierto: no se probó con una wallet real que tome dos análisis (gasta créditos); `FREE_PER_IP` sigue en 3 y
+  el cupo en 99 de 100.
+
+## Sesión 2026-12-15 · cuenta de X en el pie y el loader del gate
+
+- Pedido de la autoridad técnica sobre `web/`. El pie del sitio enlaza `x.com/Sniffer_CO` (una sola vez, fuera
+  del primer pantallazo, en pestaña nueva) y `index.html` declara `twitter:site`. No se agregó un evento de
+  conteo: la lista de eventos es cerrada (C32).
+- El gato que espera en el loader queda perdido: el signo de pregunta parpadea, le cae una gota y mira para
+  atrás y para adelante. Con movimiento reducido queda quieto, con el signo y la gota fijos.
+- La barra del loader ya no salta entre tres valores. Avanza cuadro a cuadro hacia lo que terminó de verdad
+  (secciones terminadas sobre el total) o, mientras no termina nada, hacia lo que sugiere el tiempo, cada vez
+  más lento y sin pasar de 0,9; solo el resumen listo la lleva al final. El gato camina de parada en parada.
+- Verificación: 144 pruebas de web y build. En Chromium se midió una corrida del ejemplo: la barra sube sin
+  saltos de 0 a 1 y sin errores de consola. No se corrió `test:e2e` ni se probó en vivo una espera larga, el
+  estado `ended` ni el modo de movimiento reducido en navegador.
+
+## Sesión 2026-12-15 · whitelist
+
+- Pedido de la autoridad técnica: un link en el inicio a un formulario con mail y wallet que guarde en
+  Postgres. `POST /whitelist` (C40, ADR 0044, contrato 1.15.0), tabla `whitelist` (migración 0018), una
+  fila por wallet; el mail no se loguea. En el gate, "join the whitelist" abre un diálogo de dos campos;
+  `/#whitelist` lo abre directo. El mock y el build estático no muestran el link.
+- Verificación: 7 pruebas de API nuevas (alta, repetido, mail compartido, datos inválidos, CSRF, límite por
+  IP, nada en logs) y 4 de web. En Chromium, contra la API y un Postgres local, el formulario guardó dos
+  filas (escritorio y 375 px) con el mail en minúsculas, devolvió el foco al link y `/#whitelist` abrió el
+  diálogo; la base de prueba se borró. Sin doble opt-in ni ruta de baja (ADR 0044).
+- `pnpm verify` por pasos: typecheck y lint verdes; `vitest run --maxWorkers=3` con la máquina a carga ~200
+  dio 744 verdes y 22 timeouts de 60 s en cinco archivos (`live`, `memory`, `queue`, `replay-case`,
+  `flood`), ninguno de la whitelist; con la carga en ~30 esos cinco pasan (43 de 43). Build y
+  `openapi:check` (1.15.0, aditivo) verdes. Ningún test existente se modificó.

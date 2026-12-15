@@ -25,7 +25,10 @@ export const messages = {
   refreshUnauthenticated: "Sign in with your wallet to rebuild a case with fresh data.",
   walletNotEligible: "This wallet has no earlier transactions. Free analyses need a wallet with at least one.",
   historyUnavailable: "This wallet's history could not be checked right now. Try again in a minute.",
-  freeAnalysisUsed: "This wallet already used its free analysis. Cases already analyzed still open for free.",
+  freeAnalysisUsed: (perWallet: number) =>
+    perWallet === 1
+      ? "This wallet already used its free analysis. Cases already analyzed still open for free."
+      : `This wallet already used its ${perWallet} free analyses. Cases already analyzed still open for free.`,
   /* ADR 0035: "connection", not "network" (the chain is the network). */
   walletTooNew: (before: Date) =>
     `This wallet's first transaction is from ${before.toISOString().slice(0, 10)} or later. Free analyses need a wallet that was in use before the free week. Cases already analyzed still open for free.`,
@@ -46,6 +49,8 @@ export const messages = {
   badStudyDay: "at is a day as YYYY-MM-DD.",
   noStudySnapshot: (day: string | undefined) => (day === undefined ? "The survival study has no picture yet." : `The survival study has no picture of ${day}.`),
   badStudyFilter: "launchpad is a launchpad id, outcome one of d1, d7, d30 or faded7, deployers one of 0, 1-9 or 10+, and cursor one given by the last page.",
+  badWhitelistEmail: "Enter a valid email address.",
+  badWhitelistWallet: "That is not a Solana wallet address: use base58, 32 to 44 characters, no 0, O, I or l.",
   badEvents: "Send a visit id, the mode and 1 to 20 events of the known names, each with at most 6 small props.",
   bodyTooLarge: (max: number) => `This request is too large: at most ${max.toLocaleString("en-US")} bytes.`,
   /* Hardening B12. */

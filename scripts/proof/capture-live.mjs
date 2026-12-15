@@ -13,11 +13,11 @@ const folder = new URL("output/long-tail/", repo);
 await mkdir(folder, { recursive: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
+  viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2,
   reducedMotion: "reduce", acceptDownloads: true, serviceWorkers: "block",
 });
 const file = name => fileURLToPath(new URL(name, folder));
-const capture = {};
+const capture = { boxes: {} };
 const blocked = [];
 await context.addInitScript(() => Object.defineProperty(navigator, "sendBeacon", { value: () => true }));
 await context.route("**/*", route => {
@@ -42,8 +42,11 @@ async function open(view) {
   await page.locator(`#app-main[data-route='GET /cases/${caseId}/modules/${view}']`).waitFor({ timeout: 40000 });
   await page.evaluate(() => document.fonts.ready);
 }
-async function shot(name) {
+/** Saves the frame and where the named elements sit in it, in CSS pixels, so the edit can point at them. */
+async function shot(name, marks = {}) {
   await page.screenshot({ path: file(name), animations: "disabled" });
+  capture.boxes[name] = {};
+  for (const [key, locator] of Object.entries(marks)) capture.boxes[name][key] = await locator.first().boundingBox();
 }
 
 try {
@@ -66,14 +69,45 @@ try {
   await open("deployer");
   await page.getByText(dep.data.pattern.text, { exact: true }).first().waitFor();
   await page.getByText("Data by Coingecko API", { exact: false }).first().waitFor();
-  await shot("02-deployer.png");
+  await shot("02-deployer.png", {
+    pattern: page.getByText(dep.data.pattern.text, { exact: true }),
+    level: page.getByText(dep.data.pattern.level, { exact: true }),
+    funded: page.locator("[data-ev=E-63]"),
+    credit: page.getByText("Data by Coingecko API", { exact: false }),
+  });
+  const after7 = page.getByText("Still trading after 7 days", { exact: true });
+  await after7.first().evaluate(element => element.scrollIntoView({ block: "center" }));
+  await shot("02b-track-record.png", {
+    best: page.getByText("Earlier launches' best peak", { exact: true }),
+    after7,
+    after30: page.getByText("Still trading after 30 days", { exact: true }),
+  });
 
   const launchPanel = page.locator(".panel.launches");
   await launchPanel.waitFor();
   await launchPanel.evaluate(element => element.scrollIntoView({ block: "start" }));
   const launchRow = launchPanel.locator("li").filter({ has: page.getByRole("link", { name: ":3 pool on GeckoTerminal", exact: true }) });
   assert.equal(await launchRow.getByRole("link").getAttribute("href"), launch.chart.pool_url);
-  await shot("03-launches.png");
+  const row = token => launchPanel.locator("li").filter({ has: page.getByRole("link", { name: `${token} pool on GeckoTerminal`, exact: true }) });
+  await shot("03-launches.png", { first: launchRow, second: row("Ike"), panel: launchPanel });
+
+  // The whole deployer page in one tall frame, so the film's camera can travel down the launches.
+  await page.setViewportSize({ width: 1440, height: 4200 });
+  await page.evaluate(() => { for (const el of [document.scrollingElement, document.querySelector("#app-main")]) el?.scrollTo(0, 0); });
+  await page.getByText(dep.data.pattern.text, { exact: true }).first().waitFor();
+  await page.waitForTimeout(300);
+  await shot("07-deployer-tall.png", {
+    pattern: page.getByText(dep.data.pattern.text, { exact: true }),
+    level: page.getByText(dep.data.pattern.level, { exact: true }),
+    funded: page.locator("[data-ev=E-63]"),
+    panel: launchPanel,
+  });
+  capture.rows = await launchPanel.locator("li").evaluateAll(items => items.map(item => {
+    const box = item.getBoundingClientRect();
+    return { x: box.x, y: box.y, width: box.width, height: box.height, text: item.innerText };
+  }));
+  capture.launches = dep.data.launches;
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   const evidenceButton = page.locator("[data-ev=E-63]").first();
   await evidenceButton.click();
@@ -82,13 +116,16 @@ try {
   const signature = citation.data.signatures?.[0] ?? citation.data.ref;
   await drawer.getByRole("link").filter({ hasText: /Solscan/i }).first().waitFor();
   assert(await drawer.locator(`a[href$="/${signature}"]`).count() > 0, "the rendered evidence links to the captured transaction");
-  await shot("04-evidence.png");
+  await shot("04-evidence.png", { drawer, cite: evidenceButton });
 
   await page.goto(`${origin}/#proof`, { waitUntil: "domcontentloaded" });
   const historical = page.locator("figure").filter({ hasText: "A real study snapshot" });
   await historical.waitFor();
+  // The page above the figure grows as its media loads, so settle it before framing the figure.
+  await page.waitForLoadState("networkidle");
+  await historical.locator("img").evaluate(image => image.decode());
   await historical.evaluate(element => element.scrollIntoView({ block: "center" }));
-  await shot("06-recorded-study.png");
+  await shot("06-recorded-study.png", { study: historical });
 
   await open("deployer");
   capture.download = null;

@@ -1,8 +1,6 @@
 import { Body, Controller, Get, Inject, Post, Req, Res } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { and, eq } from "drizzle-orm";
 import { authNonceInputSchema, authVerifyInputSchema } from "../contract/index.js";
-import { analysisQueue } from "../db/schema.js";
 import { walletEligible } from "../auth/eligibility.js";
 import { verifySignature } from "../auth/siws.js";
 import { isDayCapRefusal } from "../providers/errors.js";
@@ -121,12 +119,8 @@ export class AuthController {
     return send(reply, this.runtime, ok("getQueue", "GET /queue", await this.runtime.queue.summary(new Date())));
   }
 
+  /** `free_analysis_used`: the wallet took every free analysis it may take (FREE_PER_WALLET; never, without a cap). */
   private async freeUsed(userId: string): Promise<boolean> {
-    const [row] = await this.runtime.database.db
-      .select({ id: analysisQueue.id })
-      .from(analysisQueue)
-      .where(and(eq(analysisQueue.userId, userId), eq(analysisQueue.free, true)))
-      .limit(1);
-    return row !== undefined;
+    return this.runtime.queue.walletShareTaken(userId);
   }
 }

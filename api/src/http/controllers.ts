@@ -116,7 +116,10 @@ export class CasesController {
   }
 }
 
-/** Routes about everyone's cases and the funnel, not one visitor's: no session behind them (C31, C32). */
+/**
+ * Routes about everyone's cases and the funnel, not one visitor's: no session behind them (C31, C32). And
+ * the whitelist (C40): a write that names nobody's session, behind the usual session and CSRF token.
+ */
 @Controller()
 export class PublicController {
   constructor(
@@ -132,6 +135,11 @@ export class PublicController {
   @Post("events")
   async recordEvents(@Res() reply: FastifyReply, @Body() body: unknown): Promise<void> {
     await send(reply, this.runtime, this.api.recordEvents(body));
+  }
+
+  @Post("whitelist")
+  async joinWhitelist(@Res() reply: FastifyReply, @Body() body: unknown): Promise<void> {
+    await send(reply, this.runtime, this.api.joinWhitelist(body));
   }
 
   @Get("launch-survival")

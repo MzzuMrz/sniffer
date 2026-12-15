@@ -20,3 +20,4 @@ export * from "./shared.js";
 export * from "./signals.js";
 export * from "./snapshots.js";
 export * from "./watches.js";
+export * from "./whitelist.js";

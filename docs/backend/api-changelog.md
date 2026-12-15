@@ -9,6 +9,12 @@ cerrado, un campo obligatorio nuevo en un pedido): se avisa acá antes de public
 agrega (rutas, campos opcionales, códigos de error). Los códigos de error son un conjunto abierto: ante
 uno desconocido, mostrar `error.message`.
 
+## 1.15.0 · 2026-12-15 · whitelist (additive)
+
+`POST /whitelist` with `{ email, wallet }` joins the whitelist (C40, ADR 0044): `201 { joined: true }`,
+the same answer for a wallet already on it; `bad_request` names the wrong field. The browser client has
+`joinWhitelist({ email, wallet })`. Nothing reads the list back.
+
 ## 1.14.0 · 2026-12-15 · mint archive and evaluator (additive)
 
 An exact `mint` filter on `GET /recent-cases` returns finished public matches with their `build_id`.

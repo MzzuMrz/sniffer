@@ -6,8 +6,8 @@ import { BuildStore, type BuildRow, type CaseRow, type StatusChange } from "../s
 /*
  * The analysis queue (ADR 0023, docs/tokenomics.md section 1): every live build waits here for one
  * of `concurrency` slots, first come first served. A free analysis spends one of `freeTotal` for
- * the free week, at most one per user; a mint that already has a case never spends one (it answers
- * the existing case). Reserving the quota, opening the case and creating its build happen in one
+ * the free week, at most `perWallet` per user (one, unless FREE_PER_WALLET says otherwise); a mint that
+ * already has a case never spends one (it answers the existing case). Reserving the quota, opening the case and creating its build happen in one
  * transaction under one lock, so two requests can never both take the last place. At most
  * `perIp` free analyses come from one connection (ADR 0035), counted under the same lock.
  */
@@ -19,6 +19,8 @@ export type QueueConfig = {
   closesAt: Date | null;
   /** A free analysis needs a wallet whose first transaction came before this (ADR 0035); null: any earlier one. */
   walletFirstTxBefore: Date | null;
+  /** Free analyses per wallet over the whole week (1); 0: no cap. */
+  perWallet: number;
   /** Free analyses per connection (ADR 0035, `ip_key`); 0: no cap. */
   perIp: number;
   /** Builds running at once (5). */
@@ -54,12 +56,7 @@ export class AnalysisQueue {
       if (this.config.closesAt !== null && now.getTime() >= this.config.closesAt.getTime()) return { ok: false, reason: "week_over" };
       const [used] = await tx.select({ n: count() }).from(analysisQueue).where(eq(analysisQueue.free, true));
       if ((used?.n ?? 0) >= this.config.freeTotal) return { ok: false, reason: "quota_exhausted" };
-      const [mine] = await tx
-        .select({ id: analysisQueue.id })
-        .from(analysisQueue)
-        .where(and(eq(analysisQueue.free, true), eq(analysisQueue.userId, input.userId)))
-        .limit(1);
-      if (mine !== undefined) return { ok: false, reason: "free_used" };
+      if (await AnalysisQueue.walletShareTakenIn(tx, this.config.perWallet, input.userId)) return { ok: false, reason: "free_used" };
       const ipKey = input.ipKey ?? null;
       if (ipKey !== null && this.config.perIp > 0) {
         const [fromHere] = await tx
@@ -73,6 +70,20 @@ export class AnalysisQueue {
       await tx.insert(analysisQueue).values({ caseId: kase.id, buildId: build.id, userId: input.userId, free: true, ipKey, enqueuedAt: now });
       return { ok: true, kase, build, change, queue: await AnalysisQueue.stateIn(tx, build.id) ?? { state: "waiting", position: null, free: true } };
     });
+  }
+
+  /** Whether `userId` already took every free analysis a wallet may take (`perWallet`; 0: never). */
+  async walletShareTaken(userId: string): Promise<boolean> {
+    return AnalysisQueue.walletShareTakenIn(this.db, this.config.perWallet, userId);
+  }
+
+  private static async walletShareTakenIn(tx: Pick<Db, "select">, perWallet: number, userId: string): Promise<boolean> {
+    if (perWallet <= 0) return false;
+    const [mine] = await tx
+      .select({ n: count() })
+      .from(analysisQueue)
+      .where(and(eq(analysisQueue.free, true), eq(analysisQueue.userId, userId)));
+    return (mine?.n ?? 0) >= perWallet;
   }
 
   /**

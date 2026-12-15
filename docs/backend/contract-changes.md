@@ -985,3 +985,9 @@ vault observations. A schedule evaluation does not imply these accounts were rea
 
 - `GET /recent-cases?mint=<address>` searches finished public cases for an exact Solana mint before applying the result limit. It returns an empty list if no finished public case matches. Each match includes the optional `build_id` for that finished build.
 - `POST /cases?evaluate=true` requires a signed-in wallet before opening or starting a case. The evaluator uses this flag. Existing clients can continue to use the original `POST /cases` behavior.
+
+## C40 · Whitelist (1.15.0)
+
+- `POST /whitelist` with `{ email, wallet }` stores an email and a Solana wallet (ADR 0044). It answers
+  `201` with `{ joined: true }`, also when the wallet was already on the list, and `bad_request` with a
+  message that names the wrong field. Only the real API has it; the mock and `web/js/` do not change.

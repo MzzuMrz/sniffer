@@ -10,6 +10,7 @@ import { SceneCat } from "./SceneCat.jsx";
 import { HuntTrack } from "./HuntTrack.jsx";
 import { Crop } from "./ui.jsx";
 import { SceneArt, SceneGround } from "./GateScene.jsx";
+import { WhitelistDialog, canJoinWhitelist } from "./Whitelist.jsx";
 import { WalletDialog } from "./Wallet.jsx";
 import { Evs, Key, St } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
@@ -160,10 +161,13 @@ function gateNote(app) {
  * A new analysis puts its status and the link to the case in place of the contract prompt.
  * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }>,
  *           onEnter: () => void,
- *           hunt?: { mint: string, message: string, phase: string } | null, onOpenNow?: () => void }} props
+ *           hunt?: { mint: string, message: string, phase: string, done: number } | null, onOpenNow?: () => void }} props
  */
 export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
   const [ready, setReady] = useState(false);
+  /* The whitelist opens from its link, and straight away from a shared link to /#whitelist. */
+  const [whitelistOpen, setWhitelistOpen] = useState(() => canJoinWhitelist() && typeof location === "object" && location.hash === "#whitelist");
+  const whitelistLink = useRef(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const input = useRef(null);
   const inv = useInvestigate({ app, onInvestigate });
@@ -194,7 +198,7 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
         <SceneArt>
           {/* The name, as the art the scene opens with: the logotype assembling. */}
           <h1 className="gate-name"><GateLogotype id="mark" onReady={() => setReady(true)} /></h1>
-          {hunt ? <HuntTrack phase={hunt.phase} /> : <SceneCat id="gate-cat" />}
+          {hunt ? <HuntTrack phase={hunt.phase} done={hunt.done} /> : <SceneCat id="gate-cat" />}
         </SceneArt>
         <SceneGround />
         <p className="gate-pitch" id="gate-pitch">Holders, deployer and linked wallets, with the transaction behind every link.</p>
@@ -217,6 +221,11 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
           )}
           <InvestigateError inv={inv} app={app} id="gate-ca" input={input} />
           <div className="gate-alt">
+            {canJoinWhitelist() ? (
+              <button className="cmd" type="button" id="gate-whitelist" ref={whitelistLink} aria-haspopup="dialog" onClick={() => setWhitelistOpen(true)}>
+                join the whitelist
+              </button>
+            ) : null}
             <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {app.canSignIn ? <a className="cmd" href="#archive">search the public archive</a> : null}
             <a className="cmd" id="gate-proof" href="#proof" aria-label="watch the 28-second proof reel · recorded data">recorded proof reel · 28s</a>
@@ -234,6 +243,12 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
             ) : null}
             <p className="gate-note" id="gate-note">{gateNote(app)}</p>
           </div>
+          {whitelistOpen ? (
+            <WhitelistDialog wallet={app.me.wallet ?? ""} returnFocus={whitelistLink} onClose={() => {
+              setWhitelistOpen(false);
+              if (location.hash === "#whitelist") history.replaceState(null, "", location.pathname + location.search);
+            }} />
+          ) : null}
           {connectOpen ? (
             <WalletDialog app={app} mint={input.current?.value} onClose={() => setConnectOpen(false)}
               onSignedIn={() => input.current?.focus()} />
@@ -289,6 +304,9 @@ export function SiteFooter() {
       <div className="wrap">
         <MarkIcon />
         <p className="tag-line">sniffer · onchain research, in one place</p>
+        {/* The project's account, where a page's contact goes: at the foot, off the gate's one action. */}
+        <a className="foot-x" id="foot-x" href="https://x.com/Sniffer_CO" target="_blank" rel="noopener noreferrer"
+          aria-label="Sniffer on X, @Sniffer_CO (opens in a new tab)">@Sniffer_CO on X ↗</a>
         <p className="legal">{LIVE
           ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Sniffer does not give financial advice or trading recommendations."
           : "The interactive example uses fictional data. The recorded runs above use dated historical data; this hosted build has no live API. Sniffer does not give financial advice or trading recommendations."}</p>

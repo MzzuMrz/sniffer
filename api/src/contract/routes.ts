@@ -13,6 +13,7 @@ import { shareDataSchema } from "./share.js";
 import { signalsDataSchema } from "./signals.js";
 import { snapshotSchema, snapshotsDataSchema } from "./snapshots.js";
 import { deletedWatchDataSchema, watchSchema, watchesDataSchema } from "./watches.js";
+import { whitelistJoinedSchema } from "./whitelist.js";
 
 /**
  * One route of the contract: the shape of `meta.route`, the payload it answers with and the
@@ -56,7 +57,8 @@ export const routes = {
 
 /**
  * Routes only the real API has: sign-in and the free week's queue (contract-changes.md C20, C21),
- * the cases anyone can open (C31), anonymous funnel events (C32) and the survival study (C34).
+ * the cases anyone can open (C31), anonymous funnel events (C32), the survival study (C34) and the
+ * whitelist (C40).
  */
 export const serverRoutes = {
   authNonce: defineRoute(/^POST \/auth\/nonce$/, authNonceDataSchema, ["bad_request"]),
@@ -69,6 +71,7 @@ export const serverRoutes = {
   recordEvents: defineRoute(/^POST \/events$/, eventsAcceptedSchema, ["bad_request"]),
   getLaunchSurvival: defineRoute(/^GET \/launch-survival$/, launchSurvivalSchema, ["bad_request", "not_found"]),
   listStudyTokens: defineRoute(/^GET \/launch-survival\/tokens$/, studyTokensSchema, ["bad_request"]),
+  joinWhitelist: defineRoute(/^POST \/whitelist$/, whitelistJoinedSchema, ["bad_request"]),
 } as const;
 
 /** Every route of the real API: the mock's and the server's own. */
