@@ -51,10 +51,10 @@ function siteMeta() {
       if (!/^https:\/\/[^\s"<>]+$/.test(site)) return html;
       const tags = [
         ["property", "og:url", `${site}/`],
-        ["property", "og:image", `${site}/og.png`],
+        ["property", "og:image", `${site}/og-sniffer.png`],
         ["property", "og:image:width", "1600"],
         ["property", "og:image:height", "900"],
-        ["name", "twitter:image", `${site}/og.png`]
+        ["name", "twitter:image", `${site}/og-sniffer.png`]
       ];
       return html.replace("</head>", `${tags.map(([k, n, v]) => `<meta ${k}="${n}" content="${v}">`).join("\n")}\n</head>`);
     }
