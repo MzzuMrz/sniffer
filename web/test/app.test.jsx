@@ -24,10 +24,10 @@ const wide = q => ({ matches: q === "(min-width: 1100px)", media: q, addEventLis
 /** A command's label as a wide screen shows it (the short word a narrow screen shows instead is left out). */
 const label = el => [...el.childNodes].filter(n => !n.classList?.contains("short")).map(n => n.textContent).join("");
 
-/** Renders the page, goes past the gate into the example case, and waits for the node it opens on: the answer, 01. summary. */
+/** Opens the mock's case by its link (the home opens none), and waits for the node it opens on: the answer, 01. summary. */
 async function boot() {
+  history.replaceState(null, "", "/?case=0142");
   const page = render(<App />);
-  fireEvent.click(document.getElementById("enter-example"));
   await opened("summary");
   return page;
 }
@@ -47,28 +47,28 @@ beforeEach(() => {
 });
 
 describe("gate", () => {
-  it("opens on the gate with three findings of the example case, and enters it", async () => {
-    render(<App />);
+  it("opens on the gate with no case and no example to enter; a link to a case opens it on its answer", async () => {
+    const page = render(<App />);
     expect(main()).toBeNull();
-    const findings = document.querySelectorAll("#findings .findings li");
-    expect(findings.length).toBe(3);
-    expect([...document.querySelectorAll("#findings button.ev")].map(b => b.dataset.ev)).toEqual(["E-04", "E-09", "E-03", "E-05", "E-06", "E-07"]);
-    /* What it is and for which tokens, the contract field, and the example, on the first screen (the CTA is not behind the mark's animation). */
+    /* No example case on the home: none of its findings, no game played on its wallets, no way into it. */
+    for (const gone of ["#findings", "#spot", "#enter-example"]) expect(document.querySelector(gone), gone).toBeNull();
+    expect(document.querySelector(".gate").textContent).not.toMatch(/example case|0142/i);
+    /* What it is and for which tokens and the contract field, on the first screen (the CTA is not behind the mark's animation). */
     const gate = document.querySelector(".gate");
     /* As a MUD's login screen: what Sniffer is in one sentence under the art, then one prompt that asks for the contract. */
     expect(document.getElementById("gate-pitch").textContent).toBe("Holders, deployer and linked wallets, with the transaction behind every link.");
     expect(gate.querySelector("label[for='gate-ca']").textContent).toBe("What is your contract:");
     expect(document.getElementById("gate-ca")).toBeTruthy();
     expect(gate.querySelector(".gate-act").classList.contains("reveal")).toBe(false);
-    /* The other way in is one key, drawn as a key: brackets are the evidence's alone. */
-    expect(document.getElementById("enter-example").textContent).toBe("e see the example case");
-    expect(document.querySelector("#enter-example kbd.key").textContent).toBe("e");
-    /* One prompt, and the other way in is one key: e opens the example, never while typing in the field. */
-    fireEvent.keyDown(document.getElementById("gate-ca"), { key: "e" });
-    expect(document.querySelector(".gate")).toBeTruthy();
+    /* e opened the example; it opens nothing now. The scroll cue goes to the recorded proof. */
     fireEvent.keyDown(document.body, { key: "e" });
-    /* The case opens on its answer, and the stage says which node it is on. */
-    await opened("summary");
+    expect(document.querySelector(".gate")).toBeTruthy();
+    expect(main()).toBeNull();
+    expect(location.search).toBe("");
+    expect(gate.querySelector(".gate-down").getAttribute("href")).toBe("#proof");
+    page.unmount();
+    /* A link to a case opens it on its answer, and the stage says which node it is on. */
+    await boot();
     expect(head().textContent).toBe("01. Research summary");
     expect(location.hash).toBe("#summary");
     expect(document.querySelector(".gate")).toBeNull();
@@ -86,8 +86,13 @@ describe("gate", () => {
     expect(motd()).toBeTruthy();
   });
 
-  it("a link to a case module skips the gate", async () => {
+  it("a link to a case module skips the gate; a module with no case names nothing to open", async () => {
     history.replaceState(null, "", "/#security");
+    const page = render(<App />);
+    expect(document.querySelector(".gate")).toBeTruthy();
+    expect(main()).toBeNull();
+    page.unmount();
+    history.replaceState(null, "", "/?case=0142#security");
     render(<App />);
     await opened("security");
     expect(document.getElementById("gate-ca")).toBeNull();
@@ -131,7 +136,7 @@ describe("case shell", () => {
   });
 
   it("opens the node named in the URL hash, and keeps it there", async () => {
-    history.replaceState(null, "", "/#funding");
+    history.replaceState(null, "", "/?case=0142#funding");
     render(<App />);
     await opened("funding");
     expect(location.hash).toBe("#funding");
@@ -417,38 +422,6 @@ describe("watchlists", () => {
     fireEvent.click(main().querySelector("#alerts-seen"));
     await waitFor(() => expect(main().querySelector(".mod-head").textContent).toContain("all seen"));
     expect(main().querySelector("#alerts-seen")).toBeNull();
-  });
-});
-
-describe("spot the cluster", () => {
-  it("is played on the gate: scores the picks, names the exchange trap, and opens the holder map", async () => {
-    render(<App />);
-    const card = id => document.querySelector(`#spot-cards [data-w="${id}"]`);
-    const check = document.getElementById("spot-check");
-    expect(check.disabled).toBe(true);
-    for (const id of ["subj", "w2", "w3", "b7"]) fireEvent.click(card(id));
-    expect(document.getElementById("spot-count").textContent).toBe("4 wallets picked.");
-    expect(card("subj").getAttribute("aria-pressed")).toBe("true");
-
-    fireEvent.click(check);
-    const result = document.getElementById("spot-result");
-    expect(result.hidden).toBe(false);
-    expect(result.querySelector(".score").textContent).toBe("3 of 4 linked wallets found, 1 false positive.");
-    expect(result.textContent).toContain("The exchange-funded pair is the classic trap");
-    expect(card("w4").textContent).toContain("Linked · missed");
-    fireEvent.click(card("d6"));
-    expect(card("d6").getAttribute("aria-pressed")).toBe("false");
-
-    fireEvent.click(document.getElementById("spot-reset"));
-    for (const id of ["subj", "w2", "w3", "w4"]) fireEvent.click(card(id));
-    fireEvent.click(check);
-    expect(result.querySelector(".score").textContent).toBe("4 of 4, no false positives. That is the whole group.");
-
-    fireEvent.click(document.getElementById("spot-map"));
-    await opened("holders");
-    /* The stage paints on the node asked for, and the URL names it. */
-    expect(head().textContent).toBe("03. Holder connections");
-    expect(location.hash).toBe("#holders");
   });
 });
 
@@ -992,7 +965,7 @@ describe("more of the references (step 7)", () => {
 
 describe("clean (step 8)", () => {
   it("says each thing once and never explains the page to its reader", async () => {
-    render(<App />);
+    const page = render(<App />);
     const gate = document.querySelector(".gate");
     /* The first screen: no entry line, no system lines, and the product's limits are said at the foot. */
     expect(gate.querySelector(".enter-line, #gate-sys, .scene-heads")).toBeNull();
@@ -1008,13 +981,12 @@ describe("clean (step 8)", () => {
     expect(onX[0].target).toBe("_blank");
     expect(onX[0].rel).toBe("noopener noreferrer");
     expect(onX[0].getAttribute("aria-label")).toMatch(/new tab/);
-    /* Below it: the rules in a line each, the game without its manual, and no changelog. */
+    /* Below it: the rules in a line each, and no changelog. */
     expect([...document.querySelectorAll("#principles .rules li")].map(li => li.textContent)).toEqual(
       ["Every link has a reason.", "Facts, indications, hypotheses.", "Gaps stay visible.", "No verdicts, no buy signals."]);
-    expect(document.querySelector("#spot .sec-head").textContent).not.toContain("Pick the wallets");
     expect(document.getElementById("changelog")).toBeNull();
-    fireEvent.click(document.getElementById("enter-example"));
-    await opened("summary");
+    page.unmount();
+    await boot();
     /* The case: no entry line and no cat beside the index; the summary's own disclaimer is the foot's. */
     expect(document.querySelector("#app .enter, #side-cat")).toBeNull();
     expect(main().textContent).not.toContain("No score and no recommendation");

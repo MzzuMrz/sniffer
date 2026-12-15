@@ -1,10 +1,16 @@
 """Builds the Long Tail film and its teaser from the captures capture-live.mjs took.
-     python3 scripts/proof/render-live-demo.py            picture, then sound
-     python3 scripts/proof/render-live-demo.py --sound    only the sound, over the pictures already drawn
-render-film.mjs draws the picture from film/film.html; wired.py is the bed. The film is narrated when Kokoro
-(kokoro-onnx, a free voice model that runs locally) can be imported and KOKORO_DIR holds kokoro-v1.0.onnx and
-voices-v1.0.bin; a cut without narration is written either way, because the picture carries its own text. The
-teaser has no voice. Output: output/long-tail/. Needs Node with Playwright's Chromium, NumPy and ffmpeg.
+     python3 scripts/proof/render-live-film.py            picture, then sound
+     python3 scripts/proof/render-live-film.py --sound    only the sound, over the pictures already drawn
+render-film.mjs draws the picture from film/film.html; wired.py is the bed. The narrator is SNIFFER_VOICE,
+family:voice, and every voice is free and runs on this machine:
+  qwen3:<speaker>        Qwen3-TTS 1.7B CustomVoice (Apache-2.0) through mlx-audio, Apple silicon
+  vibevoice:<name>       VibeVoice Realtime 0.5B (MIT) through mlx-audio: Carter, Davis, Frank, Mike
+  chatterbox:default     Chatterbox Turbo (MIT) through mlx-audio
+  kokoro:<voice>         kokoro-onnx, with KOKORO_DIR holding kokoro-v1.0.onnx and voices-v1.0.bin
+The mlx-audio voices need the script run by a Python that has mlx-audio (pip install mlx-audio). Each sentence
+is kept in output/long-tail/film/voice, so a later run reads it back without any model. A cut without narration
+is written either way, because the picture carries its own text. The teaser has no voice. Output:
+output/long-tail/. Needs Node with Playwright's Chromium, NumPy and ffmpeg.
 """
 import hashlib
 import json
@@ -23,10 +29,14 @@ from wired import SR, make_wired, under, write  # noqa: E402
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "output/long-tail"
 WORK = OUT / "film"
-VOICE = os.environ.get("SNIFFER_VOICE", "af_heart")
+VOICE = os.environ.get("SNIFFER_VOICE", "qwen3:ryan")
 SPEED = float(os.environ.get("SNIFFER_VOICE_SPEED", "1.0"))
 LEAD, GAP = 0.9, 0.32     # seconds before a scene's first sentence, and between sentences
-NAMES = {"film": "sniffer-live-demo", "teaser": "sniffer-teaser"}
+NAMES = {"film": "sniffer-live-film", "teaser": "sniffer-teaser"}
+STYLE = "Calm, warm and grounded. A natural documentary narrator, unhurried and conversational."
+MLX = {"qwen3": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16",
+       "vibevoice": "mlx-community/VibeVoice-Realtime-0.5B-fp16",
+       "chatterbox": "mlx-community/chatterbox-turbo-fp16"}
 
 # What is written for the eye and what is said: figures and names a voice model would stumble on.
 SPOKEN = [
@@ -50,15 +60,38 @@ def spoken(text):
     return text
 
 
-def narrator():
-    folder = os.environ.get("KOKORO_DIR")
-    if not folder:
-        return None
-    try:
-        from kokoro_onnx import Kokoro
-    except ImportError:
-        return None
-    return Kokoro(str(Path(folder) / "kokoro-v1.0.onnx"), str(Path(folder) / "voices-v1.0.bin"))
+class Narrator:
+    """The voice SNIFFER_VOICE names. The model loads on the first sentence that is not kept yet."""
+
+    def __init__(self, voice):
+        self.family, _, self.name = voice.partition(":")
+        if self.family not in (*MLX, "kokoro"):
+            raise SystemExit(f"SNIFFER_VOICE={voice}: the family is one of {', '.join((*MLX, 'kokoro'))}")
+        self.model = None
+
+    def load(self):
+        if self.family == "kokoro":
+            from kokoro_onnx import Kokoro
+            folder = Path(os.environ["KOKORO_DIR"])
+            return Kokoro(str(folder / "kokoro-v1.0.onnx"), str(folder / "voices-v1.0.bin"))
+        from mlx_audio.tts.utils import load_model
+        return load_model(MLX[self.family])
+
+    def create(self, text):
+        """One sentence as samples and their rate. The seed comes from the sentence, so a rerun says it the same way."""
+        self.model = self.model or self.load()
+        if self.family == "kokoro":
+            return self.model.create(text, voice=self.name, speed=SPEED, lang="en-us")
+        import mlx.core as mx
+        mx.random.seed(int(hashlib.sha1(text.encode()).hexdigest()[:8], 16))
+        if self.family == "qwen3":
+            parts = self.model.generate_custom_voice(text=text, speaker=self.name, language="English", instruct=STYLE)
+        elif self.family == "vibevoice":
+            parts = self.model.generate(text=text, voice=f"en-{self.name}_man")
+        else:
+            parts = self.model.generate(text=text)
+        parts = list(parts)
+        return np.concatenate([np.asarray(r.audio, dtype=np.float32).reshape(-1) for r in parts]), parts[0].sample_rate
 
 
 def say(model, text):
@@ -67,12 +100,11 @@ def say(model, text):
     cache = WORK / "voice" / f"{hashlib.sha1(f'{VOICE}|{SPEED}|{said}'.encode()).hexdigest()[:16]}.npy"
     if cache.exists():
         return np.load(cache)
-    samples, rate = model.create(said, voice=VOICE, speed=SPEED, lang="en-us")
+    samples, rate = model.create(said)
     samples = np.asarray(samples, dtype=np.float64).reshape(-1)
     loud = np.flatnonzero(np.abs(samples) > 0.01)
     samples = samples[max(0, loud[0] - rate // 50):loud[-1] + rate // 10]
-    factor = SR // rate
-    up = np.fft.irfft(np.fft.rfft(samples), len(samples) * factor) * factor
+    up = np.fft.irfft(np.fft.rfft(samples), round(len(samples) * SR / rate)) * SR / rate   # to SR, from any rate
     spectrum = np.fft.rfft(up)
     f = np.fft.rfftfreq(len(up), 1 / SR)
     up = np.fft.irfft(spectrum / np.sqrt(1 + (75 / np.maximum(f, 1e-6)) ** 8), len(up))   # nothing below the voice
@@ -131,7 +163,7 @@ def main(kind, draw):
     name = NAMES[kind]
     bed = make_wired(timeline)
     write(WORK / f"{kind}.bed.wav", bed)
-    model = narrator() if any(scene["vo"] for scene in timeline["scenes"]) else None
+    model = Narrator(VOICE) if any(scene["vo"] for scene in timeline["scenes"]) else None
     if model is None:
         mux(picture, WORK / f"{kind}.bed.wav", -15, OUT / f"{name}.mp4")
         return

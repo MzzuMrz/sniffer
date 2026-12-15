@@ -2,7 +2,7 @@
 
 **Track** · Analytics, Data & Media  
 **Submission deadline** · 15 December 2026 at 23:59 UTC (20:59 in Argentina)  
-**Live demo** · <https://sniffer.mmrzz.com>  
+**Live product** · <https://sniffer.mmrzz.com>  
 **Real case for judges** · <https://sniffer.mmrzz.com/?case=ifcred9501am#deployer>
 
 The listing's public form definition contains six required fields and one optional feedback field. It specifies a video of up to three minutes and does not publish text character limits. Check the signed-in form for any additional validation. Every figure below was read from the public case on 15 Dec 2026, from its build of 13 Dec at 23:33 UTC, or from the dated study record. [Official track and form](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/) · [Release gate](../backend/hackathon-release.md)
@@ -19,9 +19,9 @@ https://github.com/MzzuMrz/sniffer
 
 The judge README has to be on the default branch before this link goes into the form.
 
-### 2 · Demo video
+### 2 · Video
 
-Upload `output/long-tail/sniffer-live-demo.mp4` to YouTube, Loom or X with `sniffer-live-demo.en.vtt` as English captions. Paste the link after confirming playback in a signed-out window. The film runs 2:44. `sniffer-live-demo-no-voice.mp4` is the same cut without narration. [Video script and capture notes](demo-script.md)
+Upload `output/long-tail/sniffer-live-film.mp4` to YouTube, Loom or X with `sniffer-live-film.en.vtt` as English captions. Paste the link after confirming playback in a signed-out window. The film runs 2:44. `sniffer-live-film-no-voice.mp4` is the same cut without narration. [Video script and capture notes](film-script.md)
 
 ### 3 · Project name and one-line pitch
 

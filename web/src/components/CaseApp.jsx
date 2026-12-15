@@ -159,9 +159,9 @@ function CaseError({ app }) {
   return (
     <div role="alert">
       <p className="mod-sub">{app.caseError}</p>
-      <p className="mod-sub">Press / to paste a contract, or open the example case.</p>
-      {/* ?case=0142, not "./": the landing's first screen is the gate. */}
-      <a className="btn ghost small" href="?case=0142">Open the example case</a>
+      <p className="mod-sub">Press / to paste a contract, or go back to the start.</p>
+      {/* "./": the bare address, the gate, which opens no case. */}
+      <a className="btn ghost small" href="./">Back to the start</a>
     </div>
   );
 }

@@ -1,5 +1,5 @@
-/* The gate: the logotype assembling, what Sniffer is in one line, the wallet-gated evaluator and
-   the example case. The public archive is separate. The contract
+/* The gate: the logotype assembling, what Sniffer is in one line and the wallet-gated evaluator.
+   The public archive is separate. The contract
    field's error and the recent cases are shared with the stage's prompt (Prompt.jsx). Each thing is said
    once and nothing explains the page to its reader (step 8, docs/design/step-8-clean.md). */
 import { useEffect, useRef, useState } from "react";
@@ -12,20 +12,13 @@ import { Crop } from "./ui.jsx";
 import { SceneArt, SceneGround } from "./GateScene.jsx";
 import { WhitelistDialog, canJoinWhitelist } from "./Whitelist.jsx";
 import { WalletDialog } from "./Wallet.jsx";
-import { Evs, Key, St } from "./ui.jsx";
+import { Key } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
 import { looksLikeMint } from "../lib/wallet.js";
 import { track } from "../lib/track.js";
 
 const SR_ONLY = { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" };
 const short = a => (a && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a || "");
-
-/** Three findings of the example case, worded as the fixture words them (js/data.js). */
-const FINDINGS = [
-  { level: "fact", text: "Created on pump.fun on 2026-03-12 at 17:05 UTC, migrated to PumpSwap the next day with its LP burned.", ev: ["E-04", "E-09"] },
-  { level: "fact", text: `${A.funder} sent the deployer 24.00 SOL, 18 minutes before launch.`, ev: ["E-03"] },
-  { level: "fact", text: "The same wallet funded three wallets that bought 18.4% of supply in the first four minutes.", ev: ["E-05", "E-06", "E-07"] }
-];
 
 /** A contract handed over in the URL (?mint=…): a page reopened inside a wallet app picks up where it was. */
 function mintFromUrl() {
@@ -147,7 +140,7 @@ export function CaseArchive() {
   );
 }
 
-/** What is true now, in one line beside the other ways in: the demo's data, or what a live gate reads. */
+/** What is true now, in one line beside the other ways in: the mock's data, or what a live gate reads. */
 function gateNote(app) {
   if (!app.canSignIn) return "demo · fictional data";
   const week = app.quota ? (app.quota.open ? ` · ${app.quota.left} of ${app.quota.total} free this week` : " · free week over") : "";
@@ -157,13 +150,12 @@ function gateNote(app) {
 /**
  * The first screen, as a MUD's login screen (board p.3): the scene across the tube (the mark, the cat with
  * the one instruction, the sky, the ground), what Sniffer is in one sentence, and one prompt that asks for
- * the contract, with the only filled button on the page. Then the example case and the other ways in.
+ * the contract, with the only filled button on the page. Then the other ways in.
  * A new analysis puts its status and the link to the case in place of the contract prompt.
  * @param {{ app: object, onInvestigate: (mint: string) => Promise<{ ok: boolean, error: object | null }>,
- *           onEnter: () => void,
  *           hunt?: { mint: string, message: string, phase: string, done: number } | null, onOpenNow?: () => void }} props
  */
-export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
+export function Gate({ app, onInvestigate, hunt = null, onOpenNow }) {
   const [ready, setReady] = useState(false);
   /* The whitelist opens from its link, and straight away from a shared link to /#whitelist. */
   const [whitelistOpen, setWhitelistOpen] = useState(() => canJoinWhitelist() && typeof location === "object" && location.hash === "#whitelist");
@@ -173,17 +165,16 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
   const inv = useInvestigate({ app, onInvestigate });
   useEffect(() => { track("gate_viewed"); }, []);
 
-  /* One prompt, and two keys for the other ways in: e the example, c a wallet. Never while typing. */
+  /* One prompt, and one key for the other way in: c a wallet. Never while typing. */
   useEffect(() => {
     const onKey = e => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (e.target instanceof Element && e.target.closest("input, textarea, select")) return;
-      if (e.key === "e") { e.preventDefault(); onEnter(); }
-      else if (e.key === "c" && app.canSignIn && !app.me.wallet && !app.me.signing) { e.preventDefault(); setConnectOpen(true); }
+      if (e.key === "c" && app.canSignIn && !app.me.wallet && !app.me.signing) { e.preventDefault(); setConnectOpen(true); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onEnter, app.canSignIn, app.me.wallet, app.me.signing]);
+  }, [app.canSignIn, app.me.wallet, app.me.signing]);
 
   function submit(e) {
     e.preventDefault();
@@ -211,7 +202,7 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
           ) : (
             <form className="ca-form gate-form" id="gate-form" autoComplete="off" onSubmit={submit}>
               <label htmlFor="gate-ca" className="gate-ask">What is your contract:</label>
-              {/* Live: empty (or the contract a wallet app reopened the page with). The mockup keeps the example filled in. */}
+              {/* Live: empty (or the contract a wallet app reopened the page with). The mock keeps its one mint filled in. */}
               <input id="gate-ca" name="ca" spellCheck={false} ref={input} onChange={inv.clearError} defaultValue={LIVE ? mintFromUrl() : A.mint}
                 placeholder={LIVE ? "Paste a Solana token mint" : undefined} />
               <button className="btn" type="submit" disabled={inv.busy}>
@@ -226,7 +217,6 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
                 join the whitelist
               </button>
             ) : null}
-            <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {app.canSignIn ? <a className="cmd" href="#archive">search the public archive</a> : null}
             <a className="cmd" id="gate-proof" href="#proof" aria-label="watch the 28-second proof reel · recorded data">recorded proof reel · 28s</a>
             {/* The survival study: public, no wallet (ADR 0038). */}
@@ -255,28 +245,7 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
           ) : null}
         </div>
       </div>
-      <a className="gate-down reveal" href="#findings">what it does<span aria-hidden="true">↓</span></a>
-    </section>
-  );
-}
-
-/** Three findings of the example case, each with its level and the evidence behind it. */
-export function Findings({ onEnter }) {
-  return (
-    <section className="quiet" id="findings">
-      <div className="wrap">
-        <MudHead>example · case 0142 · $GRAIN (fictional)</MudHead>
-        <h2>Three findings, each with the transaction behind it.</h2>
-        <ol className="findings">
-          {FINDINGS.map((f, i) => (
-            <li key={f.text}>
-              <span className="n">{`0${i + 1}`}</span>
-              <p>{f.text}</p>
-              <span className="lv"><St kind={f.level} /><Evs ids={f.ev} /></span>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <a className="gate-down reveal" href="#proof">what it does<span aria-hidden="true">↓</span></a>
     </section>
   );
 }
@@ -308,7 +277,7 @@ export function SiteFooter() {
         <a className="foot-x" id="foot-x" href="https://x.com/Sniffer_CO" target="_blank" rel="noopener noreferrer"
           aria-label="Sniffer on X, @Sniffer_CO (opens in a new tab)">@Sniffer_CO on X ↗</a>
         <p className="legal">{LIVE
-          ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Case 0142 ($GRAIN) is a fictional demo. Sniffer does not give financial advice or trading recommendations."
+          ? "Data read from Solana mainnet and public sources; every figure shows when it was read. Sniffer does not give financial advice or trading recommendations."
           : "The interactive example uses fictional data. The recorded runs above use dated historical data; this hosted build has no live API. Sniffer does not give financial advice or trading recommendations."}</p>
       </div>
     </footer>

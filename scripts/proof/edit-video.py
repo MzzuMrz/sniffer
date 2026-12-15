@@ -31,7 +31,7 @@ CUES = [
     (8, 13, 'Del número al token. Su mercado, su fecha y su fuente. Captura del 3 de diciembre de 2026.'),
     (13, 18, 'Cada mercado, su historia. Cuatro mercados independientes. Replay de registros del 2 de diciembre de 2026, sin consultas nuevas.'),
     (18, 23, 'La prueba va con vos. PDF técnico, datos y fuentes para reproducir el resultado.'),
-    (23, 28, 'Sniffer. Abrí. Verificá. Reproducí. Pruebas históricas adjuntas; el caso de la demo interactiva es ficticio.'),
+    (23, 28, 'Sniffer. Abrí. Verificá. Reproducí. Pruebas históricas adjuntas, con fecha y fuente.'),
 ]
 
 
@@ -202,13 +202,13 @@ def scene(index, t):
         x = 1245 + round(75 * (1 - ease(s/.75)))
         paste_card(im, report, x, 201, report_width)
         text(im, 'PDF TÉCNICO / REPLAY', 1245, 165, 20, CYAN)
-        chrome(im, index, t, 'PDF mostrado: replay histórico · el PDF del caso de ejemplo es ficticio')
+        chrome(im, index, t, 'PDF mostrado: replay histórico de mercados · sin consultas nuevas')
     else:
         text(im, 'DE LA PREGUNTA A LA EVIDENCIA.', W//2, 216, 28, CYAN, anchor='ma')
         draw_logo(im, 360, 343, 1200, ease(s/.75))
         entrance(im, 'Abrí. Verificá. Reproducí.', (W - font(60).getlength('Abrí. Verificá. Reproducí.')) / 2, 714, 60, s, .25)
         text(im, 'VIDEO · PDF · CAPTURAS · DATOS · GUÍA', W//2, 845, 26, MUTED, anchor='ma')
-        chrome(im, index, t, 'Pruebas históricas adjuntas · demo interactiva con datos ficticios')
+        chrome(im, index, t, 'Pruebas históricas adjuntas · cada dato con su fecha y su fuente')
     return im
 
 

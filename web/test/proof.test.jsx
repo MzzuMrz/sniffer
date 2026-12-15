@@ -4,7 +4,7 @@ import App from "../src/App.jsx";
 
 afterEach(() => history.replaceState(null, "", "/"));
 
-describe("recorded proof beside the fictional hosted example", () => {
+describe("recorded proof", () => {
   it("opens the proof section directly without entering a case, and distinguishes its sources", () => {
     history.replaceState(null, "", "/#proof");
     render(<App />);
@@ -13,7 +13,9 @@ describe("recorded proof beside the fictional hosted example", () => {
     expect(screen.getByRole("link", { name: /watch the 28-second proof reel/ }).getAttribute("href")).toBe("#proof");
     expect(within(section).getByText(/This hosted build is an interactive fictional demo/)).toBeTruthy();
     expect(within(section).getByText(/Four independent markets; no shared deployer is claimed/)).toBeTruthy();
-    expect(within(section).getByRole("link", { name: "Fictional example PDF" }).getAttribute("href")).toBe("proof/demo-case.pdf");
+    /* The fictional example case and its PDF are gone from the package. */
+    expect(section.querySelector('a[href*="demo-case"]')).toBeNull();
+    expect(within(section).queryByRole("link", { name: /example PDF/i })).toBeNull();
     expect(within(section).getByRole("link", { name: "Market replay PDF" }).getAttribute("href")).toBe("proof/markets-replay.pdf");
     const video = within(section).getByLabelText("Sniffer: 28-second proof reel of historical runs");
     expect(video.autoplay).toBe(false);

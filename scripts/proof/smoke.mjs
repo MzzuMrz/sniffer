@@ -46,23 +46,15 @@ try {
     await page.locator("#gate-proof").waitFor();
     const box = await page.locator("#gate-proof").boundingBox();
     assert(box && box.y + box.height <= viewport.height, "proof entry is on the first screen");
-    await page.locator("#enter-example").click();
-    await page.locator("#app-main[data-route='GET /cases/0142/modules/summary']").waitFor();
-    const download = page.waitForEvent("download");
-    await page.keyboard.press("x");
-    const dialog = page.getByRole("dialog", { name: "Export report" });
-    const format = viewport.width === 1440 ? "Executive" : "Forensic";
-    await dialog.getByRole("button", { name: new RegExp(`${format} report`) }).click();
-    const file = await download;
-    assert.match(file.suggestedFilename(), new RegExp(`^sniffer-case-0142-.*-${format.toLowerCase()}\\.pdf$`));
-    await file.saveAs(`${repo}build/proof/download-${viewport.width}.pdf`);
+    /* The home opens no case and offers no example to enter. */
+    assert.equal(await page.locator("#enter-example, #findings, #spot, #app-main").count(), 0, "no example case on the home");
     await context.close();
   }
   assert.deepEqual(errors, [], "no browser runtime errors");
   assert.deepEqual(broken, [], "no broken local resources");
   assert.deepEqual(apiCalls, [], "the published proof needs no API");
-  await writeFile(`${repo}build/proof/smoke.json`, JSON.stringify({ viewports: [1440, 375], errors, broken, apiCalls, video_played: true, pdf_downloads: 2 }, null, 2));
-  console.log("Built site: desktop and phone fit; video plays; all proof links work; both study paths return to proof; fictional PDF downloads; no API calls or browser errors.");
+  await writeFile(`${repo}build/proof/smoke.json`, JSON.stringify({ viewports: [1440, 375], errors, broken, apiCalls, video_played: true }, null, 2));
+  console.log("Built site: desktop and phone fit; video plays; all proof links work; both study paths return to proof; no example case on the home; no API calls or browser errors.");
 } finally {
   await browser.close();
   await new Promise(resolve => server.httpServer.close(resolve));

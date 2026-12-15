@@ -13,7 +13,7 @@ node scripts/proof/verify.mjs
 ```
 
 After building the web, `node scripts/proof/smoke.mjs` exercises the published journey at desktop and phone
-sizes: video playback, local proof links, both study URL forms, and the fictional PDF download, with no API.
+sizes: video playback, local proof links, both study URL forms, and a home with no example case, with no API.
 
 `prepare.mjs` replays `api/src/live/fixtures/coingecko-launch-markets.json` through the existing readers, with
 the same fixed clock as the existing tests. It has no real credentials, reads no `.env`, and refuses missing
@@ -31,7 +31,6 @@ python3 scripts/proof/edit-video.py
 The capture server uses port 5194 and the ordinary Vite configuration. Only the capture tool intercepts
 study requests with the frozen public payloads. The production site stays on its existing API/mock adapter.
 The local chart sheet imports `Spark` and the existing report's `drawLaunchSpark`; it is not built into the site.
-The separate case-0142 PDF comes from the unchanged `buildCaseReport` flow and is labeled fictional.
 
 Review the PNGs and every rendered PDF page in `build/proof/`. Then update and check the artifact manifest:
 
@@ -64,11 +63,11 @@ Install Playwright Chromium, FFmpeg and Python with PyMuPDF, Pillow and NumPy. R
 
 ```sh
 node scripts/proof/capture-live.mjs
-python3 scripts/proof/render-live-demo.py
+python3 scripts/proof/render-live-film.py
 ```
 
 The capture makes public reads and refuses mutation requests. It records the case build and linked evidence, and waits for the actual deployed PDF. Outputs go to the ignored `output/long-tail/` directory.
 
-The film is drawn, not screen-recorded: `film/film.html` is a page whose every frame is a function of time, built from the app's own logotype and cat and from the captures, and `render-film.mjs` steps it at 30 fps into FFmpeg. `wired.py` synthesises the sound from the same timeline, so cuts and landings fall where the picture puts them. `render-live-demo.py --sound` redoes only the sound. `node scripts/proof/render-film.mjs preview film 61.5` writes one frame, to check a layout.
+The film is drawn, not screen-recorded: `film/film.html` is a page whose every frame is a function of time, built from the app's own logotype and cat and from the captures, and `render-film.mjs` steps it at 30 fps into FFmpeg. `wired.py` synthesises the sound from the same timeline, so cuts and landings fall where the picture puts them. `render-live-film.py --sound` redoes only the sound. `node scripts/proof/render-film.mjs preview film 61.5` writes one frame, to check a layout.
 
-Narration is optional. With `kokoro-onnx` installed and `KOKORO_DIR` pointing at a folder with `kokoro-v1.0.onnx` and `voices-v1.0.bin`, the film is narrated by that local model and gets captions; a cut without voice is written either way. The words and what each scene shows are in [the script](../../docs/hackathon/demo-script.md).
+The narrator is a free voice model that runs on the machine, named by `SNIFFER_VOICE` (the script's header lists the voices; the mlx-audio ones need a Python with `mlx-audio`). Each sentence is kept in `output/long-tail/film/voice`, so a later run reads it back without the model. The narrated cut gets captions, and a cut without voice is written either way. The words and what each scene shows are in [the script](../../docs/hackathon/film-script.md).

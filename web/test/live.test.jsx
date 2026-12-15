@@ -114,10 +114,11 @@ const opened = (caseId, module) =>
     expect(main()?.dataset.route).toBe(`GET /cases/0142/modules/${module}`);
   }, { timeout: 6000 });
 
-/** Renders the page and goes past the gate the way a reader without a wallet does. */
+/** Renders the page on case 0142 by its link: the harness serves the mock's data under that id. The home
+    opens no case and offers no way into this one. */
 function renderInside() {
+  history.replaceState(null, "", "/?case=0142");
   render(<App />);
-  fireEvent.click(document.getElementById("enter-example"));
 }
 
 /** Opens the contract prompt from the stage's foot (the / command). */
@@ -214,8 +215,8 @@ describe("a case the API opened", () => {
     expect(document.getElementById("watch-btn")).toBeNull();
     expect(document.getElementById("case-meta").textContent).toBe("Case nope · Not available");
     expect(document.getElementById("motd-status").textContent).toBe("CASE nope NOT AVAILABLE · / ANALYZES ANOTHER");
-    /* Straight into the example case: "./" would land on the gate since the landing has one. */
-    expect(within(main()).getByText("Open the example case").getAttribute("href")).toBe("?case=0142");
+    /* The way out is the home: the gate, which opens no case. */
+    expect(within(main()).getByRole("link", { name: "Back to the start" }).getAttribute("href")).toBe("./");
   });
 
   it("a shared link (?case=…&view=findings) opens what people with the link see, past the gate", async () => {
@@ -255,7 +256,7 @@ describe("an analysis that could not start", () => {
 });
 
 describe("live landing", () => {
-  it("leaves the contract field empty, and labels the demo case as a fictional example", async () => {
+  it("leaves the contract field empty, and an old link to case 0142 still says it is the demo", async () => {
     renderInside();
     await opened("0142", "summary");
     const input = openPrompt();
@@ -428,7 +429,6 @@ describe("the wallet", () => {
 
   it("says how many free analyses are left, and that the wallet's is used once it analyzed a token", async () => {
     state.signedIn = true;
-    /* A session from an earlier visit opens on the gate (the bare address is the home): in through the example. */
     renderInside();
     await opened("0142", "summary");
     await waitFor(() => expect(allowance()).toContain("1 free analysis (63 of 100 left this week)"));
@@ -467,6 +467,7 @@ describe("the gate", () => {
     await waitFor(() => expect(document.activeElement).toBe(document.getElementById("gate-ca")));
     expect(main()).toBeNull();
     expect(location.search).not.toContain("case=");
+    expect(state.calls.filter(c => /^get(Case|Module) /.test(c))).toEqual([]);
   });
 
   it("the c key connects from the gate and stays there too", async () => {
@@ -490,6 +491,32 @@ describe("the gate", () => {
     expect(main()).toBeNull();
   });
 
+  it("the bare address opens no case: nothing about one is asked of the API, and no example is offered", async () => {
+    render(<App />);
+    await waitFor(() => expect(state.calls).toContain("getMe"));
+    await waitFor(() => expect(state.calls.some(c => c.startsWith("listRecentCases"))).toBe(true));
+    /* Long enough for a case read in the background to have been asked for. */
+    await new Promise(r => setTimeout(r, 300));
+    expect(state.calls.filter(c => /^get(Case|Module|Link|Evidence) /.test(c))).toEqual([]);
+    for (const gone of ["#enter-example", "#findings", "#spot"]) expect(document.querySelector(gone), gone).toBeNull();
+    /* No fictional case anywhere on the home: gate, archive, proof, rules, foot. */
+    expect(document.getElementById("top").textContent).not.toMatch(/0142|\$GRAIN|fictional|example case/i);
+    /* e opened the example; it opens nothing now. */
+    fireEvent.keyDown(document.body, { key: "e" });
+    expect(main()).toBeNull();
+    expect(location.search).toBe("");
+  });
+
+  it("a module with no case in the URL stays on the gate and asks for no case", async () => {
+    history.replaceState(null, "", "/#holders");
+    render(<App />);
+    await waitFor(() => expect(state.calls).toContain("getMe"));
+    await new Promise(r => setTimeout(r, 300));
+    expect(document.querySelector(".gate")).toBeTruthy();
+    expect(main()).toBeNull();
+    expect(state.calls.filter(c => /^get(Case|Module) /.test(c))).toEqual([]);
+  });
+
   it("without a wallet in the browser, the gate says how to get one and stays", async () => {
     render(<App />);
     fireEvent.click(document.getElementById("gate-connect"));
@@ -502,7 +529,7 @@ describe("the gate", () => {
     render(<App />);
     expect(document.querySelector(".gate").textContent).toContain("Solana tokens");
     expect(document.getElementById("gate-ca").placeholder).toBe("Paste a Solana token mint");
-    expect(document.getElementById("enter-example").textContent).toBe("e see the example case");
+    expect(document.getElementById("enter-example")).toBeNull();
     fireEvent.change(document.getElementById("gate-ca"), { target: { value: REAL_MINT } });
     fireEvent.submit(document.getElementById("gate-form"));
     const dialog = await screen.findByRole("dialog", { name: "Connect wallet" });

@@ -1,18 +1,17 @@
-/* The page has two stages. The gate: what Sniffer is, the contract field, the example case, cases
-   analyzed recently, then three findings, the cluster game and the rules. The stage: the case file,
-   fixed to the viewport. A link to a case or a module goes straight to the stage; the example and
-   asking for a case from the gate go there too. Connecting a wallet does not (it stays on the gate, on
-   the contract field), nor does a session from an earlier visit: the bare address is the home. Any way
-   in paints the stage on the node asked for: nothing scrolls to it.
+/* The page has two stages. The gate: what Sniffer is, the contract field, the case archive, the
+   recorded proof and the rules. The stage: the case file, fixed to the viewport. A link that names a
+   case goes straight to the stage; asking for a case from the gate goes there too. Connecting a wallet
+   does not (it stays on the gate, on the contract field), nor does a session from an earlier visit: the
+   bare address is the home, and it opens no case. Any way in paints the stage on the node asked for:
+   nothing scrolls to it.
    The case file's state lives in useCaseApp. The launch survival study (/launchpads) is a page of its own,
    with no case and no wallet. */
 import { useCallback, useEffect, useState } from "react";
-import { api, MODULES } from "./contract.js";
+import { MODULES } from "./contract.js";
 import { useCaseApp } from "./hooks/useCaseApp.js";
 import { EvidenceProvider } from "./components/Evidence.jsx";
 import { AddressBook, useCaseBook } from "./components/Addr.jsx";
-import { CaseArchive, Findings, Gate, Principles, SiteFooter } from "./components/Landing.jsx";
-import { SpotSection } from "./components/SpotGame.jsx";
+import { CaseArchive, Gate, Principles, SiteFooter } from "./components/Landing.jsx";
 import { CaseApp } from "./components/CaseApp.jsx";
 import { ToyBox } from "./components/ToyBox.jsx";
 import { MusicPlayer } from "./components/MusicPlayer.jsx";
@@ -29,10 +28,11 @@ export const onStudyPage = () => {
 const investigationNodes = NODES.filter(node => node.kind !== "ACT");
 const readable = status => status === "ready" || status === "partial";
 
-/** A link that names a case (?case=…) or a module (#holders) skips the gate. */
+/** A link that names a case (?case=…) skips the gate. A module alone (#holders) names no case: there is
+    no default case to open it in. */
 function linkedToWork() {
   try {
-    return new URLSearchParams(location.search).has("case") || MODULES.some(m => m.id === location.hash.slice(1));
+    return new URLSearchParams(location.search).has("case");
   } catch {
     return false;
   }
@@ -51,7 +51,7 @@ function CaseSite() {
 
   /* A new case requested from the gate stays there until the reader chooses to open it.
      A session from an earlier visit does not skip the gate: the bare address is the home, always. The stage
-     opens from a link to a case, from the example, or from asking for a case. */
+     opens from a link to a case, or from asking for a case. */
   const [hunt, setHunt] = useState(null);
 
   /* The name goes home: a bare address, on the gate. A history entry, so back returns to the case. */
@@ -68,24 +68,6 @@ function CaseSite() {
   }, []);
 
   const pickByHand = useCallback((id, how = "push") => { show(id, { history: how }); }, [show]);
-
-  const openExample = useCallback(id => {
-    if (!app.demo) {
-      const url = new URL(location.pathname, location.href);
-      url.searchParams.set("case", api.DEMO_CASE);
-      if (id) url.hash = id;
-      location.assign(url);
-      return;
-    }
-    setHunt(null);
-    if (id) pickByHand(id);
-    setStage("work");
-  }, [app.demo, pickByHand]);
-
-  const enter = useCallback(() => {
-    track("example_opened");
-    openExample();
-  }, [openExample]);
 
   const investigate = useCallback(async mint => {
     const res = await app.investigate(mint);
@@ -155,12 +137,9 @@ function CaseSite() {
       <>
         <EvidenceProvider caseId={app.caseId} buildId={app.buildId}>
           <main id="top" className="gate-page">
-            <Gate app={app} onInvestigate={investigateFromGate} onEnter={enter} hunt={huntLine} onOpenNow={finishHunt} />
+            <Gate app={app} onInvestigate={investigateFromGate} hunt={huntLine} onOpenNow={finishHunt} />
             <CaseArchive />
             <Proof />
-            <Findings onEnter={enter} />
-            {/* The best interactive demo for someone who does not know the product yet: here, before any case. */}
-            <SpotSection onSeeMap={() => openExample("holders")} />
             <Principles />
             <SiteFooter />
           </main>
