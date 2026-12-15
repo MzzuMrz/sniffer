@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const state = vi.hoisted(() => ({ calls: [], breakModule: null, requireWallet: false, signedIn: false, admin: false, listeners: [], newCase: null,
-  eligible: true, freeUsed: false, rebuild: null, createErrors: [], signals: null, moduleReadAt: {}, caseUnreadable: "" }));
+  eligible: true, freeUsed: false, rebuild: null, createErrors: [], signals: null, moduleReadAt: {}, caseUnreadable: "", whitelist: [], whitelistError: null }));
 const NEW_CASE = "abc123def456";
 const ARCHIVED_BUILD = "60a0630d-7253-4f6d-aded-7c25e99d9c0e";
 const REAL_MINT = "9XUCwCAVQVrZvSH2pRZQ1FbjU9kKJSgNv4XHBePEpump";
@@ -67,6 +67,12 @@ vi.mock("../src/contract.js", async importOriginal => {
       log("authVerify", wallet, signature.length > 40 ? "signed" : "unsigned");
       state.signedIn = true;
       return { ok: true, data: { wallet, free_analysis_used: state.freeUsed, ...(state.admin ? { admin: true } : {}), eligible: state.eligible }, error: null, meta: { route: "POST /auth/verify" } };
+    },
+    joinWhitelist: async ({ email, wallet }) => {
+      log("joinWhitelist", email, wallet);
+      if (state.whitelistError) return { ok: false, data: null, error: state.whitelistError, meta: { route: "POST /whitelist" } };
+      state.whitelist.push({ email, wallet });
+      return { ok: true, data: { joined: true }, error: null, meta: { read_at: "2026-12-15T19:00:00Z", sources: [], route: "POST /whitelist" } };
     },
     getMe: async () => {
       log("getMe");
@@ -150,6 +156,8 @@ beforeEach(() => {
   state.signals = null;
   state.moduleReadAt = {};
   state.caseUnreadable = "";
+  state.whitelist = [];
+  state.whitelistError = null;
   localStorage.clear();
   history.replaceState(null, "", "/");
   delete globalThis.phantom;
@@ -837,5 +845,63 @@ describe("one wallet in the frame", () => {
     expect(times(/\d{4}-\d\d-\d\d/g)).toBe(1);
     expect(times(/demo/gi)).toBe(0);
     expect(document.querySelectorAll("#app .pill")).toHaveLength(0);
+  });
+});
+
+describe("the whitelist", () => {
+  const openForm = async () => {
+    render(<App />);
+    const link = await screen.findByRole("button", { name: "join the whitelist" });
+    expect(link.getAttribute("aria-haspopup")).toBe("dialog");
+    /* On the gate, in the row of other ways in, not in place of the one filled button. */
+    expect(link.closest(".gate-alt")).not.toBeNull();
+    fireEvent.click(link);
+    return { link, dialog: await screen.findByRole("dialog", { name: "Join the whitelist" }) };
+  };
+
+  it("takes an email and a wallet, posts them, and says the wallet is on the list", async () => {
+    const { dialog } = await openForm();
+    fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: " cat@example.com " } });
+    fireEvent.change(within(dialog).getByLabelText("Solana wallet"), { target: { value: WALLET } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Join the whitelist" }));
+    await waitFor(() => expect(within(dialog).getByRole("status").textContent).toContain("You're on the list"));
+    expect(state.whitelist).toEqual([{ email: "cat@example.com", wallet: WALLET }]);
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+  });
+
+  it("checks both fields before sending, and says which one is wrong", async () => {
+    const { dialog } = await openForm();
+    const email = within(dialog).getByLabelText("Email");
+    const wallet = within(dialog).getByLabelText("Solana wallet");
+    fireEvent.change(email, { target: { value: "not-an-email" } });
+    fireEvent.change(wallet, { target: { value: WALLET } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Join the whitelist" }));
+    expect(within(dialog).getByRole("alert").textContent).toBe("Enter a valid email address.");
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(wallet.getAttribute("aria-invalid")).toBeNull();
+    fireEvent.change(email, { target: { value: "cat@example.com" } });
+    fireEvent.change(wallet, { target: { value: "0xabc" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Join the whitelist" }));
+    expect(within(dialog).getByRole("alert").textContent).toMatch(/Solana wallet/);
+    expect(wallet.getAttribute("aria-invalid")).toBe("true");
+    expect(state.whitelist).toEqual([]);
+    expect(state.calls.some(c => c.startsWith("joinWhitelist"))).toBe(false);
+  });
+
+  it("shows the API's refusal as it comes, and the form stays to try again", async () => {
+    state.whitelistError = { code: "rate_limited", message: "Too many requests. Try again in 40 s." };
+    const { dialog } = await openForm();
+    fireEvent.change(within(dialog).getByLabelText("Email"), { target: { value: "cat@example.com" } });
+    fireEvent.change(within(dialog).getByLabelText("Solana wallet"), { target: { value: WALLET } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Join the whitelist" }));
+    await waitFor(() => expect(within(dialog).getByRole("alert").textContent).toBe("Too many requests. Try again in 40 s."));
+    expect(within(dialog).getByLabelText("Email")).toBeTruthy();
+  });
+
+  it("closes with Close and gives the focus back to its link", async () => {
+    const { link, dialog } = await openForm();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Join the whitelist" })).toBeNull());
+    expect(document.activeElement).toBe(link);
   });
 });

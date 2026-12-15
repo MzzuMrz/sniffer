@@ -493,6 +493,25 @@ export const EVENT_NAMES_SQL =
   "'gate_viewed','example_opened','contract_submitted','case_requested','case_opened','case_built','wallet_prompted','wallet_signed','wallet_failed','module_opened','signal_opened','share_opened','link_copied','pdf_exported','watch_added','rebuild_requested','recent_case_opened','error_shown'";
 
 /**
+ * The whitelist (ADR 0044, contract-changes.md C40): one row per wallet, with the email it was left with
+ * (trimmed, lowercased). A wallet asked for again keeps its first row. Personal data: never logged, never
+ * served back over the API.
+ */
+export const whitelist = pgTable(
+  "whitelist",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    wallet: text("wallet").notNull().unique(),
+    email: text("email").notNull(),
+    createdAt: instant("created_at").notNull().defaultNow(),
+  },
+  table => [
+    check("whitelist_email_check", sql.raw(`char_length(${table.email.name}) between 3 and 254 and ${table.email.name} = lower(${table.email.name})`)),
+    check("whitelist_wallet_check", sql.raw(`${table.wallet.name} ~ '^[1-9A-HJ-NP-Za-km-z]{32,44}$'`)),
+  ],
+);
+
+/**
  * Anonymous funnel events (ADR 0030, contract-changes.md C32): a step of the funnel, when, and a
  * random id of one page load that the page keeps only in memory. Nothing that names a person or a
  * token: no IP, user agent, session, wallet, case id or mint. Purged after EVENTS_RETENTION_DAYS.

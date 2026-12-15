@@ -998,6 +998,8 @@ describe("clean (step 8)", () => {
     expect(gate.querySelector(".enter-line, #gate-sys, .scene-heads")).toBeNull();
     expect(gate.textContent).not.toMatch(/read-only|no advice|not trading/i);
     expect(document.querySelector("footer .legal").textContent).toContain("does not give financial advice");
+    /* The whitelist needs the real API: the mock and the static build offer no way in. */
+    expect(document.getElementById("gate-whitelist")).toBeNull();
     /* The project's account on X: once, at the foot, opening in a new tab without handing over the page. */
     const onX = [...document.querySelectorAll('a[href*="x.com"]')];
     expect(onX.map(a => a.getAttribute("href"))).toEqual(["https://x.com/Sniffer_CO"]);

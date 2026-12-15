@@ -10,6 +10,7 @@ import { SceneCat } from "./SceneCat.jsx";
 import { HuntTrack } from "./HuntTrack.jsx";
 import { Crop } from "./ui.jsx";
 import { SceneArt, SceneGround } from "./GateScene.jsx";
+import { WhitelistDialog, canJoinWhitelist } from "./Whitelist.jsx";
 import { WalletDialog } from "./Wallet.jsx";
 import { Evs, Key, St } from "./ui.jsx";
 import { useInvestigate } from "../hooks/useInvestigate.js";
@@ -164,6 +165,9 @@ function gateNote(app) {
  */
 export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
   const [ready, setReady] = useState(false);
+  /* The whitelist opens from its link, and straight away from a shared link to /#whitelist. */
+  const [whitelistOpen, setWhitelistOpen] = useState(() => canJoinWhitelist() && typeof location === "object" && location.hash === "#whitelist");
+  const whitelistLink = useRef(null);
   const [connectOpen, setConnectOpen] = useState(false);
   const input = useRef(null);
   const inv = useInvestigate({ app, onInvestigate });
@@ -217,6 +221,11 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
           )}
           <InvestigateError inv={inv} app={app} id="gate-ca" input={input} />
           <div className="gate-alt">
+            {canJoinWhitelist() ? (
+              <button className="cmd" type="button" id="gate-whitelist" ref={whitelistLink} aria-haspopup="dialog" onClick={() => setWhitelistOpen(true)}>
+                join the whitelist
+              </button>
+            ) : null}
             <button className="cmd" type="button" id="enter-example" onClick={onEnter}><Key>e</Key> see the example case</button>
             {app.canSignIn ? <a className="cmd" href="#archive">search the public archive</a> : null}
             <a className="cmd" id="gate-proof" href="#proof" aria-label="watch the 28-second proof reel · recorded data">recorded proof reel · 28s</a>
@@ -234,6 +243,12 @@ export function Gate({ app, onInvestigate, onEnter, hunt = null, onOpenNow }) {
             ) : null}
             <p className="gate-note" id="gate-note">{gateNote(app)}</p>
           </div>
+          {whitelistOpen ? (
+            <WhitelistDialog wallet={app.me.wallet ?? ""} returnFocus={whitelistLink} onClose={() => {
+              setWhitelistOpen(false);
+              if (location.hash === "#whitelist") history.replaceState(null, "", location.pathname + location.search);
+            }} />
+          ) : null}
           {connectOpen ? (
             <WalletDialog app={app} mint={input.current?.value} onClose={() => setConnectOpen(false)}
               onSignedIn={() => input.current?.focus()} />

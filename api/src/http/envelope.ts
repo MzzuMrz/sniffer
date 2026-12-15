@@ -49,6 +49,8 @@ export const messages = {
   badStudyDay: "at is a day as YYYY-MM-DD.",
   noStudySnapshot: (day: string | undefined) => (day === undefined ? "The survival study has no picture yet." : `The survival study has no picture of ${day}.`),
   badStudyFilter: "launchpad is a launchpad id, outcome one of d1, d7, d30 or faded7, deployers one of 0, 1-9 or 10+, and cursor one given by the last page.",
+  badWhitelistEmail: "Enter a valid email address.",
+  badWhitelistWallet: "That is not a Solana wallet address: use base58, 32 to 44 characters, no 0, O, I or l.",
   badEvents: "Send a visit id, the mode and 1 to 20 events of the known names, each with at most 6 small props.",
   bodyTooLarge: (max: number) => `This request is too large: at most ${max.toLocaleString("en-US")} bytes.`,
   /* Hardening B12. */

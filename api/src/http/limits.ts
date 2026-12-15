@@ -57,7 +57,7 @@ async function refuse(reply: FastifyReply, request: FastifyRequest, waitMs: numb
   await reply.code(status).header("retry-after", String(seconds)).send(body);
 }
 
-/** Before the session exists: per IP (every request), and sign-in per IP. Proxies set the IP (trustProxy). */
+/** Before the session exists: per IP (every request), and sign-in and the whitelist per IP. Proxies set the IP (trustProxy). */
 export function ipLimitHook(limiter: RateLimiter, config: LimitConfig, metrics: Metrics) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     if (request.method === "OPTIONS" || SESSIONLESS.has(request.url.split("?")[0] ?? "")) return;
@@ -66,6 +66,11 @@ export function ipLimitHook(limiter: RateLimiter, config: LimitConfig, metrics: 
     if (request.url.startsWith("/auth/") && request.method === "POST") {
       const authWait = await limiter.hit("auth-ip", request.ip, config.authPerMin);
       if (authWait > 0) return refuse(reply, request, authWait, "auth", metrics);
+    }
+    /* The whitelist takes an email per request: as tight as sign-in, so a script cannot fill it from one place. */
+    if (request.method === "POST" && (request.url.split("?")[0] ?? "") === "/whitelist") {
+      const listWait = await limiter.hit("whitelist-ip", request.ip, config.authPerMin);
+      if (listWait > 0) return refuse(reply, request, listWait, "whitelist", metrics);
     }
   };
 }

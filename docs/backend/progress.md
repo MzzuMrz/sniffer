@@ -1776,3 +1776,18 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
 - Verificación: 144 pruebas de web y build. En Chromium se midió una corrida del ejemplo: la barra sube sin
   saltos de 0 a 1 y sin errores de consola. No se corrió `test:e2e` ni se probó en vivo una espera larga, el
   estado `ended` ni el modo de movimiento reducido en navegador.
+
+## Sesión 2026-12-15 · whitelist
+
+- Pedido de la autoridad técnica: un link en el inicio a un formulario con mail y wallet que guarde en
+  Postgres. `POST /whitelist` (C40, ADR 0044, contrato 1.15.0), tabla `whitelist` (migración 0018), una
+  fila por wallet; el mail no se loguea. En el gate, "join the whitelist" abre un diálogo de dos campos;
+  `/#whitelist` lo abre directo. El mock y el build estático no muestran el link.
+- Verificación: 7 pruebas de API nuevas (alta, repetido, mail compartido, datos inválidos, CSRF, límite por
+  IP, nada en logs) y 4 de web. En Chromium, contra la API y un Postgres local, el formulario guardó dos
+  filas (escritorio y 375 px) con el mail en minúsculas, devolvió el foco al link y `/#whitelist` abrió el
+  diálogo; la base de prueba se borró. Sin doble opt-in ni ruta de baja (ADR 0044).
+- `pnpm verify` por pasos: typecheck y lint verdes; `vitest run --maxWorkers=3` con la máquina a carga ~200
+  dio 744 verdes y 22 timeouts de 60 s en cinco archivos (`live`, `memory`, `queue`, `replay-case`,
+  `flood`), ninguno de la whitelist; con la carga en ~30 esos cinco pasan (43 de 43). Build y
+  `openapi:check` (1.15.0, aditivo) verdes. Ningún test existente se modificó.

@@ -5,6 +5,7 @@ import {
   BASE58_ADDRESS,
   displayValuesSchema,
   eventsInputSchema,
+  whitelistInputSchema,
   RECENT_CASES_DEFAULT,
   RECENT_CASES_MAX,
   RECENT_TEXT_MAX,
@@ -25,6 +26,7 @@ import { isDayCapRefusal } from "../providers/errors.js";
 import type { Runtime } from "../runtime.js";
 import type { BuildRow } from "../store/build-store.js";
 import { EventStore } from "../store/event-store.js";
+import { whitelist } from "../db/schema.js";
 import { isoInstant } from "../store/time.js";
 import { fail, messages, ok, type RouteResult } from "./envelope.js";
 import { shareLink, type Site } from "./site.js";
@@ -511,6 +513,29 @@ export class ApiService {
     if (!input.success) return fail("recordEvents", route, "bad_request", messages.badEvents);
     const accepted = await this.events.record(input.data, now);
     return ok("recordEvents", route, { accepted }, { status: 202 });
+  }
+
+  /**
+   * POST /whitelist (C40, ADR 0044): an email and a Solana wallet, one row per wallet. A wallet already on
+   * the list keeps its row and gets the same answer. The email is never logged.
+   */
+  async joinWhitelist(body: unknown, now = new Date()): Promise<RouteResult> {
+    const route = "POST /whitelist";
+    const raw = typeof body === "object" && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+    const value = {
+      email: typeof raw["email"] === "string" ? raw["email"].trim().toLowerCase() : raw["email"],
+      wallet: typeof raw["wallet"] === "string" ? raw["wallet"].trim() : raw["wallet"],
+    };
+    const input = whitelistInputSchema.safeParse(value);
+    if (!input.success) {
+      const emailBad = input.error.issues.some(issue => issue.path[0] === "email");
+      return fail("joinWhitelist", route, "bad_request", emailBad ? messages.badWhitelistEmail : messages.badWhitelistWallet);
+    }
+    await this.rt.database.db
+      .insert(whitelist)
+      .values({ wallet: input.data.wallet, email: input.data.email, createdAt: now })
+      .onConflictDoNothing({ target: whitelist.wallet });
+    return ok("joinWhitelist", route, { joined: true }, { status: 201 });
   }
 
   /**

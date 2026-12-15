@@ -127,6 +127,13 @@
       "when": 1797359609211,
       "tag": "0017_free_per_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797362668893,
+      "tag": "0018_whitelist",
+      "breakpoints": true
     }
   ]
 }

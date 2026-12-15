@@ -352,6 +352,13 @@ const api = (() => {
       return request("GET", `/launch-survival/tokens${parts.length === 0 ? "" : `?${parts.join("&")}`}`, "/launch-survival/tokens");
     },
 
+    /** POST /whitelist — join the whitelist with an email and a Solana wallet (C40, ADR 0044).
+     *  Answers { joined: true } whether the wallet was added now or was already on the list.
+     *  @param {{ email: string, wallet: string }} body */
+    joinWhitelist({ email, wallet }) {
+      return request("POST", "/whitelist", "/whitelist", { email, wallet });
+    },
+
     /** POST /events — anonymous funnel events of one page load (ADR 0030): no session, no cookie.
      *  With `beacon` (the page is going away) it uses navigator.sendBeacon, which survives the unload.
      *  Never throws: a failure answers the usual network envelope.
