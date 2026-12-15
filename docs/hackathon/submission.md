@@ -53,7 +53,11 @@ Solana tells a researcher who launched a token and what they did, in a form anyo
 
 ### 6 · Team members' X handles
 
-Supply the actual participating team members' handles. Confirm spelling and consent before submission.
+```text
+@Sniffer_CO
+```
+
+The project's account, as the team's handle.
 
 ### 7 · Optional developer feedback
 
