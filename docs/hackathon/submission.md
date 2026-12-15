@@ -21,7 +21,13 @@ The judge README has to be on the default branch before this link goes into the 
 
 ### 2 · Video
 
-Upload `output/long-tail/sniffer-live-film.mp4` to YouTube, Loom or X with `sniffer-live-film.en.vtt` as English captions. Paste the link after confirming playback in a signed-out window. The film runs 2:44. `sniffer-live-film-no-voice.mp4` is the same cut without narration. [Video script and capture notes](film-script.md)
+```text
+https://youtu.be/RlVUHc8sytE
+```
+
+Uploaded to YouTube on 15 Dec 2026 and checked without signing in.
+
+Upload `output/long-tail/sniffer-live-film.mp4` to YouTube, Loom or X with `sniffer-live-film.en.vtt` as English captions. Paste the link after confirming playback in a signed-out window. The film runs 2:52. `sniffer-live-film-no-voice.mp4` is the same cut without narration. [Video script and capture notes](film-script.md)
 
 ### 3 · Project name and one-line pitch
 

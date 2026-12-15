@@ -7,7 +7,8 @@ family:voice, and every voice is free and runs on this machine:
   vibevoice:<name>       VibeVoice Realtime 0.5B (MIT) through mlx-audio: Carter, Davis, Frank, Mike
   chatterbox:default     Chatterbox Turbo (MIT) through mlx-audio
   kokoro:<voice>         kokoro-onnx, with KOKORO_DIR holding kokoro-v1.0.onnx and voices-v1.0.bin
-The mlx-audio voices need the script run by a Python that has mlx-audio (pip install mlx-audio). Each sentence
+The mlx-audio voices need the script run by a Python that has mlx-audio (pip install mlx-audio);
+SNIFFER_VOICE_MODEL can name a local copy of the model instead of its Hugging Face repo. Each sentence
 is kept in output/long-tail/film/voice, so a later run reads it back without any model. A cut without narration
 is written either way, because the picture carries its own text. The teaser has no voice. Output:
 output/long-tail/. Needs Node with Playwright's Chromium, NumPy and ffmpeg.
@@ -75,7 +76,7 @@ class Narrator:
             folder = Path(os.environ["KOKORO_DIR"])
             return Kokoro(str(folder / "kokoro-v1.0.onnx"), str(folder / "voices-v1.0.bin"))
         from mlx_audio.tts.utils import load_model
-        return load_model(MLX[self.family])
+        return load_model(os.environ.get("SNIFFER_VOICE_MODEL") or MLX[self.family])
 
     def create(self, text):
         """One sentence as samples and their rate. The seed comes from the sentence, so a rerun says it the same way."""
@@ -83,24 +84,52 @@ class Narrator:
         if self.family == "kokoro":
             return self.model.create(text, voice=self.name, speed=SPEED, lang="en-us")
         import mlx.core as mx
-        mx.random.seed(int(hashlib.sha1(text.encode()).hexdigest()[:8], 16))
-        if self.family == "qwen3":
-            parts = self.model.generate_custom_voice(text=text, speaker=self.name, language="English", instruct=STYLE)
-        elif self.family == "vibevoice":
-            parts = self.model.generate(text=text, voice=f"en-{self.name}_man")
-        else:
-            parts = self.model.generate(text=text)
-        parts = list(parts)
-        return np.concatenate([np.asarray(r.audio, dtype=np.float32).reshape(-1) for r in parts]), parts[0].sample_rate
+        # A sampled voice can loop or babble on a take. A take far slower than speech (2.1 words a second) is
+        # drawn again with the next seed, and the shortest of the takes is kept.
+        words, best = len(text.split()), None
+        for attempt in range(5):
+            mx.random.seed(int(hashlib.sha1(f"{text}|{attempt}".encode()).hexdigest()[:8], 16))
+            if self.family == "qwen3":
+                parts = self.model.generate_custom_voice(text=text, speaker=self.name, language="English", instruct=STYLE)
+            elif self.family == "vibevoice":
+                parts = self.model.generate(text=text, voice=f"en-{self.name}_man")
+            else:
+                parts = self.model.generate(text=text)
+            parts = list(parts)
+            take = np.concatenate([np.asarray(r.audio, dtype=np.float32).reshape(-1) for r in parts]), parts[0].sample_rate
+            if best is None or len(take[0]) / take[1] < len(best[0]) / best[1]:
+                best = take
+            if len(take[0]) / take[1] <= words / 2.1 + 0.6:
+                break
+            print(f"  take {attempt + 1} of “{text[:48]}” runs {len(take[0]) / take[1]:.1f} s for {words} words: again", flush=True)
+        return best
+
+
+def stretch(samples, rate, speed):
+    """The sentence `speed` times faster at the same pitch (FFmpeg's atempo)."""
+    if speed == 1:
+        return samples
+    out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "pipe:",
+                          "-af", f"atempo={speed}", "-f", "f32le", "pipe:"],
+                         input=np.asarray(samples, dtype=np.float32).tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(out, dtype=np.float32)
 
 
 def say(model, text):
-    """One sentence at SR, trimmed to the speech itself. Each is kept, so a second run only reads it back."""
+    """One sentence at SR, trimmed to the speech itself. What the model said is kept, so a second run, or one at
+    another SNIFFER_VOICE_SPEED, only reads it back."""
     said = spoken(text)
-    cache = WORK / "voice" / f"{hashlib.sha1(f'{VOICE}|{SPEED}|{said}'.encode()).hexdigest()[:16]}.npy"
+    key = f"{VOICE}|{SPEED}|{said}" if VOICE.startswith("kokoro:") else f"{VOICE}|{said}"
+    cache = WORK / "voice" / f"{hashlib.sha1(key.encode()).hexdigest()[:16]}.npz"
     if cache.exists():
-        return np.load(cache)
-    samples, rate = model.create(said)
+        kept = np.load(cache)
+        samples, rate = kept["samples"], int(kept["rate"])
+    else:
+        samples, rate = model.create(said)
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(cache, samples=np.asarray(samples, dtype=np.float32).reshape(-1), rate=rate)
+    if not VOICE.startswith("kokoro:"):
+        samples = stretch(samples, rate, SPEED)
     samples = np.asarray(samples, dtype=np.float64).reshape(-1)
     loud = np.flatnonzero(np.abs(samples) > 0.01)
     samples = samples[max(0, loud[0] - rate // 50):loud[-1] + rate // 10]
@@ -111,25 +140,26 @@ def say(model, text):
     edge = SR // 200
     up[:edge] *= np.linspace(0, 1, edge)
     up[-edge:] *= np.linspace(1, 0, edge)
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    np.save(cache, up)
     return up
 
 
 def narration(model, timeline):
     """The narration as one track, and when each sentence is said."""
     n = int(timeline["duration"] * SR)
-    track, cues = np.zeros(n), []
+    track, cues, over = np.zeros(n), [], []
     for scene in timeline["scenes"]:
         at = scene["from"] + LEAD
         for text in scene["vo"]:
             clip = say(model, text)
             end = at + len(clip) / SR
             if end > scene["to"] - 0.15:
-                raise SystemExit(f"{scene['name']}: the narration ends at {end - scene['from']:.1f} s of {scene['to'] - scene['from']} s. Give the scene another bar or say less.")
-            track[int(at * SR):int(at * SR) + len(clip)] += clip
+                over.append(f"{scene['name']}: the narration ends at {end - scene['from']:.2f} s of {scene['to'] - scene['from']} s")
+            seg = track[int(at * SR):int(at * SR) + len(clip)]
+            seg += clip[:len(seg)]
             cues.append((at, end, text, scene["name"], at - scene["from"]))
             at = end + GAP
+    if over:
+        raise SystemExit("\n".join(over) + "\nGive the scene another bar, say less, or raise SNIFFER_VOICE_SPEED.")
     active = track[np.abs(track) > 0.004]
     return track * 0.11 / np.sqrt(np.mean(active ** 2)), cues
 
