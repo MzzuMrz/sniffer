@@ -48,7 +48,7 @@ workers en el mismo proceso, nginx con la web y `/api` en el mismo origen, y `cl
   ningún archivo). nginx publica solo `/hooks/webhooks/helius`. Si hay direcciones vigiladas, el watcher
   mueve el webhook de Helius a la URL nueva: cuesta 100 créditos por arranque.
 - **Vista previa al compartir.** nginx agrega `og:image`, `twitter:image` y `og:url` con la URL del túnel
-  (`web/public/og.png`, la card "definition"), porque X y Telegram piden direcciones absolutas.
+  (`web/public/og-sniffer.png`, el cuadro de título del film), porque X y Telegram piden direcciones absolutas.
 
 ## Cuidado
 

@@ -40,7 +40,7 @@ pnpm verify     # tests, then build: the check before committing
 | `src/hooks/useInvestigate.js` | A contract field (the gate's and the desk's): busy, the error, sign in and ask again. |
 | `src/App.jsx` | The page: the gate (contract first, example case, recent cases, the cluster game, principles), then the case in short and the case file. |
 | `src/components/CaseSimple.jsx` | The case in short above the case file: signals, holder map, timeline (`web/mockups/case-simple.html`, variant 3). |
-| `public/og.png` | The link-preview image (the "definition" card); the server adds its absolute URL. |
+| `public/og-sniffer.png` | The link-preview image (the film's title frame); the server adds its absolute URL. |
 | `src/hooks/useCaseApp.js` | Case state: the open case (its id comes from the API, or `?case=`), module status stream, loading the current module, wallet, notes, snapshots, shared view, watches, alerts. Every failure becomes a message. |
 | `src/views/` | One component per module, rendered from its payload. |
 | `src/components/` | Brand (ASCII mark, wordmark), landing sections, spot the cluster, case shell, evidence drawer, shared pieces. |
