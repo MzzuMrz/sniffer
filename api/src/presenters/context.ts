@@ -1,5 +1,6 @@
 import type { CaseAnalysis, Evidence, Finding, Gap } from "../domain/analysis.js";
 import type { CaseFacts } from "../domain/facts.js";
+import { isMarketHistorySource } from "../domain/market-history-sources.js";
 import type { CaseView } from "../domain/view.js";
 import { count, list, percent, shareValue, short, sourceName } from "../format/index.js";
 import { verbatim } from "../text/policy.js";
@@ -152,7 +153,7 @@ export class Presenting {
 
   market(field: string): CaseFacts["market"][number] | undefined {
     const readings = this.readings(field);
-    return (field === "market_cap_usd" ? readings.find(r => r.source === "coingecko") : undefined) ?? readings[0];
+    return (field === "market_cap_usd" ? readings.find(r => isMarketHistorySource(r.source)) : undefined) ?? readings[0];
   }
 
   /** The latest reading of a field per source, newest first. Two sources that disagree are both kept. */

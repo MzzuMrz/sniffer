@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CoinGeckoClient, type Candle, type CoinGeckoPool } from "../providers/coingecko.js";
+import { CoinGeckoClient } from "../providers/coingecko.js";
+import { CoinGeckoMarkets } from "../providers/coingecko-markets.js";
 import { DexScreenerClient } from "../providers/dexscreener.js";
 import { HeliusClient } from "../providers/helius.js";
 import { ProviderHttp } from "../providers/http.js";
+import type { Candle, MarketHistorySource, MarketPool } from "../providers/market-history.js";
 import { MemoryMeter } from "../providers/meter.js";
 import { MemoryRawStore } from "../providers/raw-store.js";
 import { replayFetch, requestKey, type Recording } from "../testing/replay.js";
@@ -54,7 +56,7 @@ function reader(options: { coingecko?: boolean; fail?: (key: string) => boolean;
     r: {
       helius: new HeliusClient(http, "key", "https://mainnet.helius-rpc.com/", { chain: 0, history: 0 }),
       dex: new DexScreenerClient(http, "https://api.dexscreener.com/", 0),
-      ...(options.coingecko === false ? {} : { coingecko: new CoinGeckoClient(http, "https://pro-api.coingecko.com/api/v3/", "cg-test-key", 0) }),
+      ...(options.coingecko === false ? {} : { markets: new CoinGeckoMarkets(new CoinGeckoClient(http, "https://pro-api.coingecko.com/api/v3/", "cg-test-key", 0)) }),
       ctx: {},
       now: () => new Date("2026-12-02T18:00:00Z"),
       raws: new Map(),
@@ -103,12 +105,12 @@ describe("market history of earlier launches (ADR 0037)", () => {
     expect(text).not.toMatch(/CG-[A-Za-z0-9]{10,}|api-key=|x-cg-pro-api-key/);
   });
 
-  it("off: asks CoinGecko nothing and says so as a source read", async () => {
+  it("off: asks nobody and says so, naming no vendor, as a source read", async () => {
     const { r, asked } = reader({ coingecko: false });
     const read = await readMarketHistories(r, "deployer", LAUNCHES.map(l => ({ ...l, supply: null, pools: [] })), "the earlier launches", OPTIONS);
     expect(read.histories.size).toBe(0);
     expect(read.sourceReads).toEqual([
-      { module: "deployer", what: "the peak market cap and last active day of the earlier launches", outcome: "not_queried", detail: "CoinGecko is off in this deployment", source: "coingecko", read_at: "2026-12-02T18:00:00Z" },
+      { module: "deployer", what: "the peak market cap and last active day of the earlier launches", outcome: "not_queried", detail: "no market history source is on in this deployment", source: "market-history", read_at: "2026-12-02T18:00:00Z" },
     ]);
     expect(asked).toEqual([]);
   });
@@ -168,14 +170,44 @@ describe("CoinGecko refusing the key, or not knowing a token", () => {
   });
 });
 
+describe("another provider behind the port (ADR 0045)", () => {
+  const SUBJECT = "the peak market cap and last active day of TOKEN";
+  const at = new Date("2026-12-02T18:00:00Z");
+  const answer = <T>(data: T) => Promise.resolve({ data, raw: { id: "raw", provider: "other", fetchedAt: at } as never, cached: false });
+  const day = (iso: string) => Date.parse(iso) / 1000;
+  const other = (pools: MarketPool[], calls: string[]): MarketHistorySource => ({
+    id: "other",
+    name: "Other Markets",
+    poolsPerCall: 1,
+    candlesPerAnswer: 3,
+    pools: addresses => (calls.push(addresses.join(",")), answer(pools.filter(p => addresses.includes(p.address)))),
+    tokenPools: () => answer(pools),
+    dailyCandles: () => answer<Candle[]>([[day("2026-12-01T00:00:00Z"), 1, 0.0002, 1, 1, 500], [day("2026-12-02T00:00:00Z"), 1, 0.0001, 1, 1, 400]]),
+    hourlyCandles: () => answer<Candle[]>([]),
+  });
+  const target: MarketTarget = { mint: "MINT", created_at: "2026-12-01T10:00:00Z", supply: { raw: 1_000_000_000_000_000n, decimals: 6 }, pools: ["CURVE", "POOL"] };
+
+  it("fills the same history, signed with its own id and read in its own batches", async () => {
+    const { r, asked } = reader({ coingecko: false });
+    const calls: string[] = [];
+    const markets = other([{ address: "CURVE", mint: "MINT", priceUsd: "0.0001", reserveUsd: 10 }], calls);
+    const read = await readMarketHistories({ ...r, markets }, "overview", [target], "TOKEN", OPTIONS);
+    expect(read.histories.get("MINT")).toMatchObject({ source: "other", pool: "CURVE", peak: { value: "200000", at: "2026-12-01T00:00:00Z" }, now: { value: "100000" }, last_active_at: "2026-12-02T00:00:00Z" });
+    expect(calls).toEqual(["CURVE", "POOL"]);
+    expect(asked).toEqual([]);
+  });
+
+  it("a token it does not list is a gap in its own name", async () => {
+    const { r } = reader({ coingecko: false });
+    const read = await readMarketHistories({ ...r, markets: other([], []) }, "overview", [target], "TOKEN", OPTIONS);
+    expect(read.sourceReads).toEqual([{ module: "overview", what: SUBJECT, outcome: "not_found", detail: "Other Markets lists no pool for this token", source: "other", read_at: "2026-12-02T18:00:00Z" }]);
+  });
+});
+
 describe("history from candles", () => {
   const day = (iso: string) => Date.parse(iso) / 1000;
   const candle = (iso: string, high: number, volume: number): Candle => [day(iso), high, high, high, high, volume];
-  const pool = (address: string, price: string, reserve: string): CoinGeckoPool => ({
-    id: `solana_${address}`,
-    attributes: { address, base_token_price_usd: price, reserve_in_usd: reserve, pool_created_at: null },
-    relationships: { base_token: { data: { id: "solana_MINT" } }, dex: { data: { id: "pump-fun" } } },
-  });
+  const pool = (address: string, price: string, reserve: string): MarketPool => ({ address, mint: "MINT", priceUsd: price, reserveUsd: reserve });
   const target: MarketTarget = { mint: "MINT", created_at: "2026-03-01T10:00:00Z", supply: { raw: 1_000_000_000_000_000n, decimals: 6 }, pools: ["CURVE", "POOL"] };
   const read = { source: "coingecko", read_at: "2026-12-02T18:00:00Z" };
 

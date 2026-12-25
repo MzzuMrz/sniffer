@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { CoinGeckoClient } from "../../api/dist/providers/coingecko.js";
+import { CoinGeckoMarkets } from "../../api/dist/providers/coingecko-markets.js";
 import { HeliusClient } from "../../api/dist/providers/helius.js";
 import { DexScreenerClient } from "../../api/dist/providers/dexscreener.js";
 import { ProviderHttp } from "../../api/dist/providers/http.js";
@@ -39,7 +40,7 @@ const http = new ProviderHttp({
 const context = {
   helius: new HeliusClient(http, "offline-placeholder", "https://mainnet.helius-rpc.com/", { chain: 0, history: 0 }),
   dex: new DexScreenerClient(http, "https://api.dexscreener.com/", 0),
-  coingecko: new CoinGeckoClient(http, "https://pro-api.coingecko.com/api/v3/", "offline-placeholder", 0),
+  markets: new CoinGeckoMarkets(new CoinGeckoClient(http, "https://pro-api.coingecko.com/api/v3/", "offline-placeholder", 0)),
   ctx: {}, now: clock, raws: new Map(),
 };
 const launches = [

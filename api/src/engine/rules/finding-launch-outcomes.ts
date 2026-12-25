@@ -1,7 +1,7 @@
 import { screenDate, usd, word } from "../../format/index.js";
 import { template } from "../../text/templates.js";
 import type { Context } from "../context.js";
-import { bestPeak, launchOutcomes, withHistory } from "../launch-outcomes.js";
+import { bestPeak, historyProviders, launchOutcomes, withHistory } from "../launch-outcomes.js";
 import { makeFinding } from "../invariants.js";
 import { citeTx } from "./cite.js";
 
@@ -9,21 +9,21 @@ export const id = "finding.launch_outcomes";
 
 /**
  * What happened to the deployer's earlier launches' markets (ADR 0037): in how many trading faded
- * within launchFadeDays of creation, by CoinGecko's daily volumes, and the highest peak among them.
+ * within launchFadeDays of creation, by the daily volumes of its market history, and the highest peak among them.
  * It speaks with at least patternMinLaunches launches that have a market history, old enough to tell,
  * and when at least launchFadeMinShare of them faded. An indication: a market that fades says nothing
  * about intent, and most launchpad tokens fade whoever creates them.
  */
 const text = template(
   `${id}.text`,
-  (p: { faded: string; total: string; days: number; peak: string }) =>
-    `In ${p.faded} of its ${p.total} earlier launches with a market history, trading faded within ${p.days} days of creation, by CoinGecko's daily volumes.${p.peak}`,
-  [{ faded: "9", total: "12", days: 7, peak: " The highest peak among them was $310K (MOSS, 2026-03-02)." }],
+  (p: { faded: string; total: string; days: number; peak: string; providers: string }) =>
+    `In ${p.faded} of its ${p.total} earlier launches with a market history, trading faded within ${p.days} days of creation, by ${p.providers}'s daily volumes.${p.peak}`,
+  [{ faded: "9", total: "12", days: 7, peak: " The highest peak among them was $310K (MOSS, 2026-03-02).", providers: "CoinGecko" }],
 );
 const moduleText = template(
   `${id}.module_text`,
-  (p: { faded: string; total: string; days: number }) => `Trading faded within ${p.days} days of creation in ${p.faded} of ${p.total} earlier launches (CoinGecko daily volumes).`,
-  [{ faded: "9", total: "12", days: 7 }],
+  (p: { faded: string; total: string; days: number; providers: string }) => `Trading faded within ${p.days} days of creation in ${p.faded} of ${p.total} earlier launches (${p.providers} daily volumes).`,
+  [{ faded: "9", total: "12", days: 7, providers: "CoinGecko" }],
 );
 const peakText = template(
   `${id}.peak`,
@@ -46,7 +46,7 @@ export function run(ctx: Context): void {
   if (creates.length === 0) return;
   const top = bestPeak(withHistory(earlier));
   const peak = top === undefined ? "" : peakText({ value: usd(top.peak_market_cap_usd.value), symbol: top.symbol, day: screenDate(top.peak_market_cap_usd.at) });
-  const counts = { faded: word(faded.length), total: word(told.length), days };
+  const counts = { faded: word(faded.length), total: word(told.length), days, providers: historyProviders(told) };
   makeFinding(ctx, {
     rule: id,
     module: "deployer",

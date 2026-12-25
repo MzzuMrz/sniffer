@@ -13,9 +13,9 @@ import { failedRead, SOURCE, type ReadContext } from "./read-context.js";
  * 2. What it did with each allocation: one scan of its history from the oldest of those creates on,
  *    for transactions that move any of those mints: what it sold (swaps), sent (transfers) and
  *    received after the create.
- * 3. What happened to each one's market (ADR 0037): with CoinGecko, its peak market cap and the day of
+ * 3. What happened to each one's market (ADR 0037): with a market history source (ADR 0045), its peak market cap and the day of
  *    it, its market cap now and its last active day, every value of a launch from that one source.
- *    Without CoinGecko, or for a launch it does not list, the market cap now from DexScreener (one call
+ *    Without one, or for a launch it does not list, the market cap now from DexScreener (one call
  *    for up to 30 mints). The social accounts of each launch are not read in this phase: a gap.
  * Every limit of the read (scan size, number of launches) is a gap of the module, never silent.
  */
@@ -200,9 +200,9 @@ export async function readLaunches(r: ReadContext, token: TokenFact, options: La
     sourceReads.push(failedRead(r, "deployer", "what the deployer did with its earlier launches", error));
   }
 
-  /* 3. Their markets: CoinGecko's history (ADR 0037), then DexScreener's market cap for any launch without one. */
+  /* 3. Their markets: the market history source, when one is on (ADR 0037, 0045), then DexScreener's market cap for any launch without one. */
   const targets =
-    r.coingecko === undefined
+    r.markets === undefined
       ? creates.map(c => ({ mint: c.mint, created_at: c.at, supply: null, pools: [] }))
       : await targetsOfLaunches(r, "deployer", creates.map(c => ({ mint: c.mint, created_at: c.at, curve: c.curve }))).then(read => {
           sourceReads.push(...read.sourceReads);

@@ -1,14 +1,14 @@
 import { creatorActivity, creatorSolLedger } from "../engine/creator-activity.js";
 import { Context } from "../engine/context.js";
-import { count, minutesBetween, screenDate, sellDuration, share, short, sol, usd, wholePercent } from "../format/index.js";
+import { count, minutesBetween, screenDate, sellDuration, share, short, sol, sourceName, usd, wholePercent } from "../format/index.js";
 import { ENGINE_CONFIG } from "../engine/config.js";
-import { activeDays, bestPeak, launchOutcomes, withHistory } from "../engine/launch-outcomes.js";
+import { activeDays, bestPeak, historyProviders, launchOutcomes, withHistory } from "../engine/launch-outcomes.js";
 import { LIVE_DEFAULTS } from "../live/config.js";
-import { SOURCE } from "../live/read-context.js";
 import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
 import type { LaunchFact } from "../domain/facts.js";
-import { GECKOTERMINAL_POOL, type LaunchChart } from "../contract/modules/deployer.js";
+import { isMarketHistorySource, poolPage } from "../domain/market-history-sources.js";
+import type { LaunchChart } from "../contract/modules/deployer.js";
 
 /** 04 Deployer research: profile, pattern, launches, attribution and connections. */
 const T = {
@@ -52,8 +52,8 @@ const T = {
   bestPeakLabel: template("present.deployer.best_peak_label", () => "Earlier launches' best peak", [{}]),
   bestPeakNote: template(
     "present.deployer.best_peak_note",
-    (p: { symbol: string; day: string }) => `${p.symbol} on ${p.day} · daily high times today's supply · data provided by CoinGecko`,
-    [{ symbol: "MOSS", day: "2026-03-02" }],
+    (p: { symbol: string; day: string; provider: string }) => `${p.symbol} on ${p.day} · daily high times today's supply · data provided by ${p.provider}`,
+    [{ symbol: "MOSS", day: "2026-03-02", provider: "CoinGecko" }],
   ),
   tradingLabel: template("present.deployer.trading_label", (p: { days: number }) => `Still trading after ${p.days} days`, [{ days: 7 }]),
   tradingValue: template(
@@ -63,8 +63,8 @@ const T = {
   ),
   tradingNote: template(
     "present.deployer.trading_note",
-    (p: { pct: number }) => `at least one observed day at or after the threshold with volume >= ${p.pct}% of the busiest observed day; this does not prove uninterrupted trading · data provided by CoinGecko`,
-    [{ pct: 1 }],
+    (p: { pct: number; providers: string }) => `at least one observed day at or after the threshold with volume >= ${p.pct}% of the busiest observed day; this does not prove uninterrupted trading · data provided by ${p.providers}`,
+    [{ pct: 1, providers: "CoinGecko" }],
   ),
   txNote: template("present.deployer.tx_note", () => "activity volume is not a risk signal by itself", [{}]),
   held: template("present.deployer.held", (p: { pct: string }) => `${p.pct} today`, [{ pct: "0%" }]),
@@ -184,14 +184,14 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
   /* What happened to their markets (ADR 0037): only from launches whose market history was read. */
   const best = bestPeak(withHistory(earlier));
   if (best !== undefined) {
-    profile.push({ k: T.bestPeakLabel({}), v: usd(best.peak_market_cap_usd.value), note: T.bestPeakNote({ symbol: best.symbol, day: screenDate(best.peak_market_cap_usd.at) }) });
+    profile.push({ k: T.bestPeakLabel({}), v: usd(best.peak_market_cap_usd.value), note: T.bestPeakNote({ symbol: best.symbol, day: screenDate(best.peak_market_cap_usd.at), provider: sourceName(best.peak_market_cap_usd.source) }) });
   }
   const outcomes = launchOutcomes(earlier, ENGINE_CONFIG.launchFadeDays.value);
   if (outcomes.told.length > 0) {
     profile.push({
       k: T.tradingLabel({ days: ENGINE_CONFIG.launchFadeDays.value }),
       v: T.tradingValue({ still: outcomes.told.length - outcomes.faded.length, total: outcomes.told.length }),
-      note: T.tradingNote({ pct: LIVE_DEFAULTS.launchActiveVolumePct }),
+      note: T.tradingNote({ pct: LIVE_DEFAULTS.launchActiveVolumePct, providers: historyProviders(earlier) }),
     });
   }
   const lasting = launchOutcomes(earlier, ENGINE_CONFIG.launchLongDays.value);
@@ -199,7 +199,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
     profile.push({
       k: T.tradingLabel({ days: ENGINE_CONFIG.launchLongDays.value }),
       v: T.tradingValue({ still: lasting.told.length - lasting.faded.length, total: lasting.told.length }),
-      note: T.tradingNote({ pct: LIVE_DEFAULTS.launchActiveVolumePct }),
+      note: T.tradingNote({ pct: LIVE_DEFAULTS.launchActiveVolumePct, providers: historyProviders(earlier) }),
     });
   }
   const patternFinding = p.findings("finding.deployer_pattern")[0];
@@ -272,7 +272,7 @@ export function presentDeployer(p: Presenting): { payload: Record<string, unknow
       ...facts.holdings.map(h => h.source),
       /* The market histories it shows (ADR 0037), so their attribution sits under the module. Other market figures were never listed here. */
       ...earlier.flatMap(l => (l.activity === null || l.activity === undefined ? [] : [l.activity.source])),
-      ...(peak?.source === SOURCE.coingecko ? [peak.source] : []),
+      ...(peak !== undefined && isMarketHistorySource(peak.source) ? [peak.source] : []),
     ]),
   };
 }
@@ -300,7 +300,7 @@ export function launchSales(launch: Pick<LaunchFact, "created_at" | "dev_bought_
 }
 
 const DAY_MS = 86_400_000;
-/** Whole days from the creation day to `at`'s day (UTC days, as CoinGecko's candles are). */
+/** Whole days from the creation day to `at`'s day (UTC days, as the daily candles are). */
 const daysAfter = (createdAt: string, at: string): number => Math.max(0, Math.round((Date.parse(at.slice(0, 10)) - Date.parse(createdAt.slice(0, 10))) / DAY_MS));
 
 /** The launch's first 30 days as a mini-chart (C35), when its market history came with its shape. */
@@ -313,7 +313,7 @@ function chartOf(l: LaunchFact): { chart: LaunchChart } | Record<string, never> 
       points: activity.path,
       peak_day: l.peak_market_cap_usd === null ? null : daysAfter(l.created_at, l.peak_market_cap_usd.at),
       last_active_day: activity.last_active_at === null ? null : daysAfter(l.created_at, activity.last_active_at),
-      pool_url: activity.pool === null || activity.pool === undefined ? null : `${GECKOTERMINAL_POOL}${activity.pool}`,
+      pool_url: poolPage(activity.source, activity.pool),
       read_at: activity.read_at,
     },
   };

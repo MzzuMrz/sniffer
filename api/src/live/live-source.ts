@@ -9,7 +9,7 @@ import { analyzeCase, leavesIncomplete } from "../engine/analyze.js";
 import { ENGINE_CONFIG, type EngineConfig } from "../engine/config.js";
 import { presentModule } from "../presenters/index.js";
 import { LIVE_MODULES, presentNotLive, presentUnavailable, type LivePresented } from "../presenters/live.js";
-import type { CoinGeckoClient } from "../providers/coingecko.js";
+import type { MarketHistorySource } from "../providers/market-history.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
 import type { GoPlusClient } from "../providers/goplus.js";
 import type { HeliusClient } from "../providers/helius.js";
@@ -90,7 +90,7 @@ export type LiveDeps = {
   metadata?: TokenMetadataClient;
   x?: XClient;
   /** Market history after launch (ADR 0037): the peak and last active day of the token and of the deployer's launches. */
-  coingecko?: CoinGeckoClient;
+  markets?: MarketHistorySource;
   evidence: EvidenceStore;
   /** Cross-case memory (ADR 0032): what earlier cases saw of this case's addresses, and what this one adds. */
   memory?: MemoryStore;
@@ -188,7 +188,7 @@ export class LiveModuleSource implements ModuleSource {
       ...(this.deps.wayback === undefined ? {} : { wayback: this.deps.wayback }),
       ...(this.deps.metadata === undefined ? {} : { metadata: this.deps.metadata }),
       ...(this.deps.x === undefined ? {} : { x: this.deps.x }),
-      ...(this.deps.coingecko === undefined ? {} : { coingecko: this.deps.coingecko }),
+      ...(this.deps.markets === undefined ? {} : { markets: this.deps.markets }),
       dex: this.deps.dex,
       ...(this.deps.jupiter === undefined ? {} : { jupiter: this.deps.jupiter }),
       ctx: { caseId: build.caseId, buildId: build.id, module, ...(build.refresh === true ? { fresh: true } : {}) },
@@ -440,11 +440,11 @@ export class LiveModuleSource implements ModuleSource {
 
   /**
    * The case token's peak market cap and its day (ADR 0037), once per build (overview and deployer).
-   * Without CoinGecko nothing is read and nothing is claimed: the overview never says a peak it did not read.
+   * Without a market history source nothing is read and nothing is claimed: the overview never says a peak it did not read.
    */
   private historyPart(r: ReadContext, token: Extract<TokenRead, { ok: true }>, build: { id: string }): Promise<Part> {
     return this.once(build, "market-history", async () => {
-      if (r.coingecko === undefined) return EMPTY;
+      if (r.markets === undefined) return EMPTY;
       const read = await readMarketHistories(r, "overview", [await targetOfToken(token.token)], token.token.symbol, this.historyOptions());
       const h = read.histories.get(token.token.mint);
       const market: MarketReading[] = [];

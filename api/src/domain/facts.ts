@@ -297,7 +297,7 @@ export const launchFactSchema = z.strictObject({
       active_days: z.number().int().nonnegative(),
       /** The first 30 days' shape (ADR 0038): `[days since the creation day, thousandths of the peak]`. */
       path: z.array(z.tuple([z.number().int().min(0).max(30), z.number().int().min(0).max(1000)])).max(31).optional(),
-      /** The pool with the most liquidity CoinGecko lists for it. */
+      /** The pool with the most liquidity its source lists for it. */
       pool: addressSchema.nullable().optional(),
       ...read,
     })

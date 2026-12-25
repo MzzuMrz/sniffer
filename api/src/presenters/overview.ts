@@ -1,6 +1,6 @@
-import { GECKOTERMINAL_POOL } from "../contract/modules/deployer.js";
+import { isMarketHistorySource, poolPage } from "../domain/market-history-sources.js";
 import type { Finding, Gap } from "../domain/analysis.js";
-import { screenDate, screenDateTime, short, usd } from "../format/index.js";
+import { screenDate, screenDateTime, short, sourceName, usd } from "../format/index.js";
 import { template } from "../text/templates.js";
 import type { Presenting } from "./context.js";
 
@@ -17,8 +17,8 @@ const migrated = template(
   [{ when: "2026-03-13 21:40" }],
 );
 const peak = template("present.overview.peak", (p: { value: string; day: string }) => `peak ${p.value} on ${p.day}`, [{ value: "$3.2M", day: "2026-03-16" }]);
-/* The peak read from CoinGecko names it next to the number (its attribution guide; ADR 0037). */
-const peakCoinGecko = template("present.overview.peak_coingecko", (p: { value: string; day: string }) => `observed peak estimate ${p.value} on ${p.day}: daily high × current mint supply, not historical circulating market cap · data provided by CoinGecko`, [{ value: "$3.2M", day: "2026-03-16" }]);
+/* A peak from a market history names its provider next to the number (ADR 0037, 0045). */
+const peakFromHistory = template("present.overview.peak_history", (p: { value: string; day: string; provider: string }) => `observed peak estimate ${p.value} on ${p.day}: daily high × current mint supply, not historical circulating market cap · data provided by ${p.provider}`, [{ value: "$3.2M", day: "2026-03-16", provider: "CoinGecko" }]);
 const snapshot = template(
   "present.overview.snapshot",
   (p: { value: string; day: string }) => `${p.value} on ${p.day} (case snapshot)`,
@@ -111,7 +111,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
     {
       k: "Market cap",
       v: marketCap === undefined ? "not read" : usd(marketCap.value),
-      ...(top?.at === undefined ? {} : { note: (top.source === "coingecko" ? peakCoinGecko : peak)({ value: usd(top.value), day: screenDate(top.at) }) }),
+      ...(top?.at === undefined ? {} : { note: isMarketHistorySource(top.source) ? peakFromHistory({ value: usd(top.value), day: screenDate(top.at), provider: sourceName(top.source) }) : peak({ value: usd(top.value), day: screenDate(top.at) }) }),
     },
     { k: "Volume 24h", v: volume === undefined ? "not read" : usd(volume.value) },
     {
@@ -136,7 +136,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
             ? { note: perSource({ source: "Jupiter" }) }
             : {}),
     },
-    ...(marketActivity ? [{ k: "Last active day", v: marketActivity.at ? screenDate(marketActivity.at) : "No active day observed", note: "Active days have at least 1% of the busiest day's volume (CoinGecko)." }] : []),
+    ...(marketActivity ? [{ k: "Last active day", v: marketActivity.at ? screenDate(marketActivity.at) : "No active day observed", note: `Active days have at least 1% of the busiest day's volume (${sourceName(marketActivity.source)}).` }] : []),
     { k: "Deployer", v: short(token.creator), addr: true, note: pump ? deployerNote({}) : payerNote({}), ...p.evField(ev(token.create_signature), "noteEv") },
     ...(links.length === 0 ? [] : [{ k: "Public links", v: links.join(" · "), note: linksNote({}) }]),
   ];
@@ -160,7 +160,7 @@ export function presentOverview(p: Presenting): { payload: Record<string, unknow
       } } : {}),
       ...(history === undefined ? {} : { market_chart: {
         window_days: 30 as const, points: history.path, peak_day: daysAfter(history.peak_at), last_active_day: daysAfter(history.last_active_at),
-        pool_url: history.pool === null ? null : `${GECKOTERMINAL_POOL}${history.pool}`, read_at: history.read_at,
+        pool_url: poolPage(history.source, history.pool), read_at: history.read_at,
       } }),
       chips: ["Solana", ...(pump ? [token.migrated_at === null ? "pump.fun" : "pump.fun -> PumpSwap"] : token.launchpad === null ? [] : [token.launchpad])],
       intro: intro({}),

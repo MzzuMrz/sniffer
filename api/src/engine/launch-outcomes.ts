@@ -1,4 +1,5 @@
 import type { LaunchFact } from "../domain/facts.js";
+import { list, sourceName } from "../format/index.js";
 
 const DAY_MS = 86_400_000;
 
@@ -27,6 +28,10 @@ export function tradingAfter(createdAt: string, lastActiveAt: string | null, rea
 
 /** The launches whose market history was read (ADR 0037). */
 export const withHistory = (launches: readonly LaunchFact[]): LaunchFact[] => launches.filter(l => l.activity !== null && l.activity !== undefined);
+
+/** Who gave these launches' market histories, named as prose names them (ADR 0045): a stored case keeps its own provider. */
+export const historyProviders = (launches: readonly LaunchFact[]): string =>
+  list([...new Set(launches.flatMap(l => (l.activity === null || l.activity === undefined ? [] : [sourceName(l.activity.source)])))]);
 
 /** The launch with the highest peak market cap read, if any has one. */
 export function bestPeak(launches: readonly LaunchFact[]): (LaunchFact & { peak_market_cap_usd: NonNullable<LaunchFact["peak_market_cap_usd"]> }) | undefined {

@@ -1,6 +1,7 @@
 import { launchSurvivalSchema } from "../contract/study.js";
 import { tradingAfter } from "../engine/launch-outcomes.js";
 import { mintOfTokenId, TOKENS_PER_CALL, type CoinGeckoClient } from "../providers/coingecko.js";
+import { CoinGeckoMarkets } from "../providers/coingecko-markets.js";
 import type { DexScreenerClient } from "../providers/dexscreener.js";
 import type { HeliusClient } from "../providers/helius.js";
 import type { CallContext } from "../providers/meter.js";
@@ -195,7 +196,7 @@ export class StudyRunner {
   }
 
   private context(): ReadContext {
-    return { helius: this.d.helius, dex: this.d.dex, coingecko: this.d.coingecko, ctx: this.ctx, now: this.d.now, raws: new Map() };
+    return { helius: this.d.helius, dex: this.d.dex, markets: new CoinGeckoMarkets(this.d.coingecko), ctx: this.ctx, now: this.d.now, raws: new Map() };
   }
 
   private async read(batch: readonly DueLaunch[]): Promise<number> {

@@ -167,6 +167,7 @@ const SOURCE_NAMES: Record<string, string> = {
   "insightx-labels": "InsightX",
   "market-aggregator": "market aggregator",
   coingecko: "CoinGecko",
+  "market-history": "market history source",
   "x-api": "X API",
   "x-account": "X API",
   "archive-today": "archive-today",

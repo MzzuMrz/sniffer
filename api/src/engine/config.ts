@@ -94,7 +94,7 @@ export const ENGINE_CONFIG = {
     value: 7,
     unit: "d",
     source: "ADR 0037",
-    why: "An earlier launch faded when its last active day (volume at least 1% of its busiest day, per CoinGecko) came less than seven days after its creation. Launches younger than seven days at the read are not counted either way.",
+    why: "An earlier launch faded when its last active day (volume at least 1% of its busiest day, per its market history) came less than seven days after its creation. Launches younger than seven days at the read are not counted either way.",
   },
   launchLongDays: {
     value: 30,

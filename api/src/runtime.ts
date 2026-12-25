@@ -17,6 +17,7 @@ import { WaybackClient } from "./providers/wayback.js";
 import { XClient } from "./providers/x.js";
 import { LiveModuleSource } from "./live/live-source.js";
 import { CoinGeckoClient } from "./providers/coingecko.js";
+import { CoinGeckoMarkets } from "./providers/coingecko-markets.js";
 import { DexScreenerClient } from "./providers/dexscreener.js";
 import { HeliusClient } from "./providers/helius.js";
 import { JupiterClient } from "./providers/jupiter.js";
@@ -187,7 +188,8 @@ export async function createRuntime(
         ...(config.live.sources.jupiterHolders ? { jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs) } : {}),
         ...(config.live.sources.goplus ? { goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs) } : {}),
         ...(wayback === undefined ? {} : { wayback }),
-        ...(coingecko === undefined ? {} : { coingecko }),
+        /* The one market history provider there is today (ADR 0045). */
+        ...(coingecko === undefined ? {} : { markets: new CoinGeckoMarkets(coingecko) }),
         metadata: new TokenMetadataClient(http, config.live.ipfsGateways, config.live.cacheChainTtlMs),
         x: new XClient(
           http,

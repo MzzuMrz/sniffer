@@ -65,14 +65,23 @@ Configurá el archivo privado `api/.env` en el host que ejecuta Compose:
 
 ```dotenv
 DATA_MODE=live
+COINGECKO_ENABLED=false
+STUDY_ENABLED=false
+```
+
+Conservá las variables operativas del archivo, incluido `HELIUS_API_KEY`.
+
+La historia de mercado es opcional (ADR 0045). Con `COINGECKO_ENABLED=false`, `STUDY_ENABLED` también
+va en `false`: con el estudio encendido y CoinGecko apagado, la API no arranca. Para usar CoinGecko:
+
+```dotenv
 COINGECKO_ENABLED=true
 COINGECKO_API_KEY=<clave privada de CoinGecko Analyst o superior>
 COINGECKO_URL=https://pro-api.coingecko.com/api/v3/
 COINGECKO_RPS=8
-STUDY_ENABLED=false
 ```
 
-Conservá las variables operativas del archivo, incluido `HELIUS_API_KEY`. Ajustá
+Ajustá
 `COINGECKO_RPS` al límite del plan y al margen que requieran otros consumidores de la clave. La
 configuración de 8 RPS corresponde a Analyst (500/min), con los lotes de pools que usa Sniffer.
 El estudio requiere acceso a Megafilter y

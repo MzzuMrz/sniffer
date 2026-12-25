@@ -1791,3 +1791,21 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
   dio 744 verdes y 22 timeouts de 60 s en cinco archivos (`live`, `memory`, `queue`, `replay-case`,
   `flood`), ninguno de la whitelist; con la carga en ~30 esos cinco pasan (43 de 43). Build y
   `openapi:check` (1.15.0, aditivo) verdes. Ningún test existente se modificó.
+
+## Sesión 2026-12-25 · CoinGecko detrás de un puerto
+
+- Pedido de la autoridad técnica: desacoplar Sniffer de CoinGecko. La lectura de casos, el motor y los
+  presenters dependen ahora de `providers/market-history.ts`; CoinGecko queda como adaptador opcional,
+  apagado por defecto (ADR 0045). Sin cambio de contrato. En `web/` solo cambian
+  los dos hashes de fuentes de `proof/manifest.json` (y su copia en `dist`).
+- Los textos nombran a quien dio cada cifra según la fuente guardada, así los casos viejos conservan su
+  atribución. Sin proveedor, el gap dice "no market history source is on in this deployment".
+- El estudio de supervivencia sigue atado a CoinGecko. En el despliegue, `COINGECKO_ENABLED=false` y
+  `STUDY_ENABLED=false` van juntos.
+- Tests: dos nuevos con un proveedor que no es CoinGecko. En `launch-market.test.ts` cambió lo que se
+  espera con la fuente apagada (el texto y la fuente ya no nombran a CoinGecko), que es el cambio pedido, y
+  la forma de los pools de prueba.
+- `scripts/proof/prepare.mjs` arma el adaptador nuevo; las cuatro historias grabadas dan las mismas cifras,
+  byte por byte.
+- Verificación: typecheck, lint, 787 tests, build y `openapi:check` (1.15.0) verdes. No se probó en vivo
+  ni se tocó el despliegue.

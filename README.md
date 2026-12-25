@@ -93,7 +93,7 @@ For the full API, copy [`api/.env.example`](api/.env.example) to `api/.env`. Pos
 | --- | --- | --- |
 | Production | Public, dated real cases and live API integration. The current production study has no published snapshot through its API. | None |
 | Recorded proof, commands above | A dated four-hour pump.fun trial and four independent market replays. | None |
-| Live reads, `DATA_MODE=live` | New cases read from mainnet, with market history. | `HELIUS_API_KEY`, plus `COINGECKO_API_KEY` with `COINGECKO_ENABLED=true` |
+| Live reads, `DATA_MODE=live` | New cases read from mainnet. Market history is optional: without a provider, peaks and last active days are shown as not read. | `HELIUS_API_KEY`; for market history, also `COINGECKO_API_KEY` with `COINGECKO_ENABLED=true` |
 
 ## Built during Long Tail
 

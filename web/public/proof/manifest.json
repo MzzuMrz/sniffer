@@ -2,7 +2,7 @@
   "baseline_commit": "3fd9bb4",
   "study_snapshot_stored_at": "2026-12-03T16:27:02.406Z",
   "source_files_sha256": {
-    "api/src/live/launch-market.ts": "7024ada789cbf0447472e3f9cf42b5048412da30b9cf32aabb6d0b22bfe5972a",
+    "api/src/live/launch-market.ts": "188dc4a3db73171cdc01c588c9be6df629062d7d78b5a4456576aef36a91af76",
     "api/src/providers/coingecko.ts": "186aa23c871780ae1ef4fae0f2befd844d6896b130df5a6282cd62b827ecd624",
     "api/src/providers/helius.ts": "e23e7d0697fb743eb174c45848661d2c4e4baeb7fd2e2db069c5388b61f5d256",
     "api/src/providers/http.ts": "9411209a592c0607f2f33ca7109d15fcdc0782be6a21ee0b67a9d327c48fe6c8",
@@ -29,7 +29,7 @@
     "web/src/lib/evidence-refs.js": "e2d0a9ae91a73e8175c5e458aab39f52240b9230815a61dcc76694b3adc26502",
     "web/src/lib/ledger.js": "c79f104fc25b48d897ebdd9a82e16ead4da446b8551d1b1fbed9f221bcc04abf",
     "scripts/proof/export-study.mjs": "3474770a0d641124948b6f39e488979948369bf8d13de7757f82f644d3eb8a88",
-    "scripts/proof/prepare.mjs": "680ac5685bb2b9f8d368cf5a3ab3330bf822db2445093d027671609d0a633a77",
+    "scripts/proof/prepare.mjs": "0b1a80d4a25a2f5298bec0550a225b0f25c6539b584ed3231744387592b6ed14",
     "scripts/proof/markets.jsx": "4f3688b72d50ca035d0de6534dfb37c8f148491b663b70520e2a17a529a20fe8",
     "scripts/proof/capture.mjs": "4f8992db8ad480bba49fbd10b1f3674f3c7afe1798feb154dabdd4576a1a1788",
     "scripts/proof/edit-video.py": "dc3c9493783705825cedfe410f686c95a5f8e3b4993cb471c72909aeac1bdeef",
