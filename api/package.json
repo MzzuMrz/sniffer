@@ -28,6 +28,7 @@
     "openapi:publish": "pnpm build && node dist/openapi/cli.js publish",
     "labels:eval": "pnpm build && node dist/tools/labels-eval.js",
     "cases:replay": "pnpm build && node dist/tools/replay-case.js",
+    "markets:pull": "pnpm build && node dist/tools/markets.js",
     "study:run": "pnpm build && node dist/tools/study.js"
   },
   "dependencies": {

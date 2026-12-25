@@ -281,15 +281,15 @@ export async function readMarketHistories(
   const readAts = new Map<string, string[]>();
   const unread = new Set<string>();
   const derived = targets.filter(t => t.pools !== null);
-  const addresses = [...new Set(derived.flatMap(t => t.pools ?? []))];
+  const wanted = [...new Map(derived.flatMap(t => (t.pools ?? []).map(address => [address, { address, mint: t.mint }] as const))).values()];
   const known = new Map<string, MarketPool>();
   const poolReadAts = new Map<string, string>();
   let poolsReadAt: string | undefined;
-  for (let i = 0; i < addresses.length; i += source.poolsPerCall) {
+  for (let i = 0; i < wanted.length; i += source.poolsPerCall) {
     try {
-      const answer = await source.pools(addresses.slice(i, i + source.poolsPerCall), r.ctx, r.signal);
+      const answer = await source.pools(wanted.slice(i, i + source.poolsPerCall), r.ctx, r.signal);
       poolsReadAt = poolsReadAt ?? iso(answer.raw.fetchedAt);
-      for (const address of addresses.slice(i, i + source.poolsPerCall)) poolReadAts.set(address, iso(answer.raw.fetchedAt));
+      for (const { address } of wanted.slice(i, i + source.poolsPerCall)) poolReadAts.set(address, iso(answer.raw.fetchedAt));
       for (const pool of answer.data) known.set(pool.address, pool);
     } catch (error) {
       if (refusedKey(error)) return refused(error);
@@ -342,7 +342,7 @@ export async function readMarketHistories(
         const unit = options.launchDays === true ? 3600 : DAY_S;
         // With a full page, or a range older than the documented six-month request window,
         // an earliest candle after creation does not establish a lifetime peak or inactivity.
-        const limited = answers.some(a => a.data.length >= source.candlesPerAnswer || (options.launchDays !== true && a.raw.fetchedAt.getTime() - Date.parse(t.created_at) > 180 * DAY_S * 1000 && !a.data.some(c => c[0] <= created)));
+        const limited = source.candlesPerAnswer !== null && answers.some(a => a.data.length >= (source.candlesPerAnswer ?? Infinity) || (options.launchDays !== true && a.raw.fetchedAt.getTime() - Date.parse(t.created_at) > 180 * DAY_S * 1000 && !a.data.some(c => c[0] <= created)));
         if (limited) throw new Error("Market history may be truncated before the first returned candle; the launch-to-read interval was not established");
         const at = [...(readAts.get(t.mint) ?? []), ...answers.map(a => iso(a.raw.fetchedAt))].sort()[0] ?? iso(r.now());
         const series = answers.map(a => a.data.filter(c => c[0] + unit > created));

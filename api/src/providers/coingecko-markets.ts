@@ -1,6 +1,6 @@
 import { mintOfTokenId, POOLS_PER_CALL, PROVIDER, type CoinGeckoClient, type CoinGeckoPool } from "./coingecko.js";
 import type { Fetched } from "./http.js";
-import type { Candle, MarketHistorySource, MarketPool } from "./market-history.js";
+import type { Candle, MarketHistorySource, MarketPool, PoolRef } from "./market-history.js";
 import type { CallContext } from "./meter.js";
 
 const poolOf = (p: CoinGeckoPool): MarketPool => ({
@@ -20,8 +20,8 @@ export class CoinGeckoMarkets implements MarketHistorySource {
 
   constructor(private readonly client: CoinGeckoClient) {}
 
-  async pools(addresses: readonly string[], ctx: CallContext, signal?: AbortSignal): Promise<Fetched<MarketPool[]>> {
-    return poolsOf(await this.client.pools(addresses, ctx, signal));
+  async pools(wanted: readonly PoolRef[], ctx: CallContext, signal?: AbortSignal): Promise<Fetched<MarketPool[]>> {
+    return poolsOf(await this.client.pools(wanted.map(w => w.address), ctx, signal));
   }
 
   async tokenPools(mint: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<MarketPool[]>> {

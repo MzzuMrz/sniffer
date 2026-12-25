@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { Redis } from "ioredis";
 import { moduleIdSchema, type ModuleId } from "./contract/index.js";
 import type { AppConfig } from "./config.js";
@@ -7,6 +8,9 @@ import { DemoModuleSource, type ModuleReading, type ModuleSource } from "./demo/
 import { loadWebFixture, type WebFixture } from "./demo/web-fixture.js";
 import { ModuleQueues } from "./jobs/module-queues.js";
 import { withThresholds } from "./engine/config.js";
+import { ChainMarkets } from "./live/chain-markets.js";
+import { FileTradeStore } from "./live/chain-trades.js";
+import { SolPrices } from "./live/sol-price.js";
 import { LIVE_DEFAULTS } from "./live/config.js";
 import { MemoryStore } from "./store/memory-store.js";
 import { RedisBudget, type BudgetLedger } from "./providers/budget.js";
@@ -178,6 +182,11 @@ export async function createRuntime(
       http, config.live.coingecko.url, config.live.coingecko.apiKey,
       Math.min(config.live.cacheChainTtlMs, config.retention.providerHours.coingecko * 3_600_000),
     );
+    const chain = config.live.chainMarkets;
+    const chainMarkets = chain === null ? undefined : new ChainMarkets({
+      helius, sol: new SolPrices(helius, () => new Date()), now: () => new Date(), maxPages: chain.maxPages, maxAgeMs: chain.maxAgeMs,
+      ...(chain.dir === null ? {} : { store: new FileTradeStore(join(chain.dir, "trades")) }),
+    });
     const wayback = config.live.sources.socialArchive ? new WaybackClient(http, config.live.waybackUrl, config.live.cacheChainTtlMs, config.live.waybackTimeoutMs) : undefined;
     const liveSource =
       options.source === undefined
@@ -188,8 +197,8 @@ export async function createRuntime(
         ...(config.live.sources.jupiterHolders ? { jupiter: new JupiterClient(http, config.live.jupiterUrl, config.live.cacheChainTtlMs) } : {}),
         ...(config.live.sources.goplus ? { goplus: new GoPlusClient(http, config.live.goplusUrl, config.live.cacheChainTtlMs) } : {}),
         ...(wayback === undefined ? {} : { wayback }),
-        /* The one market history provider there is today (ADR 0045). */
-        ...(coingecko === undefined ? {} : { markets: new CoinGeckoMarkets(coingecko) }),
+        /* CoinGecko when it is on, else the chain when that is (ADR 0045, 0046); neither: a gap. */
+        ...(coingecko !== undefined ? { markets: new CoinGeckoMarkets(coingecko) } : chainMarkets === undefined ? {} : { markets: chainMarkets }),
         metadata: new TokenMetadataClient(http, config.live.ipfsGateways, config.live.cacheChainTtlMs),
         x: new XClient(
           http,

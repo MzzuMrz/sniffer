@@ -18,6 +18,9 @@ export type MarketPool = {
   reserveUsd: string | number | null;
 };
 
+/** A pool to look for, and the mint it was derived from. */
+export type PoolRef = { address: string; mint: string };
+
 /** `[timestamp (s), open, high, low, close, volume]`, in USD. Order does not matter. */
 export type Candle = [number, number, number, number, number, number];
 
@@ -27,10 +30,10 @@ export interface MarketHistorySource {
   readonly name: string;
   /** Pools per `pools` call. */
   readonly poolsPerCall: number;
-  /** Candles per answer: a full page may be cut short of the launch, so it proves no lifetime peak. */
-  readonly candlesPerAnswer: number;
-  /** The pools it knows among these addresses: one that does not exist is simply missing. */
-  pools(addresses: readonly string[], ctx: CallContext, signal?: AbortSignal): Promise<Fetched<MarketPool[]>>;
+  /** Candles per answer: a full page may be cut short of the launch, so it proves no lifetime peak. Null: always the whole history. */
+  readonly candlesPerAnswer: number | null;
+  /** The pools it knows among these: one that does not exist is simply missing. */
+  pools(wanted: readonly PoolRef[], ctx: CallContext, signal?: AbortSignal): Promise<Fetched<MarketPool[]>>;
   /** A token's pools, for a token whose pools are not derived. */
   tokenPools(mint: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<MarketPool[]>>;
   dailyCandles(pool: string, ctx: CallContext, signal?: AbortSignal): Promise<Fetched<Candle[]>>;

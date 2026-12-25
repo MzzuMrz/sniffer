@@ -1809,3 +1809,14 @@ titulares observados. Regresión específica con una sola unidad y oferta sin le
   byte por byte.
 - Verificación: typecheck, lint, 787 tests, build y `openapi:check` (1.15.0) verdes. No se probó en vivo
   ni se tocó el despliegue.
+
+## Sesión 2026-12-25 · historia de mercado desde la cadena
+
+- Pedido de la autoridad técnica: un set de prueba propio, sin CoinGecko. `live/chain-markets.ts` arma picos,
+  último día activo y mini-gráficos con los trades de la curva y del pool, en dólares con el par SOL/USDC de
+  Raydium (ADR 0046). Apagado por defecto (`CHAIN_MARKETS_ENABLED`). Sin cambio de contrato.
+- `pnpm markets:pull` elige lanzamientos, los baja con tope de créditos y se puede cortar y retomar. No necesita
+  base de datos.
+- Verificado con transacciones reales grabadas: el primer precio de BARCORE coincide con la apertura grabada de
+  CoinGecko a un SOL de USD 219,7. El pico no se pudo contrastar: la grabación no tiene todos sus trades.
+- Falta correrlo contra Helius en vivo y comparar con CoinGecko (`--compare`) antes de usarlo en casos.

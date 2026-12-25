@@ -2,7 +2,7 @@
   "baseline_commit": "3fd9bb4",
   "study_snapshot_stored_at": "2026-12-03T16:27:02.406Z",
   "source_files_sha256": {
-    "api/src/live/launch-market.ts": "188dc4a3db73171cdc01c588c9be6df629062d7d78b5a4456576aef36a91af76",
+    "api/src/live/launch-market.ts": "2f69bbadc3ea32a2316de6969fe53b53782d15c8795c3584bb3f4c0ed6602a5c",
     "api/src/providers/coingecko.ts": "186aa23c871780ae1ef4fae0f2befd844d6896b130df5a6282cd62b827ecd624",
     "api/src/providers/helius.ts": "e23e7d0697fb743eb174c45848661d2c4e4baeb7fd2e2db069c5388b61f5d256",
     "api/src/providers/http.ts": "9411209a592c0607f2f33ca7109d15fcdc0782be6a21ee0b67a9d327c48fe6c8",

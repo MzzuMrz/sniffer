@@ -90,6 +90,17 @@ const envSchema = z.object({
   /** CoinGecko's answers are deleted this many hours after their last fetch (its terms, 6.1.1: refresh at least every 24 h). */
   COINGECKO_RAW_RETENTION_HOURS: z.coerce.number().int().positive().max(24).default(24),
   /**
+   * Market history read from the chain with Helius (ADR 0046), used when CoinGecko is off. Off by default:
+   * a launch costs hundreds of credits, so CASE_BUDGET_CREDITS has to allow for it.
+   */
+  CHAIN_MARKETS_ENABLED: booleanFlag.default(false),
+  /** Pages of 100 transactions read per curve or pool in one build (10 credits each). */
+  CHAIN_MARKETS_MAX_PAGES: z.coerce.number().int().positive().default(50),
+  /** Where the trades read are kept (`pnpm markets:pull` fills it); unset: only in memory. */
+  CHAIN_MARKETS_DIR: z.string().min(1).optional(),
+  /** Hours a saved market is used as it is before it is brought up to date. */
+  CHAIN_MARKETS_MAX_AGE_HOURS: z.coerce.number().positive().default(24),
+  /**
    * The launch survival study (ADR 0038): an hourly job that counts launches, follows a sample with
    * CoinGecko and keeps a daily picture. Off by default; on needs live mode and CoinGecko on.
    */
@@ -251,6 +262,8 @@ export type AppConfig = {
     sources: { goplus: boolean; jupiterHolders: boolean; socialArchive: boolean };
     /** Null when off (ADR 0037). */
     coingecko: { apiKey: string; url: string; rps: number } | null;
+    /** Null when off (ADR 0046). */
+    chainMarkets: { maxPages: number; dir: string | null; maxAgeMs: number } | null;
     traceDepthBackward: number;
     traceDepthForward: number;
   };
@@ -355,6 +368,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       xApiApprovalRef: e.X_API_APPROVAL_REF ?? null,
       sources: { goplus: e.GOPLUS_ENABLED, jupiterHolders: e.JUPITER_HOLDERS_ENABLED, socialArchive: e.SOCIAL_ARCHIVE_ENABLED },
       coingecko: e.COINGECKO_ENABLED && e.COINGECKO_API_KEY !== undefined ? { apiKey: e.COINGECKO_API_KEY, url: e.COINGECKO_URL, rps: e.COINGECKO_RPS } : null,
+      chainMarkets: e.CHAIN_MARKETS_ENABLED ? { maxPages: e.CHAIN_MARKETS_MAX_PAGES, dir: e.CHAIN_MARKETS_DIR ?? null, maxAgeMs: e.CHAIN_MARKETS_MAX_AGE_HOURS * 3_600_000 } : null,
       traceDepthBackward: e.TRACE_DEPTH_BACKWARD,
       traceDepthForward: e.TRACE_DEPTH_FORWARD,
     },

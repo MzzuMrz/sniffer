@@ -180,7 +180,7 @@ describe("another provider behind the port (ADR 0045)", () => {
     name: "Other Markets",
     poolsPerCall: 1,
     candlesPerAnswer: 3,
-    pools: addresses => (calls.push(addresses.join(",")), answer(pools.filter(p => addresses.includes(p.address)))),
+    pools: wanted => (calls.push(wanted.map(w => w.address).join(",")), answer(pools.filter(p => wanted.some(w => w.address === p.address)))),
     tokenPools: () => answer(pools),
     dailyCandles: () => answer<Candle[]>([[day("2026-12-01T00:00:00Z"), 1, 0.0002, 1, 1, 500], [day("2026-12-02T00:00:00Z"), 1, 0.0001, 1, 1, 400]]),
     hourlyCandles: () => answer<Candle[]>([]),

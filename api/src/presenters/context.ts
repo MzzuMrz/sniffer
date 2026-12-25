@@ -48,6 +48,7 @@ const SOURCE_ORDER = [
   "insightx-labels",
   "market-aggregator",
   "coingecko",
+  "solana-trades",
   "helius-das",
   "demo-score-provider",
   "x-account",
